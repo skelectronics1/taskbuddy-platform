@@ -30,7 +30,7 @@
 ## Other recorded product constraints (rule number to be cross-checked)
 
 - All bank-related work prohibited.
-- Utility bill payment is not finalized/approved.
+- Utility bill payment: removed from TaskBuddy scope by owner instruction on 2026-12-09. Do not implement or activate unless explicitly re-approved.
 - Pickup & Drop launch is Cycle/Two-Wheeler only; no 3/4-wheeler delivery.
 - Pet Care is Partner opt-in.
 - Customer supplies cleaning materials/tools/consumables.
