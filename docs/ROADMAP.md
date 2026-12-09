@@ -86,5 +86,5 @@
 
 - Rules 197–198: Pending.
 - Rule 201 Furniture Assembly/Installation: Future/inactive.
-- Utility bill payment: not approved/finalized.
+- Utility bill payment: explicitly removed from scope; do not implement unless explicitly re-approved.
 - Staff departments: inactive at initial launch unless separately approved.
