@@ -1,0 +1,90 @@
+# TaskBuddy Implementation Roadmap
+
+**Status:** Planned; phases are not complete until their exit criteria are verified.
+
+## Phase 0 — Product truth and repository foundation
+- [x] Confirm complete fresh rebuild and independent Supabase backend.
+- [x] Confirm three distinct apps: Customer, Partner, Founder/Admin.
+- [x] Record known product constraints and partial rule register.
+- [ ] Recover exact historical text/status for all Rules 1–201 and subsequent additions.
+- [ ] Resolve missing/contradictory requirements with owner.
+- [ ] Approve architecture and initial design directions for each app.
+
+**Exit:** Master rule register has complete source text and statuses; no pending/future rule is accidentally launch-enabled.
+
+## Phase 1 — Engineering foundation
+- [ ] Select and pin frontend framework/toolchain.
+- [ ] Configure monorepo workspace, formatting, linting, type checking and CI.
+- [ ] Establish separate app shells, routing and app-specific design systems.
+- [ ] Add safe environment configuration and secret scanning.
+- [ ] Add automated build/test pipeline.
+
+**Exit:** All three apps build independently; CI catches type, lint and test failures.
+
+## Phase 2 — New Supabase foundation
+- [ ] Owner creates a new independent Supabase project.
+- [ ] Configure environments, auth, redirect URLs and allowed providers.
+- [ ] Design core schema from approved rules.
+- [ ] Add migrations, constraints, indexes and seed data.
+- [ ] Enable RLS and write role/resource policies.
+- [ ] Create private storage buckets and policies.
+- [ ] Add database/RLS tests and migration verification.
+
+**Exit:** Fresh environment can be created from migrations; access tests prove isolation between roles.
+
+## Phase 3 — Domain workflows
+- [ ] Identity/profile and onboarding.
+- [ ] Partner skills, eligibility, documents, verification and availability.
+- [ ] Service catalogue and area-level launch controls.
+- [ ] Booking creation, pricing quote, acceptance and state transitions.
+- [ ] Work completion, evidence and Customer confirmation.
+- [ ] Payments, refunds, Partner earnings and payouts, subject to approved provider/business rules.
+- [ ] Support, dispute and safety workflows.
+- [ ] Booking history, bills and feedback.
+
+**Exit:** End-to-end workflows pass automated tests and manual acceptance tests.
+
+## Phase 4 — Three application experiences
+- [ ] Customer App: discovery, booking, tracking, communication, history, billing and support.
+- [ ] Partner App: onboarding, verification, availability, eligible requests, active work, earnings and support.
+- [ ] Founder/Admin App: verification queues, operations, pricing governance, bookings, support, safety, finance, reports and audit.
+- [ ] Separate design systems and navigation.
+- [ ] Android-first responsive, accessible and low-bandwidth UX.
+
+**Exit:** Role-specific journeys work on real Android browsers; no cross-role data leakage.
+
+## Phase 5 — Notifications and integrations
+- [ ] Event catalogue and notification preferences.
+- [ ] In-app notifications and unread/read state.
+- [ ] Web push subscription lifecycle and delivery.
+- [ ] Retry, deduplication and delivery observability.
+- [ ] Email/SMS/other provider integrations only after provider and compliance decisions.
+- [ ] Prominent exact service category in Partner request notifications.
+
+**Exit:** Notification tests prove correct recipient, event, content minimization and duplicate handling.
+
+## Phase 6 — AI assistance and operational intelligence
+- [ ] Categorization, summaries and operational recommendations.
+- [ ] Internal routing/coordination only when approved and staffed.
+- [ ] Human approval gates for high-impact actions.
+- [ ] Audit trail for AI recommendation, human decision and outcome.
+
+**Exit:** AI cannot independently execute prohibited high-impact actions.
+
+## Phase 7 — Launch readiness
+- [ ] Select initial launch categories and geographic areas.
+- [ ] Verify Partner capacity, skills, eligibility, availability and equipment/licences.
+- [ ] Verify backup capacity.
+- [ ] Complete safety, privacy, legal and payment reviews.
+- [ ] Run pilot and incident-response exercises.
+- [ ] Complete production backup/restore and rollback test.
+- [ ] Founder signs release checklist.
+
+**Exit:** Only adequately staffed and verified category/area combinations are enabled publicly.
+
+## Explicitly not launch-enabled by default
+
+- Rules 197–198: Pending.
+- Rule 201 Furniture Assembly/Installation: Future/inactive.
+- Utility bill payment: not approved/finalized.
+- Staff departments: inactive at initial launch unless separately approved.
