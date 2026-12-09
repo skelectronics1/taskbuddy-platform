@@ -114,7 +114,7 @@ Every product rule and feature must have exactly one explicit status:
 - **Pending** — not approved; do not activate or silently implement as final.
 - **Future** — intentionally deferred/inactive; do not expose as a live launch feature.
 
-Historical reference: Rules 197–198 are Pending; Rule 201 (Furniture Assembly/Installation) is Future/inactive. Utility bill payment is not approved/finalized. The full text and statuses of all other historical rules must be recovered from prior source records before they are represented as verified.
+Historical reference: Rules 197–198 are Pending; Rule 201 (Furniture Assembly/Installation) is Future/inactive. Utility bill payment was explicitly removed from TaskBuddy scope by owner instruction on 2026-12-09; do not design, implement, market or activate it unless the owner explicitly reverses this decision. The full text and statuses of all other historical rules must be recovered from prior source records before they are represented as verified.
 
 ## 12. Acceptance principle
 
