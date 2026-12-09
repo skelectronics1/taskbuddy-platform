@@ -73,6 +73,8 @@
         <button type="button" class="google" id="loginGoogle"><b>G</b> Continue with Google</button>
       </div>
 
+      <div id="signedIn" class="hidden"><div class="notice" id="welcomeText">You are signed in with your registered Google Account.</div></div>
+
       <div id="complete" class="hidden">
         <div class="notice">Your customer profile has been saved. Signup is complete.</div>
       </div>
@@ -91,7 +93,7 @@
     });
 
     const $ = (id) => document.getElementById(id);
-    const steps = ["phoneForm","otpForm","profileForm","googleStep","loginStep","complete"];
+    const steps = ["phoneForm","otpForm","profileForm","googleStep","loginStep","signedIn","complete"];
     function status(message, kind="error") {
       $("status").textContent = message;
       $("status").className = "status show " + kind;
@@ -99,10 +101,10 @@
     function clearStatus(){ $("status").className = "status"; $("status").textContent = ""; }
     function show(step) {
       steps.forEach(id => $(id).classList.toggle("hidden", id !== step));
-      const n = ({phoneForm:1,otpForm:2,profileForm:3,googleStep:4,loginStep:0,complete:4})[step] ?? 1;
+      const n = ({phoneForm:1,otpForm:2,profileForm:3,googleStep:4,loginStep:0,signedIn:0,complete:4})[step] ?? 1;
       $("stage").textContent = step === "loginStep" ? "Customer login" : step === "complete" ? "Signup complete" : "Customer signup · Step " + n + " of 4";
-      $("heading").textContent = ({phoneForm:"Create your customer account",otpForm:"Verify your mobile number",profileForm:"Tell us about yourself",googleStep:"Authorize your Google email",loginStep:"Welcome back",complete:"Customer account created"})[step];
-      $("description").textContent = ({phoneForm:"Verify your Indian mobile number first.",otpForm:"Enter the one-time password sent to your mobile number.",profileForm:"All three details are required.",googleStep:"Link your verified Google identity to this same account.",loginStep:"Sign in with the Google Account linked during signup.",complete:"Your account details are now saved."})[step];
+      $("heading").textContent = ({phoneForm:"Create your customer account",otpForm:"Verify your mobile number",profileForm:"Tell us about yourself",googleStep:"Authorize your Google email",loginStep:"Welcome back",signedIn:"Welcome back",complete:"Customer account created"})[step];
+      $("description").textContent = ({phoneForm:"Verify your Indian mobile number first.",otpForm:"Enter the one-time password sent to your mobile number.",profileForm:"All three details are required.",googleStep:"Link your verified Google identity to this same account.",loginStep:"Sign in with the Google Account linked during signup.",signedIn:"You are signed in. Customer home/dashboard is the next build step.",complete:"Your account details are now saved."})[step];
       for(let i=1;i<=4;i++) $("bar"+i).classList.toggle("active", i<=n && step!=="loginStep");
       clearStatus();
     }
@@ -135,8 +137,10 @@
       const emailVerified = googleIdentity.identity_data?.email_verified === true || !!user.email_confirmed_at;
       if(!googleEmail || !emailVerified) throw new Error("Google email verification could not be confirmed. Please retry with a verified Google Account.");
       const p = restorePendingProfile();
-      if(!p || !p.first_name || !p.last_name || !validDob(p.date_of_birth)) {
-        status("Google is linked, but customer details are missing in this browser session. Please contact support before retrying.", "error");
+      if(!p) return false;
+      if(!p.first_name || !p.last_name || !validDob(p.date_of_birth)) {
+        status("Customer details are incomplete. Please return to the profile step and enter all required fields.");
+        show("profileForm");
         return true;
       }
       const { error:saveError } = await supabase.from("customer_profiles").upsert({
@@ -235,7 +239,7 @@
         if(session) {
           const { data:{user} }=await supabase.auth.getUser();
           const hasGoogle=(user?.identities||[]).some(i=>i.provider==="google");
-          if(hasGoogle) { show("loginStep"); status("Google account recognized. Your profile is already linked.", "ok"); }
+          if(hasGoogle) { $("welcomeText").textContent = "Signed in as " + (user.email || "your registered Google Account") + ". Mobile OTP is not required for returning login."; show("signedIn"); status("Google login successful.", "ok"); }
           else if(session.user.phone) show("profileForm");
           else show("loginStep");
         } else show("phoneForm");
