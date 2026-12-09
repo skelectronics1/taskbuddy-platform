@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102b46">
+  <title>TaskBuddy — Customer Sign up</title>
+  <style>
+    :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#14283b;background:#f3f6fa;font-synthesis:none}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px}
+    .shell{width:min(100%,460px)}.brand{display:flex;align-items:center;gap:11px;margin:0 0 22px 4px}
+    .mark{width:42px;height:42px;border-radius:14px;background:#123654;color:white;display:grid;place-items:center;font-weight:800;font-size:20px}
+    .brand strong{font-size:20px;letter-spacing:-.5px}.brand small{display:block;color:#718195;margin-top:2px}
+    .panel{background:white;border:1px solid #e4eaf1;border-radius:24px;padding:28px;box-shadow:0 18px 55px #18334d12}
+    .eyebrow{font-size:12px;font-weight:750;letter-spacing:1.1px;color:#52718e;text-transform:uppercase}
+    h1{font-size:27px;line-height:1.2;margin:10px 0 8px;letter-spacing:-.7px}
+    .sub{color:#6a7b8e;font-size:14px;line-height:1.55;margin:0 0 24px}
+    .steps{display:flex;gap:7px;margin:0 0 25px}.steps span{height:5px;border-radius:9px;background:#e8edf3;flex:1}.steps span.active{background:#1c638e}
+    label{display:block;font-size:13px;font-weight:650;margin:16px 0 7px}
+    input{width:100%;height:49px;border:1px solid #d8e1ea;border-radius:12px;padding:0 14px;font:inherit;color:#14283b;background:#fff;outline:none}
+    input:focus{border-color:#367da7;box-shadow:0 0 0 3px #367da71a}
+    .hint{font-size:12px;color:#8290a0;margin-top:7px}
+    button{width:100%;height:49px;border:0;border-radius:12px;background:#123d5c;color:white;font:inherit;font-weight:700;margin-top:22px;cursor:pointer}
+    button.secondary{background:white;color:#183a55;border:1px solid #d8e1ea;margin-top:11px}
+    button:disabled{opacity:.45;cursor:not-allowed}
+    .google{display:flex;align-items:center;justify-content:center;gap:10px}
+    .google b{font-size:18px;color:#4285f4}
+    .foot{font-size:11px;line-height:1.5;color:#91a0ae;text-align:center;margin:18px 5px 0}
+    .hidden{display:none}.notice{padding:11px 12px;background:#f0f6fa;color:#365b75;border-radius:10px;font-size:12px;line-height:1.5;margin-top:14px}
+    @media(max-width:420px){body{padding:14px}.panel{padding:23px 19px;border-radius:20px}h1{font-size:25px}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <div class="brand"><div class="mark">T</div><div><strong>TaskBuddy</strong><small>Everyday help. Trusted local partners.</small></div></div>
+    <section class="panel" aria-live="polite">
+      <div class="eyebrow" id="stage">Step 1 of 4 · Mobile verification</div>
+      <h1 id="heading">Create your customer account</h1>
+      <p class="sub" id="description">Start with your mobile number. We’ll verify it with a one-time password.</p>
+      <div class="steps"><span class="active" id="bar1"></span><span id="bar2"></span><span id="bar3"></span><span id="bar4"></span></div>
+      <form id="phoneForm">
+        <label for="phone">Mobile number</label>
+        <input id="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="10-digit mobile number" required pattern="[6-9][0-9]{9}">
+        <div class="hint">Use an Indian mobile number.</div>
+        <button type="submit">Send OTP</button>
+      </form>
+      <form id="otpForm" class="hidden">
+        <label for="otp">One-time password (OTP)</label>
+        <input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter OTP" required pattern="[0-9]{6}">
+        <div class="hint">Enter the code sent to your mobile number.</div>
+        <button type="submit">Verify mobile</button>
+        <button type="button" class="secondary" id="backPhone">Change mobile number</button>
+      </form>
+      <form id="profileForm" class="hidden">
+        <label for="first">First name</label><input id="first" autocomplete="given-name" required>
+        <label for="last">Last name</label><input id="last" autocomplete="family-name" required>
+        <label for="dob">Date of birth</label><input id="dob" type="date" autocomplete="bday" required>
+        <button type="submit">Continue to Google</button>
+      </form>
+      <div id="googleStep" class="hidden">
+        <div class="notice">Authorize your email using Google. The verified Google email will be linked to this customer account.</div>
+        <button type="button" class="google" id="googleButton"><b>G</b> Continue with Google</button>
+      </div>
+      <div id="complete" class="hidden">
+        <div class="notice">Signup steps are shown here as a UI prototype. Live account creation will be enabled after OTP and Google OAuth are securely configured and tested.</div>
+      </div>
+    </section>
+    <p class="foot">Customer signup only · Partner registration is handled in a separate app.</p>
+  </main>
+<script>
+  const forms = ["phoneForm","otpForm","profileForm","googleStep","complete"];
+  const labels = ["Step 1 of 4 · Mobile verification","Step 2 of 4 · OTP verification","Step 3 of 4 · Customer details","Step 4 of 4 · Google authorization","Prototype preview"];
+  const headings = ["Create your customer account","Verify your mobile number","Tell us about yourself","Authorize your Google email","Customer signup preview"];
+  const descriptions = ["Start with your mobile number. We’ll verify it with a one-time password.","Enter the one-time password sent to your mobile number.","All three details are required to complete your customer profile.","Use your Google Account to authorize your email address.","The screen flow is ready for authentication integration."];
+  let current = 0;
+  function show(n){current=n;forms.forEach((id,i)=>document.getElementById(id).classList.toggle("hidden",i!==n));document.getElementById("stage").textContent=labels[n];document.getElementById("heading").textContent=headings[n];document.getElementById("description").textContent=descriptions[n];for(let i=1;i<=4;i++)document.getElementById("bar"+i).classList.toggle("active",i<=Math.min(n+1,4));}
+  document.getElementById("phoneForm").addEventListener("submit",e=>{e.preventDefault();show(1)});
+  document.getElementById("otpForm").addEventListener("submit",e=>{e.preventDefault();show(2)});
+  document.getElementById("backPhone").addEventListener("click",()=>show(0));
+  document.getElementById("profileForm").addEventListener("submit",e=>{e.preventDefault();show(3)});
+  document.getElementById("googleButton").addEventListener("click",()=>alert("Google OAuth is not connected yet. This is a UI prototype; no account was created."));
+</script>
+</body>
+</html>
