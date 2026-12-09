@@ -4,81 +4,243 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#102b46">
-  <title>TaskBuddy — Customer Sign up</title>
+  <title>TaskBuddy — Customer Account</title>
   <style>
     :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#14283b;background:#f3f6fa;font-synthesis:none}
-    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px}
-    .shell{width:min(100%,460px)}.brand{display:flex;align-items:center;gap:11px;margin:0 0 22px 4px}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:18px}
+    .shell{width:min(100%,470px)}.brand{display:flex;align-items:center;gap:11px;margin:0 0 22px 4px}
     .mark{width:42px;height:42px;border-radius:14px;background:#123654;color:white;display:grid;place-items:center;font-weight:800;font-size:20px}
     .brand strong{font-size:20px;letter-spacing:-.5px}.brand small{display:block;color:#718195;margin-top:2px}
-    .panel{background:white;border:1px solid #e4eaf1;border-radius:24px;padding:28px;box-shadow:0 18px 55px #18334d12}
+    .panel{background:white;border:1px solid #e4eaf1;border-radius:24px;padding:26px;box-shadow:0 18px 55px #18334d12}
     .eyebrow{font-size:12px;font-weight:750;letter-spacing:1.1px;color:#52718e;text-transform:uppercase}
-    h1{font-size:27px;line-height:1.2;margin:10px 0 8px;letter-spacing:-.7px}
-    .sub{color:#6a7b8e;font-size:14px;line-height:1.55;margin:0 0 24px}
-    .steps{display:flex;gap:7px;margin:0 0 25px}.steps span{height:5px;border-radius:9px;background:#e8edf3;flex:1}.steps span.active{background:#1c638e}
-    label{display:block;font-size:13px;font-weight:650;margin:16px 0 7px}
-    input{width:100%;height:49px;border:1px solid #d8e1ea;border-radius:12px;padding:0 14px;font:inherit;color:#14283b;background:#fff;outline:none}
+    h1{font-size:26px;line-height:1.2;margin:10px 0 8px;letter-spacing:-.7px}
+    .sub{color:#6a7b8e;font-size:14px;line-height:1.55;margin:0 0 22px}
+    .steps{display:flex;gap:7px;margin:0 0 24px}.steps span{height:5px;border-radius:9px;background:#e8edf3;flex:1}.steps span.active{background:#1c638e}
+    label{display:block;font-size:13px;font-weight:650;margin:15px 0 7px}
+    input{width:100%;height:48px;border:1px solid #d8e1ea;border-radius:12px;padding:0 13px;font:inherit;color:#14283b;background:#fff;outline:none}
     input:focus{border-color:#367da7;box-shadow:0 0 0 3px #367da71a}
     .hint{font-size:12px;color:#8290a0;margin-top:7px}
-    button{width:100%;height:49px;border:0;border-radius:12px;background:#123d5c;color:white;font:inherit;font-weight:700;margin-top:22px;cursor:pointer}
-    button.secondary{background:white;color:#183a55;border:1px solid #d8e1ea;margin-top:11px}
-    button:disabled{opacity:.45;cursor:not-allowed}
-    .google{display:flex;align-items:center;justify-content:center;gap:10px}
-    .google b{font-size:18px;color:#4285f4}
-    .foot{font-size:11px;line-height:1.5;color:#91a0ae;text-align:center;margin:18px 5px 0}
-    .hidden{display:none}.notice{padding:11px 12px;background:#f0f6fa;color:#365b75;border-radius:10px;font-size:12px;line-height:1.5;margin-top:14px}
-    @media(max-width:420px){body{padding:14px}.panel{padding:23px 19px;border-radius:20px}h1{font-size:25px}}
+    button{width:100%;min-height:48px;border:0;border-radius:12px;background:#123d5c;color:white;font:inherit;font-weight:700;margin-top:18px;padding:10px;cursor:pointer}
+    button.secondary{background:white;color:#183a55;border:1px solid #d8e1ea;margin-top:10px}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    .hidden{display:none!important}.notice{padding:11px 12px;background:#f0f6fa;color:#365b75;border-radius:10px;font-size:12px;line-height:1.5;margin-top:13px}
+    .status{font-size:13px;line-height:1.5;margin-top:14px;padding:10px 12px;border-radius:10px;display:none;overflow-wrap:anywhere}
+    .status.show{display:block}.status.error{background:#fff0ef;color:#a3312a}.status.ok{background:#edf8f1;color:#23633b}
+    .google{display:flex;align-items:center;justify-content:center;gap:10px}.google b{font-size:18px;color:#4285f4}
+    .foot{font-size:11px;line-height:1.5;color:#91a0ae;text-align:center;margin:17px 5px 0}
+    @media(max-width:420px){body{padding:12px}.panel{padding:22px 18px;border-radius:20px}h1{font-size:24px}}
   </style>
 </head>
 <body>
   <main class="shell">
     <div class="brand"><div class="mark">T</div><div><strong>TaskBuddy</strong><small>Everyday help. Trusted local partners.</small></div></div>
     <section class="panel" aria-live="polite">
-      <div class="eyebrow" id="stage">Step 1 of 4 · Mobile verification</div>
+      <div class="eyebrow" id="stage">Customer signup · Step 1 of 4</div>
       <h1 id="heading">Create your customer account</h1>
-      <p class="sub" id="description">Start with your mobile number. We’ll verify it with a one-time password.</p>
+      <p class="sub" id="description">Verify your Indian mobile number first. Your account will be created only after all required steps are complete.</p>
       <div class="steps"><span class="active" id="bar1"></span><span id="bar2"></span><span id="bar3"></span><span id="bar4"></span></div>
+
       <form id="phoneForm">
         <label for="phone">Mobile number</label>
         <input id="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="10-digit mobile number" required pattern="[6-9][0-9]{9}">
-        <div class="hint">Use an Indian mobile number.</div>
-        <button type="submit">Send OTP</button>
+        <div class="hint">Use an Indian mobile number. OTP delivery will be enabled after the provider is configured.</div>
+        <button id="sendOtp" type="submit">Send OTP</button>
       </form>
+
       <form id="otpForm" class="hidden">
         <label for="otp">One-time password (OTP)</label>
-        <input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter OTP" required pattern="[0-9]{6}">
-        <div class="hint">Enter the code sent to your mobile number.</div>
-        <button type="submit">Verify mobile</button>
+        <input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit OTP" required pattern="[0-9]{6}">
+        <div class="hint" id="sentTo"></div>
+        <button id="verifyOtp" type="submit">Verify mobile</button>
+        <button id="resendOtp" type="button" class="secondary">Resend OTP</button>
         <button type="button" class="secondary" id="backPhone">Change mobile number</button>
       </form>
+
       <form id="profileForm" class="hidden">
-        <label for="first">First name</label><input id="first" autocomplete="given-name" required>
-        <label for="last">Last name</label><input id="last" autocomplete="family-name" required>
+        <label for="first">First name</label><input id="first" autocomplete="given-name" maxlength="80" required>
+        <label for="last">Last name</label><input id="last" autocomplete="family-name" maxlength="80" required>
         <label for="dob">Date of birth</label><input id="dob" type="date" autocomplete="bday" required>
         <button type="submit">Continue to Google</button>
       </form>
+
       <div id="googleStep" class="hidden">
-        <div class="notice">Authorize your email using Google. The verified Google email will be linked to this customer account.</div>
-        <button type="button" class="google" id="googleButton"><b>G</b> Continue with Google</button>
+        <div class="notice">Your Google Account will be linked to the same verified-phone account. Use the Google email you want associated with this account.</div>
+        <button type="button" class="google" id="googleButton"><b>G</b> Authorize with Google</button>
       </div>
+
+      <div id="loginStep" class="hidden">
+        <div class="notice">Already registered? Sign in with the same Google Account. Mobile OTP is not requested again for returning customers.</div>
+        <button type="button" class="google" id="loginGoogle"><b>G</b> Continue with Google</button>
+      </div>
+
       <div id="complete" class="hidden">
-        <div class="notice">Signup steps are shown here as a UI prototype. Live account creation will be enabled after OTP and Google OAuth are securely configured and tested.</div>
+        <div class="notice">Your customer profile has been saved. Signup is complete.</div>
       </div>
+      <div id="status" class="status" role="status"></div>
     </section>
-    <p class="foot">Customer signup only · Partner registration is handled in a separate app.</p>
+    <p class="foot">Customer app only · Partner registration is handled in a separate app.</p>
   </main>
-<script>
-  const forms = ["phoneForm","otpForm","profileForm","googleStep","complete"];
-  const labels = ["Step 1 of 4 · Mobile verification","Step 2 of 4 · OTP verification","Step 3 of 4 · Customer details","Step 4 of 4 · Google authorization","Prototype preview"];
-  const headings = ["Create your customer account","Verify your mobile number","Tell us about yourself","Authorize your Google email","Customer signup preview"];
-  const descriptions = ["Start with your mobile number. We’ll verify it with a one-time password.","Enter the one-time password sent to your mobile number.","All three details are required to complete your customer profile.","Use your Google Account to authorize your email address.","The screen flow is ready for authentication integration."];
-  let current = 0;
-  function show(n){current=n;forms.forEach((id,i)=>document.getElementById(id).classList.toggle("hidden",i!==n));document.getElementById("stage").textContent=labels[n];document.getElementById("heading").textContent=headings[n];document.getElementById("description").textContent=descriptions[n];for(let i=1;i<=4;i++)document.getElementById("bar"+i).classList.toggle("active",i<=Math.min(n+1,4));}
-  document.getElementById("phoneForm").addEventListener("submit",e=>{e.preventDefault();show(1)});
-  document.getElementById("otpForm").addEventListener("submit",e=>{e.preventDefault();show(2)});
-  document.getElementById("backPhone").addEventListener("click",()=>show(0));
-  document.getElementById("profileForm").addEventListener("submit",e=>{e.preventDefault();show(3)});
-  document.getElementById("googleButton").addEventListener("click",()=>alert("Google OAuth is not connected yet. This is a UI prototype; no account was created."));
-</script>
+
+  <script type="module">
+    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm";
+
+    const SUPABASE_URL = "https://pmfsdxdtaeoahibvcqnx.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG";
+    const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
+    });
+
+    const $ = (id) => document.getElementById(id);
+    const steps = ["phoneForm","otpForm","profileForm","googleStep","loginStep","complete"];
+    function status(message, kind="error") {
+      $("status").textContent = message;
+      $("status").className = "status show " + kind;
+    }
+    function clearStatus(){ $("status").className = "status"; $("status").textContent = ""; }
+    function show(step) {
+      steps.forEach(id => $(id).classList.toggle("hidden", id !== step));
+      const n = ({phoneForm:1,otpForm:2,profileForm:3,googleStep:4,loginStep:0,complete:4})[step] ?? 1;
+      $("stage").textContent = step === "loginStep" ? "Customer login" : step === "complete" ? "Signup complete" : "Customer signup · Step " + n + " of 4";
+      $("heading").textContent = ({phoneForm:"Create your customer account",otpForm:"Verify your mobile number",profileForm:"Tell us about yourself",googleStep:"Authorize your Google email",loginStep:"Welcome back",complete:"Customer account created"})[step];
+      $("description").textContent = ({phoneForm:"Verify your Indian mobile number first.",otpForm:"Enter the one-time password sent to your mobile number.",profileForm:"All three details are required.",googleStep:"Link your verified Google identity to this same account.",loginStep:"Sign in with the Google Account linked during signup.",complete:"Your account details are now saved."})[step];
+      for(let i=1;i<=4;i++) $("bar"+i).classList.toggle("active", i<=n && step!=="loginStep");
+      clearStatus();
+    }
+    function busy(button, yes, label) { button.disabled=yes; if(label) button.textContent=yes ? "Please wait…" : label; }
+    function validDob(value) {
+      if(!value) return false;
+      const d = new Date(value + "T00:00:00");
+      return !Number.isNaN(d.getTime()) && d < new Date(new Date().toDateString());
+    }
+    function savePendingProfile() {
+      const p = { first_name:$("first").value.trim(), last_name:$("last").value.trim(), date_of_birth:$("dob").value };
+      sessionStorage.setItem("taskbuddy_pending_customer_profile", JSON.stringify(p));
+    }
+    function restorePendingProfile() {
+      try {
+        const p = JSON.parse(sessionStorage.getItem("taskbuddy_pending_customer_profile") || "null");
+        if(p){ $("first").value=p.first_name||""; $("last").value=p.last_name||""; $("dob").value=p.date_of_birth||""; return p; }
+      } catch {}
+      return null;
+    }
+    async function finishGoogleLinkAndSave() {
+      const { data:{session}, error:sessionError } = await supabase.auth.getSession();
+      if(sessionError) throw sessionError;
+      if(!session) return false;
+      const { data:{user}, error:userError } = await supabase.auth.getUser();
+      if(userError) throw userError;
+      const googleIdentity = (user.identities || []).find(i => i.provider === "google");
+      if(!googleIdentity) return false;
+      const googleEmail = googleIdentity.identity_data?.email || user.email;
+      const emailVerified = googleIdentity.identity_data?.email_verified === true || !!user.email_confirmed_at;
+      if(!googleEmail || !emailVerified) throw new Error("Google email verification could not be confirmed. Please retry with a verified Google Account.");
+      const p = restorePendingProfile();
+      if(!p || !p.first_name || !p.last_name || !validDob(p.date_of_birth)) {
+        status("Google is linked, but customer details are missing in this browser session. Please contact support before retrying.", "error");
+        return true;
+      }
+      const { error:saveError } = await supabase.from("customer_profiles").upsert({
+        user_id:user.id, first_name:p.first_name, last_name:p.last_name, date_of_birth:p.date_of_birth
+      }, { onConflict:"user_id" });
+      if(saveError) throw saveError;
+      sessionStorage.removeItem("taskbuddy_pending_customer_profile");
+      show("complete");
+      status("Customer profile saved successfully.", "ok");
+      return true;
+    }
+
+    $("phoneForm").addEventListener("submit", async (e) => {
+      e.preventDefault(); clearStatus();
+      const phone = "+91" + $("phone").value.trim();
+      const b=$("sendOtp"); busy(b,true);
+      try {
+        const { error } = await supabase.auth.signInWithOtp({ phone, options:{ shouldCreateUser:true } });
+        if(error) throw error;
+        sessionStorage.setItem("taskbuddy_signup_phone", phone);
+        $("sentTo").textContent = "OTP sent to " + phone;
+        show("otpForm");
+        status("OTP request accepted by Supabase. Delivery depends on the configured OTP provider.", "ok");
+      } catch(err) { status(err.message || "OTP could not be requested."); }
+      finally { busy(b,false,"Send OTP"); }
+    });
+
+    async function requestOtpAgain() {
+      const phone=sessionStorage.getItem("taskbuddy_signup_phone");
+      if(!phone) return status("Mobile number is missing. Please enter it again.");
+      const b=$("resendOtp"); busy(b,true);
+      try {
+        const { error }=await supabase.auth.signInWithOtp({phone,options:{shouldCreateUser:true}});
+        if(error) throw error;
+        status("OTP resend request accepted. Check your messages.", "ok");
+      } catch(err){ status(err.message || "OTP could not be resent."); }
+      finally { busy(b,false,"Resend OTP"); }
+    }
+    $("resendOtp").addEventListener("click",requestOtpAgain);
+
+    $("otpForm").addEventListener("submit", async (e) => {
+      e.preventDefault(); clearStatus();
+      const phone=sessionStorage.getItem("taskbuddy_signup_phone");
+      if(!phone) return status("Mobile number is missing. Please start again.");
+      const b=$("verifyOtp"); busy(b,true);
+      try {
+        const { data,error }=await supabase.auth.verifyOtp({phone,token:$("otp").value.trim(),type:"sms"});
+        if(error) throw error;
+        if(!data.session) throw new Error("OTP verification did not return an active session.");
+        show("profileForm");
+        status("Mobile number verified.", "ok");
+      } catch(err){ status(err.message || "OTP verification failed."); }
+      finally { busy(b,false,"Verify mobile"); }
+    });
+
+    $("backPhone").addEventListener("click",()=>show("phoneForm"));
+
+    $("profileForm").addEventListener("submit",(e)=>{
+      e.preventDefault();
+      if(!$("first").value.trim() || !$("last").value.trim() || !validDob($("dob").value)) return status("Please enter first name, last name and a valid date of birth.");
+      savePendingProfile();
+      show("googleStep");
+    });
+
+    $("googleButton").addEventListener("click",async()=>{
+      clearStatus(); const b=$("googleButton"); busy(b,true);
+      try {
+        const { data:{user}, error:userError }=await supabase.auth.getUser();
+        if(userError) throw userError;
+        if(!user) throw new Error("Your verified mobile session has expired. Please verify your mobile number again.");
+        const { error }=await supabase.auth.linkIdentity({
+          provider:"google",
+          options:{ redirectTo:window.location.origin + window.location.pathname, queryParams:{ access_type:"offline", prompt:"select_account" } }
+        });
+        if(error) throw error;
+      } catch(err){ status(err.message || "Google authorization could not start."); busy(b,false,"Authorize with Google"); }
+    });
+
+    $("loginGoogle").addEventListener("click",async()=>{
+      const b=$("loginGoogle"); busy(b,true);
+      try {
+        const { error }=await supabase.auth.signInWithOAuth({
+          provider:"google",
+          options:{ redirectTo:window.location.origin + window.location.pathname, queryParams:{ prompt:"select_account" } }
+        });
+        if(error) throw error;
+      } catch(err){ status(err.message || "Google sign-in could not start."); busy(b,false,"Continue with Google"); }
+    });
+
+    $("backPhone").addEventListener("dblclick",()=>{ sessionStorage.removeItem("taskbuddy_signup_phone"); });
+    (async()=>{
+      try {
+        const linked = await finishGoogleLinkAndSave();
+        if(linked) return;
+        const { data:{session} }=await supabase.auth.getSession();
+        if(session) {
+          const { data:{user} }=await supabase.auth.getUser();
+          const hasGoogle=(user?.identities||[]).some(i=>i.provider==="google");
+          if(hasGoogle) { show("loginStep"); status("Google account recognized. Your profile is already linked.", "ok"); }
+          else if(session.user.phone) show("profileForm");
+          else show("loginStep");
+        } else show("phoneForm");
+      } catch(err) { show("phoneForm"); status(err.message || "Could not restore the signup session."); }
+    })();
+  </script>
 </body>
 </html>
