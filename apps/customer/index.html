@@ -34,7 +34,9 @@
 
     .demo-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}.demo-nav button{margin:0;min-height:40px;padding:8px;font-size:12px}.demo-nav button.active{background:#1c638e}
     .demo-view{margin-top:12px;padding:14px;border:1px solid #e3eaf1;border-radius:14px;background:#fff}.demo-view h3{margin:0 0 10px;font-size:17px}.demo-view p{font-size:12px;line-height:1.5;color:#66798b}.demo-view label{margin-top:10px}.demo-view input,.demo-view textarea,.demo-view select{width:100%;min-height:42px;border:1px solid #d8e1ea;border-radius:10px;padding:9px;font:inherit;background:#fff}.demo-view textarea{min-height:76px;resize:vertical}.demo-view button{margin-top:10px}.demo-item{padding:11px 0;border-bottom:1px solid #edf1f5}.demo-item:last-child{border-bottom:0}.demo-item strong{font-size:13px}.demo-item small{display:block;color:#738396;font-size:11px;margin-top:4px}.demo-actions{display:flex;gap:7px;flex-wrap:wrap}.demo-actions button{width:auto;flex:1;min-width:105px;margin-top:8px;font-size:12px}.demo-pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#edf6fb;color:#285b79;font-size:10px;font-weight:700}.demo-warning{padding:9px;background:#fff8e9;border-radius:9px;color:#79551c;font-size:11px;line-height:1.45;margin:10px 0}
-    @media(max-width:420px){body{padding:12px}.panel{padding:22px 18px;border-radius:20px}h1{font-size:24px}}
+    @media(max-width:420px)
+    .booking-draft{margin-top:16px;padding:15px;border:1px solid #dce6ee;border-radius:14px;background:#fbfdff}.booking-draft h3{font-size:17px;margin:0 0 7px}.booking-draft p{font-size:12px;color:#65798c;line-height:1.5}.booking-draft label{margin-top:12px}.booking-draft textarea{width:100%;min-height:86px;border:1px solid #d8e1ea;border-radius:10px;padding:10px;font:inherit;resize:vertical}.booking-review{margin-top:12px;padding:13px;background:#f0f6fa;border-radius:12px;font-size:13px;line-height:1.6;overflow-wrap:anywhere}.booking-review strong{color:#183a55}.booking-review button{margin-top:12px}
+{body{padding:12px}.panel{padding:22px 18px;border-radius:20px}h1{font-size:24px}}
   </style>
 </head>
 <body>
@@ -104,6 +106,25 @@
           <button type="button" class="service-card" data-service="Other Personal Tasks"><span>✨</span><strong>Other Personal Tasks</strong><small>Other permitted personal tasks</small></button>
         </div>
         <div class="dash-note" id="serviceSelection" aria-live="polite"><strong>SAARTHI AI</strong>Your Intelligent Service & Operations Companion. Select a service to begin the next booking step.</div>
+        <section id="bookingDraft" class="booking-draft hidden">
+          <h3>Tell SAARTHI AI about your task</h3>
+          <p>Selected service: <strong id="bookingCategory">—</strong></p>
+          <form id="bookingRequestForm">
+            <label for="bookingTask">What work do you need done?</label>
+            <textarea id="bookingTask" maxlength="2000" required placeholder="Describe the work, quantity, condition and any important requirements"></textarea>
+            <label for="bookingAddress">Complete service address</label>
+            <input id="bookingAddress" maxlength="300" required autocomplete="street-address" placeholder="House / building, street, area, city, PIN code">
+            <label for="bookingDate">Preferred date</label>
+            <input id="bookingDate" type="date" required>
+            <label for="bookingTime">Preferred time</label>
+            <input id="bookingTime" type="time" required>
+            <label for="bookingNeeds">Additional needs or instructions</label>
+            <textarea id="bookingNeeds" maxlength="1000" placeholder="Access instructions, timing preferences or other details (optional)"></textarea>
+            <button type="submit">Review Request Details</button>
+          </form>
+          <div id="bookingReview" class="booking-review hidden" aria-live="polite"></div>
+          <div class="notice">Preview only: this request is not submitted or saved. Live AI pricing, Partner availability and booking confirmation will be connected after their approved backend workflows are built.</div>
+        </section>
         <section id="demoWorkspace" class="hidden">
           <div class="demo-warning">Interactive Demo: all actions use temporary in-memory sample data only. Nothing is saved to Supabase or a real account. No real partner is contacted and no payment is processed.</div>
           <nav class="demo-nav" aria-label="Demo customer sections">
@@ -255,6 +276,61 @@
           $("serviceSelection").innerHTML = "<strong>SAARTHI AI · " + card.dataset.service + "</strong>Service selected. The guided booking conversation and live availability connection are the next implementation step.";
         }
       });
+    });
+
+    // Customer booking intake draft: collects Rule 1 details but does not submit or persist a booking.
+    const bookingDraft = $("bookingDraft");
+    const bookingReview = $("bookingReview");
+    let selectedBookingService = "";
+    document.querySelectorAll(".service-card").forEach(card => {
+      card.addEventListener("click", () => {
+        if (demoMode) return;
+        selectedBookingService = card.dataset.service || "";
+        $("bookingCategory").textContent = selectedBookingService;
+        bookingDraft.classList.remove("hidden");
+        bookingReview.classList.add("hidden");
+        $("bookingReview").textContent = "";
+      });
+    });
+    $("bookingDate").min = new Date().toISOString().slice(0,10);
+    $("bookingRequestForm").addEventListener("submit", event => {
+      event.preventDefault();
+      const task = $("bookingTask").value.trim();
+      const address = $("bookingAddress").value.trim();
+      const date = $("bookingDate").value;
+      const time = $("bookingTime").value;
+      const needs = $("bookingNeeds").value.trim();
+      if (!selectedBookingService || !task || !address || !date || !time) {
+        status("Please complete the required task, address, date and time details.");
+        return;
+      }
+      const rows = [
+        ["Service", selectedBookingService],
+        ["Work details", task],
+        ["Address", address],
+        ["Preferred date", date],
+        ["Preferred time", time],
+        ["Additional needs", needs || "Not provided"]
+      ];
+      bookingReview.replaceChildren();
+      const heading = document.createElement("strong");
+      heading.textContent = "Review your request";
+      bookingReview.appendChild(heading);
+      rows.forEach(([label, value]) => {
+        const line = document.createElement("p");
+        const key = document.createElement("strong");
+        key.textContent = label + ": ";
+        line.append(key, document.createTextNode(value));
+        bookingReview.appendChild(line);
+      });
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.className = "secondary";
+      edit.textContent = "Edit details";
+      edit.addEventListener("click", () => bookingReview.classList.add("hidden"));
+      bookingReview.appendChild(edit);
+      bookingReview.classList.remove("hidden");
+      status("Details reviewed locally only. No booking has been submitted or saved.", "ok");
     });
 
     // Demo-only simulator: all state lives in memory and is discarded on reload/exit.
