@@ -137,10 +137,29 @@ The current repository has only the Customer frontend and profile foundation. Th
 ## 7. Later phases
 
 ### Partner SAARTHI AI
-Start only after Customer phase foundation and approved Partner onboarding/workflows are ready. Scope includes Partner onboarding guidance, eligibility/skills, availability, eligible request explanations, active-work instructions, status/evidence guidance and performance insights. Rule 198 location sharing applies only to active bookings. Any Duty-ON location feed to Admin remains excluded until separately approved as Final.
+Start after the Customer phase foundation and approved Partner onboarding/workflows are ready. Partner AI must be a practical work and earning companion, not a promise of guaranteed income.
+
+**Partner guidance and earning improvement**
+- Explain onboarding requirements, profile completeness, verification status, approved skills and missing eligibility items.
+- Help the Partner describe skills accurately; recommend relevant training or additional skills only as suggestions, never auto-certify a skill or licence.
+- Explain how availability, service area, skill match and distance affect eligible job opportunities.
+- Explain each eligible request: category, Customer-stated scope, permitted location/distance, schedule, estimated duration and approved price/earning breakdown when backend records exist.
+- Give work-readiness guidance: confirm scope before accepting, arrive on time, communicate professionally, follow safety instructions, document approved milestones and request Customer approval before extra work or price/scope changes.
+- Analyze completed work, acceptance/decline patterns, cancellations, punctuality, verified feedback and earnings records to identify actionable improvements.
+- Show transparent earning summaries by completed job and time period, separating platform fees/adjustments where applicable. Never invent earnings, guarantee job volume or promise higher income.
+- Identify possible causes of low job opportunities only when supported by recorded data, such as incomplete profile, limited availability, skill/category mismatch or service-area coverage.
+- Suggest fair, rule-compliant ways to improve eligibility and work quality. Never encourage unsafe speed, false claims, rating manipulation, off-platform transactions or discriminatory selection.
+- Provide active-work instructions and explain the next approved status/evidence step. Escalate safety concerns, disputes, payment issues and exceptional cases to authorized human staff.
+
+**Partner activity and performance record**
+Subject to approved schema, purpose limitation and retention, maintain timestamped records for onboarding progress, consent/permission state, skill/profile changes, availability changes, eligible request offers, Partner responses, accepted assignments, work status transitions, Customer-approved scope/price changes, attendance/milestone evidence references, completion confirmation, cancellations with recorded reason, feedback, support cases, notifications and verified earning/payout ledger references. Preserve source and distinguish Partner-entered information, Customer-entered information, AI recommendations and server-verified facts.
+
+Do not create a hidden employee-surveillance score. Performance insights must show underlying factors, allow correction/dispute of inaccurate records, account for factors outside the Partner's control where supported, and never trigger automatic suspension, rejection, payout hold or penalty. Such high-impact decisions require authorized human review.
+
+Rule 198 location sharing applies only to active bookings, with explicit consent and role-based access. Any Partner Duty-ON location feed to Admin remains Proposed and excluded until separately approved as Final.
 
 ### Founder/Admin SAARTHI AI
-Start after Customer and Partner event contracts are stable. Provide authorized operational overview, exception queues, summaries, trend detection, approval workflows and audit search. AI may recommend or prepare actions; authorized humans retain control of high-impact decisions.
+Start after Customer and Partner event contracts are stable. Provide authorized operational overview, customer and partner records, exception queues, summaries, trend detection, approval workflows and audit search. Admin access must be role- and purpose-based, logged, and limited to records needed for the task. Sensitive records (including precise location, identity documents and private support content) require stricter permissions and access logging; admin visibility does not mean unrestricted access by every staff account. Provide searchable timelines and exports only to explicitly authorized roles. AI may recommend or prepare actions; authorized humans retain control of high-impact decisions.
 
 ## 8. Explicit exclusions
 - No 24x7 tracking of Customers or Partners.
