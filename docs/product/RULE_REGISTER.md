@@ -13,6 +13,11 @@
 
 | Rule | Subject | Status | Recorded decision |
 |---:|---|---|---|
+| 1 | Customer work details | Final (historically recorded) | “Customer अपने काम की पूरी जानकारी, पता, समय और जरूरत बताएगा।” Original source record/provenance still needs archival verification. |
+| 2 | Scope increase approval | Final (historically recorded) | “काम बढ़ने पर Partner कारण बताएगा और Customer की मंजूरी लेगा।” Original source record/provenance still needs archival verification. |
+| 3 | Extra time and price approval | Final (historically recorded) | “अतिरिक्त समय और कीमत पहले मंजूर करवानी होगी।” Original source record/provenance still needs archival verification. |
+| 11 | AI Partner matching | Final (historically recorded) | “AI सही Skill, दूरी और उपलब्धता वाला Partner खोजेगा।” Original source record/provenance still needs archival verification. |
+| 17 | AI booking preparation | Final (historically recorded) | “AI Customer से जानकारी लेकर Booking तैयार करेगा।” Original source record/provenance still needs archival verification. |
 | 16 | Service categories | Final | Approved category set is recorded in MASTER_SPEC.md; category launch activation remains readiness-controlled. |
 | 41 | Customer Membership Tiers | Final | Silver, Gold and Platinum membership tiers; exact benefits and eligibility should be recovered from the original approved rule before implementation. |
 | 42 | Partner Live Selfie & AI Face Verification | Final | Partner live selfie and AI-assisted face verification; exact liveness, manual-review and retention controls must be recovered before implementation. |
@@ -65,3 +70,18 @@ Before implementation of any rule whose exact text/status is missing:
 5. only then mark the rule implementation-ready.
 
 Never infer a missing rule from a neighbouring rule number. Never change Pending/Future to Final without explicit approval.
+
+
+## Newly confirmed product direction (2026-12-10)
+
+- **TaskBuddy is app-only:** do not create a separate public website/website product. Build separate Customer, Partner and Founder/Admin apps. Android packaging/distribution (Play Store vs direct APK) remains undecided; the current Customer web/PWA shell is not the completed app.
+- **SAARTHI personal assistants:** each Customer and each Partner has an individual, role-scoped personal assistant. Founder/Admin receives a manager-like Proactive AI Business Manager for authorized A-to-Z operations, reporting, follow-up and improvement guidance.
+- **Proactive app-health monitoring:** monitor available Customer/Partner app and backend telemetry to identify observable crashes, workflow failures, latency, location/permission issues, notification failures, API/database/integration errors and regressions as soon as signals are available, preferably before complaints. Every alert must carry evidence, severity, impact, confidence, recommended checks/fix, owner and status. No promise of detecting uninstrumented failures.
+- **Proactive suggestions:** AI should identify business and product gaps, risks, capacity needs and improvement opportunities, rank them and explain supporting evidence. Suggestions do not become approved rules or production features automatically.
+- **Autonomy and privacy:** only pre-approved reversible low-risk actions may run automatically. High-impact financial, safety, dispute, account, pricing and release decisions require authorized human approval. No covert screen/keystroke surveillance or unrestricted private-message monitoring. New telemetry/data collection requires explicit Owner approval.
+
+## Additional historical rule recovery still required
+
+- Exact wording/status for all remaining rules is not available in the verified register. In particular, Rules 75–79 have only partial thematic recollection (alternatives, attendance, fair distribution and backup); do not invent individual titles or wording.
+- Rules 1, 2, 3, 11 and 17 above are recorded from prior discussion, but their original source records should still be archived to complete provenance.
+- The historical report that Rules 1–40 were Final is not enough to reconstruct missing individual rule text. Rules not transcribed here remain unverified and must not be inferred.
