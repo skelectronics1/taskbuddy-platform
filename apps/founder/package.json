@@ -1,0 +1,13 @@
+{
+  "name": "@taskbuddy/founder",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "android:add": "cap add android",
+    "android:sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0"
+  }
+}
