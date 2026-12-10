@@ -22,10 +22,18 @@
 | 195 | Customer-owned vehicle driving service | Final | Customer supplies vehicle; Partner supplies driving service; approved time-based pricing includes hourly, half-day, full-day and approved extended-hour pricing. |
 | 196 | Customer & Partner Driver Service Preferences | Final | Customer chooses Two-Wheeler or Four-Wheeler driver; only Partners with a valid, verified matching licence receive the request. |
 | 197 | Historical rule not recovered | Pending | Do not implement or activate. Recover exact title and text. |
-| 198 | Historical rule not recovered | Pending | Do not implement or activate. Recover exact title and text. |
+| 198 | Universal Customer & Partner Live Location Tracking | Final | Owner approved on 2026-12-10: during an active booking, Customer and Partner can view each other's live location across services; show route, distance and ETA; correlate location with booking status; raise alerts for GPS/location being disabled or anomalous tracking, and SOS/Founder alerts; stop mutual tracking when booking is completed or cancelled. Apply explicit notice/consent and access controls. |
 | 199 | Home Shifting | Final | Customer arranges/pays truck/tempo; AI estimate considers workload factors; multiple Partners as needed; unloading, room placement and arrangement; item verification; Customer approval for scope/price changes; fixed payout for approved workload; no hidden fees. |
 | 200 | Partner booking notification category prominence | Final | Exact service category must be prominent in Partner booking notification. |
 | 201 | Furniture Assembly/Installation | Future | Proposed future category/service; inactive and not launch-enabled. |
+
+## Approved cross-cutting requirements (numbering to be cross-checked)
+
+- **Customer & Partner app-open Location Permission Check — Final (owner approved 2026-12-10):** whenever either app is opened, check the device's current location-permission status. If permission is already granted, do not show another OS permission prompt. If permission is denied/revoked, explain why location is needed and guide the user to the relevant Android/app settings or request permission when the platform permits. Never silently enable location or imply the app can grant OS permission itself. Request only permissions needed for the feature being used; do not request unrelated permissions.
+
+## Proposed requirements (not Final; approval/scope still required)
+
+- **Partner Duty-ON Live Location to Admin:** Partner location should be fetched at login and shared with authorized Admin users while Partner Duty is ON; stop Admin live tracking when Duty is OFF. Define explicit Partner notice/consent, visibility, update frequency, retention, battery/network behavior, stale-location handling and emergency access before marking Final. This is separate from Rule 198's Customer–Partner active-booking mutual tracking.
 
 ## Other recorded product constraints (rule number to be cross-checked)
 
