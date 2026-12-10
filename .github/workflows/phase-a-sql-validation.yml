@@ -28,7 +28,7 @@ jobs:
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.67.1
 
       - name: Stage draft as a temporary local-only migration
         run: |
@@ -45,4 +45,9 @@ jobs:
 
       - name: Stop local stack
         if: always()
-        run: supabase stop --no-backup
+        run: |
+          if command -v supabase >/dev/null 2>&1; then
+            supabase stop --no-backup
+          else
+            echo 'Supabase CLI was not installed; nothing to stop.'
+          fi
