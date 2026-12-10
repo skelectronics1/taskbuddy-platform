@@ -284,7 +284,7 @@
       if(!action)return;
       const booking=demoBookingById(action.dataset.id); if(!booking)return;
       if(action.dataset.bookingAction==="view") {
-        demoView.innerHTML='<h3>Booking details</h3><p><strong>'+escapeHtml(booking.id)+'</strong></p><p>Service: '+escapeHtml(booking.service)+'</p><p>Task: '+escapeHtml(booking.description)+'</p><p>Preferred: '+escapeHtml(booking.date)+' '+escapeHtml(booking.time)+'</p><p>Area: '+escapeHtml(booking.area)+'</p><p>Status: <span class="demo-pill">'+escapeHtml(booking.status)+'</span></p>'+demoPriceNote()+'<p>Payment: '+escapeHtml(booking.payment)+'</p><button type="button" class="secondary" id="demoBackBookings">Back to bookings</button>';
+        demoView.innerHTML='<h3>Booking details</h3><p><strong>'+escapeHtml(booking.id)+'</strong></p><p>Service: '+escapeHtml(booking.service)+'</p><p>Task: '+escapeHtml(booking.description)+'</p><p>Preferred: '+escapeHtml(booking.date)+' '+escapeHtml(booking.time)+'</p><p>Area: '+escapeHtml(booking.area)+'</p><p>Status: <span class="demo-pill">'+escapeHtml(booking.status)+'</span></p>'+demoPriceNote()+'<p>Payment: '+escapeHtml(booking.payment)+'</p><button type="button" id="demoPay" data-id="'+booking.id+'">Simulate payment (no charge)</button><button type="button" class="secondary" id="demoBackBookings">Back to bookings</button>';
         $("demoBackBookings").onclick=()=>demoSetView("bookings");
       } else if(action.dataset.bookingAction==="edit") {
         demoView.innerHTML='<h3>Update demo booking</h3><label for="editTask">Task description</label><textarea id="editTask">'+escapeHtml(booking.description)+'</textarea><label for="editDate">Preferred date</label><input id="editDate" type="date" value="'+escapeHtml(booking.date)+'"><label for="editTime">Preferred time</label><input id="editTime" type="time" value="'+escapeHtml(booking.time)+'"><label for="editArea">Area</label><input id="editArea" value="'+escapeHtml(booking.area)+'"><button type="button" id="demoSaveBooking">Save demo changes</button><button type="button" class="secondary" id="demoBackBookings">Back</button>';
@@ -301,6 +301,14 @@
     });
     $("demoWorkspace").addEventListener("change",e=>{
       if(e.target.id==="demoService") demoState.service=e.target.value;
+    });
+    $("serviceGrid").addEventListener("click",e=>{
+      const card=e.target.closest(".service-card");
+      if(!card||!demoMode)return;
+      demoState.service=card.dataset.service;
+      document.querySelectorAll(".service-card").forEach(item=>item.classList.toggle("selected",item===card));
+      $("serviceSelection").innerHTML="<strong>SAARTHI AI · "+escapeHtml(demoState.service)+"</strong>Service selected. Continue with the demo booking form below.";
+      demoSetView("home");
     });
     $("demoWorkspace").addEventListener("click",e=>{
       if(e.target.id==="demoCreateBooking") {
