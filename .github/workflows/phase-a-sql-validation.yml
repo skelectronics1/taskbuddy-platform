@@ -1,5 +1,12 @@
 name: Phase A SQL validation (isolated local Supabase)
 on:
+  push:
+    branches:
+      - 'review/**'
+    paths:
+      - 'docs/review/phase_a_identity_foundation.sql.draft'
+      - 'supabase/tests/phase_a_identity_security.test.sql'
+      - '.github/workflows/phase-a-sql-validation.yml'
   pull_request:
     paths:
       - 'docs/review/phase_a_identity_foundation.sql.draft'
