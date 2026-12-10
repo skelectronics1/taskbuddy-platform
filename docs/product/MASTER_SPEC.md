@@ -90,6 +90,21 @@ A Partner booking/request notification must prominently show the exact service c
 - Customer booking search/filter includes Booking ID and Partner name search; date and service-category filters; separate Pending, Completed and Cancelled lists; and access to past booking details, bill and available photos.
 - Customer & Partner App Feedback is for technical/usability problems (bugs, errors, broken screens, confusing app behaviour). AI can categorize and group recurring reports and show the Founder affected feature, frequency and impact. Founder prioritizes fixes. Reporter can see status and resolution. Service-quality feedback remains a separate workflow.
 
+## 8.1 Customer location selection and permission onboarding
+
+**Owner-approved product decision (2026-12-10):**
+
+- In the Customer booking flow, the Customer can request a one-time current-device location or choose the service location by moving/selecting a pin on Google Maps.
+- The selected pin's coordinates and resolved address are shown for Customer review; the address remains editable before the request is reviewed.
+- A location used to prepare a booking is not continuous/background tracking. Any live location sharing with a Partner during an active booking requires a separately approved workflow, clear purpose, explicit Customer consent and visible sharing controls.
+- On first app open, show a short permission/privacy introduction explaining Location, Photos/Camera and Notifications.
+- Request operating-system/browser permissions only at the point the Customer invokes the relevant feature: location when they tap current location; photo/camera access when an attachment/capture feature is used; notifications only after the Customer opts into booking alerts.
+- Do not request Contacts, Microphone or background-location access for the current Customer booking flow.
+- A denied permission must not block manual address entry or other unrelated app functions.
+- Google Maps browser API key must be restricted to TaskBuddy web origins and only the required Maps JavaScript and Geocoding APIs. Never commit a server-side or unrestricted credential.
+
+**Implementation status:** Permission introduction and booking-form GPS/map-picker controls are present in the Customer frontend. Actual embedded Google Map and reverse geocoding remain pending a restricted Google Maps browser API key and configuration; end-to-end Android permission testing is also pending. Do not describe this feature as live/deployed until tested on the Customer PWA.
+
 ## 9. Launch strategy and readiness
 
 Do not expand the service catalogue or activate unapproved ideas while the launch set is being prepared. Prioritize activating, testing and preparing already-finalized launch services. Public launch depends on sufficient verified Partner coverage in selected categories and launch areas.
