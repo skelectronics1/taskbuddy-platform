@@ -16,6 +16,7 @@
     "android:sync:founder": "npm run android:sync --workspace @taskbuddy/founder"
   },
   "devDependencies": {
-    "@capacitor/cli": "^9.0.0"
+    "@capacitor/cli": "^9.0.0",
+    "typescript": "^5.9.3"
   }
 }
