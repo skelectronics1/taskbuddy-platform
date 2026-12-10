@@ -92,7 +92,8 @@
 
 ## Explicitly not launch-enabled by default
 
-- Rules 197–198: Pending.
+- Rule 197: Pending.
+- Rule 198: Final — mutual Customer/Partner live location is limited to active bookings and stops on completion/cancellation.
 - Rule 201 Furniture Assembly/Installation: Future/inactive.
 - Utility bill payment: explicitly removed from scope; do not implement unless explicitly re-approved.
 - Staff departments: inactive at initial launch unless separately approved.
