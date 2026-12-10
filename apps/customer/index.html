@@ -381,8 +381,10 @@
       $("mapStatus").textContent="Requesting your current location…";
       navigator.geolocation.getCurrentPosition(async position=>{
         setSelectedLocation(position.coords.latitude,position.coords.longitude,"gps");
-        try { await ensureGoogleMap(); }
-        catch(error) { $("mapStatus").textContent="GPS location captured. " + error.message; }
+        try {
+          await ensureGoogleMap();
+          setSelectedLocation(position.coords.latitude,position.coords.longitude,"gps");
+        } catch(error) { $("mapStatus").textContent="GPS location captured. " + error.message; }
       },error=>{
         const messages={1:"Location permission was denied. Allow it in browser/site settings or enter the address manually.",2:"Current location is unavailable. Try again or enter the address manually.",3:"Location request timed out. Please try again."};
         $("mapStatus").textContent=messages[error.code]||"Could not get your location. Enter the address manually.";
