@@ -28,6 +28,9 @@
     .status.show{display:block}.status.error{background:#fff0ef;color:#a3312a}.status.ok{background:#edf8f1;color:#23633b}
     .google{display:flex;align-items:center;justify-content:center;gap:10px}.google b{font-size:18px;color:#4285f4}
     .foot{font-size:11px;line-height:1.5;color:#91a0ae;text-align:center;margin:17px 5px 0}
+
+    .dashboard{margin-top:18px}.dash-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.dash-head h2{font-size:22px;margin:6px 0}.dash-head p{font-size:13px;color:#6a7b8e;margin:0 0 16px;line-height:1.45}
+    .dash-search{margin:0 0 16px}.service-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.service-card{margin:0;text-align:left;min-height:100px;padding:14px;background:#f8fafc;color:#183a55;border:1px solid #e3eaf1;border-radius:15px}.service-card strong{display:block;font-size:13px;margin:7px 0 4px}.service-card small{display:block;color:#718195;font-size:11px;font-weight:500;line-height:1.35}.service-card.selected{border-color:#367da7;background:#edf6fb}.dash-note{margin-top:16px;padding:14px;border-radius:14px;background:#f0f6fa;color:#365b75;font-size:12px;line-height:1.5}.dash-note strong{display:block;color:#183a55;font-size:14px;margin-bottom:4px}
     @media(max-width:420px){body{padding:12px}.panel{padding:22px 18px;border-radius:20px}h1{font-size:24px}}
   </style>
 </head>
@@ -80,6 +83,23 @@
       <div id="complete" class="hidden">
         <div class="notice">Your customer profile has been saved. Signup is complete.</div>
       </div>
+
+      <section id="dashboard" class="hidden dashboard">
+        <div class="dash-head"><div><div class="eyebrow">Customer home</div><h2 id="dashGreeting">Welcome to TaskBuddy</h2><p>What do you need help with today?</p></div></div>
+        <label for="serviceSearch">Find a service</label>
+        <input id="serviceSearch" class="dash-search" type="search" placeholder="Search available services">
+        <div class="service-grid" id="serviceGrid">
+          <button type="button" class="service-card" data-service="Home Services"><span>🏠</span><strong>Home Services</strong><small>Help with permitted home tasks</small></button>
+          <button type="button" class="service-card" data-service="Hospital Assistance"><span>🏥</span><strong>Hospital Assistance</strong><small>Non-medical assistance and support</small></button>
+          <button type="button" class="service-card" data-service="Government Office Assistance"><span>🏛️</span><strong>Government Office Assistance</strong><small>Permitted in-person assistance</small></button>
+          <button type="button" class="service-card" data-service="Document & Form Assistance"><span>📄</span><strong>Document & Form Assistance</strong><small>Help with documents and forms</small></button>
+          <button type="button" class="service-card" data-service="Office & Business Assistance"><span>💼</span><strong>Office & Business Assistance</strong><small>Permitted office and business tasks</small></button>
+          <button type="button" class="service-card" data-service="Pickup & Drop"><span>📦</span><strong>Pickup & Drop</strong><small>Eligible pickup and delivery tasks</small></button>
+          <button type="button" class="service-card" data-service="Senior Citizen Assistance"><span>🤝</span><strong>Senior Citizen Assistance</strong><small>Everyday non-medical support</small></button>
+          <button type="button" class="service-card" data-service="Other Personal Tasks"><span>✨</span><strong>Other Personal Tasks</strong><small>Other permitted personal tasks</small></button>
+        </div>
+        <div class="dash-note" id="serviceSelection" aria-live="polite"><strong>SAARTHI AI</strong>Your Intelligent Service & Operations Companion. Select a service to begin the next booking step.</div>
+      </section>
       <div id="status" class="status" role="status"></div>
     </section>
     <p class="foot">Customer app only · Partner registration is handled in a separate app.</p>
@@ -99,7 +119,7 @@
     $("sendOtp").disabled = true;
     $("sendOtp").textContent = "OTP signup temporarily paused";
     $("sendOtp").title = "OTP provider setup is pending";
-    const steps = ["phoneForm","otpForm","profileForm","googleStep","loginStep","signedIn","complete"];
+    const steps = ["phoneForm","otpForm","profileForm","googleStep","loginStep","signedIn","complete","dashboard"];
     function status(message, kind="error") {
       $("status").textContent = message;
       $("status").className = "status show " + kind;
@@ -107,10 +127,10 @@
     function clearStatus(){ $("status").className = "status"; $("status").textContent = ""; }
     function show(step) {
       steps.forEach(id => $(id).classList.toggle("hidden", id !== step));
-      const n = ({phoneForm:1,otpForm:2,profileForm:3,googleStep:4,loginStep:0,signedIn:0,complete:4})[step] ?? 1;
+      const n = ({phoneForm:1,otpForm:2,profileForm:3,googleStep:4,loginStep:0,signedIn:0,complete:4,dashboard:4})[step] ?? 1;
       $("stage").textContent = step === "loginStep" ? "Customer login" : step === "complete" ? "Signup complete" : "Customer signup · Step " + n + " of 4";
-      $("heading").textContent = ({phoneForm:"Create your customer account",otpForm:"Verify your mobile number",profileForm:"Tell us about yourself",googleStep:"Authorize your Google email",loginStep:"Welcome back",signedIn:"Welcome back",complete:"Customer account created"})[step];
-      $("description").textContent = ({phoneForm:"Verify your Indian mobile number first.",otpForm:"Enter the one-time password sent to your mobile number.",profileForm:"All three details are required.",googleStep:"Link your verified Google identity to this same account.",loginStep:"Sign in with the Google Account linked during signup.",signedIn:"You are signed in. Customer home/dashboard is the next build step.",complete:"Your account details are now saved."})[step];
+      $("heading").textContent = ({phoneForm:"Create your customer account",otpForm:"Verify your mobile number",profileForm:"Tell us about yourself",googleStep:"Authorize your Google email",loginStep:"Welcome back",signedIn:"Welcome back",complete:"Customer account created",dashboard:"Your TaskBuddy home"})[step];
+      $("description").textContent = ({phoneForm:"Verify your Indian mobile number first.",otpForm:"Enter the one-time password sent to your mobile number.",profileForm:"All three details are required.",googleStep:"Link your verified Google identity to this same account.",loginStep:"Sign in with the Google Account linked during signup.",signedIn:"You are signed in. Customer home/dashboard is the next build step.",complete:"Your account details are now saved.",dashboard:"Choose a service to get started."})[step];
       for(let i=1;i<=4;i++) $("bar"+i).classList.toggle("active", i<=n && step!=="loginStep");
       clearStatus();
     }
@@ -202,6 +222,21 @@
       finally { busy(b,false,"Verify mobile"); }
     });
 
+
+    $("serviceSearch").addEventListener("input", () => {
+      const q = $("serviceSearch").value.trim().toLowerCase();
+      document.querySelectorAll(".service-card").forEach(card => {
+        card.classList.toggle("hidden", !card.dataset.service.toLowerCase().includes(q));
+      });
+    });
+    document.querySelectorAll(".service-card").forEach(card => {
+      card.addEventListener("click", () => {
+        document.querySelectorAll(".service-card").forEach(item => item.classList.remove("selected"));
+        card.classList.add("selected");
+        $("serviceSelection").innerHTML = "<strong>SAARTHI AI · " + card.dataset.service + "</strong>Service selected. The guided booking conversation and live availability connection are the next implementation step.";
+      });
+    });
+
     $("backPhone").addEventListener("click",()=>show("phoneForm"));
     $("showLogin").addEventListener("click",()=>show("loginStep"));
     $("backToSignup").addEventListener("click",()=>show("phoneForm"));
@@ -250,7 +285,7 @@
           if(hasGoogle) {
             const { data:profile, error:profileError } = await supabase.from("customer_profiles").select("user_id").eq("user_id", user.id).maybeSingle();
             if(profileError) throw profileError;
-            if(profile) { $("welcomeText").textContent = "Signed in as " + (user.email || "your registered Google Account") + ". Mobile OTP is not required for returning login."; show("signedIn"); status("Google login successful.", "ok"); }
+            if(profile) { $("dashGreeting").textContent = "Welcome back" + (profile.first_name ? ", " + profile.first_name : "") + "!"; show("dashboard"); status("Google login successful.", "ok"); }
             else { await supabase.auth.signOut(); show("phoneForm"); status("This Google Account has no completed TaskBuddy Customer profile. Please complete the approved mobile-verification signup first."); }
           }
           else if(session.user.phone) show("profileForm");
