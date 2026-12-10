@@ -174,7 +174,8 @@
       }, { onConflict:"user_id" });
       if(saveError) throw saveError;
       sessionStorage.removeItem("taskbuddy_pending_customer_profile");
-      show("complete");
+      show("dashboard");
+      $("dashGreeting").textContent = "Welcome, " + p.first_name;
       status("Customer profile saved successfully.", "ok");
       return true;
     }
