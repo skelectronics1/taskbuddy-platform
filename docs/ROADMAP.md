@@ -15,7 +15,8 @@
 ## Phase 1 — Engineering foundation
 - [ ] Select and pin frontend framework/toolchain.
 - [ ] Configure monorepo workspace, formatting, linting, type checking and CI.
-- [ ] Establish separate app shells, routing and app-specific design systems.
+- [ ] Confirm Android app packaging/distribution target (Play Store or direct APK) with Owner.
+- [ ] Establish separate Customer, Partner and Founder/Admin app shells, routing and app-specific design systems; no separate public website.
 - [ ] Add safe environment configuration and secret scanning.
 - [ ] Add automated build/test pipeline.
 
@@ -49,7 +50,8 @@
 - [ ] Partner App: onboarding, verification, availability, eligible requests, active work, earnings and support.
 - [ ] Founder/Admin App: verification queues, operations, pricing governance, bookings, support, safety, finance, reports and audit.
 - [ ] Separate design systems and navigation.
-- [ ] Android-first responsive, accessible and low-bandwidth UX.
+- [ ] Android-first, accessible and low-bandwidth app UX for the selected app packaging target.
+- [ ] Implement app crash/error/performance telemetry and release regression checks with privacy-safe data minimization.
 
 **Exit:** Role-specific journeys work on real Android devices using the selected app packaging target; no cross-role data leakage.
 
@@ -66,10 +68,12 @@
 ## Phase 6 — AI assistance and operational intelligence
 - [ ] Customer SAARTHI AI first: approved customer intents, authorized event trail, booking guidance and status explanations.
 - [ ] Partner SAARTHI AI second: onboarding, eligibility, availability and active-work guidance.
-- [ ] Founder/Admin SAARTHI AI third: authorized operational overview, exceptions, approvals and audit search.
+- [ ] Founder/Admin SAARTHI AI third: proactive AI Business Manager with A-to-Z reports, department/work queue coordination, app-health monitoring, pre-complaint anomaly alerts, improvement suggestions, authorized task follow-up, escalation and outcome verification.
 - [ ] Define typed event contracts, data minimization, retention and role-based access before production collection.
 - [ ] Add end-to-end AI operations: observe, record, discover needs/gaps, detect, diagnose, recommend, safely execute approved low-risk tasks, verify and report.
+- [ ] Add Customer/Partner app-health monitoring for crashes, login, booking, assignment, location/permissions, notifications, API/database/integration errors, latency and release regressions where observable.
 - [ ] Add SAARTHI self-monitoring for model/tool health, failures, latency, cost limits, missed events and safe degraded operation.
+- [ ] Add evidence-backed proactive recommendations and prioritized business/product gap reports; never claim coverage where telemetry is absent.
 - [ ] Add traceable gap/recommendation queue; new rules, features and data collection remain awaiting Owner approval until explicitly approved.
 - [ ] Categorization, summaries and operational recommendations.
 - [ ] Internal routing/coordination only when approved and staffed.
@@ -97,3 +101,8 @@
 - Rule 201 Furniture Assembly/Installation: Future/inactive.
 - Utility bill payment: explicitly removed from scope; do not implement unless explicitly re-approved.
 - Staff departments: inactive at initial launch unless separately approved.
+
+
+## App-only product constraint
+
+TaskBuddy must ship as three separate apps (Customer, Partner, Founder/Admin), not as a separate public website. Android packaging/distribution is still to be selected by the Owner (Play Store or direct APK). Do not mark app delivery complete while only the existing Customer web/PWA shell exists.
