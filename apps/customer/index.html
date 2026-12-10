@@ -31,6 +31,9 @@
 
     .dashboard{margin-top:18px}.dash-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.dash-head h2{font-size:22px;margin:6px 0}.dash-head p{font-size:13px;color:#6a7b8e;margin:0 0 16px;line-height:1.45}
     .dash-search{margin:0 0 16px}.service-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.service-card{margin:0;text-align:left;min-height:100px;padding:14px;background:#f8fafc;color:#183a55;border:1px solid #e3eaf1;border-radius:15px}.service-card strong{display:block;font-size:13px;margin:7px 0 4px}.service-card small{display:block;color:#718195;font-size:11px;font-weight:500;line-height:1.35}.service-card.selected{border-color:#367da7;background:#edf6fb}.dash-note{margin-top:16px;padding:14px;border-radius:14px;background:#f0f6fa;color:#365b75;font-size:12px;line-height:1.5}.dash-note strong{display:block;color:#183a55;font-size:14px;margin-bottom:4px}
+
+    .demo-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}.demo-nav button{margin:0;min-height:40px;padding:8px;font-size:12px}.demo-nav button.active{background:#1c638e}
+    .demo-view{margin-top:12px;padding:14px;border:1px solid #e3eaf1;border-radius:14px;background:#fff}.demo-view h3{margin:0 0 10px;font-size:17px}.demo-view p{font-size:12px;line-height:1.5;color:#66798b}.demo-view label{margin-top:10px}.demo-view input,.demo-view textarea,.demo-view select{width:100%;min-height:42px;border:1px solid #d8e1ea;border-radius:10px;padding:9px;font:inherit;background:#fff}.demo-view textarea{min-height:76px;resize:vertical}.demo-view button{margin-top:10px}.demo-item{padding:11px 0;border-bottom:1px solid #edf1f5}.demo-item:last-child{border-bottom:0}.demo-item strong{font-size:13px}.demo-item small{display:block;color:#738396;font-size:11px;margin-top:4px}.demo-actions{display:flex;gap:7px;flex-wrap:wrap}.demo-actions button{width:auto;flex:1;min-width:105px;margin-top:8px;font-size:12px}.demo-pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#edf6fb;color:#285b79;font-size:10px;font-weight:700}.demo-warning{padding:9px;background:#fff8e9;border-radius:9px;color:#79551c;font-size:11px;line-height:1.45;margin:10px 0}
     @media(max-width:420px){body{padding:12px}.panel{padding:22px 18px;border-radius:20px}h1{font-size:24px}}
   </style>
 </head>
@@ -101,6 +104,17 @@
           <button type="button" class="service-card" data-service="Other Personal Tasks"><span>✨</span><strong>Other Personal Tasks</strong><small>Other permitted personal tasks</small></button>
         </div>
         <div class="dash-note" id="serviceSelection" aria-live="polite"><strong>SAARTHI AI</strong>Your Intelligent Service & Operations Companion. Select a service to begin the next booking step.</div>
+        <section id="demoWorkspace" class="hidden">
+          <div class="demo-warning">Interactive Demo: all actions use temporary in-memory sample data only. Nothing is saved to Supabase or a real account. No real partner is contacted and no payment is processed.</div>
+          <nav class="demo-nav" aria-label="Demo customer sections">
+            <button type="button" class="secondary active" data-demo-view="home">Home</button>
+            <button type="button" class="secondary" data-demo-view="bookings">My Bookings</button>
+            <button type="button" class="secondary" data-demo-view="support">Support</button>
+            <button type="button" class="secondary" data-demo-view="notifications">Alerts</button>
+            <button type="button" class="secondary" data-demo-view="profile">Profile</button>
+          </nav>
+          <div id="demoView" class="demo-view" aria-live="polite"></div>
+        </section>
       </section>
       <div id="status" class="status" role="status"></div>
     </section>
@@ -229,33 +243,104 @@
 
     $("serviceSearch").addEventListener("input", () => {
       const q = $("serviceSearch").value.trim().toLowerCase();
-      document.querySelectorAll(".service-card").forEach(card => {
-        card.classList.toggle("hidden", !card.dataset.service.toLowerCase().includes(q));
-      });
+  
+    // Demo-only simulator: all state lives in memory and is discarded on reload/exit.
+    const demoState = { service:"", view:"home", bookings:[], tickets:[], notifications:[
+      {id:1,title:"Welcome to TaskBuddy Demo",body:"Explore the customer preview. No real service is booked.",read:false}
+    ], profile:{first:"Demo",last:"Customer",email:"demo@example.test",phone:"Not connected"} };
+    const demoView = $("demoView");
+    const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+    const demoServices = ["Home Services","Hospital Assistance","Government Office Assistance","Document & Form Assistance","Office & Business Assistance","Pickup & Drop","Senior Citizen Assistance","Other Personal Tasks"];
+    function demoSetView(view) {
+      demoState.view=view;
+      document.querySelectorAll("[data-demo-view]").forEach(btn=>btn.classList.toggle("active",btn.dataset.demoView===view));
+      renderDemoView();
+    }
+    function demoPriceNote(){ return '<div class="demo-warning">Sample estimate: ₹499 (illustrative only; not a TaskBuddy tariff or final quote).</div>'; }
+    function renderDemoView() {
+      if(!demoMode) return;
+      if(demoState.view==="home") {
+        demoView.innerHTML = '<h3>Start a demo booking</h3><p>Select a service above, then create a sample request. This will not contact a Partner.</p><label for="demoService">Service category</label><select id="demoService">'+demoServices.map(x=>'<option '+(x===demoState.service?'selected':'')+'>'+escapeHtml(x)+'</option>').join('')+'</select><label for="demoTask">What do you need help with?</label><textarea id="demoTask" placeholder="Describe the task for this demo"></textarea><label for="demoDate">Preferred date</label><input id="demoDate" type="date" min="'+new Date().toISOString().slice(0,10)+'"><label for="demoTime">Preferred time</label><input id="demoTime" type="time"><label for="demoArea">Area / locality (demo only)</label><input id="demoArea" placeholder="Enter a sample locality"><div id="demoPrice">'+demoPriceNote()+'</div><button type="button" id="demoCreateBooking">Create Demo Booking</button>';
+      } else if(demoState.view==="bookings") {
+        demoView.innerHTML = '<h3>My Demo Bookings</h3><p>Try viewing, updating, progressing or cancelling sample bookings.</p>'+(demoState.bookings.length ? demoState.bookings.map(x=>'<div class="demo-item"><strong>'+escapeHtml(x.service)+'</strong><small>'+escapeHtml(x.id)+' · '+escapeHtml(x.date||"Date not selected")+' '+escapeHtml(x.time||"")+' · '+escapeHtml(x.area||"")+'</small><small>'+escapeHtml(x.description)+'</small><p><span class="demo-pill">'+escapeHtml(x.status)+'</span></p><div class="demo-actions"><button type="button" class="secondary" data-booking-action="view" data-id="'+x.id+'">View details</button><button type="button" class="secondary" data-booking-action="edit" data-id="'+x.id+'" '+(x.status==="Cancelled"?"disabled":"")+'>Update</button><button type="button" class="secondary" data-booking-action="advance" data-id="'+x.id+'" '+(["Completed","Cancelled"].includes(x.status)?"disabled":"")+'>Next status</button><button type="button" class="secondary" data-booking-action="cancel" data-id="'+x.id+'" '+(["Completed","Cancelled"].includes(x.status)?"disabled":"")+'>Cancel</button></div></div>').join('') : '<p>No demo bookings yet. Go to Home to create one.</p>');
+      } else if(demoState.view==="support") {
+        demoView.innerHTML = '<h3>Customer Support (Demo)</h3><p>Submit a sample support request and see it listed below. No real support team receives it.</p><label for="demoSupportTopic">Topic</label><select id="demoSupportTopic"><option>Booking help</option><option>Partner concern</option><option>Payment question</option><option>App technical issue</option><option>Other</option></select><label for="demoSupportMessage">Message</label><textarea id="demoSupportMessage" placeholder="Describe the demo issue"></textarea><button type="button" id="demoCreateTicket">Submit Demo Support Request</button><h3 style="margin-top:18px">My demo requests</h3>'+(demoState.tickets.length?demoState.tickets.map(t=>'<div class="demo-item"><strong>'+escapeHtml(t.topic)+'</strong><small>'+escapeHtml(t.id)+' · '+escapeHtml(t.status)+'</small><small>'+escapeHtml(t.message)+'</small></div>').join(''):'<p>No support requests yet.</p>');
+      } else if(demoState.view==="notifications") {
+        demoView.innerHTML = '<h3>Notifications</h3><p>Sample alerts generated during this demo session.</p>'+(demoState.notifications.map(n=>'<div class="demo-item"><strong>'+escapeHtml(n.title)+'</strong> '+(n.read?'<span class="demo-pill">Read</span>':'<span class="demo-pill">New</span>')+'<small>'+escapeHtml(n.body)+'</small><div class="demo-actions"><button type="button" class="secondary" data-notice-read="'+n.id+'" '+(n.read?'disabled':'')+'>Mark as read</button></div></div>').join('')||'<p>No notifications.</p>');
+      } else if(demoState.view==="profile") {
+        demoView.innerHTML = '<h3>Demo Customer Profile</h3><p>These temporary details are not connected to Google or a real customer account.</p><label for="demoFirst">First name</label><input id="demoFirst" value="'+escapeHtml(demoState.profile.first)+'"><label for="demoLast">Last name</label><input id="demoLast" value="'+escapeHtml(demoState.profile.last)+'"><label for="demoEmail">Email</label><input id="demoEmail" type="email" value="'+escapeHtml(demoState.profile.email)+'"><label for="demoPhone">Mobile</label><input id="demoPhone" value="'+escapeHtml(demoState.profile.phone)+'" disabled><button type="button" id="demoSaveProfile">Update Demo Profile</button>';
+      }
+    }
+    function demoNotice(title,body) {
+      demoState.notifications.unshift({id:Date.now(),title,body,read:false});
+    }
+    function demoBookingById(id){ return demoState.bookings.find(x=>x.id===id); }
+    $("demoWorkspace").addEventListener("click", e=>{
+      const nav=e.target.closest("[data-demo-view]");
+      if(nav){demoSetView(nav.dataset.demoView);return;}
+      const read=e.target.closest("[data-notice-read]");
+      if(read){const n=demoState.notifications.find(x=>x.id===Number(read.dataset.noticeRead));if(n)n.read=true;renderDemoView();return;}
+      const action=e.target.closest("[data-booking-action]");
+      if(!action)return;
+      const booking=demoBookingById(action.dataset.id); if(!booking)return;
+      if(action.dataset.bookingAction==="view") {
+        demoView.innerHTML='<h3>Booking details</h3><p><strong>'+escapeHtml(booking.id)+'</strong></p><p>Service: '+escapeHtml(booking.service)+'</p><p>Task: '+escapeHtml(booking.description)+'</p><p>Preferred: '+escapeHtml(booking.date)+' '+escapeHtml(booking.time)+'</p><p>Area: '+escapeHtml(booking.area)+'</p><p>Status: <span class="demo-pill">'+escapeHtml(booking.status)+'</span></p>'+demoPriceNote()+'<p>Payment: '+escapeHtml(booking.payment)+'</p><button type="button" class="secondary" id="demoBackBookings">Back to bookings</button>';
+        $("demoBackBookings").onclick=()=>demoSetView("bookings");
+      } else if(action.dataset.bookingAction==="edit") {
+        demoView.innerHTML='<h3>Update demo booking</h3><label for="editTask">Task description</label><textarea id="editTask">'+escapeHtml(booking.description)+'</textarea><label for="editDate">Preferred date</label><input id="editDate" type="date" value="'+escapeHtml(booking.date)+'"><label for="editTime">Preferred time</label><input id="editTime" type="time" value="'+escapeHtml(booking.time)+'"><label for="editArea">Area</label><input id="editArea" value="'+escapeHtml(booking.area)+'"><button type="button" id="demoSaveBooking">Save demo changes</button><button type="button" class="secondary" id="demoBackBookings">Back</button>';
+        $("demoSaveBooking").onclick=()=>{booking.description=$("editTask").value.trim();booking.date=$("editDate").value;booking.time=$("editTime").value;booking.area=$("editArea").value.trim();demoNotice("Demo booking updated",booking.id+" was updated in temporary demo memory.");demoSetView("bookings");};
+        $("demoBackBookings").onclick=()=>demoSetView("bookings");
+      } else if(action.dataset.bookingAction==="advance") {
+        const flow=["Requested","Partner assigned (sample)","In progress (sample)","Completed (sample)"];
+        const index=flow.indexOf(booking.status);booking.status=flow[Math.min(index+1,flow.length-1)];
+        demoNotice("Booking status updated",booking.id+" is now "+booking.status+".");
+        renderDemoView();
+      } else if(action.dataset.bookingAction==="cancel") {
+        booking.status="Cancelled";demoNotice("Demo booking cancelled",booking.id+" was cancelled in this preview.");renderDemoView();
+      }
     });
-    document.querySelectorAll(".service-card").forEach(card => {
-      card.addEventListener("click", () => {
-        document.querySelectorAll(".service-card").forEach(item => item.classList.remove("selected"));
-        card.classList.add("selected");
-        $("serviceSelection").innerHTML = "<strong>SAARTHI AI · " + card.dataset.service + "</strong>Service selected. The guided booking conversation and live availability connection are the next implementation step.";
-      });
+    $("demoWorkspace").addEventListener("change",e=>{
+      if(e.target.id==="demoService") demoState.service=e.target.value;
     });
+    $("demoWorkspace").addEventListener("click",e=>{
+      if(e.target.id==="demoCreateBooking") {
+        const service=$("demoService").value, description=$("demoTask").value.trim(), date=$("demoDate").value, time=$("demoTime").value, area=$("demoArea").value.trim();
+        if(!description||!date||!time||!area){status("Demo booking ke liye task, date, time aur area fill karein.");return;}
+        const booking={id:"DEMO-"+String(demoState.bookings.length+1).padStart(4,"0"),service,description,date,time,area,status:"Requested",payment:"Not paid — demo only"};
+        demoState.bookings.unshift(booking);demoNotice("Demo booking created",booking.id+" was created in temporary demo memory.");status("Demo booking created. No Partner was contacted and no real booking was made.","ok");demoSetView("bookings");
+      } else if(e.target.id==="demoCreateTicket") {
+        const message=$("demoSupportMessage").value.trim();if(!message){status("Please enter a demo support message.");return;}
+        const ticket={id:"DEMO-TKT-"+String(demoState.tickets.length+1).padStart(3,"0"),topic:$("demoSupportTopic").value,message,status:"Submitted (sample)"};
+        demoState.tickets.unshift(ticket);demoNotice("Demo support request created",ticket.id+" is only a sample request.");status("Demo support request created locally only.","ok");renderDemoView();
+      } else if(e.target.id==="demoSaveProfile") {
+        demoState.profile.first=$("demoFirst").value.trim()||"Demo";demoState.profile.last=$("demoLast").value.trim()||"Customer";demoState.profile.email=$("demoEmail").value.trim()||"demo@example.test";demoNotice("Demo profile updated","Temporary preview details were updated.");status("Demo profile updated in memory only.","ok");renderDemoView();
+      }
+    });
+    $("demoWorkspace").addEventListener("click",e=>{
+      if(e.target.id==="demoPay") {const booking=demoBookingById(e.target.dataset.id);if(booking){booking.payment="Simulated payment complete — no money charged";demoNotice("Demo payment simulated","No real payment or transaction occurred.");status("Payment simulation successful. No money was charged.","ok");renderDemoView();}}
+    });
+
 
     $("showDemo").addEventListener("click", () => {
       demoMode = true;
       $("demoBanner").classList.remove("hidden");
+      $("demoWorkspace").classList.remove("hidden");
       $("dashGreeting").textContent = "Welcome, Demo Customer";
-      $("serviceSelection").textContent = "SAARTHI AI — Demo preview only. Service selection is not a booking and is not saved.";
+      $("serviceSelection").innerHTML = "<strong>SAARTHI AI · Demo Assistant</strong>Choose any service category above, then explore the interactive booking preview below.";
+      demoSetView("home");
       show("dashboard");
-      status("Demo Mode is active. No Supabase account, profile, booking or payment has been created.", "ok");
+      status("Interactive Demo Mode active. All sample actions are temporary and isolated from real accounts and Supabase data.", "ok");
     });
     $("exitDemo").addEventListener("click", () => {
       demoMode = false;
       $("demoBanner").classList.add("hidden");
-      $("serviceSelection").textContent = "Your Intelligent Service & Operations Companion. Select a service to begin the next booking step.";
-      document.querySelectorAll(".service-card").forEach(item => item.classList.remove("selected"));
+      $("demoWorkspace").classList.add("hidden");
+      $("serviceSelection").innerHTML = "<strong>SAARTHI AI</strong>Your Intelligent Service & Operations Companion. Select a service to begin the next booking step.";
+      document.querySelectorAll(".service-card").forEach(item => item.classList.remove("selected","hidden"));
       $("serviceSearch").value = "";
-      document.querySelectorAll(".service-card").forEach(item => item.classList.remove("hidden"));
+      demoState.bookings=[];demoState.tickets=[];demoState.notifications=[{id:1,title:"Welcome to TaskBuddy Demo",body:"Explore the customer preview. No real service is booked.",read:false}];
+      demoState.profile={first:"Demo",last:"Customer",email:"demo@example.test",phone:"Not connected"};
+      demoState.service="";demoSetView("home");
       show("phoneForm");
     });
     $("backPhone").addEventListener("click",()=>show("phoneForm"));
