@@ -7,9 +7,10 @@
 One Git monorepo hosts separate Customer and Partner Android apps, a private Founder/Admin Android app, a private Admin-only website and shared domain packages. Customer and Partner have no separate public websites. The Admin app and website are two interfaces to one unified private Admin system, backed by one TaskBuddy Supabase project with strict role- and resource-level authorization. Customer and Partner distribution is Google Play Store + direct APK; Admin app distribution must remain private/restricted and not publicly discoverable.
 
 ```
-Customer App      Partner App      Founder/Admin App
-     |                 |                    |
-     +-----------------+--------------------+
+Customer Android   Partner Android   Private Admin App + Website
+      App               App              (same Admin system)
+       |                 |                    |
+       +-----------------+--------------------+
                        |
              Supabase Auth / API
                        |
@@ -78,7 +79,11 @@ AI features operate through bounded tools and explicit permission checks. Recomm
 - Rate limits and abuse controls for authentication, booking, messaging and uploads.
 - Clear incident response and access revocation procedure.
 
-## 9. Proactive monitoring and AI Business Manager\n\nThe Founder/Admin SAARTHI AI is a proactive business manager. It consumes authorized, minimized event and telemetry streams from Customer App, Partner App and backend modules; reports on business performance; detects technical and operational anomalies; identifies gaps and improvement opportunities; prepares/follows up authorized work items; escalates critical issues; and verifies recovery. It must expose evidence, time window, coverage, severity, confidence, impact and action status. Monitoring must not use covert screen/keystroke capture or unrestricted private-message access. No report may be fabricated for a module without authoritative data.\n\n## 10. Quality gates
+## 9. Proactive monitoring and AI Business Manager
+
+The Founder/Admin SAARTHI AI is a proactive business manager. It consumes authorized, minimized event and telemetry streams from Customer App, Partner App and backend modules; reports on business performance; detects technical and operational anomalies; identifies gaps and improvement opportunities; prepares/follows up authorized work items; escalates critical issues; and verifies recovery. It must expose evidence, time window, coverage, severity, confidence, impact and action status. Monitoring must not use covert screen/keystroke capture or unrestricted private-message access. No report may be fabricated for a module without authoritative data.
+
+## 10. Quality gates
 
 Every release must pass type/lint/build checks, automated unit/integration tests, RLS negative tests, critical workflow tests, dependency/security review and real Android app/device checks for the selected packaging and distribution target. Production deployment requires an explicit release checklist and rollback plan.
 
