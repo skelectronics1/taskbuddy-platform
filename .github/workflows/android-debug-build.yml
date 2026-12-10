@@ -16,6 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         app: [customer, partner, founder]
 
@@ -53,7 +54,12 @@ jobs:
 
       - name: Build unsigned debug APK
         working-directory: apps/${{ matrix.app }}/android
-        run: ./gradlew assembleDebug
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew assembleDebug --no-daemon --max-workers=1 && exit 0
+            if [ "$attempt" -lt 3 ]; then sleep 20; fi
+          done
+          exit 1
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
