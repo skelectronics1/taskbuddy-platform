@@ -95,6 +95,11 @@ alter table public.partner_service_areas enable row level security;
 
 revoke all on all tables in schema private from public, anon, authenticated;
 grant select, insert, update, delete on all tables in schema private to service_role;
+
+-- Supabase projects may have permissive default privileges on public tables.
+-- Remove inherited grants first, then grant only the operations required below.
+revoke all on table public.partner_profiles, public.service_categories,
+  public.service_areas, public.partner_service_areas from public, anon, authenticated;
 grant usage, select on all sequences in schema private to service_role;
 
 create or replace function private.has_app_role(p_role text)
