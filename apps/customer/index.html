@@ -243,7 +243,20 @@
 
     $("serviceSearch").addEventListener("input", () => {
       const q = $("serviceSearch").value.trim().toLowerCase();
-  
+      document.querySelectorAll(".service-card").forEach(card => {
+        card.classList.toggle("hidden", !card.dataset.service.toLowerCase().includes(q));
+      });
+    });
+    document.querySelectorAll(".service-card").forEach(card => {
+      card.addEventListener("click", () => {
+        document.querySelectorAll(".service-card").forEach(item => item.classList.remove("selected"));
+        card.classList.add("selected");
+        if (!demoMode) {
+          $("serviceSelection").innerHTML = "<strong>SAARTHI AI · " + card.dataset.service + "</strong>Service selected. The guided booking conversation and live availability connection are the next implementation step.";
+        }
+      });
+    });
+
     // Demo-only simulator: all state lives in memory and is discarded on reload/exit.
     const demoState = { service:"", view:"home", bookings:[], tickets:[], notifications:[
       {id:1,title:"Welcome to TaskBuddy Demo",body:"Explore the customer preview. No real service is booked.",read:false}
