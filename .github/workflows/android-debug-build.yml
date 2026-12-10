@@ -2,6 +2,9 @@ name: Android Debug APKs
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/android-debug-build.yml'
 
 permissions:
   contents: read
