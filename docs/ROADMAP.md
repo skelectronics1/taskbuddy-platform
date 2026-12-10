@@ -51,7 +51,7 @@
 - [ ] Separate design systems and navigation.
 - [ ] Android-first responsive, accessible and low-bandwidth UX.
 
-**Exit:** Role-specific journeys work on real Android browsers; no cross-role data leakage.
+**Exit:** Role-specific journeys work on real Android devices using the selected app packaging target; no cross-role data leakage.
 
 ## Phase 5 — Notifications and integrations
 - [ ] Event catalogue and notification preferences.
