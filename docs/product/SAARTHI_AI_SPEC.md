@@ -159,7 +159,7 @@ Do not create a hidden employee-surveillance score. Performance insights must sh
 Rule 198 location sharing applies only to active bookings, with explicit consent and role-based access. Any Partner Duty-ON location feed to Admin remains Proposed and excluded until separately approved as Final.
 
 ### Founder/Admin SAARTHI AI
-Start after Customer and Partner event contracts are stable. Provide authorized operational overview, customer and partner records, exception queues, summaries, trend detection, approval workflows and audit search. Admin access must be role- and purpose-based, logged, and limited to records needed for the task. Sensitive records (including precise location, identity documents and private support content) require stricter permissions and access logging; admin visibility does not mean unrestricted access by every staff account. Provide searchable timelines and exports only to explicitly authorized roles. AI may recommend or prepare actions; authorized humans retain control of high-impact decisions.
+Start after Customer and Partner event contracts are stable. It operates as the Founder/Admin's proactive AI Business Manager as specified in Section 9.2–9.5: business-wide monitoring, reports, anomaly detection, app-health alerts, improvement suggestions, authorized task follow-up and verification. Admin access must be role- and purpose-based, logged, and limited to records needed for the task. Sensitive records (including precise location, identity documents and private support content) require stricter permissions and access logging; admin visibility does not mean unrestricted access by every staff account. Provide searchable timelines and exports only to explicitly authorized roles. AI may recommend or prepare actions; authorized humans retain control of high-impact decisions.
 
 ## 8. Explicit exclusions
 - No 24x7 tracking of Customers or Partners.
@@ -168,3 +168,65 @@ Start after Customer and Partner event contracts are stable. Provide authorized 
 - No fake bookings, payments, verification results or fabricated event history.
 - No implementation of Pending/Future rules as active behavior.
 - No production database schema or data collection until the relevant approved workflow, access policy and retention requirements are specified.
+
+
+## 9. Personal assistant experience and proactive Founder/Admin business manager
+
+### 9.1 Individual Customer and Partner assistants
+- Each authenticated Customer and each authenticated Partner receives an individual SAARTHI assistant experience, grounded only in that person's own authorized profile, activity and relevant business records.
+- The Customer assistant helps with service discovery, task clarification, booking preparation, approved scope/price explanations, booking progress, support and app guidance.
+- The Partner assistant helps with onboarding, skills and eligibility, availability, eligible work, active-job steps, professional/safety guidance, verified earnings and support.
+- Personalization must be based on permitted, relevant records and user-provided context. It must not expose another person's records or create hidden behavioural dossiers.
+- The assistant must distinguish authoritative server facts, user-entered information, Partner-entered information and AI suggestions. It must not invent booking states, eligibility, prices or earnings.
+
+### 9.2 Founder/Admin SAARTHI as an AI Business Manager
+The Founder/Admin assistant is a manager-like business operations and intelligence companion, not merely a chat interface. It should provide an authorized A-to-Z view of TaskBuddy and continuously coordinate the operating picture across:
+- Customer acquisition, activation, activity, support and retention signals;
+- Partner onboarding, verification, skills, availability, capacity, support and verified earnings;
+- service/category/area demand and readiness;
+- booking funnel, assignment, acceptance, progress, completion, cancellation and delay;
+- pricing, platform fees, payment/refund/payout records and reconciliation exceptions where those systems exist;
+- Operations, Customer Support, Partner Support, Finance, Safety and Technical work queues, owners, deadlines, handoffs and delays;
+- app/API/backend/integration/notification health, security events and AI service health;
+- customer/partner feedback, repeated friction, unmet needs and product gaps.
+
+Manager capabilities:
+1. Produce daily, weekly and monthly business reports, plus on-demand reports and drill-downs.
+2. Identify bottlenecks, unusual trends, quality gaps, capacity shortages, recurring failures and emerging risks before they become user complaints when observable evidence is available.
+3. Recommend improvements, explain the evidence and expected impact, rank urgency, and identify dependencies, effort/cost uncertainty and the responsible workstream.
+4. Prepare follow-up tasks, assign them only to authorized active staff/roles, set proposed owners and deadlines, and track progress. Do not assume inactive departments or staff are staffed at launch.
+5. Escalate critical incidents and overdue work to the Founder/authorized operator with a concise decision request.
+6. Verify the authoritative result after an approved task/action and report whether it succeeded, failed or remains unverified.
+7. Maintain a traceable recommendation and action history, including evidence references, timestamps, priority, owner, approval state and outcome.
+
+### 9.3 Proactive App and service-health monitoring
+Monitor available, purpose-limited technical signals from both Customer and Partner Apps and their backend, including:
+- app crashes, freezes, startup/navigation failures and abnormal client error rates;
+- login/authentication failures and OTP/provider errors when that flow is enabled;
+- booking draft/submit, assignment, status-transition and completion failures;
+- location permission, GPS acquisition, stale location and active-booking tracking failures;
+- notification enqueue, delivery and retry failures;
+- payment/refund/payout integration failures when those modules are enabled;
+- API latency, HTTP/server errors, database availability/query errors, Edge Function failures and realtime disconnects;
+- release/version regressions, resource/performance degradation and AI/tool failures.
+
+Detection and response requirements:
+- Detect abnormal error-rate, latency, failure, abandonment and stale-event patterns using measurable baselines/thresholds; alert as soon as the signal is ingested and validated, with severity and affected app/version/workflow.
+- Where technically observable, correlate crash/error telemetry with affected release, device/OS class and workflow without collecting unnecessary personal device data.
+- Create an alert before a Customer or Partner complaint when the system has sufficient telemetry. Never promise detection of faults for which no signal or monitoring coverage exists.
+- Each alert includes: what happened, first/last observed time, affected scope, evidence/log references, severity, confidence/uncertainty, customer/partner/business impact, likely causes, recommended checks/fix, owner and current status.
+- Group duplicate alerts, suppress known noise safely, detect recurrence after a fix, and confirm recovery from authoritative health signals.
+- Run scheduled and release-triggered automated smoke/regression tests for critical flows where a safe test environment and test accounts exist. Test/demo traffic must be clearly tagged and must never create real customer bookings, charges or payouts.
+- Provide improvement suggestions proactively, not only incident alerts: usability friction, slow steps, accessibility/low-bandwidth issues, support trends, workflow gaps, capacity needs, security/privacy weaknesses and cost/performance opportunities.
+
+### 9.4 Data, privacy and autonomy limits
+- Monitoring is not screen recording, keystroke capture, covert surveillance or unrestricted reading of private conversations.
+- Collect only approved, minimized diagnostic events; redact secrets, tokens, payment credentials, precise coordinates and unnecessary personal data from telemetry.
+- Every report must identify its time window, data coverage and whether a statement is a verified fact, a calculated metric, an inference or a recommendation.
+- If telemetry is missing, stale or incomplete, say so and do not present absence of errors as proof that the app is healthy.
+- The AI Business Manager may automatically perform only pre-approved, reversible, low-risk tasks within server-enforced permissions. It may prepare task assignments, but actual assignment is limited to authorized staff/roles and configured workflow permissions.
+- Refunds, payments, payout holds, safety decisions, disputes, suspensions/rejections, policy exceptions, pricing changes and production releases require authorized human approval.
+- New telemetry categories, new personal-data collection, new rules, new features and new autonomous actions require explicit Owner approval before production activation.
+
+### 9.5 Delivery order and dependency
+The owner-directed experience order remains Customer, then Partner, then Founder/Admin. The Admin Business Manager may be specified now, but useful cross-business reporting depends on the underlying Customer/Partner workflows, reliable event contracts, observability, role-based access, retention rules and operational data actually existing. Do not fabricate reports for modules not yet implemented.
