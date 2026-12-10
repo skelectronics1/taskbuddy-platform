@@ -6,13 +6,7 @@
 
 ## 1. Product direction
 
-TaskBuddy is a local-services platform connecting Customers with eligible, verified Partners. The owner has clarified that TaskBuddy must be an app-only product: do not build a separate public website or website product. The product consists of three separate role-specific apps:
-
-1. Customer App
-2. Partner App
-3. Founder/Admin App
-
-Each app has separate navigation, information architecture, visual identity and role-specific workflows. Shared domain rules and backend contracts may be reused; app experiences must not be collapsed into one generic portal. The final Android app packaging/distribution route (for example, Play Store or direct APK) has not yet been selected. Do not treat the existing Customer web/PWA shell as proof that the app-only product is complete.
+TaskBuddy is a local-services platform connecting Customers with eligible, verified Partners. The confirmed platform delivery structure is defined in [Platform Delivery Decision](PLATFORM_DELIVERY_DECISION.md): Customer Android App and Partner Android App (Google Play Store + direct APK), plus a private Founder/Admin Android App and a private Admin-only website. No separate public Customer or Partner website is to be built. The Admin app and Admin website are two interfaces to one unified private Admin system with the same authorized modules, reports, controls and SAARTHI AI Business Manager. Admin app distribution must remain private/restricted and not publicly discoverable. Each app has role-specific navigation and workflows. Do not treat the existing Customer web/PWA shell as proof that Android app delivery is complete.
 
 ## 2. Rebuild boundary
 
@@ -156,3 +150,15 @@ A feature is not complete merely because a screen exists. Completion requires:
 - Do not use covert screen recording, keystroke capture or unrestricted private-message monitoring. Telemetry must be purpose-limited, minimized, redacted, access-controlled and retained under an approved policy.
 - AI may carry out only pre-approved reversible low-risk actions. Money movement, refunds, payout holds, safety, disputes, suspension/rejection, policy exceptions, pricing changes and production releases require authorized human approval.
 - Do not fabricate reports for modules without authoritative data. Distinguish verified facts, calculated metrics, inferences and recommendations.
+
+
+## 13. Confirmed platform distribution and private Admin system
+
+- Customer: Android app, Google Play Store and direct APK; no separate public website.
+- Partner: Android app, Google Play Store and direct APK; no separate public website.
+- Founder/Admin: private Android app plus private Admin-only website.
+- Admin Android app and Admin website must use the same TaskBuddy backend, authorization model and authoritative data. Both expose the same authorized modules, reports, alerts, controls and SAARTHI AI Business Manager capabilities; interface layout may adapt to mobile/desktop.
+- Admin access is restricted to Founder and explicitly authorized staff. Enforce server-side role/resource permissions, secure sessions, audit logs and least privilege. A hidden URL or client-only route guard is not sufficient.
+- Admin app must not be publicly discoverable; evaluate a suitable private Play distribution mechanism and controlled APK distribution before release.
+- Admin website is not a public Customer/Partner website or public marketing site.
+- Existing Customer PWA/web shell is a legacy starting point only. Preserve it during migration until replacement is verified; do not claim Android app delivery until packaged and tested on Android devices.
