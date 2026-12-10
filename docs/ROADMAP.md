@@ -68,6 +68,9 @@
 - [ ] Partner SAARTHI AI second: onboarding, eligibility, availability and active-work guidance.
 - [ ] Founder/Admin SAARTHI AI third: authorized operational overview, exceptions, approvals and audit search.
 - [ ] Define typed event contracts, data minimization, retention and role-based access before production collection.
+- [ ] Add end-to-end AI operations: observe, record, discover needs/gaps, detect, diagnose, recommend, safely execute approved low-risk tasks, verify and report.
+- [ ] Add SAARTHI self-monitoring for model/tool health, failures, latency, cost limits, missed events and safe degraded operation.
+- [ ] Add traceable gap/recommendation queue; new rules, features and data collection remain awaiting Owner approval until explicitly approved.
 - [ ] Categorization, summaries and operational recommendations.
 - [ ] Internal routing/coordination only when approved and staffed.
 - [ ] Human approval gates for high-impact actions.
