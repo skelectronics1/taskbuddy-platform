@@ -1,0 +1,27 @@
+# TaskBuddy Android packaging foundation
+
+## Structure
+- `apps/customer`: existing Customer HTML retained; Capacitor Android configuration added.
+- `apps/partner`: separate Partner app shell and Capacitor configuration.
+- `apps/founder`: private Admin Android app shell and Capacitor configuration.
+- `apps/admin-web`: separate private Admin-only website shell; not an Android app.
+
+## Toolchain
+Capacitor 9 is the initial pinned major line. Current official setup requires Node.js 24+, Android Studio 2026.1.4+, and Android SDK API 26+ for Capacitor 9. Install the workspace dependencies, then run the matching `android:add:*` script to generate each native Android project. Run the matching `android:sync:*` script after web asset changes.
+
+## Important limitations
+- Native Android projects have not yet been generated or built in this repository.
+- No APK or AAB exists yet; no signing keys, Play listing or release has been configured.
+- The package IDs are initial identifiers and must be confirmed before the first public release; changing them after publication would create a different app identity.
+- Admin app distribution must remain private/restricted. Do not use a public consumer listing.
+- Customer/Partner backend functionality, Partner onboarding, Admin authorization and SAARTHI AI integrations are not implemented by these shells.
+- Preserve the existing Customer app behavior; test the existing signup/login and demo paths before any UI migration.
+
+## Local build prerequisites
+1. Node.js 24 or newer.
+2. Android Studio 2026.1.4 or newer and Android SDK API 26+.
+3. Install from repository root with `npm install`.
+4. Generate each Android project with `npm run android:add:customer`, `npm run android:add:partner`, and `npm run android:add:founder`.
+5. Build and test each on a physical Android device before signing or release.
+
+Official references: https://capacitorjs.com/docs/getting-started, https://capacitorjs.com/docs/android, https://capacitorjs.com/docs/getting-started/environment-setup.
