@@ -33,7 +33,7 @@ A fresh rebuild of TaskBuddy as three distinct applications:
 
 ## Current status
 
-Repository foundation only. No production backend, live app, payment integration, or deployment is claimed to exist yet. Secrets and service-role keys must never be committed to Git.
+Capacitor workspace foundation has been started for the three Android apps. The existing Customer HTML has been preserved and copied into its Capacitor web-assets folder. Partner and private Admin Android shells plus a private Admin website shell exist, but they are placeholders—not functional authenticated apps. Native Android projects have not yet been generated; dependencies have not been installed or built; no APK/AAB, app-store release, production backend expansion or deployment is claimed. Secrets and service-role keys must never be committed to Git.
 
 
 ## Confirmed delivery model
