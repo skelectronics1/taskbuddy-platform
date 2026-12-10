@@ -95,6 +95,9 @@
     });
 
     const $ = (id) => document.getElementById(id);
+    // Keep phone signup paused until the approved OTP provider is configured and tested.
+    $("sendOtp").disabled = true;
+    $("sendOtp").title = "OTP provider setup is pending";
     const steps = ["phoneForm","otpForm","profileForm","googleStep","loginStep","signedIn","complete"];
     function status(message, kind="error") {
       $("status").textContent = message;
@@ -199,6 +202,8 @@
     });
 
     $("backPhone").addEventListener("click",()=>show("phoneForm"));
+    $("openGoogleLogin").addEventListener("click",()=>show("loginStep"));
+    $("backToSignup").addEventListener("click",()=>show("phoneForm"));
     $("showLogin").addEventListener("click",()=>show("loginStep"));
     $("backToSignup").addEventListener("click",()=>show("phoneForm"));
 
@@ -243,7 +248,12 @@
         if(session) {
           const { data:{user} }=await supabase.auth.getUser();
           const hasGoogle=(user?.identities||[]).some(i=>i.provider==="google");
-          if(hasGoogle) { $("welcomeText").textContent = "Signed in as " + (user.email || "your registered Google Account") + ". Mobile OTP is not required for returning login."; show("signedIn"); status("Google login successful.", "ok"); }
+          if(hasGoogle) {
+            const { data:profile, error:profileError } = await supabase.from("customer_profiles").select("user_id").eq("user_id", user.id).maybeSingle();
+            if(profileError) throw profileError;
+            if(profile) { $("welcomeText").textContent = "Signed in as " + (user.email || "your registered Google Account") + ". Mobile OTP is not required for returning login."; show("signedIn"); status("Google login successful.", "ok"); }
+            else { await supabase.auth.signOut(); show("phoneForm"); status("This Google Account has no completed TaskBuddy Customer profile. Please complete the approved mobile-verification signup first."); }
+          }
           else if(session.user.phone) show("profileForm");
           else show("loginStep");
         } else show("phoneForm");
