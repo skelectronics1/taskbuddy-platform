@@ -15,8 +15,11 @@
 ## Phase 1 — Engineering foundation
 - [ ] Select and pin frontend framework/toolchain.
 - [ ] Configure monorepo workspace, formatting, linting, type checking and CI.
-- [ ] Confirm Android app packaging/distribution target (Play Store or direct APK) with Owner.
-- [ ] Establish separate Customer, Partner and Founder/Admin app shells, routing and app-specific design systems; no separate public website.
+- [x] Confirm Customer and Partner distribution: Google Play Store + direct APK.
+- [x] Confirm Founder/Admin: private Android app + private Admin-only website, unified backend and capabilities.
+- [ ] Select and validate private/restricted Admin app distribution route; never publicly discoverable.
+- [ ] Establish separate Customer and Partner Android app shells, a private Founder/Admin Android app, and a private Admin-only website; no public Customer/Partner websites.
+- [ ] Ensure Admin app and Admin website expose the same authorized modules, reports, controls and SAARTHI Business Manager.
 - [ ] Add safe environment configuration and secret scanning.
 - [ ] Add automated build/test pipeline.
 
@@ -103,6 +106,15 @@
 - Staff departments: inactive at initial launch unless separately approved.
 
 
-## App-only product constraint
+## Confirmed platform delivery constraint
 
-TaskBuddy must ship as three separate apps (Customer, Partner, Founder/Admin), not as a separate public website. Android packaging/distribution is still to be selected by the Owner (Play Store or direct APK). Do not mark app delivery complete while only the existing Customer web/PWA shell exists.
+See [Platform Delivery Decision](product/PLATFORM_DELIVERY_DECISION.md). Customer and Partner are Android apps distributed via Google Play Store and direct APK; neither gets a separate public website. Founder/Admin has a private Android app and a private Admin-only website. Both Admin interfaces share one backend, authorization model and feature set. Admin app distribution must be private/restricted and not publicly discoverable. Do not mark app delivery complete while only the existing Customer web/PWA shell exists.
+
+
+## First implementation sequence (approved direction; no production data changes)
+1. Read-only audit of current Customer app, auth hook, migrations, Supabase project and deployment configuration.
+2. Choose and document the Android/web technology after checking compatibility with the existing HTML/CSS/JS Customer shell and required native location capabilities.
+3. Build app shells and shared authenticated domain layer without enabling new production data collection.
+4. Build Customer flows, then Partner flows, then unified private Admin app and website.
+5. Add telemetry, role-isolated SAARTHI assistants and Admin Business Manager only after event contracts, access rules and retention are approved.
+6. Run build, security, RLS, role-isolation and real-device tests; Owner performs Cloudflare deployment and release approvals.
