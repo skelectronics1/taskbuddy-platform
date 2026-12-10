@@ -13,11 +13,11 @@
 
 | Rule | Subject | Status | Recorded decision |
 |---:|---|---|---|
-| 1 | Customer work details | Final (historically recorded) | “Customer अपने काम की पूरी जानकारी, पता, समय और जरूरत बताएगा।” Original source record/provenance still needs archival verification. |
-| 2 | Scope increase approval | Final (historically recorded) | “काम बढ़ने पर Partner कारण बताएगा और Customer की मंजूरी लेगा।” Original source record/provenance still needs archival verification. |
-| 3 | Extra time and price approval | Final (historically recorded) | “अतिरिक्त समय और कीमत पहले मंजूर करवानी होगी।” Original source record/provenance still needs archival verification. |
-| 11 | AI Partner matching | Final (historically recorded) | “AI सही Skill, दूरी और उपलब्धता वाला Partner खोजेगा।” Original source record/provenance still needs archival verification. |
-| 17 | AI booking preparation | Final (historically recorded) | “AI Customer से जानकारी लेकर Booking तैयार करेगा।” Original source record/provenance still needs archival verification. |
+| 1 | Customer work details | Final | “Customer अपने काम की पूरी जानकारी, पता, समय और जरूरत बताएगा।” Previously recorded as Final in the project history; archive the original source for full provenance. |
+| 2 | Scope increase approval | Final | “काम बढ़ने पर Partner कारण बताएगा और Customer की मंजूरी लेगा।” Previously recorded as Final in the project history; archive the original source for full provenance. |
+| 3 | Extra time and price approval | Final | “अतिरिक्त समय और कीमत पहले मंजूर करवानी होगी।” Previously recorded as Final in the project history; archive the original source for full provenance. |
+| 11 | AI Partner matching | Final | “AI सही Skill, दूरी और उपलब्धता वाला Partner खोजेगा।” Previously recorded as Final in the project history; archive the original source for full provenance. |
+| 17 | AI booking preparation | Final | “AI Customer से जानकारी लेकर Booking तैयार करेगा।” Previously recorded as Final in the project history; archive the original source for full provenance. |
 | 16 | Service categories | Final | Approved category set is recorded in MASTER_SPEC.md; category launch activation remains readiness-controlled. |
 | 41 | Customer Membership Tiers | Final | Silver, Gold and Platinum membership tiers; exact benefits and eligibility should be recovered from the original approved rule before implementation. |
 | 42 | Partner Live Selfie & AI Face Verification | Final | Partner live selfie and AI-assisted face verification; exact liveness, manual-review and retention controls must be recovered before implementation. |
