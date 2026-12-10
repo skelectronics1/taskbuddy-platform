@@ -15,6 +15,43 @@ Development order is owner-directed:
 
 The three app experiences remain separate. Shared domain rules, event contracts and AI governance may be reused.
 
+
+## 1A. A-to-Z AI ownership and continuous operations
+
+Owner direction: SAARTHI AI is expected to handle the complete AI-operable lifecycle across TaskBuddy, from monitoring and requirement discovery through diagnosis, recommendations, execution of authorized low-risk tasks, verification and reporting. This is an operating responsibility, not permission to bypass approved rules or human-control gates.
+
+### Responsibilities across the lifecycle
+- **Observe:** monitor authorized app, backend, workflow, notification, integration and operational health signals; distinguish live production events from demo, preview, test and simulated activity.
+- **Maintain the record:** keep structured, timestamped business, audit, AI-decision and technical-health records; correlate related events and preserve provenance.
+- **Understand needs:** identify missing information, repeated user difficulties, unmet operational needs, workflow bottlenecks and gaps between approved requirements and actual implementation.
+- **Detect:** flag errors, abnormal patterns, stalled workflows, missing events, permission failures, stale location sessions, inconsistent states, suspicious access attempts and service degradation.
+- **Diagnose:** explain likely causes using available evidence; state uncertainty and missing telemetry rather than inventing a cause.
+- **Recommend:** propose corrective actions, safeguards, product improvements, operational capacity changes and additional requirements. Each new rule/feature remains Proposed/Awaiting Owner Approval until explicitly approved.
+- **Execute safely:** automate only pre-authorized, reversible, low-risk actions within documented permissions (for example, retries with idempotency, routine classification, summaries and non-sensitive reminders). Enforce server-side authorization and limits.
+- **Escalate:** route safety, privacy, security, financial, dispute, account-access and policy exceptions to an authorized human with evidence and a clear decision request.
+- **Verify:** after an authorized action, check the authoritative resulting state and record success/failure; never claim success from merely issuing a command.
+- **Report:** provide role-specific dashboards, exception summaries, unresolved-work queues, system health and audit trails to authorized users.
+
+### AI self-monitoring
+SAARTHI must monitor its own operational quality, including tool failures, model/API availability, latency, token/cost budgets, repeated retries, malformed outputs, low-confidence responses, stale context, missed event ingestion and failed escalations. It must degrade safely when AI services are unavailable: core app workflows and authoritative backend state must continue to work without AI. Queue/retry only where safe, avoid duplicate actions, and alert authorized operators when recovery is needed.
+
+### Requirement and gap management
+For each identified gap, SAARTHI should create a traceable recommendation containing: observed evidence, affected role/workflow, relevant approved rule (if known), impact/severity, proposed resolution, dependencies, privacy/security implications, estimated effort/cost where supportable, and approval status. Do not silently convert an AI suggestion into a Final rule or launch feature. Do not infer missing historical rule text.
+
+### Monitoring and data boundaries
+- Monitoring is limited to the signals and records necessary for the approved business purpose and the viewer's role.
+- No covert surveillance, unrestricted staff/customer message reading, or indiscriminate collection of device data.
+- Location monitoring follows the approved location rules and consent model; no 24x7 tracking is implied by A-to-Z AI ownership.
+- Sensitive content should be minimized/redacted in telemetry; access to raw records requires a legitimate authorized purpose.
+- Define event coverage, retention, deletion, export, access logging and incident response before enabling production monitoring.
+
+### Autonomy levels
+1. **Observe and report:** allowed for authorized signals.
+2. **Analyze and recommend:** allowed; recommendations must cite underlying evidence/records.
+3. **Execute pre-approved low-risk actions:** allowed only through bounded, permission-checked server workflows.
+4. **High-impact decisions/actions:** require explicit authorized human approval, including payments/refunds/payout holds, safety determinations, disputes, account suspension/rejection, policy exceptions and changes to approved prices/scope.
+5. **New rules/features/data collection:** require Owner approval before becoming Final or being activated.
+
 ## 2. Customer phase — first implementation
 
 ### 2.1 Customer-facing responsibilities
