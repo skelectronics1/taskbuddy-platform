@@ -2,7 +2,7 @@
 
 **Product tagline:** Everyday help. Trusted local partners.  
 **Status:** Foundation draft — approved decisions are recorded below; unresolved historical rules must be recovered and verified before implementation.  
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-10
 
 ## 1. Product direction
 
@@ -100,7 +100,7 @@ A Partner booking/request notification must prominently show the exact service c
 - Request only permissions needed by the feature being used. Photos/Camera permission is requested when the Customer invokes an attachment/capture feature; notifications only when the user enables booking alerts. Do not request Contacts or Microphone for the current booking flow.
 - A denied location permission must not block unrelated app functions or manual address entry, except where a location-dependent action genuinely requires location.
 - A one-time booking-address location capture is distinct from active-booking mutual live tracking.
-- Google Maps browser API key must be restricted to TaskBuddy web origins and only the required Maps JavaScript and Geocoding APIs. Never commit a server-side or unrestricted credential.
+- Any Google Maps/mobile map API key must be restricted to the selected Android app identifier/signing configuration and only the required APIs for the chosen app implementation. Never commit a server-side or unrestricted credential.
 
 **Implementation status:** Customer permission introduction and booking-form GPS/map-picker controls are present. The Customer app does not yet implement the approved app-open permission-status check or Rule 198 mutual live tracking. The Google Maps API key is blank, so embedded Maps and reverse geocoding are not operational. Partner and Founder/Admin apps are not present in the repository yet. Android end-to-end testing is pending. Do not describe these workflows as live/deployed until implemented and tested.
 
