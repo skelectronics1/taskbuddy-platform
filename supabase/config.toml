@@ -1,4 +1,4 @@
-project_id = "taskbuddy-platform"
+project_id = "pmfsdxdtaeoahibvcqnx"
 
 [functions.before-user-created-hook]
 verify_jwt = false
