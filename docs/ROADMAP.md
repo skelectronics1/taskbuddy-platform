@@ -118,3 +118,22 @@ See [Platform Delivery Decision](product/PLATFORM_DELIVERY_DECISION.md). Custome
 4. Build Customer flows, then Partner flows, then unified private Admin app and website.
 5. Add telemetry, role-isolated SAARTHI assistants and Admin Business Manager only after event contracts, access rules and retention are approved.
 6. Run build, security, RLS, role-isolation and real-device tests; Owner performs Cloudflare deployment and release approvals.
+
+
+## Capacitor foundation checkpoint — 2026-12-10
+
+**Started in GitHub; not yet built or device-tested.**
+- [x] Add separate Capacitor workspace packages and initial Android app configurations for Customer, Partner and Founder/Admin.
+- [x] Preserve the existing Customer HTML unchanged and copy it into the Customer Capacitor web-assets directory.
+- [x] Create initial Partner and private Admin Android app shells.
+- [x] Create initial private Admin website shell.
+- [x] Add setup documentation and clean Capacitor web asset directories.
+- [ ] Install and resolve workspace dependencies; generate lockfile.
+- [ ] Generate the three native Android projects.
+- [ ] Build APK/AAB and run physical-device tests.
+- [ ] Implement real Customer/Partner/Admin authentication and server-enforced role permissions.
+- [ ] Implement Partner workflows and the unified private Admin backend.
+- [ ] Implement SAARTHI assistants and evidence-backed telemetry after data contracts and retention are approved.
+- [ ] Complete security, privacy, accessibility, performance and release checks.
+
+The initial Partner/Admin screens are non-functional shells. No production data writes, schema changes, app publishing or Cloudflare deployment occurred in this checkpoint.
