@@ -34,9 +34,9 @@
 
     .demo-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}.demo-nav button{margin:0;min-height:40px;padding:8px;font-size:12px}.demo-nav button.active{background:#1c638e}
     .demo-view{margin-top:12px;padding:14px;border:1px solid #e3eaf1;border-radius:14px;background:#fff}.demo-view h3{margin:0 0 10px;font-size:17px}.demo-view p{font-size:12px;line-height:1.5;color:#66798b}.demo-view label{margin-top:10px}.demo-view input,.demo-view textarea,.demo-view select{width:100%;min-height:42px;border:1px solid #d8e1ea;border-radius:10px;padding:9px;font:inherit;background:#fff}.demo-view textarea{min-height:76px;resize:vertical}.demo-view button{margin-top:10px}.demo-item{padding:11px 0;border-bottom:1px solid #edf1f5}.demo-item:last-child{border-bottom:0}.demo-item strong{font-size:13px}.demo-item small{display:block;color:#738396;font-size:11px;margin-top:4px}.demo-actions{display:flex;gap:7px;flex-wrap:wrap}.demo-actions button{width:auto;flex:1;min-width:105px;margin-top:8px;font-size:12px}.demo-pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#edf6fb;color:#285b79;font-size:10px;font-weight:700}.demo-warning{padding:9px;background:#fff8e9;border-radius:9px;color:#79551c;font-size:11px;line-height:1.45;margin:10px 0}
-    @media(max-width:420px)
     .booking-draft{margin-top:16px;padding:15px;border:1px solid #dce6ee;border-radius:14px;background:#fbfdff}.booking-draft h3{font-size:17px;margin:0 0 7px}.booking-draft p{font-size:12px;color:#65798c;line-height:1.5}.booking-draft label{margin-top:12px}.booking-draft textarea{width:100%;min-height:86px;border:1px solid #d8e1ea;border-radius:10px;padding:10px;font:inherit;resize:vertical}.booking-review{margin-top:12px;padding:13px;background:#f0f6fa;border-radius:12px;font-size:13px;line-height:1.6;overflow-wrap:anywhere}.booking-review strong{color:#183a55}.booking-review button{margin-top:12px}
-{body{padding:12px}.panel{padding:22px 18px;border-radius:20px}h1{font-size:24px}}
+    .location-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.location-actions button{margin-top:9px;font-size:12px}.map-status{font-size:12px;color:#526b80;line-height:1.45;margin-top:8px}.map-canvas{height:260px;border-radius:12px;border:1px solid #d8e1ea;margin-top:10px;overflow:hidden}.permission-intro{position:fixed;inset:0;z-index:1000;background:#102b46aa;display:grid;place-items:center;padding:18px}.permission-card{width:min(100%,440px);background:#fff;border-radius:22px;padding:23px;box-shadow:0 20px 70px #102b4640}.permission-card h2{margin:7px 0 8px;font-size:22px}.permission-card p,.permission-card li{font-size:13px;line-height:1.5;color:#63778a}.permission-card ul{padding-left:19px}.permission-card button{margin-top:10px}
+    @media(max-width:420px){body{padding:12px}.panel{padding:22px 18px;border-radius:20px}h1{font-size:24px}.location-actions{grid-template-columns:1fr}}
   </style>
 </head>
 <body>
@@ -114,6 +114,12 @@
             <textarea id="bookingTask" maxlength="2000" required placeholder="Describe the work, quantity, condition and any important requirements"></textarea>
             <label for="bookingAddress">Complete service address</label>
             <input id="bookingAddress" maxlength="300" required autocomplete="street-address" placeholder="House / building, street, area, city, PIN code">
+            <div class="location-actions">
+              <button type="button" class="secondary" id="useCurrentLocation">Use my current location</button>
+              <button type="button" class="secondary" id="openGoogleMap">Select on Google Map</button>
+            </div>
+            <div id="mapStatus" class="map-status" aria-live="polite">Choose GPS location or select a pin on the map. Location is used only for this booking request preview.</div>
+            <div id="googleMapCanvas" class="map-canvas hidden" aria-label="Google Map location picker"></div>
             <label for="bookingDate">Preferred date</label>
             <input id="bookingDate" type="date" required>
             <label for="bookingTime">Preferred time</label>
@@ -138,6 +144,20 @@
         </section>
       </section>
       <div id="status" class="status" role="status"></div>
+    </section>
+    <section id="permissionIntro" class="permission-intro hidden" role="dialog" aria-modal="true" aria-labelledby="permissionTitle">
+      <div class="permission-card">
+        <div class="eyebrow">Your privacy matters</div>
+        <h2 id="permissionTitle">Set up TaskBuddy permissions</h2>
+        <p>TaskBuddy will ask only when a feature needs access. You stay in control and can deny permission.</p>
+        <ul>
+          <li><strong>Location:</strong> when you choose a service address or request nearby help.</li>
+          <li><strong>Photos / Camera:</strong> only when you attach or capture task photos.</li>
+          <li><strong>Notifications:</strong> when you enable booking and status alerts.</li>
+        </ul>
+        <p>We do not need your contacts, microphone or background location for the current Customer booking form.</p>
+        <button type="button" id="permissionContinue">Continue</button>
+      </div>
     </section>
     <p class="foot">Customer app only · Partner registration is handled in a separate app.</p>
   </main>
@@ -282,6 +302,92 @@
     const bookingDraft = $("bookingDraft");
     const bookingReview = $("bookingReview");
     let selectedBookingService = "";
+    // Add a restricted Google Maps browser key here after enabling Maps JavaScript API + Geocoding API.
+    // Keep HTTP referrer restrictions limited to the TaskBuddy production and preview domains.
+    const GOOGLE_MAPS_API_KEY = "";
+    let googleMap = null, googleMarker = null, googleGeocoder = null;
+    let selectedLocation = null;
+    let googleMapsLoading = null;
+
+    function showPermissionIntroOnce() {
+      try {
+        if (!localStorage.getItem("taskbuddy_permission_intro_seen_v1")) {
+          $("permissionIntro").classList.remove("hidden");
+        }
+      } catch { $("permissionIntro").classList.remove("hidden"); }
+    }
+    $("permissionContinue").addEventListener("click", () => {
+      $("permissionIntro").classList.add("hidden");
+      try { localStorage.setItem("taskbuddy_permission_intro_seen_v1", "yes"); } catch {}
+    });
+    showPermissionIntroOnce();
+
+    function loadGoogleMaps() {
+      if (window.google?.maps) return Promise.resolve();
+      if (!GOOGLE_MAPS_API_KEY) return Promise.reject(new Error("Google Maps API key is not configured yet. The map picker will activate after the restricted browser key is added."));
+      if (googleMapsLoading) return googleMapsLoading;
+      googleMapsLoading = new Promise((resolve,reject) => {
+        const script = document.createElement("script");
+        script.src = "https://maps.googleapis.com/maps/api/js?key=" + encodeURIComponent(GOOGLE_MAPS_API_KEY);
+        script.async = true;
+        script.onload = resolve;
+        script.onerror = () => reject(new Error("Google Maps could not load. Check the API key, billing and enabled APIs."));
+        document.head.appendChild(script);
+      });
+      return googleMapsLoading;
+    }
+    function setSelectedLocation(lat,lng,source) {
+      selectedLocation = {lat:Number(lat),lng:Number(lng),source};
+      $("mapStatus").textContent = "Location selected (" + selectedLocation.lat.toFixed(6) + ", " + selectedLocation.lng.toFixed(6) + ").";
+      if (googleMap && googleMarker) {
+        const position = {lat:selectedLocation.lat,lng:selectedLocation.lng};
+        googleMarker.setPosition(position);
+        googleMap.panTo(position);
+      }
+      if (googleGeocoder) {
+        googleGeocoder.geocode({location:{lat:selectedLocation.lat,lng:selectedLocation.lng}},(results,code)=>{
+          if(code==="OK" && results?.[0]) {
+            $("bookingAddress").value = results[0].formatted_address;
+            $("mapStatus").textContent = "Address found. You can edit it if needed.";
+          } else {
+            $("mapStatus").textContent = "Pin selected. Please enter or correct the complete address manually.";
+          }
+        });
+      }
+    }
+    async function ensureGoogleMap() {
+      await loadGoogleMaps();
+      $("googleMapCanvas").classList.remove("hidden");
+      if (!googleMap) {
+        const center = selectedLocation ? {lat:selectedLocation.lat,lng:selectedLocation.lng} : {lat:20.5937,lng:78.9629};
+        googleMap = new google.maps.Map($("googleMapCanvas"),{center,zoom:selectedLocation?16:5,mapTypeControl:false,streetViewControl:false,fullscreenControl:false});
+        googleMarker = new google.maps.Marker({map:googleMap,position:center,draggable:true});
+        googleGeocoder = new google.maps.Geocoder();
+        googleMap.addListener("click",event=>setSelectedLocation(event.latLng.lat(),event.latLng.lng(),"map-pin"));
+        googleMarker.addListener("dragend",event=>setSelectedLocation(event.latLng.lat(),event.latLng.lng(),"map-pin"));
+      }
+      if(selectedLocation) {
+        const p={lat:selectedLocation.lat,lng:selectedLocation.lng};
+        googleMap.setCenter(p);googleMap.setZoom(16);googleMarker.setPosition(p);
+      }
+    }
+    $("openGoogleMap").addEventListener("click",async()=>{
+      $("mapStatus").textContent="Loading Google Map…";
+      try { await ensureGoogleMap(); $("mapStatus").textContent="Tap the map or drag the pin to choose the service location."; }
+      catch(error) { $("mapStatus").textContent=error.message; }
+    });
+    $("useCurrentLocation").addEventListener("click",()=>{
+      if(!navigator.geolocation) { $("mapStatus").textContent="This browser does not support location. Please enter the address manually."; return; }
+      $("mapStatus").textContent="Requesting your current location…";
+      navigator.geolocation.getCurrentPosition(async position=>{
+        setSelectedLocation(position.coords.latitude,position.coords.longitude,"gps");
+        try { await ensureGoogleMap(); }
+        catch(error) { $("mapStatus").textContent="GPS location captured. " + error.message; }
+      },error=>{
+        const messages={1:"Location permission was denied. Allow it in browser/site settings or enter the address manually.",2:"Current location is unavailable. Try again or enter the address manually.",3:"Location request timed out. Please try again."};
+        $("mapStatus").textContent=messages[error.code]||"Could not get your location. Enter the address manually.";
+      },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+    });
     document.querySelectorAll(".service-card").forEach(card => {
       card.addEventListener("click", () => {
         if (demoMode) return;
@@ -308,6 +414,7 @@
         ["Service", selectedBookingService],
         ["Work details", task],
         ["Address", address],
+        ["Map location", selectedLocation ? selectedLocation.lat.toFixed(6) + ", " + selectedLocation.lng.toFixed(6) + " (" + selectedLocation.source + ")" : "Not selected — address entered manually"],
         ["Preferred date", date],
         ["Preferred time", time],
         ["Additional needs", needs || "Not provided"]
