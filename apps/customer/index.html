@@ -49,6 +49,7 @@
         <div class="hint">Use an Indian mobile number. OTP delivery will be enabled after the provider is configured.</div>
         <button id="sendOtp" type="submit">Send OTP</button>
         <button id="showLogin" type="button" class="secondary">Already have an account? Login with Google</button>
+        <button id="showDemo" type="button" class="secondary">Preview Customer Dashboard (Demo)</button>
       </form>
 
       <form id="otpForm" class="hidden">
@@ -85,6 +86,7 @@
       </div>
 
       <section id="dashboard" class="hidden dashboard">
+        <div id="demoBanner" class="notice hidden"><strong>DEMO MODE — Preview only</strong><br>No account is signed in. Changes are not saved. Booking and payment are unavailable.<button type="button" class="secondary" id="exitDemo">Exit Demo</button></div>
         <div class="dash-head"><div><div class="eyebrow">Customer home</div><h2 id="dashGreeting">Welcome to TaskBuddy</h2><p>What do you need help with today?</p></div></div>
         <label for="serviceSearch">Find a service</label>
         <input id="serviceSearch" class="dash-search" type="search" placeholder="Search available services">
@@ -115,6 +117,7 @@
     });
 
     const $ = (id) => document.getElementById(id);
+    let demoMode = false; // Temporary UI-only preview. Never creates or authenticates an account.
     // Keep phone signup paused until the approved OTP provider is configured and tested.
     $("sendOtp").disabled = true;
     $("sendOtp").textContent = "OTP signup temporarily paused";
@@ -238,6 +241,23 @@
       });
     });
 
+    $("showDemo").addEventListener("click", () => {
+      demoMode = true;
+      $("demoBanner").classList.remove("hidden");
+      $("dashGreeting").textContent = "Welcome, Demo Customer";
+      $("serviceSelection").textContent = "SAARTHI AI — Demo preview only. Service selection is not a booking and is not saved.";
+      show("dashboard");
+      status("Demo Mode is active. No Supabase account, profile, booking or payment has been created.", "ok");
+    });
+    $("exitDemo").addEventListener("click", () => {
+      demoMode = false;
+      $("demoBanner").classList.add("hidden");
+      $("serviceSelection").textContent = "Your Intelligent Service & Operations Companion. Select a service to begin the next booking step.";
+      document.querySelectorAll(".service-card").forEach(item => item.classList.remove("selected"));
+      $("serviceSearch").value = "";
+      document.querySelectorAll(".service-card").forEach(item => item.classList.remove("hidden"));
+      show("phoneForm");
+    });
     $("backPhone").addEventListener("click",()=>show("phoneForm"));
     $("showLogin").addEventListener("click",()=>show("loginStep"));
     $("backToSignup").addEventListener("click",()=>show("phoneForm"));
