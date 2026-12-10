@@ -64,10 +64,15 @@
 **Exit:** Notification tests prove correct recipient, event, content minimization and duplicate handling.
 
 ## Phase 6 — AI assistance and operational intelligence
+- [ ] Customer SAARTHI AI first: approved customer intents, authorized event trail, booking guidance and status explanations.
+- [ ] Partner SAARTHI AI second: onboarding, eligibility, availability and active-work guidance.
+- [ ] Founder/Admin SAARTHI AI third: authorized operational overview, exceptions, approvals and audit search.
+- [ ] Define typed event contracts, data minimization, retention and role-based access before production collection.
 - [ ] Categorization, summaries and operational recommendations.
 - [ ] Internal routing/coordination only when approved and staffed.
 - [ ] Human approval gates for high-impact actions.
 - [ ] Audit trail for AI recommendation, human decision and outcome.
+- [ ] Test role isolation, prompt-injection resistance, duplicate/stale events, permission denial and demo-mode isolation.
 
 **Exit:** AI cannot independently execute prohibited high-impact actions.
 
