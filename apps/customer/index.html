@@ -45,6 +45,7 @@
         <input id="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="10-digit mobile number" required pattern="[6-9][0-9]{9}">
         <div class="hint">Use an Indian mobile number. OTP delivery will be enabled after the provider is configured.</div>
         <button id="sendOtp" type="submit">Send OTP</button>
+        <button id="showLogin" type="button" class="secondary">Already have an account? Login with Google</button>
       </form>
 
       <form id="otpForm" class="hidden">
@@ -71,6 +72,7 @@
       <div id="loginStep" class="hidden">
         <div class="notice">Already registered? Sign in with the same Google Account. Mobile OTP is not requested again for returning customers.</div>
         <button type="button" class="google" id="loginGoogle"><b>G</b> Continue with Google</button>
+        <button type="button" class="secondary" id="backToSignup">Create a new customer account</button>
       </div>
 
       <div id="signedIn" class="hidden"><div class="notice" id="welcomeText">You are signed in with your registered Google Account.</div></div>
@@ -197,6 +199,8 @@
     });
 
     $("backPhone").addEventListener("click",()=>show("phoneForm"));
+    $("showLogin").addEventListener("click",()=>show("loginStep"));
+    $("backToSignup").addEventListener("click",()=>show("phoneForm"));
 
     $("profileForm").addEventListener("submit",(e)=>{
       e.preventDefault();
@@ -230,7 +234,7 @@
       } catch(err){ status(err.message || "Google sign-in could not start."); busy(b,false,"Continue with Google"); }
     });
 
-    $("backPhone").addEventListener("dblclick",()=>{ sessionStorage.removeItem("taskbuddy_signup_phone"); });
+
     (async()=>{
       try {
         const linked = await finishGoogleLinkAndSave();
