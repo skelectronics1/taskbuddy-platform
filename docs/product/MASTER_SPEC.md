@@ -6,13 +6,13 @@
 
 ## 1. Product direction
 
-TaskBuddy is a local-services platform connecting Customers with eligible, verified Partners. It is being rebuilt from scratch as three distinct Android-first responsive web applications/PWAs:
+TaskBuddy is a local-services platform connecting Customers with eligible, verified Partners. The owner has clarified that TaskBuddy must be an app-only product: do not build a separate public website or website product. The product consists of three separate role-specific apps:
 
 1. Customer App
 2. Partner App
 3. Founder/Admin App
 
-The apps have separate navigation, information architecture, visual identity and role-specific workflows. Shared domain rules and backend contracts may be reused; app experiences must not be collapsed into one generic portal.
+Each app has separate navigation, information architecture, visual identity and role-specific workflows. Shared domain rules and backend contracts may be reused; app experiences must not be collapsed into one generic portal. The final Android app packaging/distribution route (for example, Play Store or direct APK) has not yet been selected. Do not treat the existing Customer web/PWA shell as proof that the app-only product is complete.
 
 ## 2. Rebuild boundary
 
@@ -31,7 +31,7 @@ Discover available services; manage profile and addresses; create and manage boo
 Complete onboarding and verification; declare skills and service areas; manage availability; receive only eligible requests; accept/reject according to the approved workflow; perform work; update booking status with required evidence; view earnings, payouts, support and feedback.
 
 ### Founder/Admin
-Manage platform configuration, categories, areas, Customers, Partners, verification, bookings, disputes, support, pricing governance, payments, payouts, reports, safety and audit records. AI may assist with triage, summaries and recommendations, but high-impact decisions require authorized human approval.
+Manage platform configuration, categories, areas, Customers, Partners, verification, bookings, disputes, support, pricing governance, payments, payouts, reports, safety and audit records. The Founder/Admin's SAARTHI AI acts as a proactive AI Business Manager: monitors authorized business modules and app/system health; produces A-to-Z reports; detects anomalies, bottlenecks and technical issues before complaints where telemetry permits; identifies gaps and business needs; recommends improvements; prepares and tracks authorized staff tasks; escalates critical issues; and verifies outcomes. High-impact decisions require authorized human approval.
 
 There is no assumption that staff departments are active at launch. Founder is the initial operational authority; staff roles and departments remain governed by their own approval/status.
 
@@ -142,3 +142,17 @@ A feature is not complete merely because a screen exists. Completion requires:
 7. error, loading, empty and offline/poor-network states;
 8. privacy and safety review;
 9. verified deployment configuration.
+
+
+## 10.1 SAARTHI AI personal assistant model
+
+- Every Customer and every Partner has an individual, role-scoped personal SAARTHI assistant.
+- Founder/Admin has a manager-like SAARTHI Business Manager covering the whole authorized business operation, not unrestricted access for every staff member.
+- Admin reporting must cover Customers, Partners, services, bookings, Operations, Finance, Support, Safety, Technology, notifications, app health and AI health as those modules become operational.
+- Proactive monitoring must detect observable failures and abnormal patterns as soon as reliable signals arrive, ideally before Customer/Partner complaints. Coverage gaps and uncertainty must be disclosed.
+- App-health monitoring includes crash/freeze and navigation signals, authentication, booking flow, assignment, location/permission, notification delivery, API/database/Edge Function health, integration failures, latency, release regressions and AI service health where telemetry exists.
+- Each alert/report states evidence, time window, affected role/app/version/module, severity, confidence, impact, likely cause, recommendation, owner and resolution status.
+- AI must provide proactive improvement suggestions and a prioritized gap/needs list, not only respond to incidents.
+- Do not use covert screen recording, keystroke capture or unrestricted private-message monitoring. Telemetry must be purpose-limited, minimized, redacted, access-controlled and retained under an approved policy.
+- AI may carry out only pre-approved reversible low-risk actions. Money movement, refunds, payout holds, safety, disputes, suspension/rejection, policy exceptions, pricing changes and production releases require authorized human approval.
+- Do not fabricate reports for modules without authoritative data. Distinguish verified facts, calculated metrics, inferences and recommendations.
