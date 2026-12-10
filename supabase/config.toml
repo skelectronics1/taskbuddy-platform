@@ -1,0 +1,4 @@
+project_id = "taskbuddy-platform"
+
+[functions.before-user-created-hook]
+verify_jwt = false
