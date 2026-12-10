@@ -90,20 +90,19 @@ A Partner booking/request notification must prominently show the exact service c
 - Customer booking search/filter includes Booking ID and Partner name search; date and service-category filters; separate Pending, Completed and Cancelled lists; and access to past booking details, bill and available photos.
 - Customer & Partner App Feedback is for technical/usability problems (bugs, errors, broken screens, confusing app behaviour). AI can categorize and group recurring reports and show the Founder affected feature, frequency and impact. Founder prioritizes fixes. Reporter can see status and resolution. Service-quality feedback remains a separate workflow.
 
-## 8.1 Customer location selection and permission onboarding
+## 8.1 Customer & Partner location, tracking and permission requirements
 
-**Owner-approved product decision (2026-12-10):**
+**Owner-approved decisions (2026-12-10):**
 
-- In the Customer booking flow, the Customer can request a one-time current-device location or choose the service location by moving/selecting a pin on Google Maps.
-- The selected pin's coordinates and resolved address are shown for Customer review; the address remains editable before the request is reviewed.
-- A location used to prepare a booking is not continuous/background tracking. Any live location sharing with a Partner during an active booking requires a separately approved workflow, clear purpose, explicit Customer consent and visible sharing controls.
-- On first app open, show a short permission/privacy introduction explaining Location, Photos/Camera and Notifications.
-- Request operating-system/browser permissions only at the point the Customer invokes the relevant feature: location when they tap current location; photo/camera access when an attachment/capture feature is used; notifications only after the Customer opts into booking alerts.
-- Do not request Contacts, Microphone or background-location access for the current Customer booking flow.
-- A denied permission must not block manual address entry or other unrelated app functions.
+- Customer booking address selection supports one-time current-device location or a Google Maps pin selection. The selected coordinates and resolved address are shown for review; the address remains editable.
+- **Rule 198 — Final:** during an active booking, Customer and Partner can use mutual live location tracking across applicable services, with the Founder/Admin alert capability defined by the approved rule. Stop booking-based mutual tracking when the booking is completed or cancelled. Require clear notice, explicit consent and role-based access. The original complete Rule 198 wording must be recovered before adding untranscribed alert types or technical behavior.
+- **App-open Location Permission Check — Final:** whenever the Customer or Partner app is opened, check the current device/browser location-permission status. If already granted, do not show another OS permission prompt. If denied or revoked, explain the purpose and guide the user to grant permission through the platform's supported prompt or app/site settings. The app cannot silently grant OS permission.
+- Request only permissions needed by the feature being used. Photos/Camera permission is requested when the Customer invokes an attachment/capture feature; notifications only when the user enables booking alerts. Do not request Contacts or Microphone for the current booking flow.
+- A denied location permission must not block unrelated app functions or manual address entry, except where a location-dependent action genuinely requires location.
+- A one-time booking-address location capture is distinct from active-booking mutual live tracking.
 - Google Maps browser API key must be restricted to TaskBuddy web origins and only the required Maps JavaScript and Geocoding APIs. Never commit a server-side or unrestricted credential.
 
-**Implementation status:** Permission introduction and booking-form GPS/map-picker controls are present in the Customer frontend. Actual embedded Google Map and reverse geocoding remain pending a restricted Google Maps browser API key and configuration; end-to-end Android permission testing is also pending. Do not describe this feature as live/deployed until tested on the Customer PWA.
+**Implementation status:** Customer permission introduction and booking-form GPS/map-picker controls are present. The Customer app does not yet implement the approved app-open permission-status check or Rule 198 mutual live tracking. The Google Maps API key is blank, so embedded Maps and reverse geocoding are not operational. Partner and Founder/Admin apps are not present in the repository yet. Android end-to-end testing is pending. Do not describe these workflows as live/deployed until implemented and tested.
 
 ## 9. Launch strategy and readiness
 
@@ -129,7 +128,7 @@ Every product rule and feature must have exactly one explicit status:
 - **Pending** — not approved; do not activate or silently implement as final.
 - **Future** — intentionally deferred/inactive; do not expose as a live launch feature.
 
-Historical reference: Rules 197–198 are Pending; Rule 201 (Furniture Assembly/Installation) is Future/inactive. Utility bill payment was explicitly removed from TaskBuddy scope by owner instruction on 2026-12-09; do not design, implement, market or activate it unless the owner explicitly reverses this decision. The full text and statuses of all other historical rules must be recovered from prior source records before they are represented as verified.
+Historical reference: Rule 197 remains Pending; Rule 198 was approved Final by the owner on 2026-12-10; Rule 201 (Furniture Assembly/Installation) is Future/inactive. Utility bill payment was explicitly removed from TaskBuddy scope by owner instruction on 2026-12-09; do not design, implement, market or activate it unless the owner explicitly reverses this decision. The full text and statuses of all other historical rules must be recovered from prior source records before they are represented as verified.
 
 ## 12. Acceptance principle
 
