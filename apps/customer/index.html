@@ -97,6 +97,7 @@
     const $ = (id) => document.getElementById(id);
     // Keep phone signup paused until the approved OTP provider is configured and tested.
     $("sendOtp").disabled = true;
+    $("sendOtp").textContent = "OTP signup temporarily paused";
     $("sendOtp").title = "OTP provider setup is pending";
     const steps = ["phoneForm","otpForm","profileForm","googleStep","loginStep","signedIn","complete"];
     function status(message, kind="error") {
@@ -202,8 +203,6 @@
     });
 
     $("backPhone").addEventListener("click",()=>show("phoneForm"));
-    $("openGoogleLogin").addEventListener("click",()=>show("loginStep"));
-    $("backToSignup").addEventListener("click",()=>show("phoneForm"));
     $("showLogin").addEventListener("click",()=>show("loginStep"));
     $("backToSignup").addEventListener("click",()=>show("phoneForm"));
 
