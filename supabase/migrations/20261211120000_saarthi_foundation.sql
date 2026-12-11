@@ -86,6 +86,7 @@ grant update (title, updated_at) on public.saarthi_conversations to authenticate
 grant select, insert on public.saarthi_messages to authenticated;
 grant select, update on public.saarthi_alerts to authenticated;
 grant select on public.partner_kyc_review_cases to authenticated;
+grant all on public.saarthi_conversations, public.saarthi_messages, public.saarthi_alerts, public.partner_kyc_review_cases to service_role;
 
 create policy "users read own SAARTHI conversations"
 on public.saarthi_conversations for select to authenticated
