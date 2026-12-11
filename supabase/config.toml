@@ -2,3 +2,12 @@ project_id = "pmfsdxdtaeoahibvcqnx"
 
 [functions.before-user-created-hook]
 verify_jwt = false
+
+[functions.saarthi-chat]
+verify_jwt = true
+
+[functions.saarthi-alert-ingest]
+verify_jwt = false
+
+[functions.partner-kyc-review]
+verify_jwt = false
