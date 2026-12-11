@@ -164,6 +164,7 @@
 
   <script type="module">
     import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm";
+    import { mountSaarthi } from "./saarthi-widget.js";
 
     const SUPABASE_URL = "https://pmfsdxdtaeoahibvcqnx.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG";
@@ -605,6 +606,13 @@
         } else show("phoneForm");
       } catch(err) { show("phoneForm"); status(err.message || "Could not restore the signup session."); }
     })();
+    // Show chat only after Supabase confirms a real Customer session with a trusted role claim.
+    let customerSaarthi = null;
+    supabase.auth.onAuthStateChange((_event, session) => {
+      const allowed = session?.user?.app_metadata?.taskbuddy_role === "customer";
+      if (allowed && !customerSaarthi) customerSaarthi = mountSaarthi({ supabase, expectedRole: "customer" });
+      if (!allowed && customerSaarthi) { customerSaarthi.destroy(); customerSaarthi = null; }
+    });
   </script>
 </body>
 </html>
