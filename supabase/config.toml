@@ -2,3 +2,6 @@ project_id = "pmfsdxdtaeoahibvcqnx"
 
 [functions.before-user-created-hook]
 verify_jwt = false
+
+[functions.saarthi-chat]
+verify_jwt = true
