@@ -32,7 +32,7 @@ Deno.serve(async req=>{
    if(dobMismatch&&d.fields.date_of_birth)flags.push("cross_document_dob_mismatch");
    if(d.fields.document_expiry){const expiry=Date.parse(d.fields.document_expiry);if(Number.isNaN(expiry))flags.push("expiry_date_unreadable");else if(expiry<now)flags.push("document_expired");}
    if(!d.issuer.verified)flags.push("issuer_authenticity_not_confirmed");
-   const status=flags.some(f=>f.includes("mismatch")||f==="document_expired")?"manual_review":"ai_reviewed";
+   const status=flags.length>0?"manual_review":"ai_reviewed";
    const {data,error}=await db.from("partner_kyc_review_cases").insert({partner_user_id:partner,document_type:d.type,review_status:status,extracted_fields:d.fields,mismatch_flags:flags,tamper_flags:[],issuer_verification:d.issuer}).select("id,document_type,review_status,mismatch_flags,issuer_verification,created_at").single();
    if(error)throw new Error("Could not save KYC review case");results.push(data);
   }
