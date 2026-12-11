@@ -81,7 +81,8 @@ revoke all on public.saarthi_messages from anon, authenticated;
 revoke all on public.saarthi_alerts from anon, authenticated;
 revoke all on public.partner_kyc_review_cases from anon, authenticated;
 
-grant select, insert, update on public.saarthi_conversations to authenticated;
+grant select, insert on public.saarthi_conversations to authenticated;
+grant update (title, updated_at) on public.saarthi_conversations to authenticated;
 grant select, insert on public.saarthi_messages to authenticated;
 grant select, update on public.saarthi_alerts to authenticated;
 grant select on public.partner_kyc_review_cases to authenticated;
@@ -110,6 +111,7 @@ create policy "users add own SAARTHI messages"
 on public.saarthi_messages for insert to authenticated
 with check (
   owner_user_id = (select auth.uid())
+  and sender = 'user'
   and exists (
     select 1 from public.saarthi_conversations c
     where c.id = conversation_id
