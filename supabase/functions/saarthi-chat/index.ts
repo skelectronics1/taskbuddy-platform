@@ -35,6 +35,11 @@ Deno.serve(async (req: Request) => {
     if (!openAiKey) return json({ error: "SAARTHI AI provider is not configured yet" }, 503);
 
     const token = authHeader.slice("Bearer ".length);
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!serviceRoleKey) return json({ error: "Backend service configuration incomplete" }, 503);
+    const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
     const supabase = createClient(supabaseUrl, anonKey, {
       global: { headers: { Authorization: authHeader } },
       auth: { persistSession: false, autoRefreshToken: false },
@@ -131,7 +136,7 @@ Deno.serve(async (req: Request) => {
           .join("\n").trim();
     if (!reply) return json({ error: "SAARTHI returned an empty response" }, 502);
 
-    const { error: assistantMessageError } = await supabase.from("saarthi_messages").insert({
+    const { error: assistantMessageError } = await supabaseAdmin.from("saarthi_messages").insert({
       conversation_id: activeConversationId,
       owner_user_id: user.id,
       sender: "assistant",
@@ -140,7 +145,7 @@ Deno.serve(async (req: Request) => {
     });
     if (assistantMessageError) return json({ error: "Response created but could not be saved" }, 500);
 
-    await supabase.from("saarthi_conversations")
+    await supabaseAdmin.from("saarthi_conversations")
       .update({ updated_at: new Date().toISOString() })
       .eq("id", activeConversationId)
       .eq("owner_user_id", user.id);
