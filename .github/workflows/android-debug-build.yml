@@ -5,7 +5,7 @@ on:
   push:
     paths:
       - '.github/workflows/android-debug-build.yml'
-      - 'package.json'
+      - 'package.json'\n      - 'apps/**'\n      - 'packages/**'
 
 permissions:
   contents: read
