@@ -1,27 +1,42 @@
 # SAARTHI chat UI integration
 
-## Added reusable component
-`packages/saarthi-widget/saarthi-widget.js` exports `mountSaarthi({ supabase, expectedRole, mount })`.
+**Status:** UI component is bundled and mounted in all four app shells. Live chat remains gated by Supabase authentication, trusted role claims, deployed SAARTHI backend, schema and server-side secrets.
 
-It creates a compact responsive chat panel, uses the already configured Supabase client, requires an authenticated session, checks the trusted `app_metadata.taskbuddy_role` against a fixed role supplied by the app, and invokes the authenticated `saarthi-chat` Edge Function. It never accepts a role from the user, never contains an OpenAI key, and displays backend-unavailable/role-not-provisioned errors without pretending the assistant is live.
+## Four app surfaces
 
-## App wiring (after backend prerequisites pass)
-Use the same Supabase client instance already used by each app. Import the component from the app's relative path and mount it only after the app shell has initialized:
+| App surface | Expected trusted role | Integration |
+|---|---|---|
+| Customer Android app | `customer` | Existing Customer Supabase client; mounts after a real authenticated session with the trusted role claim. |
+| Partner Android app | `partner` | Partner shell listens for an authenticated session; widget appears only for trusted Partner role. |
+| Founder/Admin Android app | `admin` | Founder shell listens for an authenticated session; widget appears only for trusted Admin role. |
+| Admin-only website | `admin` | Admin website shell listens for an authenticated session; same Admin role and backend as Founder app. |
 
-- Customer app: `mountSaarthi({ supabase, expectedRole: "customer" })`
-- Partner app: `mountSaarthi({ supabase, expectedRole: "partner" })`
-- Founder/Admin Android app: `mountSaarthi({ supabase, expectedRole: "admin" })`
-- Admin website: `mountSaarthi({ supabase, expectedRole: "admin" })`
+The reusable module is `packages/saarthi-widget/saarthi-widget.js`. Android web assets include local copies under each app's `www/` directory. The app shells also contain local copies for web preview paths.
 
-The Admin role is checked again server-side against the allowlisted Auth UUID. The client-side role check is a user-experience guard, not an authorization boundary.
+## Security behavior
 
-## Important activation gates
-1. Review and test trusted role provisioning and RLS before applying SAARTHI migrations.
-2. Deploy the SAARTHI Edge Function only after its schema and secrets are ready.
-3. Configure `OPENAI_API_KEY` only in Supabase Edge Function Secrets; never in client code.
-4. Confirm the exact Founder Auth UUID and set `TASKBUDDY_ADMIN_USER_ID` server-side.
-5. Add the import/mount calls to the four app entry points only after the shared Supabase client is available.
-6. Verify each app with separate customer, partner and admin test accounts, including cross-role rejection and missing-key behavior.
+- Each app supplies a fixed expected role; the end user cannot choose a role in the widget.
+- The component checks an authenticated Supabase session and trusted `app_metadata.taskbuddy_role`.
+- The backend must repeat all authorization checks. Client checks are only a user-experience guard.
+- Admin authorization additionally requires the server-side allowlisted Founder Auth UUID.
+- No OpenAI API key, service-role key, or internal event secret is included in client code.
+- The widget does not create a login session or grant permissions.
 
-## Current limitations
-This is the reusable UI module, not an integrated/released app screen. It does not create auth sessions, trusted role claims, API billing, migrations, push notifications, booking/payment/refund event access, or KYC verification. Conversation ID is retained in the component while it is mounted; messages are stored server-side only when the backend is deployed and configured.
+## Activation prerequisites (still required)
+
+1. Review and test trusted role provisioning and RLS in a disposable Supabase environment.
+2. Reconcile the role claim expected by SAARTHI with the final identity/security schema.
+3. Apply the SAARTHI schema migrations only after security review and test results pass.
+4. Confirm the Founder Auth UUID and configure it as `TASKBUDDY_ADMIN_USER_ID` in Edge Function Secrets.
+5. Configure `OPENAI_API_KEY` only in Edge Function Secrets after API billing is available.
+6. Deploy `saarthi-chat` and verify Customer/Partner/Admin isolation with separate test accounts.
+7. Implement and secure sign-in/onboarding for Partner and Admin app shells; they currently remain foundation screens.
+8. Test the four app surfaces and Android builds. Debug APKs are not release-signed Play Store builds.
+
+## Not provided by this UI integration
+
+This change does not create Customer/Partner/Admin accounts, trusted roles, business tables, booking/payment/refund workflows, live event ingestion, push notifications, KYC OCR, DigiLocker/issuer verification, location tracking or operational dashboards. These require separate backend modules, provider access and security review. The Admin Business Manager must not report live operational metrics until authoritative sources are connected.
+
+## Current state
+
+The four surfaces contain the SAARTHI widget integration and role-gated mount behavior. Until backend activation prerequisites are complete, users will see an unavailable/not-provisioned state rather than a simulated AI response.
