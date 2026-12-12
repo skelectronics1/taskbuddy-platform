@@ -315,6 +315,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       return null;
     }
     async function finishGoogleLinkAndSave() {
+      const p = restorePendingProfile();
+      if(!p) return false;
       const { data:{session}, error:sessionError } = await supabase.auth.getSession();
       if(sessionError) throw sessionError;
       if(!session) return false;
@@ -322,12 +324,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       if(userError) throw userError;
       const googleIdentity = (user.identities || []).find(i => i.provider === "google");
       if(!googleIdentity) return false;
-      await ensureCustomerRole();
       const googleEmail = googleIdentity.identity_data?.email || user.email;
       const emailVerified = googleIdentity.identity_data?.email_verified === true || !!user.email_confirmed_at;
       if(!googleEmail || !emailVerified) throw new Error("Google email verification could not be confirmed. Please retry with a verified Google Account.");
-      const p = restorePendingProfile();
-      if(!p) return false;
+      await ensureCustomerRole();
       if(!p.first_name || !p.last_name || !validDob(p.date_of_birth)) {
         status("Customer details are incomplete. Please return to the profile step and enter all required fields.");
         show("profileForm");
@@ -725,7 +725,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             if (error) throw error;
             const linked = await finishGoogleLinkAndSave();
             if (linked) return;
-            await ensureCustomerRole();
             const { data: { session } } = await supabase.auth.getSession();
             if (!session) throw new Error("Google login session could not be restored. Please try again.");
             const { data: { user }, error: userError } = await supabase.auth.getUser();
@@ -768,7 +767,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           const { data:{user} }=await supabase.auth.getUser();
           const hasGoogle=(user?.identities||[]).some(i=>i.provider==="google");
           if(hasGoogle) {
-            await ensureCustomerRole();
             const { data:profile, error:profileError } = await supabase.from("customer_profiles").select("user_id, first_name").eq("user_id", user.id).maybeSingle();
             if(profileError) throw profileError;
             if(profile) { $("dashGreeting").textContent = "Welcome back" + (profile.first_name ? ", " + profile.first_name : "") + "!"; show("dashboard"); status("Google login successful.", "ok"); }
