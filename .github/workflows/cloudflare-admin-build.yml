@@ -15,6 +15,7 @@ on:
     branches: [main]
     paths:
       - "apps/customer/**"
+      - "apps/partner/**"
       - "apps/admin-web/**"
       - "scripts/build-admin.mjs"
       - "worker/**"
@@ -58,7 +59,7 @@ jobs:
           test -f dist/partner/saarthi-widget.js
           test -f dist/partner/taskbuddy-icon.svg
           test -f dist/partner/manifest.webmanifest
-          grep -q \"Become a TaskBuddy Partner\" dist/customer/index.html
+          ! grep -q 'Become a TaskBuddy Partner' dist/customer/index.html
           grep -q \"tb_partner_native_oauth\" worker/index.js
           test -f dist/admin/index.html
           test -f dist/admin/saarthi-widget.js
