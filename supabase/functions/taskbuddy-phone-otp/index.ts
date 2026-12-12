@@ -173,7 +173,23 @@ Deno.serve(async (req: Request) => {
     });
     if (verifyError) return json({ error: "OTP verification service is temporarily unavailable." }, 503, origin);
 
-    if (result === "verified") {
+    if (result === "verified" || result === "already_used") {
+      // Safe recovery when OTP was consumed but session delivery failed.
+      // Re-check exact challenge binding and OTP hash before issuing a session.
+      if (result === "already_used") {
+        const { data: prior, error: priorError } = await supabase
+          .from("taskbuddy_phone_otp_challenges")
+          .select("otp_hash, verified_at, expires_at, status, phone_e164, purpose, request_id, app_name")
+          .eq("id", challengeId)
+          .maybeSingle();
+        if (priorError || !prior || prior.status !== "consumed" || !prior.verified_at ||
+            new Date(prior.expires_at).getTime() <= Date.now() ||
+            prior.phone_e164 !== phone || prior.purpose !== purpose ||
+            prior.request_id !== requestId || prior.app_name !== appName ||
+            prior.otp_hash !== candidateHash) {
+          return json({ error: "OTP verification could not be confirmed. Request a new OTP and try again." }, 400, origin);
+        }
+      }
       const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
       if (!anonKey) return json({ error: "Secure sign-in is temporarily unavailable." }, 503, origin);
       const { data: existingRows, error: lookupError } = await supabase.rpc("taskbuddy_lookup_auth_user_by_phone", { p_phone: phone });
@@ -188,9 +204,10 @@ Deno.serve(async (req: Request) => {
         const existingRole = String(existing.app_metadata?.taskbuddy_role ?? "");
         // A legacy phone-only Auth user may be confirmed but have no TaskBuddy role.
         // A fresh bound OTP safely completes that pending signup; cross-app roles stay blocked.
-        if ((existingRole && existingRole !== role) ||
-            (existing.phone_confirmed_at && existingRole === role)) {
-          return json({ error: "This mobile number already has a TaskBuddy account. Please use Google login for that account." }, 409, origin);
+        // Existing same-app accounts may sign in after a fresh verified OTP.
+        // Cross-app account takeover remains blocked.
+        if (existingRole && existingRole !== role) {
+          return json({ error: "This mobile number is registered in a different TaskBuddy app." }, 409, origin);
         }
         const { data: updated, error: updateError } = await supabase.auth.admin.updateUserById(existing.user_id, {
           password: temporaryPassword,
