@@ -7,7 +7,7 @@ Make every defect traceable to its owning screen, client, backend function, data
 ## First response to an error
 
 Capture:
-- App/surface: Customer Android, Partner Android, Founder/Admin Android or Admin website.
+- App/surface: Customer Android, Partner Android, or private Founder/Admin Android.
 - App version, build number and commit SHA.
 - UTC timestamp and user's local timezone.
 - Screen/action and exact steps to reproduce.
@@ -82,7 +82,7 @@ Do not invent an error code if the application has not emitted one. Preserve the
 - `npm run doctor`: read-only source/config checks; no network calls and no mutations.
 - `npm run build:admin`: build Admin-only static output locally.
 - GitHub Actions → Android Debug APKs: build APK artifacts.
-- GitHub Actions → Cloudflare Admin website build: Admin-only build and Worker dry-run.
+- GitHub Actions → Android APK build: Customer, Partner, and Founder/Admin debug APK builds.
 - GitHub Actions → Security checks: CodeQL, secret scan and dependency audit.
 
 ## Release and rollback
