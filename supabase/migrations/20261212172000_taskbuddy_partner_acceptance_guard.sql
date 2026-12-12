@@ -80,3 +80,26 @@ begin
  end if;
  return new;
 end; $$;
+
+-- Allow the nested acceptance trigger to withdraw competing offers after assignment.
+create or replace function private.guard_booking_partner_offer_mutation()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+begin
+ if tg_op='UPDATE' then
+  if new.booking_id is distinct from old.booking_id or new.partner_user_id is distinct from old.partner_user_id
+   or new.offered_at is distinct from old.offered_at or new.expires_at is distinct from old.expires_at then
+   raise exception 'Offer identity and expiry are immutable.';
+  end if;
+  if (select public.taskbuddy_app_role())='partner' then
+   if new.offer_status='withdrawn' and pg_trigger_depth()>1 and exists(
+    select 1 from public.bookings b where b.id=new.booking_id and b.partner_user_id=(select auth.uid()) and b.booking_status='assigned'
+   ) then return new; end if;
+   if old.partner_user_id is distinct from (select auth.uid()) then raise exception 'OFFER_FORBIDDEN'; end if;
+   if old.offer_status<>'pending' or old.expires_at<=now() or new.offer_status not in ('accepted','rejected') then
+    raise exception 'Only an active pending offer can be accepted or rejected.';
+   end if;
+  end if;
+ end if;
+ return new;
+end; $$;
