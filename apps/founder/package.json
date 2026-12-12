@@ -1,7 +1,7 @@
 {
   "name": "@taskbuddy/founder",
   "private": true,
-  "version": "0.2.7",
+  "version": "0.2.8",
   "scripts": {
     "android:add": "cap add android",
     "android:sync": "cap sync android"
