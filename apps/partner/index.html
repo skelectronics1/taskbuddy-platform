@@ -85,8 +85,35 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 <div id="home" class="hidden home">
 <div class="notice" id="homeNotice">Partner account authenticated.</div>
-<h2 id="welcome">Welcome to TaskBuddy Partner</h2>
-<div class="home-card"><strong>Registration status</strong><p id="registrationStatus">Your Partner profile is saved as Draft. KYC review and final activation are separate steps. You will not receive live jobs until approved and activated.</p></div>
+<h2 id="welcome">Partner Dashboard</h2>
+<div class="home-card"><strong>Account & activation</strong><p id="registrationStatus">Complete Personal KYC first. Live availability and jobs remain locked until verification and Admin activation.</p></div>
+<div class="home-card" id="personalKycCard">
+ <strong>1. Personal KYC</strong><p id="personalKycStatus">Checking your private KYC status…</p>
+ <form id="personalKycForm" class="hidden">
+  <label for="kycLegalName">Name as on identity document</label><input id="kycLegalName" maxlength="120" autocomplete="name" required>
+  <label for="kycDob">Date of birth</label><input id="kycDob" type="date" required>
+  <label for="kycAddress">Full residential address</label><textarea id="kycAddress" rows="3" maxlength="1200" required></textarea>
+  <label for="kycCity">City</label><input id="kycCity" maxlength="100" required>
+  <label for="kycState">State</label><input id="kycState" maxlength="100" required>
+  <label for="kycPostal">PIN code</label><input id="kycPostal" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required>
+  <label for="kycAadhaarLast4">Masked Aadhaar — last 4 digits only</label><input id="kycAadhaarLast4" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="1234" required>
+  <label for="kycFile">Upload masked Aadhaar / accepted identity document (PDF, JPG, PNG, WEBP; max 10 MB)</label><input id="kycFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" required>
+  <label class="check"><input id="kycConsent" type="checkbox" required> I consent to TaskBuddy securely processing this identity information for Partner verification. I understand Admin access is restricted and audited.</label>
+  <button id="submitPersonalKyc" type="submit">Submit Personal KYC</button>
+ </form>
+</div>
+<div class="home-card hidden" id="essentialSkillsSection">
+ <strong>2. Essential Skills</strong>
+ <p>These basic tasks are mandatory for every Partner: cleaning support, parcel pickup/drop, delivery, carrying items, and ordinary household/basic tasks.</p>
+ <div class="notice">After submitting Personal KYC, you can add optional skilled services below. Skill documents are reviewed by Admin. Only approved skills can be used for the corresponding skilled jobs.</div>
+ <form id="skillDocumentForm">
+  <label for="skillName">Additional skilled service</label><input id="skillName" maxlength="120" placeholder="e.g. Electrician, Plumber, Driving" required>
+  <label for="skillDocType">Document type</label><select id="skillDocType" required><option value="certificate">Certificate</option><option value="license">Licence</option><option value="qualification">Qualification</option><option value="experience">Experience proof</option><option value="other">Other</option></select>
+  <label for="skillFile">Upload qualification / licence / certificate (PDF, JPG, PNG, WEBP; max 15 MB)</label><input id="skillFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" required>
+  <button id="submitSkillDocument" type="submit">Upload Skill Document</button>
+ </form>
+ <div id="skillDocumentList" class="hint">Your submitted skill documents and review status will appear here.</div>
+</div>
 <button id="signOut" type="button" class="secondary">Sign out</button>
 </div>
 <div id="status" class="status" role="status" aria-live="polite"></div>
@@ -399,6 +426,94 @@ partnerSyncBadge.id="partner-live-sync";
 partnerSyncBadge.className="notice";
 partnerSyncBadge.textContent="Live sync starting…";
 $("home").prepend(partnerSyncBadge);
+
+async function currentPartnerUser(){
+ const {data:{user},error}=await supabase.auth.getUser();
+ if(error)throw error;if(!user||!isTaskBuddyAppRole(user,"partner"))throw new Error("Verified Partner session required.");
+ return user;
+}
+function safeObjectName(file){
+ return String(file.name||"document").normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100)||"document";
+}
+async function uploadPrivatePartnerFile(bucket,file,maxBytes,userId){
+ if(!file)throw new Error("Please choose a document to upload.");
+ const allowed=["application/pdf","image/jpeg","image/png","image/webp"];
+ if(!allowed.includes(file.type))throw new Error("Only PDF, JPG, PNG or WEBP documents are allowed.");
+ if(file.size<=0||file.size>maxBytes)throw new Error("File size exceeds the allowed limit.");
+ const path=userId+"/"+crypto.randomUUID()+"-"+safeObjectName(file);
+ const {data,error}=await supabase.storage.from(bucket).upload(path,file,{upsert:false,contentType:file.type});
+ if(error)throw error;
+ return data.path;
+}
+async function loadPartnerOnboarding(){
+ const user=await currentPartnerUser();
+ const [{data:kyc,error:kycError},{data:docs,error:docsError}]=await Promise.all([
+  supabase.from("partner_kyc_submissions").select("id,status,admin_note,submitted_at,legal_name").eq("partner_user_id",user.id).maybeSingle(),
+  supabase.from("partner_skill_documents").select("id,skill_name,document_type,status,admin_note,created_at").eq("partner_user_id",user.id).order("created_at",{ascending:false}).limit(30)
+ ]);
+ if(kycError)throw kycError;if(docsError)throw docsError;
+ const kycForm=$("personalKycForm"),skills=$("essentialSkillsSection");
+ if(!kyc){
+  $("personalKycStatus").textContent="Personal KYC is mandatory. Submit your identity details and masked identity document to continue.";
+  kycForm.classList.remove("hidden");skills.classList.add("hidden");
+ }else{
+  $("personalKycStatus").textContent="Status: "+kyc.status+(kyc.admin_note?" · Admin note: "+kyc.admin_note:"");
+  kycForm.classList.toggle("hidden",!["rejected"].includes(kyc.status));
+  skills.classList.remove("hidden");
+  if(kyc.status==="rejected")$("personalKycStatus").textContent+=" · Correct the requested details and resubmit.";
+ }
+ $("skillDocumentList").innerHTML=(docs||[]).length
+  ? (docs||[]).map(d=>"<div class='notice'><b>"+String(d.skill_name).replace(/[&<>"]/g,"")+"</b> · "+String(d.document_type).replace(/[&<>"]/g,"")+" · Status: "+String(d.status).replace(/[&<>"]/g,"")+(d.admin_note?" · Admin note: "+String(d.admin_note).replace(/[&<>"]/g,""):"")+"</div>").join("")
+  : "No optional skill documents uploaded yet.";
+ $("registrationStatus").textContent="Personal KYC: "+(kyc?.status||"not submitted")+". Partner activation and live job availability remain subject to Admin approval.";
+}
+$("personalKycForm").addEventListener("submit",async e=>{
+ e.preventDefault();clearStatus();busy($("submitPersonalKyc"),true);
+ let uploadedPath=null;
+ try{
+  const user=await currentPartnerUser();
+  const last4=$("kycAadhaarLast4").value.trim();
+  if(!/^[0-9]{4}$/.test(last4))throw new Error("Enter only the last 4 digits of your Aadhaar. Never enter the full Aadhaar number.");
+  const file=$("kycFile").files[0];
+  uploadedPath=await uploadPrivatePartnerFile("partner-kyc-private",file,10*1024*1024,user.id);
+  const {data:existing,error:readError}=await supabase.from("partner_kyc_submissions").select("id,status").eq("partner_user_id",user.id).maybeSingle();
+  if(readError)throw readError;
+  const payload={
+   partner_user_id:user.id,legal_name:$("kycLegalName").value.trim(),date_of_birth:$("kycDob").value,
+   residential_address:{address:$("kycAddress").value.trim(),city:$("kycCity").value.trim(),state:$("kycState").value.trim(),postal_code:$("kycPostal").value.trim(),country:"India"},
+   masked_aadhaar:"XXXX-XXXX-"+last4,identity_document_type:"masked_aadhaar",identity_object_path:uploadedPath,
+   consent_at:new Date().toISOString(),status:"pending",admin_note:null,reviewed_by:null,reviewed_at:null,submitted_at:new Date().toISOString(),updated_at:new Date().toISOString()
+  };
+  let result;
+  if(existing?.status==="rejected")result=await supabase.from("partner_kyc_submissions").update(payload).eq("id",existing.id);
+  else if(!existing)result=await supabase.from("partner_kyc_submissions").insert(payload);
+  else throw new Error("Your KYC is already submitted and under review. Wait for Admin feedback.");
+  if(result.error)throw result.error;
+  $("personalKycFile").value="";
+  setStatus("Personal KYC securely submitted. You can now complete Essential Skills.","ok");
+  await loadPartnerOnboarding();
+ }catch(err){setStatus(err.message||"Personal KYC could not be submitted.");}
+ finally{busy($("submitPersonalKyc"),false,"Submit Personal KYC");}
+});
+$("skillDocumentForm").addEventListener("submit",async e=>{
+ e.preventDefault();clearStatus();busy($("submitSkillDocument"),true);
+ try{
+  const user=await currentPartnerUser();
+  const {data:kyc,error:kycError}=await supabase.from("partner_kyc_submissions").select("status").eq("partner_user_id",user.id).maybeSingle();
+  if(kycError)throw kycError;
+  if(!kyc)throw new Error("Complete Personal KYC before adding skill documents.");
+  const path=await uploadPrivatePartnerFile("partner-skills-private",$("skillFile").files[0],15*1024*1024,user.id);
+  const {error}=await supabase.from("partner_skill_documents").insert({
+   partner_user_id:user.id,skill_name:$("skillName").value.trim(),document_type:$("skillDocType").value,object_path:path,status:"pending"
+  });
+  if(error)throw error;
+  $("skillName").value="";$("skillFile").value="";
+  setStatus("Skill document uploaded. Admin review is pending.","ok");
+  await loadPartnerOnboarding();
+ }catch(err){setStatus(err.message||"Skill document could not be uploaded.");}
+ finally{busy($("submitSkillDocument"),false,"Upload Skill Document");}
+});
+
 async function syncPartnerNow(){
  if(partnerSyncBusy||!navigator.onLine)return;
  partnerSyncBusy=true;
@@ -416,6 +531,7 @@ async function syncPartnerNow(){
    $("welcome").textContent="Welcome"+(profile.display_name?", "+profile.display_name:"")+"!";
    $("registrationStatus").textContent="Current status: "+profile.onboarding_status+". Availability: "+profile.availability_status+". Final activation requires Admin KYC approval.";
   }
+  await loadPartnerOnboarding();
   partnerSyncBadge.textContent="Live sync connected · "+(bookingCount??0)+" assigned bookings · Updated "+new Date().toLocaleTimeString();
  }catch(error){
   partnerSyncBadge.textContent="Sync failed: "+(error.message||"Could not refresh Partner data")+". Showing last confirmed data.";
@@ -428,6 +544,8 @@ function startPartnerLiveSync(user){
   .on("postgres_changes",{event:"*",schema:"public",table:"partner_profiles",filter:"user_id=eq."+user.id},syncPartnerNow)
   .on("postgres_changes",{event:"*",schema:"public",table:"bookings",filter:"partner_user_id=eq."+user.id},syncPartnerNow)
   .on("postgres_changes",{event:"*",schema:"public",table:"partner_kyc_review_cases",filter:"partner_user_id=eq."+user.id},syncPartnerNow)
+  .on("postgres_changes",{event:"*",schema:"public",table:"partner_kyc_submissions",filter:"partner_user_id=eq."+user.id},syncPartnerNow)
+  .on("postgres_changes",{event:"*",schema:"public",table:"partner_skill_documents",filter:"partner_user_id=eq."+user.id},syncPartnerNow)
   .on("postgres_changes",{event:"*",schema:"public",table:"partner_service_areas"},syncPartnerNow)
   .on("postgres_changes",{event:"*",schema:"public",table:"partner_service_categories"},syncPartnerNow)
   .subscribe(state=>{if(state==="SUBSCRIBED")syncPartnerNow();});
