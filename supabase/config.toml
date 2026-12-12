@@ -32,3 +32,6 @@ verify_jwt = true
 
 [functions.taskbuddy-partner-offers]
 verify_jwt = true
+
+[functions.taskbuddy-error-ingest]
+verify_jwt = true
