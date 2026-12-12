@@ -61,7 +61,29 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     const message = typeof body.message === "string" ? body.message.trim() : "";
     const conversationId = typeof body.conversation_id === "string" ? body.conversation_id : null;
+    const rawAttachments = Array.isArray(body.attachments) ? body.attachments : [];
     if (!message || message.length > 4000) return json({ error: "Message must be 1–4000 characters" }, 400);
+    if (rawAttachments.length > 3) return json({ error: "Maximum 3 attachments per message" }, 400);
+    const attachmentInputs: any[] = [];
+    const attachmentLabels: string[] = [];
+    for (const item of rawAttachments) {
+      const path = typeof item?.path === "string" ? item.path : "";
+      const name = typeof item?.name === "string" ? item.name.slice(0, 160) : "attachment";
+      const mime = typeof item?.mime_type === "string" ? item.mime_type : "";
+      if (!path.startsWith(user.id + "/") || path.includes("..") ||
+          !["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(mime)) {
+        return json({ error: "Invalid attachment or attachment permission denied" }, 400);
+      }
+      const { data: signed, error: signedError } = await supabase.storage
+        .from("saarthi-private").createSignedUrl(path, 300);
+      if (signedError || !signed?.signedUrl) return json({ error: "Attachment is unavailable or not owned by this account" }, 403);
+      if (mime === "application/pdf") {
+        attachmentInputs.push({ type: "input_file", file_url: signed.signedUrl, filename: name });
+      } else {
+        attachmentInputs.push({ type: "input_image", image_url: signed.signedUrl, detail: "auto" });
+      }
+      attachmentLabels.push("[Attached " + (mime === "application/pdf" ? "PDF" : "image") + ": " + name + "]");
+    }
 
     let activeConversationId = conversationId;
     if (activeConversationId) {
@@ -95,7 +117,7 @@ Deno.serve(async (req: Request) => {
       conversation_id: activeConversationId,
       owner_user_id: user.id,
       sender: "user",
-      content: message,
+      content: [message, ...attachmentLabels].filter(Boolean).join("\\n"),
     });
     if (userMessageError) return json({ error: "Could not save message" }, 500);
 
@@ -117,7 +139,7 @@ Deno.serve(async (req: Request) => {
         input: [
           { role: "system", content: roleInstructions[role] },
           ...orderedHistory,
-          { role: "user", content: message },
+          { role: "user", content: [{ type: "input_text", text: message }, ...attachmentInputs] },
         ],
       }),
     });
