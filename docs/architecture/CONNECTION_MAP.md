@@ -99,3 +99,12 @@ Use only these labels in issues and this map:
 - **Failed**: reproducible failure with an error ID and evidence.
 
 Never call a connection "working" based only on a URL or a successful build.
+
+## 8. Central error diagnostics
+
+- **Client capture:** `apps/customer/diagnostics.js`, `apps/partner/diagnostics.js`, and `apps/founder/diagnostics.js` capture uncaught browser errors, unhandled promise rejections, and HTTP 5xx responses. Matching `www/diagnostics.js` copies are bundled for Android WebView and static web output.
+- **Ingestion:** `taskbuddy-error-ingest` is deployed to the shared Supabase project with JWT verification enabled. It independently validates the user session and trusted `app_metadata.taskbuddy_roles` / `taskbuddy_role` before accepting events.
+- **Storage:** `public.taskbuddy_error_events` stores sanitized error details and request IDs. Client INSERT is prohibited; the Edge Function writes with server credentials. RLS limits read/update to trusted Admin app metadata.
+- **Admin:** Founder/Admin navigation includes a private Diagnostics module showing recent events, app/version, severity, error code/message, request ID, screen/feature, route, HTTP status, stack trace and Admin resolution status.
+- **Privacy:** Do not store access tokens, passwords, OTP values, full phone numbers, emails, request/response bodies, query strings or raw identity documents. The server redacts common sensitive patterns before insert.
+- **Verification boundary:** Backend table and Edge Function are deployed. End-to-end event submission and the merged production web/Android rollout remain pending CI and authenticated role tests. Events require a valid signed-in app session; unauthenticated signup errors remain visible in Supabase Edge Function logs until a safe anonymous diagnostic channel is implemented.
