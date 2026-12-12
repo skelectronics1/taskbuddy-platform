@@ -56,6 +56,10 @@ jobs:
           test -f dist/admin/saarthi-widget.js
           test -f dist/index.html
           test -f dist/404.html
+          test -f dist/_headers
+          grep -q 'Content-Security-Policy:' dist/_headers
+          grep -q 'Strict-Transport-Security:' dist/_headers
+          ! grep -q 'window.location.replace' dist/index.html
           test ! -e dist/customer
           test ! -e dist/partner
           grep -q 'bootstrap-founder-admin' dist/admin/admin.js
