@@ -7,10 +7,10 @@
   },
   "apps": {
     "customer": {
-      "version": "0.1.13",
-      "versionCode": 14,
+      "version": "0.1.14",
+      "versionCode": 15,
       "platform": "Android",
-      "releaseNotes": "Udyam certificate details added to About for testing; private contact/address omitted."
+      "releaseNotes": "Native in-app Google Sign-In via Android Credential Manager; Supabase ID-token authentication."
     },
     "partner": {
       "version": "0.1.17",
