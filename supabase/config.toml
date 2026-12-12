@@ -11,3 +11,6 @@ verify_jwt = false
 
 [functions.partner-kyc-review]
 verify_jwt = false
+
+[functions.bootstrap-founder-admin]
+verify_jwt = true
