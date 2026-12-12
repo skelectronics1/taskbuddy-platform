@@ -226,14 +226,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   </main>
 
   <script>
-  // Google OAuth completes in the browser, then returns to the installed Customer app.
-  (function () {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("tb_native_oauth") === "1") {
-      const callback = "taskbuddy://auth/callback" + window.location.search + window.location.hash;
-      window.location.replace(callback);
-    }
-  })();
+  // Native OAuth returns directly through the taskbuddy://auth/callback deep link.
   </script>
   <script type="module">
     import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm";
@@ -257,7 +250,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
     const isNativeCustomerApp = !!window.Capacitor?.isNativePlatform?.();
     const customerOAuthRedirect = isNativeCustomerApp
-      ? "https://taskbuddy-platform.pages.dev/?tb_native_oauth=1"
+      ? "taskbuddy://auth/callback"
       : window.location.origin + window.location.pathname;
 
     const $ = (id) => document.getElementById(id);
@@ -905,6 +898,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             if (userError) throw userError;
             const hasGoogle = (user?.identities || []).some(identity => identity.provider === "google");
             if (!hasGoogle) throw new Error("Google account could not be confirmed.");
+            if (!hasTaskBuddyRole(user, "customer")) throw new Error("This Google account is not registered in the TaskBuddy Customer app. Please complete Customer signup first.");
+            await ensureCustomerRole();
             const { data: profile, error: profileError } = await supabase
               .from("customer_profiles").select("user_id, first_name")
               .eq("user_id", user.id).maybeSingle();
@@ -941,6 +936,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           const { data:{user} }=await supabase.auth.getUser();
           const hasGoogle=(user?.identities||[]).some(i=>i.provider==="google");
           if(hasGoogle) {
+            if(!hasTaskBuddyRole(user,"customer")) throw new Error("This Google account is not registered in the TaskBuddy Customer app. Please complete Customer signup first.");
+            await ensureCustomerRole();
             const { data:profile, error:profileError } = await supabase.from("customer_profiles").select("user_id, first_name").eq("user_id", user.id).maybeSingle();
             if(profileError) throw profileError;
             if(profile) { $("dashGreeting").textContent = "Welcome back" + (profile.first_name ? ", " + profile.first_name : "") + "!"; show("dashboard"); status("Google login successful.", "ok"); }
