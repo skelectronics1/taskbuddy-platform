@@ -4,12 +4,18 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const allowedOrigins = new Set([
   "https://taskbuddy-platform.pages.dev",
   "https://feature-saarthi-chat-ui-2026.taskbuddy-platform.pages.dev",
+  "https://localhost",
   "capacitor://localhost",
   "http://localhost",
 ]);
 
+function isAllowedOrigin(origin: string) {
+  return allowedOrigins.has(origin) ||
+    /^https:\/\/[a-z0-9-]+\.taskbuddy-platform\.pages\.dev$/.test(origin);
+}
+
 function cors(origin: string | null) {
-  const safeOrigin = origin && allowedOrigins.has(origin) ? origin : "https://taskbuddy-platform.pages.dev";
+  const safeOrigin = origin && isAllowedOrigin(origin) ? origin : "https://taskbuddy-platform.pages.dev";
   return {
     "Access-Control-Allow-Origin": safeOrigin,
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -29,7 +35,7 @@ Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(origin) });
   if (req.method !== "POST") return respond({ error: "Method not allowed" }, 405, origin);
-  if (origin && !allowedOrigins.has(origin)) return respond({ error: "Origin not allowed" }, 403, origin);
+  if (origin && !isAllowedOrigin(origin)) return respond({ error: "Origin not allowed" }, 403, origin);
 
   try {
     const authorization = req.headers.get("Authorization");
