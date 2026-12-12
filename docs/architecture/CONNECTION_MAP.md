@@ -61,6 +61,25 @@ The app-specific Supabase client configuration is in each app's source HTML/JS. 
 
 Production is not updated by a preview build. Merge/release is a separate controlled step with checks and rollback plan.
 
+
+## 5A. Automation status and safe change flow
+
+- **Cloudflare Pages ↔ GitHub:** Connected for the taskbuddy-platform repository and main branch. A deployment for commit a58ed7c669299ea308bc0ecc07d68656ed863a13 was manually retried after Cloudflare marked its first attempt as skipped; retry deployment 5662512c-be36-472a-9951-9e5ab9b90041 completed successfully. Production URL: https://taskbuddy-platform.pages.dev/admin/.
+- **All app clients → Supabase:** Configured to use the same Supabase project ref pmfsdxdtaeoahibvcqnx; this is runtime backend sharing, not automatic UI/code generation.
+- **Supabase schema → TypeScript:** Generated snapshot is stored at packages/supabase-types/database.types.ts. A GitHub workflow now generates a review PR daily or after migration/config changes. It requires repository Actions secrets SUPABASE_ACCESS_TOKEN and SUPABASE_PROJECT_ID.
+- **Supabase migrations → production:** Not yet automated. The live migration history and repository migration filename versions are not fully aligned. Do not run Supabase CLI db push until migration history is reconciled and a dry-run confirms no already-applied schema is replayed.
+- **Supabase Edge Functions → production:** Not yet automatically deployed. Deploy only after per-function authorization and required provider secrets are verified; KYC and alert-ingest functions remain gated.
+- **Cloudflare Pages deploy fallback:** Native Git integration is the configured delivery path. If a Pages deployment is marked skipped, use Cloudflare Retry deployment and verify the exact commit and live /admin/ route. GitHub's current Cloudflare workflow is a build/dry-run check, not a production deploy.
+
+### Intended one-change flow
+
+1. Edit shared UI/business logic in its canonical repository source, or add a reviewed SQL migration for database changes.
+2. CI checks the change and generates the relevant app builds.
+3. Merge only after checks and security review.
+4. Cloudflare Pages publishes Admin website changes from main; GitHub Actions builds Customer, Partner and Founder Android APK artifacts.
+5. Database schema changes use migrations; generated DB types are refreshed from Supabase and opened as a review PR.
+6. Production workflows never copy privileged keys into Android APKs or browser JavaScript. RLS and Edge Functions remain the authorization boundary.
+
 ## 6. Where to investigate a feature
 
 1. Find the UI in the owning `apps/<surface>/` folder.
