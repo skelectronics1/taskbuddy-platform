@@ -90,12 +90,18 @@ jobs:
           import re
           path = Path("apps/customer/android/app/src/main/AndroidManifest.xml")
           manifest = path.read_text()
-          if "taskbuddy://auth/callback" not in manifest:
-              pattern = r'(<activity\\b[^>]*android:name="[^"]*MainActivity"[^>]*>)'
+          if 'android:scheme="taskbuddy"' not in manifest:
+              pattern = r'(<activity\b[^>]*android:name="\.MainActivity"[^>]*>)'
               match = re.search(pattern, manifest)
               if not match:
                   raise SystemExit("Customer MainActivity not found in AndroidManifest.xml")
-              intent_filter = """\n            <intent-filter>\n                <action android:name="android.intent.action.VIEW" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <category android:name="android.intent.category.BROWSABLE" />\n                <data android:scheme="taskbuddy" android:host="auth" android:path="/callback" />\n            </intent-filter>"""
+              intent_filter = """
+                      <intent-filter>
+                          <action android:name="android.intent.action.VIEW" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.BROWSABLE" />
+                          <data android:scheme="taskbuddy" android:host="auth" android:path="/callback" />
+                      </intent-filter>"""
               manifest = manifest[:match.end()] + intent_filter + manifest[match.end():]
               path.write_text(manifest)
           PY
