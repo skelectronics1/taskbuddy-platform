@@ -51,7 +51,11 @@ export function mountSaarthi({ supabase, expectedRole, mount = document.body } =
   const tools = document.createElement("div"); tools.className = "tb-saarthi-tools";
   const mic = document.createElement("button"); mic.type = "button"; mic.textContent = "🎙 बोलें";
   const voice = document.createElement("button"); voice.type = "button"; voice.textContent = "🔊 आवाज़";
-  tools.append(mic, voice);
+  const attach = document.createElement("button"); attach.type = "button"; attach.textContent = "📎 Image / PDF";
+  const filePicker = document.createElement("input"); filePicker.type = "file"; filePicker.multiple = true; filePicker.accept = "image/jpeg,image/png,image/webp,application/pdf"; filePicker.style.display = "none"; filePicker.setAttribute("aria-label", "Attach images or PDF files");
+  const fileList = document.createElement("div"); fileList.className = "tb-saarthi-filelist";
+  attach.addEventListener("click", () => filePicker.click());
+  tools.append(mic, voice, attach);
   panel.append(head, log, status, tools, filePicker, fileList, form); root.append(launch, panel); mount.append(root);
   let conversationId = null, busy = false, lastReply = "";
   let pendingFiles = [];
