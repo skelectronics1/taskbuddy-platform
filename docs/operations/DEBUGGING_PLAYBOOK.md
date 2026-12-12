@@ -110,7 +110,7 @@ Each event includes:
 - lifecycle status: Open, Investigating, Fixed, Verified or Ignored
 - Admin note and resolution timestamp
 
-Use the request ID to correlate a client event with Supabase Edge Function logs. Never paste raw access tokens, OTPs, passwords, full phone numbers, emails, Aadhaar/PAN values, signed URLs or request bodies into Admin notes.
+Use the event ID to find the diagnostics row. Correlate the original request with Supabase logs using timestamp, route and HTTP status; the original request ID is not yet propagated end-to-end. Never paste raw access tokens, OTPs, passwords, full phone numbers, emails, Aadhaar/PAN values, signed URLs or request bodies into Admin notes.
 
 Client telemetry is session-authenticated. Errors before login/signup completion may not be written to the central table; inspect the relevant Supabase function logs for those events. A missing event is not proof that no error occurred.
 
