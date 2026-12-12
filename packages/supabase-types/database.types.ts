@@ -336,6 +336,7 @@ export type Database = {
           partner_user_id: string | null
           payment_status: string
           platform_fee: number
+          quote_approved_at: string | null
           requested_date: string
           requested_time: string
           scope_snapshot: NonNullable<Json>
@@ -361,6 +362,7 @@ export type Database = {
           partner_user_id?: string | null
           payment_status?: string
           platform_fee?: number
+          quote_approved_at?: string | null
           requested_date: string
           requested_time: string
           scope_snapshot?: NonNullable<Json>
@@ -385,6 +387,7 @@ export type Database = {
           partner_user_id?: string | null
           payment_status?: string
           platform_fee?: number
+          quote_approved_at?: string | null
           requested_date?: string
           requested_time?: string
           scope_snapshot?: NonNullable<Json>
