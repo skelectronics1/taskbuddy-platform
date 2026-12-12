@@ -322,7 +322,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         startResendCooldown(60);
         status("OTP resend request accepted. Check your messages.", "ok");
       } catch(err){ status(err.message || "OTP could not be resent."); }
-      finally { busy(b,false,"Resend OTP"); }
+      finally {
+        const coolingDown = Date.now() < resendCooldownUntil;
+        b.disabled = coolingDown;
+        if (!coolingDown) b.textContent = "Resend OTP";
+      }
     }
     $("resendOtp").addEventListener("click",requestOtpAgain);
 
