@@ -1,0 +1,55 @@
+name: TaskBuddy Automatic Source Backup
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "41 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: taskbuddy-source-backup-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Snapshot all TaskBuddy apps and backend source
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out full repository history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Create complete source snapshot and Git history bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p backup
+          SHORT_SHA="${GITHUB_SHA:0:12}"
+          git archive --format=tar.gz --prefix="taskbuddy-${SHORT_SHA}/" HEAD > "backup/taskbuddy-source-${SHORT_SHA}.tar.gz"
+          git bundle create "backup/taskbuddy-history-${SHORT_SHA}.bundle" --all
+          cat > backup/backup-manifest.txt <<EOF
+          Product: TaskBuddy
+          Commit: ${GITHUB_SHA}
+          Branch: ${GITHUB_REF_NAME}
+          Run: ${GITHUB_RUN_ID}
+          Created UTC: $(date -u +'%Y-%m-%dT%H:%M:%SZ')
+          Contents: all tracked Customer, Partner, Founder/Admin, shared packages, Supabase migrations and Edge Functions, workflows, documentation, and full Git history.
+          Excludes: runtime database rows, Auth users, Storage objects, secrets, and third-party provider data.
+          EOF
+          (cd backup && sha256sum *.tar.gz *.bundle backup-manifest.txt > SHA256SUMS)
+          test -s "backup/taskbuddy-source-${SHORT_SHA}.tar.gz"
+          test -s "backup/taskbuddy-history-${SHORT_SHA}.bundle"
+          sha256sum --check backup/SHA256SUMS
+
+      - name: Retain immutable backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: taskbuddy-complete-source-backup-${{ github.run_number }}-${{ github.sha }}
+          path: backup/
+          if-no-files-found: error
+          retention-days: 90
