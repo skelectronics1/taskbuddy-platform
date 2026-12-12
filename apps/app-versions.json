@@ -13,10 +13,10 @@
       "releaseNotes": "SAARTHI is hidden unless global and Customer-specific Admin switches are enabled."
     },
     "partner": {
-      "version": "0.1.12",
-      "versionCode": 13,
+      "version": "0.1.13",
+      "versionCode": 14,
       "platform": "Android",
-      "releaseNotes": "KYC-independent basic skill declarations, profile editing, Admin-controlled Partner modules and live booking progress UI."
+      "releaseNotes": "KYC-independent skill declarations, Partner profile editing, Admin-controlled workstation, live progress, support and feedback history."
     },
     "founderAdmin": {
       "version": "0.2.15",
