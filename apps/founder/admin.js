@@ -99,7 +99,6 @@ async function loadPartnerKyc(){
     const {data:{user},error:userError}=await supabase.auth.getUser();if(userError||!user)throw new Error("Admin session expired.");
     const {error}=await supabase.from(tableName).update({status:decision,admin_note:note,reviewed_by:user.id,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",resourceId);
     if(error)throw error;
-    await writeKycAudit(partnerId,resourceType,resourceId,decision==="approved"?"approve":"reject");
     moduleStatus.textContent=(kind==="personal"?"Personal KYC":"Skill document")+" "+decision+". Partner activation remains a separate Admin action.";
     await loadPartnerKyc();
    }
