@@ -25,6 +25,8 @@ const clean = (value: unknown, max = 2000) => String(value ?? "")
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { status: 200, headers: cors });
   if (req.method !== "POST") return json({ success: false, error: "Method not allowed." }, 405);
+  const contentLength = Number(req.headers.get("content-length") ?? 0);
+  if (contentLength > 16000) return json({ success: false, error: "Diagnostics payload is too large." }, 413);
   if (!URL || !ANON || !SERVICE) return json({ success: false, error: "Diagnostics service is not configured." }, 503);
   const authorization = req.headers.get("Authorization") ?? "";
   if (!authorization.startsWith("Bearer ")) return json({ success: false, error: "A signed-in session is required." }, 401);
