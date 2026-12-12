@@ -157,7 +157,7 @@ async function reconcileOrder(orderId: string, expectedUserId?: string) {
   const amountMismatch = Boolean(successCandidate && !success);
   const pending = items.find((p: any) => p.payment_status === "PENDING");
   const failed = items.find((p: any) => p.payment_status === "FAILED");
-  const status = success ? "paid" : amountMismatch ? "failed" : pending ? "pending" : failed ? "failed" : "pending";
+  const status = success ? "paid" : amountMismatch ? "failed" : payment.status === "paid" ? "paid" : pending ? "pending" : failed ? "failed" : "pending";
   await rest("taskbuddy_payment_orders?order_id=eq." + encodeURIComponent(orderId), {
     method: "PATCH",
     headers: { "Prefer": "return=minimal" },
@@ -187,7 +187,7 @@ async function reconcileOrder(orderId: string, expectedUserId?: string) {
       });
     }
   }
-  return { success: true, payment_status: success ? "SUCCESS" : pending ? "PENDING" : failed ? "FAILED" : "PENDING", order_id: orderId, amount: payment.amount };
+  return { success: true, payment_status: success ? "SUCCESS" : amountMismatch || failed ? "FAILED" : pending ? "PENDING" : payment.status === "paid" ? "SUCCESS" : "PENDING", order_id: orderId, amount: payment.amount };
 }
 function base64(bytes: ArrayBuffer) {
   let binary = "";
