@@ -63,9 +63,10 @@ export function mountSaarthi({ supabase, expectedRole, mount = document.body } =
     const picked = Array.from(filePicker.files || []);
     const valid = picked.filter(file => ["image/jpeg","image/png","image/webp","application/pdf"].includes(file.type) && file.size > 0 && file.size <= 12 * 1024 * 1024);
     if (valid.length !== picked.length) status.textContent = "केवल JPG, PNG, WEBP या PDF (हर फ़ाइल अधिकतम 12 MB) जोड़ें।";
-    pendingFiles = pendingFiles.concat(valid).slice(0, 3);
+    const remainingSlots = Math.max(0, 3 - pendingFiles.length);
+    pendingFiles = pendingFiles.concat(valid.slice(0, remainingSlots));
     fileList.textContent = pendingFiles.length ? "Attached: " + pendingFiles.map(file => file.name).join(", ") : "";
-    if (picked.length > 3 || pendingFiles.length >= 3) status.textContent = "एक संदेश में अधिकतम 3 फ़ाइलें जोड़ सकते हैं।";
+    if (valid.length > remainingSlots || picked.length > 3) status.textContent = "एक संदेश में अधिकतम 3 फ़ाइलें जोड़ सकते हैं।";
     filePicker.value = "";
   });
   const recognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -103,6 +104,7 @@ export function mountSaarthi({ supabase, expectedRole, mount = document.body } =
   form.addEventListener("submit", async (event) => {
     event.preventDefault(); const message = input.value.trim(); if ((!message && !pendingFiles.length) || busy) return;
     busy = true; send.disabled = true; attach.disabled = true; status.textContent = "Checking secure session…"; add(message || "फ़ाइल भेजी गई", "user"); input.value = "";
+    const uploadedPaths = [];
     try {
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       const user = sessionData?.session?.user;
@@ -115,15 +117,19 @@ export function mountSaarthi({ supabase, expectedRole, mount = document.body } =
         const objectPath = user.id + "/" + crypto.randomUUID() + "-" + safeName;
         const { error: uploadError } = await supabase.storage.from("saarthi-private").upload(objectPath, file, { contentType: file.type, upsert: false });
         if (uploadError) throw new Error("फ़ाइल upload नहीं हुई: " + uploadError.message);
+        uploadedPaths.push(objectPath);
         attachments.push({ path: objectPath, name: file.name, mime_type: file.type });
       }
-      if (attachments.length) { pendingFiles = []; fileList.textContent = ""; }
       status.textContent = "SAARTHI is replying…";
       const { data, error } = await supabase.functions.invoke("saarthi-chat", { body: { message: message || "कृपया attached फ़ाइल को समझकर मदद करें।", conversation_id: conversationId, attachments } });
       if (error) throw new Error(data?.error || error.message || "SAARTHI service is not available.");
       if (!data?.reply || !data?.conversation_id) throw new Error(data?.error || "SAARTHI returned an invalid response.");
       conversationId = data.conversation_id; add(data.reply, "bot"); lastReply = data.reply; status.textContent = "Connected · " + (data.model || "SAARTHI");
+      if (uploadedPaths.length) { pendingFiles = []; fileList.textContent = ""; }
     } catch (error) {
+      if (uploadedPaths.length) {
+        try { await supabase.storage.from("saarthi-private").remove(uploadedPaths); } catch (_) {}
+      }
       const message = error instanceof Error ? error.message : "Something went wrong.";
       add(message, "bot"); status.textContent = "Not connected";
     } finally { busy = false; send.disabled = false; attach.disabled = false; input.focus(); }
