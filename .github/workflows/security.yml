@@ -60,6 +60,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Run TaskBuddy repository diagnostics
+        run: node scripts/taskbuddy-doctor.mjs
       - name: Install workspace dependencies without lifecycle scripts
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Fail on high or critical dependency advisories
