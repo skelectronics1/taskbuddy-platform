@@ -539,7 +539,7 @@ const safeText=v=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">
 async function loadPartnerOffers(){
  const user=await currentPartnerUser(),flags=await loadPartnerFeatureFlags();
  const list=$("partner-offers-list");
- if(!flags.partner_matching||!flags.partner_job_acceptance){list.textContent="Founder Admin ne Partner matching ya acceptance OFF kiya hai.";return;}
+ if(!flags.partner_app||!flags.partner_live_offers||!flags.partner_matching||!flags.partner_job_acceptance){list.textContent="Founder Admin ne Partner matching ya acceptance OFF kiya hai.";return;}
  const {data:offers,error}=await supabase.from("booking_partner_offers").select("id,booking_id,offer_status,offered_at,expires_at").eq("partner_user_id",user.id).eq("offer_status","pending").gt("expires_at",new Date().toISOString()).order("offered_at",{ascending:false}).limit(20);
  if(error)throw error;
  if(!offers?.length){list.textContent="Abhi koi matching live request nahi hai.";return;}
@@ -563,7 +563,8 @@ async function loadPartnerAssignedBookings(){
 target.querySelectorAll("[data-next-status]").forEach(btn=>btn.addEventListener("click",async()=>{const card=btn.closest("[data-assigned-booking]");btn.disabled=true;try{const {error}=await supabase.from("bookings").update({booking_status:btn.dataset.nextStatus,updated_at:new Date().toISOString()}).eq("id",card.dataset.assignedBooking);if(error)throw error;setStatus("Booking status updated. Customer and Admin receive the live update.","ok");await loadPartnerAssignedBookings();}catch(e){setStatus(e.message||"Booking status could not be updated.");btn.disabled=false;}}));
 }
 async function loadPartnerPreferences(){
- const user=await currentPartnerUser();
+ const user=await currentPartnerUser(),flags=await loadPartnerFeatureFlags(),host=$("partner-preferences");
+ if(!flags.partner_app||!flags.partner_preferences){host.textContent="Founder Admin ne service/area preferences temporarily OFF kiye hain.";return;}
  const [services,areas,selectedServices,selectedAreas]=await Promise.all([
   supabase.from("service_categories").select("id,name,slug").eq("activation_status","active").order("name"),
   supabase.from("service_areas").select("id,name,city").eq("activation_status","active").order("name"),
@@ -571,13 +572,14 @@ async function loadPartnerPreferences(){
   supabase.from("partner_service_areas").select("service_area_id").eq("partner_user_id",user.id)
  ]);
  for(const x of [services,areas,selectedServices,selectedAreas])if(x.error)throw x.error;
- const ss=new Set((selectedServices.data||[]).map(x=>x.service_category_id)),aa=new Set((selectedAreas.data||[]).map(x=>x.service_area_id)),host=$("partner-preferences");
+ const ss=new Set((selectedServices.data||[]).map(x=>x.service_category_id)),aa=new Set((selectedAreas.data||[]).map(x=>x.service_area_id));
  host.innerHTML='<h4>Services</h4>'+((services.data||[]).map(x=>'<label class="check"><input type="checkbox" data-pref-service="'+x.id+'" '+(ss.has(x.id)?'checked':'')+'> '+safeText(x.name)+'</label>').join("")||'<p>No active services configured by Founder.</p>')+'<h4>Areas</h4>'+((areas.data||[]).map(x=>'<label class="check"><input type="checkbox" data-pref-area="'+x.id+'" '+(aa.has(x.id)?'checked':'')+'> '+safeText(x.name+', '+x.city)+'</label>').join("")||'<p>No active service areas configured by Founder.</p>');
  host.querySelectorAll("[data-pref-service]").forEach(el=>el.addEventListener("change",async()=>{el.disabled=true;try{const payload={partner_user_id:user.id,service_category_id:el.dataset.prefService};const r=el.checked?await supabase.from("partner_service_categories").insert(payload):await supabase.from("partner_service_categories").delete().eq("partner_user_id",user.id).eq("service_category_id",el.dataset.prefService);if(r.error)throw r.error;setStatus("Service preference saved.","ok");}catch(e){el.checked=!el.checked;setStatus(e.message);}finally{el.disabled=false;}}));
  host.querySelectorAll("[data-pref-area]").forEach(el=>el.addEventListener("change",async()=>{el.disabled=true;try{const payload={partner_user_id:user.id,service_area_id:el.dataset.prefArea};const r=el.checked?await supabase.from("partner_service_areas").insert(payload):await supabase.from("partner_service_areas").delete().eq("partner_user_id",user.id).eq("service_area_id",el.dataset.prefArea);if(r.error)throw r.error;setStatus("Service area preference saved.","ok");}catch(e){el.checked=!el.checked;setStatus(e.message);}finally{el.disabled=false;}}));
 }
 async function loadPartnerEarnings(){
- const user=await currentPartnerUser(),target=$("partner-earnings");
+ const user=await currentPartnerUser(),target=$("partner-earnings"),flags=await loadPartnerFeatureFlags();
+ if(!flags.partner_app||!flags.partner_earnings_view){target.textContent="Founder Admin ne Partner earnings view temporarily OFF kiya hai.";return;}
  const {data,error}=await supabase.from("taskbuddy_finance_ledger").select("entry_type,direction,amount,status,created_at,description").eq("partner_user_id",user.id).order("created_at",{ascending:false}).limit(50);
  if(error){target.textContent="Earnings ledger is not available yet; payment/payout integration remains pending.";return;}
  const earned=(data||[]).filter(x=>x.direction==="credit"&&x.status==="recorded").reduce((n,x)=>n+Number(x.amount||0),0);
@@ -587,15 +589,17 @@ async function setPartnerAvailability(){
  const user=await currentPartnerUser(),{data:profile,error}=await supabase.from("partner_profiles").select("onboarding_status,availability_status").eq("user_id",user.id).maybeSingle();
  if(error)throw error;
  const btn=$("partner-availability-toggle"),label=$("partner-availability-label");
- const eligible=profile?.onboarding_status==="verified";
+ const flags=await loadPartnerFeatureFlags(),eligible=profile?.onboarding_status==="verified"&&flags.partner_app&&flags.partner_availability;
  btn.disabled=!eligible;btn.textContent=profile?.availability_status==="available"?"Go Offline":"Go Online";
- label.textContent=eligible?"Current status: "+profile.availability_status+". Only go online when ready to accept work.":"Availability is locked until Founder activates your verified Partner profile.";
+ label.textContent=eligible?"Current status: "+profile.availability_status+". Only go online when ready to accept work.":(!flags.partner_app||!flags.partner_availability?"Founder Admin has disabled Partner App or availability.":"Availability is locked until Founder activates your verified Partner profile.");
  btn.onclick=async()=>{btn.disabled=true;try{const next=profile.availability_status==="available"?"offline":"available";const {error}=await supabase.from("partner_profiles").update({availability_status:next,updated_at:new Date().toISOString()}).eq("user_id",user.id);if(error)throw error;await setPartnerAvailability();await syncPartnerNow();}catch(e){setStatus(e.message||"Availability could not be changed.");btn.disabled=false;}};
 }
 async function loadPartnerSupportForms(){
- const user=await currentPartnerUser();
- $("partner-support-form").addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(e.currentTarget);const {error}=await supabase.from("support_tickets").insert({requester_user_id:user.id,requester_role:"partner",subject:String(fd.get("subject")).trim(),description:String(fd.get("description")).trim()});if(error){setStatus(error.message);return;}e.currentTarget.reset();setStatus("Support request sent to Founder/Admin.","ok");});
- $("partner-feedback-form").addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(e.currentTarget);const {error}=await supabase.from("app_feedback").insert({reporter_user_id:user.id,reporter_role:"partner",app_version:"0.1.1",feature_area:"partner_app",feedback_type:"usability",details:String(fd.get("details")).trim()});if(error){setStatus(error.message);return;}e.currentTarget.reset();setStatus("Feedback submitted.","ok");});
+ const user=await currentPartnerUser(),flags=await loadPartnerFeatureFlags(),supportForm=$("partner-support-form"),feedbackForm=$("partner-feedback-form");
+ supportForm.hidden=!flags.partner_app||!flags.partner_support;
+ feedbackForm.hidden=!flags.partner_app||!flags.partner_feedback;
+ if(!supportForm.dataset.bound){supportForm.dataset.bound="1";supportForm.addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(e.currentTarget);const {error}=await supabase.from("support_tickets").insert({requester_user_id:user.id,requester_role:"partner",subject:String(fd.get("subject")).trim(),description:String(fd.get("description")).trim()});if(error){setStatus(error.message);return;}e.currentTarget.reset();setStatus("Support request sent to Founder/Admin.","ok");});}
+ if(!feedbackForm.dataset.bound){feedbackForm.dataset.bound="1";feedbackForm.addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(e.currentTarget);const {error}=await supabase.from("app_feedback").insert({reporter_user_id:user.id,reporter_role:"partner",app_version:"0.1.3",feature_area:"partner_app",feedback_type:"usability",details:String(fd.get("details")).trim()});if(error){setStatus(error.message);return;}e.currentTarget.reset();setStatus("Feedback submitted.","ok");});}
 }
 
 async function syncPartnerNow(){
