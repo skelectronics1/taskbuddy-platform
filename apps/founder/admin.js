@@ -14,7 +14,7 @@ async function refreshAdminLive(){
 }
 function startAdminLiveSync(){
  if(adminLiveChannel)supabase.removeChannel(adminLiveChannel);
- const tables=["customer_profiles","partner_profiles","bookings","booking_events","partner_kyc_review_cases","partner_kyc_submissions","partner_identity_verifications","partner_skill_documents","partner_kyc_access_audit","support_tickets","app_feedback","saarthi_alerts","service_categories","service_areas","booking_control_settings","booking_area_controls","booking_area_service_controls","partner_service_areas","partner_service_categories","admin_audit_log","taskbuddy_feature_controls","taskbuddy_feature_control_audit","booking_partner_offers"];
+ const tables=["customer_profiles","partner_profiles","bookings","booking_events","partner_kyc_review_cases","partner_kyc_submissions","partner_identity_verifications","partner_skill_documents","partner_basic_skill_declarations","partner_kyc_access_audit","support_tickets","app_feedback","saarthi_alerts","service_categories","service_areas","booking_control_settings","booking_area_controls","booking_area_service_controls","partner_service_areas","partner_service_categories","admin_audit_log","taskbuddy_feature_controls","taskbuddy_feature_control_audit","booking_partner_offers"];
  let channel=supabase.channel("founder-admin-live");
  for(const tableName of tables)channel=channel.on("postgres_changes",{event:"*",schema:"public",table:tableName},refreshAdminLive);
  adminLiveChannel=channel.subscribe(state=>{
@@ -44,7 +44,7 @@ async function count(tableName){
 }
 async function loadOverview(){
  moduleStatus.textContent="Live Supabase counts load ho rahe hain…";
- const names=[["Customers","customer_profiles"],["Partners","partner_profiles"],["Bookings","bookings"],["Support Tickets","support_tickets"],["Personal KYC","partner_kyc_submissions"],["Provider KYC","partner_identity_verifications"],["Skill Documents","partner_skill_documents"],["KYC Cases","partner_kyc_review_cases"],["Open Alerts","saarthi_alerts"],["Services","service_categories"],["Areas","service_areas"]];
+ const names=[["Customers","customer_profiles"],["Partners","partner_profiles"],["Bookings","bookings"],["Support Tickets","support_tickets"],["Personal KYC","partner_kyc_submissions"],["Provider KYC","partner_identity_verifications"],["Skill Documents","partner_skill_documents"],["Basic Skill Declarations","partner_basic_skill_declarations"],["KYC Cases","partner_kyc_review_cases"],["Open Alerts","saarthi_alerts"],["Services","service_categories"],["Areas","service_areas"]];
  const results=await Promise.all(names.map(async ([label,t])=>({label,count:await count(t)})));
  content.innerHTML='<h3>Operational Overview</h3><div class="admin-kpis">'+results.map(x=>'<div class="admin-kpi"><strong>'+x.count+'</strong><span>'+esc(x.label)+'</span></div>').join("")+'</div><p class="admin-muted" style="margin-top:14px">Counts reflect records visible to the authorized Founder/Admin session. Zero means no records have been created yet; it does not mean the module is fully operational.</p>';
  moduleStatus.textContent="Live database overview loaded.";
@@ -169,17 +169,28 @@ async function loadApprovals(){
 
 
 async function loadPartnersAdmin(){
- const {data,error}=await supabase.from("partner_profiles").select("user_id,display_name,city,state,onboarding_status,availability_status,vehicle_type,created_at").order("created_at",{ascending:false}).limit(100);
- if(error)throw error;
- const ids=(data||[]).map(x=>x.user_id);
- const vr=ids.length?await supabase.from("partner_identity_verifications").select("partner_user_id,identity_type,status").in("partner_user_id",ids):{data:[],error:null};
- if(vr.error)throw vr.error;
- const required=["aadhaar","pan","driving_license"],verified=new Set();
+ const [{data,error},{data:kycFlag,error:flagError}]=await Promise.all([
+  supabase.from("partner_profiles").select("user_id,display_name,city,state,onboarding_status,availability_status,vehicle_type,created_at").order("created_at",{ascending:false}).limit(100),
+  supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","partner_kyc_provider").maybeSingle()
+ ]);
+ if(error)throw error;if(flagError)throw flagError;
+ const ids=(data||[]).map(x=>x.user_id),kycRequired=!!kycFlag?.enabled;
+ const [vr,skills,docs]=await Promise.all([
+  ids.length?supabase.from("partner_identity_verifications").select("partner_user_id,identity_type,status").in("partner_user_id",ids):Promise.resolve({data:[],error:null}),
+  ids.length?supabase.from("partner_basic_skill_declarations").select("partner_user_id,skill_key,can_perform").in("partner_user_id",ids):Promise.resolve({data:[],error:null}),
+  ids.length?supabase.from("partner_skill_documents").select("partner_user_id,status").in("partner_user_id",ids):Promise.resolve({data:[],error:null})
+ ]);
+ for(const r of [vr,skills,docs])if(r.error)throw r.error;
+ const required=["aadhaar","pan","driving_license"];
+ const verified=new Set();
  for(const id of ids){if(required.every(t=>(vr.data||[]).some(x=>x.partner_user_id===id&&x.identity_type===t&&x.status==="verified")))verified.add(id);}
- content.innerHTML='<h3>Partner Operations & Activation</h3><p class="admin-muted">Partner activation remains a Founder decision. This screen never activates a Partner until all required provider identity checks show verified. Availability is controlled separately by the Partner after activation.</p>'+((data||[]).map(p=>'<article data-partner="'+esc(p.user_id)+'" style="padding:13px;margin:9px 0;border:1px solid #31536e;border-radius:12px;background:#102d48"><strong>'+esc(p.display_name)+'</strong><div class="admin-muted">'+esc(p.city)+', '+esc(p.state)+' · '+esc(p.vehicle_type)+'</div><div class="admin-muted">Onboarding: '+esc(p.onboarding_status)+' · Availability: '+esc(p.availability_status)+' · Identity checks: '+(verified.has(p.user_id)?'All required verified':'Not fully verified')+'</div>'+(p.onboarding_status!=="verified"&&verified.has(p.user_id)?'<button type="button" data-partner-activate>Activate Partner</button>':'')+(p.onboarding_status==="verified"?'<button type="button" data-partner-deactivate class="secondary">Suspend Partner</button>':'')+'</article>').join("")||'<p class="admin-muted">No Partner accounts registered yet.</p>');
- content.querySelectorAll("[data-partner-activate]").forEach(btn=>btn.addEventListener("click",async()=>{const id=btn.closest("[data-partner]").dataset.partner;btn.disabled=true;try{const {error}=await supabase.from("partner_profiles").update({onboarding_status:"verified",availability_status:"offline",updated_at:new Date().toISOString()}).eq("user_id",id);if(error)throw error;moduleStatus.textContent="Partner activated; starts OFFLINE. Partner can choose to go online.";await loadPartnersAdmin();}catch(e){moduleStatus.textContent="Partner activation failed: "+e.message;btn.disabled=false;}}));
+ const skillCount=id=>(skills.data||[]).filter(x=>x.partner_user_id===id&&x.can_perform).length;
+ const docCounts=id=>{const list=(docs.data||[]).filter(x=>x.partner_user_id===id);return {approved:list.filter(x=>x.status==="approved").length,pending:list.filter(x=>x.status==="pending"||x.status==="under_review").length};};
+ const ready=p=>(!!p.display_name?.trim()&&!!p.city?.trim()&&!!p.state?.trim()&&skillCount(p.user_id)===5&&(!kycRequired||verified.has(p.user_id)));
+ content.innerHTML='<h3>Partner Operations & Activation</h3><p class="admin-muted">'+(kycRequired?'Partner KYC provider is ON: provider identity checks and all five basic-skill declarations are required before activation.':'Partner KYC provider is OFF: Founder can manually review profile and all five basic-skill declarations, then activate for basic eligible work. Driving and two-wheeler pickup/drop remain restricted until required licence/RC verification is available.')+' All activation and suspension decisions are Founder-controlled.</p>'+((data||[]).map(p=>{const dc=docCounts(p.user_id),count=skillCount(p.user_id),ok=ready(p);return '<article data-partner="'+esc(p.user_id)+'" style="padding:13px;margin:9px 0;border:1px solid #31536e;border-radius:12px;background:#102d48"><strong>'+esc(p.display_name)+'</strong><div class="admin-muted">'+esc(p.city)+', '+esc(p.state)+' · '+esc(p.vehicle_type)+'</div><div class="admin-muted">Onboarding: '+esc(p.onboarding_status)+' · Availability: '+esc(p.availability_status)+'</div><div class="admin-muted">Basic skills declared: '+count+'/5 · Skill documents: '+dc.approved+' approved / '+dc.pending+' pending · Provider KYC: '+(kycRequired?(verified.has(p.user_id)?'verified':'pending'):'paused; manual profile review')+'</div>'+(p.onboarding_status!=="verified"&&ok?'<button type="button" data-partner-activate>Founder approve & activate</button>':p.onboarding_status!=="verified"?'<div class="hint">Activation locked: complete profile, all five basic-skill declarations'+(kycRequired?' and required provider identity checks':'')+'.</div>':'')+(p.onboarding_status==="verified"?'<button type="button" data-partner-deactivate class="secondary">Suspend Partner</button>':'')+'</article>';}).join("")||'<p class="admin-muted">No Partner accounts registered yet.</p>');
+ content.querySelectorAll("[data-partner-activate]").forEach(btn=>btn.addEventListener("click",async()=>{const id=btn.closest("[data-partner]").dataset.partner;btn.disabled=true;try{const {error}=await supabase.from("partner_profiles").update({onboarding_status:"verified",availability_status:"offline",updated_at:new Date().toISOString()}).eq("user_id",id);if(error)throw error;moduleStatus.textContent=kycRequired?"Partner activated after provider KYC and basic-skill checks; starts OFFLINE.":"Partner manually activated by Founder while provider KYC remains OFF; sensitive vehicle/licence-dependent services stay restricted.";await loadPartnersAdmin();}catch(e){moduleStatus.textContent="Partner activation failed: "+e.message;btn.disabled=false;}}));
  content.querySelectorAll("[data-partner-deactivate]").forEach(btn=>btn.addEventListener("click",async()=>{const id=btn.closest("[data-partner]").dataset.partner;btn.disabled=true;try{const {error}=await supabase.from("partner_profiles").update({onboarding_status:"suspended",availability_status:"offline",updated_at:new Date().toISOString()}).eq("user_id",id);if(error)throw error;moduleStatus.textContent="Partner suspended and forced offline.";await loadPartnersAdmin();}catch(e){moduleStatus.textContent="Partner suspension failed: "+e.message;btn.disabled=false;}}));
- moduleStatus.textContent=(data||[]).length+" Partner profiles loaded.";
+ moduleStatus.textContent=(data||[]).length+" Partner profiles loaded · "+(kycRequired?"provider KYC activation mode":"manual activation mode (KYC provider paused)")+".";
 }
 
 async function loadFeatureControls(){
