@@ -2,39 +2,52 @@
 
 **Everyday help. Trusted local partners.**
 
-A fresh rebuild of TaskBuddy as three distinct applications:
+TaskBuddy is delivered as three distinct Android apps plus three corresponding web experiences:
 
-- Customer App
-- Partner App
-- Founder/Admin App
+- Customer Android app + Customer website
+- Partner Android app + Partner website
+- Private Founder/Admin Android app + private Founder/Admin website
 
 ## Architecture principles
 
-- Independent new Supabase backend; no reuse or connection to MAHADEV/DRAGON, VALMO, or the previous Apper backend.
-- Separate app experiences, navigation, design systems, and role-specific workflows.
+- One approved TaskBuddy Supabase backend: `pmfsdxdtaeoahibvcqnx`. Never connect MAHADEV/DRAGON, VALMO, or the previous Apper backend.
+- Separate Customer, Partner, and Founder/Admin experiences, navigation, design, and role-scoped workflows.
+- Customer and Partner websites are public-facing; Founder/Admin website must remain private.
+- All web and Android clients use the same backend with server-side role authorization and Supabase Row Level Security.
+- Admin access requires server-validated roles, resource-level permissions, secure sessions, audit logging, least privilege, and Cloudflare Access in front of the private website.
 - Product rules remain the source of truth; Final, Pending, and Future statuses must not be conflated.
-- Security, server-side authorization, database Row Level Security, auditability, and privacy are foundational.
-- Customer and Partner: Android apps distributed through Google Play Store and direct APK.
-- Founder/Admin: private Android app only; no website/dashboard is part of the product.
-- AI assists operations but does not autonomously make high-impact decisions.
+- SAARTHI assists operations but cannot autonomously approve high-impact financial, safety, dispute, suspension, policy, or production-release decisions.
+- Secrets and service-role keys must never be committed to Git or exposed in browser code.
 
-## Planned repository structure
+## Repository layout
 
-- `apps/customer` — Customer application
-- `apps/partner` — Partner application
-- `apps/founder` — private Founder/Admin Android application
-- `packages/domain` — shared domain contracts and validation
-- `packages/ui` — neutral reusable UI primitives
+- `apps/customer` — Customer Android app and web assets in `www/`
+- `apps/partner` — Partner Android app and web assets in `www/`
+- `apps/founder` — private Founder/Admin Android app and web assets in `www/`
 - `supabase/migrations` — database migrations
 - `supabase/functions` — Edge Functions
 - `supabase/tests` — database and policy tests
-- `docs` — product specification, architecture, security, and roadmap
+- `docs` — product specification, architecture, security, and deployment plan
 
-## Current status
+## Web hosting plan
 
-Capacitor workspace foundation has been started for the three Android apps. The existing Customer HTML has been preserved and copied into its Capacitor web-assets folder. Partner and private Founder/Admin Android shells exist; the Admin website surface has been removed by Owner direction. Native Android projects have not yet been generated; dependencies have not been installed or built; no APK/AAB, app-store release, production backend expansion or deployment is claimed. Secrets and service-role keys must never be committed to Git.
+Use three separate Cloudflare Pages projects connected to this repository:
 
+| Site | Pages output directory | Access |
+|---|---|---|
+| Customer | `apps/customer/www` | Public |
+| Partner | `apps/partner/www` | Public |
+| Founder/Admin | `apps/founder/www` | Private; Cloudflare Access plus Supabase authorization |
 
-## Confirmed delivery model
+These are static web roots already present in the repository; they are not proof that all app features have web parity. The existing `taskbuddy-platform` Cloudflare Worker is a separate service and is not automatically the deployment target for these Pages projects. See [Cloudflare web delivery plan](docs/deployment/CLOUDFLARE_WEB_DELIVERY.md).
 
-All three experiences are Android apps only: Customer, Partner, and private Founder/Admin. Do not create, host, deploy, or maintain any website or web dashboard. All three apps use the same TaskBuddy Supabase backend with strict role-based access. See [Platform Delivery Decision](docs/product/PLATFORM_DELIVERY_DECISION.md).
+Temporary `pages.dev` hostnames can be used for early testing. An owned domain and Google OAuth domain verification are still required before a fully public, verified Google Sign-In launch.
+
+## Current implementation status
+
+- The three Android package identities are `com.taskbuddy.customer`, `com.taskbuddy.partner`, and `com.taskbuddy.admin`.
+- Each app has a Capacitor `www/` directory. Customer and Partner have signup/login web shells; Founder/Admin has a login shell and initial live-data modules. These are starting implementations, not a claim of complete app/web feature parity.
+- The latest observed GitHub Actions runs for Android APKs, OTA release, security checks, and source backup completed successfully. This does not by itself prove device testing, Play Store release, or Cloudflare website deployment.
+- Cloudflare Worker deployment was observed in a failed state with no enabled public URL. Three Pages projects have not yet been confirmed as created or deployed.
+- Google OAuth production branding/domain verification remains pending until an owned domain is available and verified.
+- Do not claim a release or deployment until build, authentication, role-isolation, RLS, workflow, and rollback checks pass.
