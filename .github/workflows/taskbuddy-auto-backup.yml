@@ -41,10 +41,9 @@ jobs:
           Contents: all tracked Customer, Partner, Founder/Admin, shared packages, Supabase migrations and Edge Functions, workflows, documentation, and full Git history.
           Excludes: runtime database rows, Auth users, Storage objects, secrets, and third-party provider data.
           EOF
-          (cd backup && sha256sum *.tar.gz *.bundle backup-manifest.txt > SHA256SUMS)
+          (cd backup && sha256sum *.tar.gz *.bundle backup-manifest.txt > SHA256SUMS && sha256sum --check SHA256SUMS)
           test -s "backup/taskbuddy-source-${SHORT_SHA}.tar.gz"
           test -s "backup/taskbuddy-history-${SHORT_SHA}.bundle"
-          sha256sum --check backup/SHA256SUMS
 
       - name: Retain immutable backup artifact
         uses: actions/upload-artifact@v4
