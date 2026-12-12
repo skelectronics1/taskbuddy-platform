@@ -228,6 +228,52 @@ export type Database = {
           },
         ]
       }
+      booking_partner_offers: {
+        Row: {
+          booking_id: string
+          expires_at: string
+          id: string
+          offer_status: string
+          offered_at: string
+          partner_user_id: string
+          responded_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          booking_id: string
+          expires_at?: string
+          id?: string
+          offer_status?: string
+          offered_at?: string
+          partner_user_id: string
+          responded_at?: string | null
+        }
+        Update: {
+          booking_id?: string
+          expires_at?: string
+          id?: string
+          offer_status?: string
+          offered_at?: string
+          partner_user_id?: string
+          responded_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_partner_offers_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_partner_offers_partner_user_id_fkey"
+            columns: ["partner_user_id"]
+            isOneToOne: false
+            referencedRelation: "partner_profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       bookings: {
         Row: {
           address_snapshot: NonNullable<Json>
@@ -1113,6 +1159,71 @@ export type Database = {
           request_count?: number
           scope?: string
           window_started_at?: string
+        }
+        Relationships: []
+      }
+      taskbuddy_feature_control_audit: {
+        Row: {
+          actor_user_id: string
+          created_at: string
+          feature_key: string
+          id: string
+          new_enabled: boolean
+          note: string
+          old_enabled: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          actor_user_id: string
+          created_at?: string
+          feature_key: string
+          id?: string
+          new_enabled: boolean
+          note?: string
+          old_enabled: boolean
+        }
+        Update: {
+          actor_user_id?: string
+          created_at?: string
+          feature_key?: string
+          id?: string
+          new_enabled?: boolean
+          note?: string
+          old_enabled?: boolean
+        }
+        Relationships: []
+      }
+      taskbuddy_feature_controls: {
+        Row: {
+          category: string
+          description: string
+          display_name: string
+          enabled: boolean
+          feature_key: string
+          is_locked: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string
+          description?: string
+          display_name: string
+          enabled?: boolean
+          feature_key: string
+          is_locked?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          category?: string
+          description?: string
+          display_name?: string
+          enabled?: boolean
+          feature_key?: string
+          is_locked?: boolean
+          updated_at?: string
+          updated_by?: string | null
         }
         Relationships: []
       }
