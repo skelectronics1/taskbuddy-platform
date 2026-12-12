@@ -17,6 +17,7 @@ const CSS = `
 .tb-saarthi-tools{display:flex;gap:7px;padding:0 12px 10px}
 .tb-saarthi-tools button{border:1px solid #cbd5e1;border-radius:9px;background:#fff;padding:7px 10px;color:#17233b}
 .tb-saarthi-tools button:disabled{opacity:.5}
+.tb-saarthi-attach{display:none}.tb-saarthi-filelist{font-size:11px;color:#526078;padding:0 14px 7px;overflow-wrap:anywhere}
 `;
 const esc = (v) => String(v ?? "");
 const welcomeCopy = (role, name) => {
@@ -51,8 +52,18 @@ export function mountSaarthi({ supabase, expectedRole, mount = document.body } =
   const mic = document.createElement("button"); mic.type = "button"; mic.textContent = "🎙 बोलें";
   const voice = document.createElement("button"); voice.type = "button"; voice.textContent = "🔊 आवाज़";
   tools.append(mic, voice);
-  panel.append(head, log, status, tools, form); root.append(launch, panel); mount.append(root);
+  panel.append(head, log, status, tools, filePicker, fileList, form); root.append(launch, panel); mount.append(root);
   let conversationId = null, busy = false, lastReply = "";
+  let pendingFiles = [];
+  filePicker.addEventListener("change", () => {
+    const picked = Array.from(filePicker.files || []);
+    const valid = picked.filter(file => ["image/jpeg","image/png","image/webp","application/pdf"].includes(file.type) && file.size > 0 && file.size <= 12 * 1024 * 1024);
+    if (valid.length !== picked.length) status.textContent = "केवल JPG, PNG, WEBP या PDF (हर फ़ाइल अधिकतम 12 MB) जोड़ें।";
+    pendingFiles = pendingFiles.concat(valid).slice(0, 3);
+    fileList.textContent = pendingFiles.length ? "Attached: " + pendingFiles.map(file => file.name).join(", ") : "";
+    if (picked.length > 3 || pendingFiles.length >= 3) status.textContent = "एक संदेश में अधिकतम 3 फ़ाइलें जोड़ सकते हैं।";
+    filePicker.value = "";
+  });
   const recognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!recognitionCtor) mic.disabled = true;
   mic.addEventListener("click", () => {
@@ -84,8 +95,8 @@ export function mountSaarthi({ supabase, expectedRole, mount = document.body } =
     } catch (_) {}
   });
   form.addEventListener("submit", async (event) => {
-    event.preventDefault(); const message = input.value.trim(); if (!message || busy) return;
-    busy = true; send.disabled = true; status.textContent = "Checking secure session…"; add(message, "user"); input.value = "";
+    event.preventDefault(); const message = input.value.trim(); if ((!message && !pendingFiles.length) || busy) return;
+    busy = true; send.disabled = true; attach.disabled = true; status.textContent = "Checking secure session…"; add(message || "फ़ाइल भेजी गई", "user"); input.value = "";
     try {
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       const user = sessionData?.session?.user;
@@ -99,7 +110,7 @@ export function mountSaarthi({ supabase, expectedRole, mount = document.body } =
     } catch (error) {
       const message = error instanceof Error ? error.message : "Something went wrong.";
       add(message, "bot"); status.textContent = "Not connected";
-    } finally { busy = false; send.disabled = false; input.focus(); }
+    } finally { busy = false; send.disabled = false; attach.disabled = false; input.focus(); }
   });
   return { destroy() { root.remove(); }, open() { if (!panel.classList.contains("open")) launch.click(); input.focus(); } };
 }
