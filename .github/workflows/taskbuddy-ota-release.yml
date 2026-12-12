@@ -85,6 +85,20 @@ jobs:
           NODE
           done
 
+      - name: Keep all three OTA bundles as a fallback build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: taskbuddy-ota-bundles-${{ github.run_number }}-${{ github.sha }}
+          path: |
+            customer-ota.zip
+            customer-ota-manifest.json
+            partner-ota.zip
+            partner-ota-manifest.json
+            founder-ota.zip
+            founder-ota-manifest.json
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Publish immutable OTA release assets
         uses: softprops/action-gh-release@v2
         with:
