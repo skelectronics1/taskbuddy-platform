@@ -130,16 +130,8 @@ jobs:
           import android.os.Bundle;
           import java.util.ArrayList;"""
                   )
-                  source = source.replace(
-                      "public class MainActivity extends BridgeActivity {",
-                      """public class MainActivity extends BridgeActivity {
-              @Override
-              public void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-                  requestTaskBuddyStartupPermissions();
-              }
-
-              private void requestTaskBuddyStartupPermissions() {
+                  class_marker = "public class MainActivity extends BridgeActivity {"
+                  permission_method = """private void requestTaskBuddyStartupPermissions() {
                   ArrayList<String> missing = new ArrayList<>();
                   if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED)
                       missing.add(Manifest.permission.ACCESS_COARSE_LOCATION);
@@ -149,7 +141,30 @@ jobs:
                       missing.add(Manifest.permission.POST_NOTIFICATIONS);
                   if (!missing.isEmpty()) requestPermissions(missing.toArray(new String[0]), 7401);
               }"""
-                  )
+                  if "private void requestTaskBuddyStartupPermissions()" not in source:
+                      source = source.replace(class_marker, class_marker + "\n    " + permission_method)
+                  on_create = re.search(r"void\s+onCreate\s*\(\s*Bundle\s+\w+\s*\)", source)
+                  if on_create:
+                      if "requestTaskBuddyStartupPermissions();" not in source:
+                          source, count = re.subn(
+                              r"(super\.onCreate\(savedInstanceState\);)",
+                              r"\1\n        requestTaskBuddyStartupPermissions();",
+                              source,
+                              count=1
+                          )
+                          if count != 1:
+                              raise SystemExit("Existing MainActivity onCreate found but super.onCreate insertion point missing")
+                  else:
+                      source = source.replace(
+                          class_marker,
+                          class_marker + """
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  requestTaskBuddyStartupPermissions();
+              }"""
+                      )
+                  path.write_text(source)
                   path.write_text(source)
           elif kotlin_files:
               path = kotlin_files[0]
