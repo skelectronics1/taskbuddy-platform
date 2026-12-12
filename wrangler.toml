@@ -1,6 +1,7 @@
 name = "taskbuddy-platform"
 main = "worker/index.js"
 compatibility_date = "2026-12-10"
+pages_build_output_dir = "./dist"
 
 [assets]
 directory = "./dist"
