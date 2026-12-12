@@ -235,10 +235,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           ? "OTP verification की limit पूरी हो गई है। कुछ समय रुककर नया OTP मँगाएँ और फिर कोशिश करें।"
           : "OTP भेजने की limit पूरी हो गई है। SMS खर्च से बचने के लिए अभी दोबारा न दबाएँ; कुछ समय बाद कोशिश करें।";
       }
+      if (/edge function returned a non-2xx|functions\.invoke|function.*(failed|error)/.test(message)) {
+        return context === "verify"
+          ? "मोबाइल नंबर verify हो गया, लेकिन account setup पूरा नहीं हो पाया। कृपया थोड़ी देर बाद फिर कोशिश करें।"
+          : "OTP भेजा नहीं जा सका। कृपया थोड़ी देर बाद फिर कोशिश करें।";
+      }
       if (statusCode === 0 && /network|fetch|timeout|connection/.test(message)) {
         return "Network connection में समस्या है। Internet जाँचकर फिर कोशिश करें।";
       }
-      return err?.message || (context === "verify" ? "OTP verify नहीं हो पाया। फिर कोशिश करें।" : "OTP request पूरी नहीं हुई।");
+      return context === "verify" ? "OTP verify नहीं हो पाया। कृपया सही OTP डालकर फिर कोशिश करें।" : "OTP भेजा नहीं जा सका। कृपया थोड़ी देर बाद फिर कोशिश करें।";
     }
     function show(step) {
       steps.forEach(id => $(id).classList.toggle("hidden", id !== step));
@@ -330,7 +335,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         $("sentTo").textContent = "OTP sent to " + phone;
         show("otpForm");
         startResendCooldown(60);
-        status("OTP request accepted by Supabase. Delivery depends on the configured OTP provider.", "ok");
+        status("OTP successfully sent.", "ok");
       } catch(err) { status(authErrorMessage(err, "send")); }
       finally { busy(b,false,"Send OTP"); }
     });
@@ -343,7 +348,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         const { error }=await supabase.auth.signInWithOtp({phone,options:{shouldCreateUser:true}});
         if(error) throw error;
         startResendCooldown(60);
-        status("OTP resend request accepted. Check your messages.", "ok");
+        status("OTP successfully sent.", "ok");
       } catch(err){ status(authErrorMessage(err, "send")); }
       finally {
         const coolingDown = Date.now() < resendCooldownUntil;
@@ -758,40 +763,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
   </script>
 
-<script>
-(() => {
-  const role = location.pathname.includes('/partner') || document.title.toLowerCase().includes('partner') ? 'Partner' : 'Customer';
-  const notice = document.createElement('aside');
-  notice.id = 'taskbuddy-location-permission-status';
-  notice.setAttribute('role', 'status');
-  notice.setAttribute('aria-live', 'polite');
-  notice.style.cssText = 'max-width:560px;margin:12px auto;padding:11px 13px;border:1px solid #d5e0eb;border-radius:12px;background:#f5f8fc;color:#28445d;font:12px/1.5 system-ui,sans-serif';
-  notice.textContent = 'Checking location permission…';
-  const host = document.querySelector('.panel') || document.querySelector('main') || document.body;
-  host.append(notice);
-  const show = (state) => {
-    if (state === 'granted') {
-      notice.textContent = 'Location permission is enabled. TaskBuddy will not ask again unless you choose a location-based feature.';
-      return;
-    }
-    if (state === 'denied') {
-      notice.textContent = 'Location permission is currently blocked. You can still use manual address entry. To enable it, open Android Settings → Apps → TaskBuddy → Permissions → Location.';
-      return;
-    }
-    notice.textContent = 'Location permission is not enabled yet. You can continue with manual address entry; TaskBuddy will request location only when you choose a location-based feature.';
-  };
-  if (!navigator.permissions || typeof navigator.permissions.query !== 'function') {
-    notice.textContent = 'Automatic location-permission status is not supported on this device. Manual address entry remains available; location will be requested only when you use a location feature.';
-    return;
-  }
-  navigator.permissions.query({ name: 'geolocation' }).then((permission) => {
-    show(permission.state);
-    permission.addEventListener('change', () => show(permission.state));
-  }).catch(() => {
-    notice.textContent = 'Location permission status could not be checked automatically. Manual address entry remains available; location will be requested only when you use a location feature.';
-  });
-})();
-</script>
 
 <!-- TaskBuddy OTA updater readiness handshake -->
 <script>
