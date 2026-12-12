@@ -768,13 +768,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script>
 (function () {
   if (!window.Capacitor || !window.Capacitor.isNativePlatform?.()) return;
-  const updater = window.Capacitor?.Plugins?.CapacitorUpdater;
-  if (!updater || typeof updater.notifyAppReady !== "function") {
+  const CapacitorUpdater = window.Capacitor?.Plugins?.CapacitorUpdater;
+  if (!CapacitorUpdater || typeof CapacitorUpdater.notifyAppReady !== "function") {
     console.warn("[TaskBuddy OTA] Native updater plugin is not installed in this build.");
     return;
   }
   const ready = () => setTimeout(() => {
-    updater.notifyAppReady().catch((error) => console.warn("[TaskBuddy OTA] Ready confirmation failed:", error));
+    CapacitorUpdater.notifyAppReady().catch((error) => console.warn("[TaskBuddy OTA] Ready confirmation failed:", error));
   }, 5000);
   if (document.readyState === "complete") ready();
   else window.addEventListener("load", ready, { once: true });
