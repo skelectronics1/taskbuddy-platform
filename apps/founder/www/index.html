@@ -2,75 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102b46">
-<title>Your business, under control | TaskBuddy</title>
+<title>Unified Admin Workspace | TaskBuddy</title>
 <style>
-:root{font-family:Inter,system-ui,sans-serif;color:#eaf2fa;background:#081a2a}*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:22px;display:grid;place-items:center}.shell{width:min(100%,560px)}.brand{display:flex;align-items:center;gap:12px;margin-bottom:22px}.mark{width:46px;height:46px;border-radius:14px;background:#d4ad58;color:#102b46;display:grid;place-items:center;font-weight:900;font-size:23px}.brand strong{font-size:20px}.brand small{display:block;color:#9eb2c7;font-size:12px;margin-top:3px}.panel{background:#102b46;border:1px solid #254663;border-radius:22px;padding:25px;box-shadow:0 20px 70px #0005}.tag{color:#d4ad58;font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}h1{font-size:27px;margin:12px 0 8px}p{color:#b4c5d5;line-height:1.6;font-size:14px}.notice{margin-top:18px;padding:13px;border:1px solid #3c5870;border-radius:12px;color:#d8e4ef;font-size:12px;line-height:1.5}.status{margin-top:18px;color:#9eb2c7;font-size:12px}.foot{margin-top:16px;color:#8299ad;font-size:11px;text-align:center}
-</style>
+:root{font-family:Inter,system-ui,sans-serif;color:#eaf2fa;background:#081a2a}*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:22px;display:grid;place-items:center}.shell{width:min(100%,1240px)}.panel{max-width:560px}.brand{display:flex;align-items:center;gap:12px;margin-bottom:22px}.mark{width:46px;height:46px;border-radius:14px;background:#d4ad58;color:#102b46;display:grid;place-items:center;font-weight:900;font-size:23px}.brand strong{font-size:20px}.brand small{display:block;color:#9eb2c7;font-size:12px;margin-top:3px}.panel{background:#102b46;border:1px solid #254663;border-radius:22px;padding:25px;box-shadow:0 20px 70px #0005}.tag{color:#d4ad58;font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}h1{font-size:27px;margin:12px 0 8px}p{color:#b4c5d5;line-height:1.6;font-size:14px}.notice{margin-top:18px;padding:13px;border:1px solid #3c5870;border-radius:12px;color:#d8e4ef;font-size:12px;line-height:1.5}.status{margin-top:18px;color:#9eb2c7;font-size:12px}.foot{margin-top:16px;color:#8299ad;font-size:11px;text-align:center}
+.workspace{width:min(100%,1180px);margin:18px auto 0;background:#102b46;border:1px solid #254663;border-radius:20px;padding:18px;box-shadow:0 20px 70px #0005}.workspace h2{margin:0 0 6px;font-size:22px}.workspace p{margin:0 0 14px}.admin-nav{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}.admin-nav button{border:1px solid #52708b;border-radius:10px;padding:9px 12px;background:transparent;color:#eaf2fa;font-size:12px}.admin-nav button.active{background:#d4ad58;color:#102b46;border-color:#d4ad58}.admin-content{background:#0b2135;border:1px solid #254663;border-radius:14px;padding:16px;overflow:auto}.admin-content h3{margin:0 0 12px}.admin-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.admin-kpi{padding:13px;background:#173752;border:1px solid #31536e;border-radius:12px}.admin-kpi strong{display:block;font-size:24px;color:#d4ad58}.admin-kpi span{font-size:11px;color:#b4c5d5}.admin-table{width:100%;border-collapse:collapse;font-size:12px;min-width:680px}.admin-table th,.admin-table td{text-align:left;padding:10px;border-bottom:1px solid #29455e;vertical-align:top;max-width:240px;overflow-wrap:anywhere}.admin-table th{color:#d4ad58}.admin-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0 18px}.admin-form label{display:grid;gap:6px;font-size:12px;color:#b4c5d5}.admin-form input,.admin-form select{width:100%;padding:10px;border-radius:9px;border:1px solid #52708b;background:#081a2a;color:#fff}.admin-form button{align-self:end;border:0;border-radius:10px;padding:11px;background:#d4ad58;color:#102b46;font-weight:800}.admin-muted{font-size:12px;color:#9eb2c7;line-height:1.5}.admin-error{color:#ffb5ae}.admin-ok{color:#9ee0b4}@media(max-width:640px){.workspace{padding:12px}.admin-content{padding:11px}}</style>
 </head>
-<body><main class="shell"><div class="brand"><div class="mark">T</div><div><strong>TaskBuddy</strong><small>Everyday help. Trusted local partners.</small></div></div><section class="panel"><div class="tag">Private Admin App</div><h1>Your business, under control</h1><p>SAARTHI AI Business Manager will bring business reports, operational follow-up, app-health alerts and approved management controls into one private Admin workspace.</p><div class="notice">Only the pre-authorized Founder Google account can activate this private workspace. Other accounts are denied. Money movement, refunds, suspensions, verification decisions and policy changes remain subject to Founder approval.</div><div class="status" id="admin-status" aria-live="polite">Sign in with the Founder Google account to continue.</div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button id="admin-login" style="border:0;border-radius:12px;padding:13px 16px;background:#d4ad58;color:#102b46;font-weight:800">Continue with Google</button><button id="admin-logout" hidden style="border:1px solid #52708b;border-radius:12px;padding:13px 16px;background:transparent;color:#eaf2fa">Sign out</button></div></section><div class="foot">TaskBuddy · Secure role-based platform · Version 0.1.0 (Preview)</div></main>
-<script type="module">
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm";
-import { mountSaarthi } from "./saarthi-widget.js";
-const supabase = createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG",{
-  auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
-});
-const statusEl=document.getElementById("admin-status");
-const loginBtn=document.getElementById("admin-login");
-const logoutBtn=document.getElementById("admin-logout");
-let widget=null;
-let handling=false;
-const say=(message)=>{statusEl.textContent=message;};
-async function handleSession(session){
-  if(handling)return;
-  handling=true;
-  try{
-    const user=session?.user;
-    if(!user){
-      if(widget){widget.destroy();widget=null;}
-      loginBtn.hidden=false;logoutBtn.hidden=true;
-      say("Sign in with the Founder Google account to continue.");
-      return;
-    }
-    loginBtn.hidden=true;logoutBtn.hidden=false;
-    if(user.app_metadata?.taskbuddy_role!=="admin"){
-      say("Verifying the Founder account securely…");
-      const {data,error}=await supabase.functions.invoke("bootstrap-founder-admin",{body:{}});
-      if(error||!data?.success){
-        say(data?.error||error?.message||"This account is not authorized for Founder/Admin access.");
-        await supabase.auth.signOut();
-        return;
-      }
-      const {error:refreshError}=await supabase.auth.refreshSession();
-      if(refreshError){say("Access is prepared. Sign out and sign in again to refresh your secure session.");return;}
-    }
-    const {data:{user:verifiedUser},error:userError}=await supabase.auth.getUser();
-    if(userError||verifiedUser?.app_metadata?.taskbuddy_role!=="admin"){
-      say("Founder/Admin role is not present in the refreshed session. Please sign out and sign in again.");
-      return;
-    }
-    if(!widget)widget=mountSaarthi({supabase,expectedRole:"admin"});
-    say("Founder/Admin session verified. SAARTHI is available below. Admin business modules will appear as their secure backends are connected.");
-  }catch(error){
-    say(error instanceof Error?error.message:"Secure sign-in could not be completed.");
-  }finally{handling=false;}
-}
-loginBtn.addEventListener("click",async()=>{
-  say("Opening Google sign-in…");
-  const {error}=await supabase.auth.signInWithOAuth({
-    provider:"google",
-    options:{redirectTo:window.location.href}
-  });
-  if(error)say("Google sign-in failed: "+error.message);
-});
-logoutBtn.addEventListener("click",async()=>{
-  await supabase.auth.signOut();
-  if(widget){widget.destroy();widget=null;}
-  say("You have signed out.");
-});
-supabase.auth.onAuthStateChange((_event,session)=>{
-  queueMicrotask(()=>handleSession(session));
-});
-const {data:{session}}=await supabase.auth.getSession();
-await handleSession(session);
-</script>
+<body><main class="shell"><div class="brand"><div class="mark">T</div><div><strong>TaskBuddy</strong><small>Everyday help. Trusted local partners.</small></div></div><section class="panel"><div class="tag">Private Admin Website</div><h1>Unified Admin Workspace</h1><p>The private Admin website and private Admin Android app will use the same backend, authorized modules, reports, controls and SAARTHI AI Business Manager.</p><div class="notice">Private Founder access. Sign in only with the authorized Founder email ID and password. Google sign-in is not offered here.</div>
+ <div class="status" id="admin-status" aria-live="polite">Founder Admin ID aur password se sign in karein.</div>
+ <div id="admin-login-fields" style="display:grid;gap:10px;margin-top:16px">
+ <label for="admin-email">Founder Email ID</label><input id="admin-email" type="email" autocomplete="username" placeholder="Founder email" style="width:100%;padding:13px;border-radius:10px;border:1px solid #52708b;background:#081a2a;color:#fff">
+ <label for="admin-password">Password</label><input id="admin-password" type="password" autocomplete="current-password" placeholder="Password" style="width:100%;padding:13px;border-radius:10px;border:1px solid #52708b;background:#081a2a;color:#fff">
+ </div>
+ <div id="admin-recovery-fields" hidden style="display:grid;gap:10px;margin-top:16px"><label for="admin-new-password">New password (minimum 12 characters)</label><input id="admin-new-password" type="password" autocomplete="new-password" placeholder="Create a strong password" style="width:100%;padding:13px;border-radius:10px;border:1px solid #52708b;background:#081a2a;color:#fff"><button id="admin-save-password" style="border:0;border-radius:12px;padding:13px 16px;background:#d4ad58;color:#102b46;font-weight:800">Set password</button></div>
+ <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button id="admin-login" style="border:0;border-radius:12px;padding:13px 16px;background:#d4ad58;color:#102b46;font-weight:800">Sign in</button><button id="admin-reset" style="border:1px solid #52708b;border-radius:12px;padding:13px 16px;background:transparent;color:#eaf2fa">Forgot password?</button><button id="admin-logout" hidden style="border:1px solid #52708b;border-radius:12px;padding:13px 16px;background:transparent;color:#eaf2fa">Sign out</button></div></section><section id="admin-workspace" class="workspace" hidden><h2>Founder Control Center</h2><p>Live records from the TaskBuddy Supabase backend. Sensitive actions remain approval-controlled.</p><nav class="admin-nav" id="admin-nav" aria-label="Admin modules"><button data-module="overview" class="active">Overview</button><button data-module="bookings">Bookings</button><button data-module="customers">Customers</button><button data-module="partners">Partners</button><button data-module="services">Services</button><button data-module="areas">Areas</button><button data-module="kyc">KYC</button><button data-module="support">Support</button><button data-module="feedback">App Feedback</button><button data-module="alerts">Alerts</button><button data-module="audit">Audit Log</button></nav><div id="admin-module-status" class="admin-muted" aria-live="polite">Loading secure Admin data…</div><div id="admin-content" class="admin-content"></div></section><div class="foot">TaskBuddy · Secure role-based platform · Version 0.2.0 (Preview)</div></main>
+<script type="module" src="./admin.js"></script>
 </body></html>
