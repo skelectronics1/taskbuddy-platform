@@ -1,3 +1,4 @@
+// Shared by the private Founder Android app and its OTA bundle.
 export async function renderBookingControls({supabase,content,moduleStatus}) {
   const el=(tag,txt,attrs={})=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
   const field=(labelText,input)=>{const wrap=el("label",labelText);wrap.style.cssText="display:grid;gap:6px;font-size:12px;color:#b4c5d5";wrap.append(input);return wrap;};
