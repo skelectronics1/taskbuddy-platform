@@ -186,7 +186,10 @@ Deno.serve(async (req: Request) => {
       let userId: string;
       if (existing) {
         const existingRole = String(existing.app_metadata?.taskbuddy_role ?? "");
-        if (existing.phone_confirmed_at || (existingRole && existingRole !== role)) {
+        // A legacy phone-only Auth user may be confirmed but have no TaskBuddy role.
+        // A fresh bound OTP safely completes that pending signup; cross-app roles stay blocked.
+        if ((existingRole && existingRole !== role) ||
+            (existing.phone_confirmed_at && existingRole === role)) {
           return json({ error: "This mobile number already has a TaskBuddy account. Please use Google login for that account." }, 409, origin);
         }
         const { data: updated, error: updateError } = await supabase.auth.admin.updateUserById(existing.user_id, {
