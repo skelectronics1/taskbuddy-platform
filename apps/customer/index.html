@@ -487,8 +487,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     });
 
     // Customer booking intake draft: collects Rule 1 details but does not submit or persist a booking.
-    const bookingDraft = $("bookingDraft");
-    const bookingReview = $("bookingReview");
     let selectedBookingService = "";
     // Add a restricted Google Maps browser key here after enabling Maps JavaScript API + Geocoding API.
     // Keep HTTP referrer restrictions limited to the TaskBuddy production and preview domains.
@@ -583,7 +581,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     let selectedBookingService = "";
     let selectedBookingCategory = null;
     let liveServiceAreas = [];
-    let customerCatalogLoaded = false;
     async function loadCustomerCatalog() {
       const { data: sessionData } = await supabase.auth.getSession();
       const user = sessionData?.session?.user;
@@ -603,7 +600,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         card.classList.toggle("hidden", !item);
         if (item) visible++;
       });
-      customerCatalogLoaded = true;
       if (!visible) {
         $("serviceSelection").innerHTML = "<strong>TaskBuddy launch is being prepared</strong>Services will appear here after Founder activates the service categories and verified service coverage. Your account is live; booking is not open in this area yet.";
         bookingDraft.classList.add("hidden");
@@ -642,6 +638,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       const area = liveServiceAreas.find(item => Array.isArray(item.postal_codes) && item.postal_codes.includes(pinMatch[1]));
       if (!area) return status("TaskBuddy is not active at this PIN code yet. No booking was created.");
       if (Number(area.daily_booking_limit) <= 0) return status("Bookings are temporarily closed in this service area. No booking was created.");
+      const { count: todayCount, error: countError } = await supabase.from("bookings").select("id",{count:"exact",head:true}).eq("service_area_id",area.id).eq("requested_date",date).neq("booking_status","cancelled");
+      if (countError) return status(countError.message || "Could not verify today's booking capacity.");
+      if (todayCount >= Number(area.daily_booking_limit)) return status("Today's booking limit for this service area has been reached. Please choose another date.");
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       const user = sessionData?.session?.user;
       if (sessionError || !user || !isTaskBuddyAppRole(user,"customer")) return status("Please sign in again with your Customer account.");
@@ -933,7 +932,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         if (profileError) throw profileError;
         if (bookingError) throw bookingError;
         if (profile) $("dashGreeting").textContent = "Welcome, " + (profile.first_name || "Customer");
-        if (!customerCatalogLoaded) await loadCustomerCatalog();
+        await loadCustomerCatalog();
         customerSyncBadge.textContent = "Live sync connected · " + (bookingCount ?? 0) + " bookings · Updated " + new Date().toLocaleTimeString();
         customerSyncBadge.dataset.sync = "ok";
       } catch (error) {
