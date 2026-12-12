@@ -26,7 +26,7 @@ begin
  if v_role='customer' and old.customer_user_id=(select auth.uid()) then
   if not exists(select 1 from public.taskbuddy_feature_controls where feature_key='customer_app' and enabled) then raise exception 'CUSTOMER_APP_DISABLED'; end if;
   if new.quote_approved_at is distinct from old.quote_approved_at then
-   if old.quote_approved_at is not null or new.quote_approved_at is null or old.estimated_total<=0 or old.booking_status in ('cancelled','completed')
+   if old.quote_approved_at is not null or new.quote_approved_at is null or old.estimated_total<=0 or old.booking_status not in ('requested','matching','assigned')
     or (to_jsonb(new)-'quote_approved_at'-'updated_at') is distinct from (to_jsonb(old)-'quote_approved_at'-'updated_at') then raise exception 'Customer quote approval is not valid for this booking.'; end if;
    insert into public.booking_events(booking_id,actor_user_id,actor_role,event_type,details)
    values(old.id,(select auth.uid()),'customer','quote_approved',jsonb_build_object('approved_total',old.estimated_total,'approved_at',new.quote_approved_at));
