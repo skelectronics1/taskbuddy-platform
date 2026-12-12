@@ -60,6 +60,15 @@ button.google{background:linear-gradient(115deg,#f6fbff,#dcecff)!important;color
 button:active{transform:translateY(1px) scale(.985)}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(85,199,255,.55);outline-offset:2px}
 .service-card,.admin-nav button,.notice,.tag,.eyebrow,.steps span{box-shadow:0 8px 22px rgba(0,0,0,.16)}
+.demo-item{background:linear-gradient(145deg,rgba(21,57,88,.96),rgba(7,25,45,.96))!important;border:1px solid rgba(85,199,255,.24)!important;border-radius:18px!important;box-shadow:0 16px 34px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.08)!important;transform:translateZ(0)}
+.demo-pill{box-shadow:0 5px 14px rgba(0,0,0,.2)}
+.tb-booking-progress{display:flex;gap:5px;margin:12px 0}
+.tb-booking-progress span{height:6px;flex:1;border-radius:10px;background:#28445e}
+.tb-booking-progress span.done{background:linear-gradient(90deg,#167bd0,#55c7ff);box-shadow:0 0 12px #2da8ef55}
+.tb-live-route{position:relative;display:flex;align-items:center;gap:10px;padding:14px;margin:10px 0;border-radius:14px;background:linear-gradient(120deg,#0a2b49,#123d5c);border:1px solid #2c719e;overflow:hidden}
+.tb-live-route:before{content:"";position:absolute;left:30px;right:30px;top:50%;height:2px;background:repeating-linear-gradient(90deg,#55c7ff 0 8px,transparent 8px 14px);opacity:.7}
+.tb-route-node{z-index:1;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#0b2237;border:2px solid #55c7ff;box-shadow:0 0 16px #55c7ff55}
+.tb-route-label{z-index:1;flex:1;font-size:11px;text-align:center;color:#e8f6ff}
 .steps span.active{background:linear-gradient(90deg,var(--tb-blue),var(--tb-cyan))}
 #taskbuddy-splash{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(ellipse at 50% 40%,#164d7b 0%,#0b2541 43%,#061426 100%);opacity:1;visibility:visible;transition:opacity .45s ease,visibility .45s ease}
 #taskbuddy-splash.tb-hidden{opacity:0;visibility:hidden;pointer-events:none}
@@ -209,7 +218,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         <button type="button" id="permissionContinue">Continue</button>
       </div>
     </section>
-    <p class="foot">Customer app only · Partner registration is handled in a separate app. · Version 0.1.3</p>
+    <p class="foot">Customer app only · Partner registration is handled in a separate app. · Version 0.1.4</p>
   </main>
 
   <script>
@@ -748,6 +757,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           const state=document.createElement("span");state.className="demo-pill";state.textContent=String(row.booking_status||"requested").replaceAll("_"," ").toUpperCase();
           const pay=document.createElement("small");pay.textContent="Payment: "+String(row.payment_status||"pending").replaceAll("_"," ")+" · Total: ₹"+Number(row.estimated_total||0).toFixed(2)+" (Base ₹"+Number(row.estimated_subtotal||0).toFixed(2)+" + Platform Fee ₹"+Number(row.platform_fee||0).toFixed(2)+" + GST ₹"+Number(row.gst_amount||0).toFixed(2)+")";
           item.append(title,detail,desc,state,pay);
+          const progress=document.createElement("div");progress.className="tb-booking-progress";
+          const stages=["requested","matching","assigned","partner_en_route","in_progress","awaiting_customer_approval","completed"],stageIndex=stages.indexOf(row.booking_status);
+          for(let i=0;i<stages.length;i++){const step=document.createElement("span");if(stageIndex>=i)step.className="done";progress.appendChild(step);}
+          item.appendChild(progress);
+          if(["partner_en_route","in_progress","awaiting_customer_approval"].includes(row.booking_status)){
+            const live=document.createElement("div");live.className="tb-live-route";live.innerHTML='<span class="tb-route-node">⌂</span><span class="tb-route-label">You</span><span class="tb-route-node">●</span><span class="tb-route-label">Partner status: '+String(row.booking_status).replaceAll("_"," ")+'</span>';
+            const mapNote=document.createElement("small");mapNote.className="hint";mapNote.textContent="Live booking status is connected. Live map, route and moving Partner marker will activate after Maps API setup.";item.append(live,mapNote);
+          }
+          if(["requested","matching","assigned"].includes(row.booking_status)){
+            const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Cancel request";
+            cancel.addEventListener("click",async()=>{if(!window.confirm("Cancel this TaskBuddy booking request?"))return;cancel.disabled=true;try{const {error}=await supabase.from("bookings").update({booking_status:"cancelled",cancellation_reason:"Cancelled by Customer in the app.",updated_at:new Date().toISOString()}).eq("id",row.id);if(error)throw error;status("Booking cancelled. Admin and Partner receive the update.","ok");await loadMyBookings();}catch(e){status(e.message||"Booking could not be cancelled.");cancel.disabled=false;}});
+            item.appendChild(cancel);
+          }
           if(Number(row.estimated_total||0)>0 && row.payment_status!=="paid" && row.booking_status!=="cancelled"){
             const paymentButton=document.createElement("button");paymentButton.type="button";paymentButton.textContent=row.payment_status==="advance_paid"||row.payment_status==="partially_paid"?"Pay remaining balance (Sandbox)":"Pay advance (Sandbox)";paymentButton.style.marginTop="8px";
             paymentButton.addEventListener("click",async()=>{
