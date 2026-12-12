@@ -102,6 +102,7 @@ async function verifyAdmin(session){
   if(!widget)widget=mountSaarthi({supabase,expectedRole:"admin"});
   recoveryMode=false;loginFields.hidden=true;recoveryFields.hidden=true;loginBtn.hidden=true;resetBtn.hidden=true;logoutBtn.hidden=false;
   workspace.hidden=false;
+  if(!adminLiveChannel)startAdminLiveSync();
   say("Founder/Admin session verified. Secure live modules are loading.");
   await loadModule(activeModule);
  }finally{verifyInFlight=false;}
@@ -128,7 +129,7 @@ $("admin-save-password").addEventListener("click",async()=>{
  newPasswordEl.value="";say("Password update ho gaya. Admin permission verify ho rahi hai…");
  const {data:{session}}=await supabase.auth.getSession();await verifyAdmin(session);
 });
-logoutBtn.addEventListener("click",async()=>{await supabase.auth.signOut();if(widget){widget.destroy();widget=null;}workspace.hidden=true;say("Aap sign out ho gaye.");});
+logoutBtn.addEventListener("click",async()=>{await supabase.auth.signOut();if(widget){widget.destroy();widget=null;}if(adminLiveChannel){supabase.removeChannel(adminLiveChannel);adminLiveChannel=null;}workspace.hidden=true;say("Aap sign out ho gaye.");});
 $("admin-nav").addEventListener("click",e=>{const b=e.target.closest("[data-module]");if(b)loadModule(b.dataset.module);});
 supabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){showRecovery(true);say("Naya Founder password set karein.");return;}queueMicrotask(()=>verifyAdmin(session));});
 const {data:{session}}=await supabase.auth.getSession();await verifyAdmin(session);
