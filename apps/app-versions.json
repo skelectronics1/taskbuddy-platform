@@ -13,10 +13,10 @@
       "releaseNotes": "Native in-app Google Sign-In via Android Credential Manager; Supabase ID-token authentication."
     },
     "partner": {
-      "version": "0.1.17",
-      "versionCode": 18,
+      "version": "0.1.18",
+      "versionCode": 19,
       "platform": "Android",
-      "releaseNotes": "Udyam certificate details added to About for testing; private contact/address omitted."
+      "releaseNotes": "Native in-app Google Sign-In via Android Credential Manager; Supabase ID-token authentication."
     },
     "founderAdmin": {
       "version": "0.2.17",
