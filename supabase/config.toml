@@ -23,3 +23,6 @@ verify_jwt = false
 
 [functions.taskbuddy-provision-app-role]
 verify_jwt = true
+
+[functions.taskbuddy-booking-dispatch]
+verify_jwt = true
