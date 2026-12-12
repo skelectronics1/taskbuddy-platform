@@ -358,15 +358,29 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       const b=$("sendOtp"); busy(b,true);
       try {
         const requestId = newOtpRequestId();
-        const result = await taskBuddyPhoneOtp("send", phone, requestId);
         sessionStorage.setItem("taskbuddy_signup_phone", phone);
         sessionStorage.setItem("taskbuddy_customer_otp_request_id", requestId);
+        const result = await taskBuddyPhoneOtp("send", phone, requestId);
         sessionStorage.setItem("taskbuddy_customer_otp_challenge_id", result.challenge_id);
         $("sentTo").textContent = "OTP sent to " + phone;
         show("otpForm");
         startResendCooldown(60);
         status("OTP successfully sent.", "ok");
-      } catch(err) { status(err?.message || authErrorMessage(err, "send")); }
+      } catch(err) {
+        // SMS may have been delivered even if the mobile WebView lost the
+        // function response. Recover the same challenge without sending SMS again.
+        try {
+          const requestId = sessionStorage.getItem("taskbuddy_customer_otp_request_id");
+          const recovered = await taskBuddyPhoneOtp("recover", phone, requestId);
+          sessionStorage.setItem("taskbuddy_customer_otp_challenge_id", recovered.challenge_id);
+          $("sentTo").textContent = "OTP sent to " + phone;
+          show("otpForm");
+          startResendCooldown(30);
+          status("OTP SMS मिल गया है। नीचे आया 6 अंकों का OTP डालें।", "ok");
+        } catch {
+          status(err?.message || authErrorMessage(err, "send"));
+        }
+      }
       finally { busy(b,false,"Send OTP"); }
     });
 
@@ -376,13 +390,24 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       const b=$("resendOtp"); busy(b,true);
       try {
         const requestId = newOtpRequestId();
-        const result = await taskBuddyPhoneOtp("send", phone, requestId);
         sessionStorage.setItem("taskbuddy_customer_otp_request_id", requestId);
+        const result = await taskBuddyPhoneOtp("send", phone, requestId);
         sessionStorage.setItem("taskbuddy_customer_otp_challenge_id", result.challenge_id);
         $("otp").value="";
         startResendCooldown(60);
         status("OTP successfully sent.", "ok");
-      } catch(err){ status(authErrorMessage(err, "send")); }
+      } catch(err){
+        try {
+          const requestId = sessionStorage.getItem("taskbuddy_customer_otp_request_id");
+          const recovered = await taskBuddyPhoneOtp("recover", phone, requestId);
+          sessionStorage.setItem("taskbuddy_customer_otp_challenge_id", recovered.challenge_id);
+          $("otp").value="";
+          startResendCooldown(30);
+          status("OTP SMS मिल गया है। नीचे आया 6 अंकों का OTP डालें।", "ok");
+        } catch {
+          status(authErrorMessage(err, "send"));
+        }
+      }
       finally {
         const coolingDown = Date.now() < resendCooldownUntil;
         b.disabled = coolingDown;
