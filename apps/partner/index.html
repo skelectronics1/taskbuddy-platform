@@ -97,7 +97,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <label for="kycState">State</label><input id="kycState" maxlength="100" required>
   <label for="kycPostal">PIN code</label><input id="kycPostal" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required>
   <label for="kycAadhaarLast4">Masked Aadhaar — last 4 digits only</label><input id="kycAadhaarLast4" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="1234" required>
-  <label for="kycFile">Upload masked Aadhaar / accepted identity document (PDF, JPG, PNG, WEBP; max 10 MB)</label><input id="kycFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" required>
+  <label for="kycFile">Upload MASKED Aadhaar document only (first 8 digits hidden; never upload full Aadhaar) — PDF/JPG/PNG/WEBP, max 10 MB</label><input id="kycFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" required>
   <label class="check"><input id="kycConsent" type="checkbox" required> I consent to TaskBuddy securely processing this identity information for Partner verification. I understand Admin access is restricted and audited.</label>
   <button id="submitPersonalKyc" type="submit">Submit Personal KYC</button>
  </form>
@@ -459,7 +459,7 @@ async function loadPartnerOnboarding(){
  }else{
   $("personalKycStatus").textContent="Status: "+kyc.status+(kyc.admin_note?" · Admin note: "+kyc.admin_note:"");
   kycForm.classList.toggle("hidden",!["rejected"].includes(kyc.status));
-  skills.classList.remove("hidden");
+  skills.classList.toggle("hidden",kyc.status==="rejected");
   if(kyc.status==="rejected")$("personalKycStatus").textContent+=" · Correct the requested details and resubmit.";
  }
  $("skillDocumentList").innerHTML=(docs||[]).length
