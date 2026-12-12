@@ -5,6 +5,13 @@ const keys=["name","date_of_birth","document_expiry","license_class","vehicle_cl
 const norm=(v:unknown)=>String(v??"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
 function out(body:unknown,status=200){return new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});}
 function equal(a:string,b:string){const x=new TextEncoder().encode(a),y=new TextEncoder().encode(b);if(x.length!==y.length)return false;let d=0;for(let i=0;i<x.length;i++)d|=x[i]^y[i];return d===0;}
+async function consumeRateLimit(db: ReturnType<typeof createClient>, scope: string, key: string, limit: number, windowSeconds: number) {
+ const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(key));
+ const keyHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+ const {data,error}=await db.rpc("consume_taskbuddy_rate_limit",{p_scope:scope,p_key_hash:keyHash,p_limit:limit,p_window_seconds:windowSeconds});
+ if(error){console.error("Rate-limit check failed",error.message);throw new Error("Rate-limit protection is temporarily unavailable");}
+ return data===true;
+}
 Deno.serve(async req=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:{"Access-Control-Allow-Headers":"content-type,x-taskbuddy-kyc-secret","Access-Control-Allow-Methods":"POST,OPTIONS"}});
  if(req.method!=="POST")return out({error:"Method not allowed"},405);
@@ -13,7 +20,14 @@ Deno.serve(async req=>{
  const url=Deno.env.get("SUPABASE_URL"),key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
  if(!url||!key)return out({error:"Server configuration incomplete"},503);
  try{
-  const b=await req.json(),partner=String(b.partner_user_id??""),docs=Array.isArray(b.documents)?b.documents:[];
+  const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+  if(!await consumeRateLimit(db,"partner-kyc-review-global","global",20,60))return out({error:"Request limit reached. Try again later."},429);
+  const declared=Number(req.headers.get("content-length")??"0");
+  if(Number.isFinite(declared)&&declared>98304)return out({error:"Request too large (maximum 96 KB)."},413);
+  const raw=await req.text();
+  if(new TextEncoder().encode(raw).byteLength>98304)return out({error:"Request too large (maximum 96 KB)."},413);
+  let b:any;try{b=JSON.parse(raw);}catch{return out({error:"Invalid JSON request"},400);}
+  const partner=String(b.partner_user_id??""),docs=Array.isArray(b.documents)?b.documents:[];
   if(!/^[0-9a-f-]{36}$/i.test(partner)||docs.length<1||docs.length>8)return out({error:"Invalid partner or documents"},400);
   const clean=docs.map((d:any)=>{
    const type=String(d?.document_type??"");if(!types.has(type))throw new Error("Unsupported document type");
@@ -25,7 +39,7 @@ Deno.serve(async req=>{
   });
   const names=clean.map(d=>norm(d.fields.name)).filter(Boolean),dobs=clean.map(d=>d.fields.date_of_birth).filter(Boolean);
   const nameMismatch=new Set(names).size>1,dobMismatch=new Set(dobs).size>1,now=Date.now();
-  const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}}),results=[];
+  const results=[];
   for(const d of clean){
    const flags:string[]=[];
    if(nameMismatch&&d.fields.name)flags.push("cross_document_name_mismatch");
