@@ -1225,6 +1225,75 @@ export type Database = {
         }
         Relationships: []
       }
+      taskbuddy_payment_orders: {
+        Row: {
+          amount: number
+          booking_id: string | null
+          cf_order_id: string | null
+          cf_payment_id: string | null
+          created_at: string
+          currency: string
+          customer_user_id: string
+          id: string
+          metadata: NonNullable<Json>
+          order_id: string
+          paid_at: string | null
+          payment_mode: string | null
+          payment_session_id: string | null
+          payment_status_detail: string | null
+          purpose: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          booking_id?: string | null
+          cf_order_id?: string | null
+          cf_payment_id?: string | null
+          created_at?: string
+          currency?: string
+          customer_user_id: string
+          id?: string
+          metadata?: NonNullable<Json>
+          order_id: string
+          paid_at?: string | null
+          payment_mode?: string | null
+          payment_session_id?: string | null
+          payment_status_detail?: string | null
+          purpose: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          booking_id?: string | null
+          cf_order_id?: string | null
+          cf_payment_id?: string | null
+          created_at?: string
+          currency?: string
+          customer_user_id?: string
+          id?: string
+          metadata?: NonNullable<Json>
+          order_id?: string
+          paid_at?: string | null
+          payment_mode?: string | null
+          payment_session_id?: string | null
+          payment_status_detail?: string | null
+          purpose?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "taskbuddy_payment_orders_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       taskbuddy_phone_otp_challenges: {
         Row: {
           app_name: string | null
