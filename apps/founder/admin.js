@@ -1,5 +1,6 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm";
 import { mountSaarthi } from "./saarthi-widget.js";
+import { renderBookingControls } from "./booking-controls.js";
 const supabase=createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG",{auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id);
 const statusEl=$("admin-status"),loginBtn=$("admin-login"),logoutBtn=$("admin-logout"),resetBtn=$("admin-reset"),emailEl=$("admin-email"),passwordEl=$("admin-password"),newPasswordEl=$("admin-new-password"),loginFields=$("admin-login-fields"),recoveryFields=$("admin-recovery-fields"),workspace=$("admin-workspace"),content=$("admin-content"),moduleStatus=$("admin-module-status");
@@ -13,7 +14,7 @@ async function refreshAdminLive(){
 }
 function startAdminLiveSync(){
  if(adminLiveChannel)supabase.removeChannel(adminLiveChannel);
- const tables=["customer_profiles","partner_profiles","bookings","booking_events","partner_kyc_review_cases","partner_kyc_submissions","partner_identity_verifications","partner_skill_documents","partner_kyc_access_audit","support_tickets","app_feedback","saarthi_alerts","service_categories","service_areas","partner_service_areas","partner_service_categories","admin_audit_log"];
+ const tables=["customer_profiles","partner_profiles","bookings","booking_events","partner_kyc_review_cases","partner_kyc_submissions","partner_identity_verifications","partner_skill_documents","partner_kyc_access_audit","support_tickets","app_feedback","saarthi_alerts","service_categories","service_areas","booking_control_settings","booking_area_controls","booking_area_service_controls","partner_service_areas","partner_service_categories","admin_audit_log"];
  let channel=supabase.channel("founder-admin-live");
  for(const tableName of tables)channel=channel.on("postgres_changes",{event:"*",schema:"public",table:tableName},refreshAdminLive);
  adminLiveChannel=channel.subscribe(state=>{
@@ -170,6 +171,7 @@ async function loadModule(name){
  document.querySelectorAll("#admin-nav [data-module]").forEach(b=>b.classList.toggle("active",b.dataset.module===name));
  try{
   if(name==="overview")return await loadOverview();
+  if(name==="booking-controls")return await renderBookingControls({supabase,content,moduleStatus});
   if(name==="finance")return await loadFinance();
   if(name==="reports")return await loadReports();
   if(name==="approvals")return await loadApprovals();
