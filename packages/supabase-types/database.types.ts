@@ -164,6 +164,51 @@ export type Database = {
           },
         ]
       }
+      booking_completion_challenges: {
+        Row: {
+          attempts: number
+          booking_id: string
+          code_hash: string
+          consumed_at: string | null
+          created_at: string
+          customer_user_id: string
+          expires_at: string
+          id: string
+          partner_user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          booking_id: string
+          code_hash: string
+          consumed_at?: string | null
+          created_at?: string
+          customer_user_id: string
+          expires_at?: string
+          id?: string
+          partner_user_id: string
+        }
+        Update: {
+          attempts?: number
+          booking_id?: string
+          code_hash?: string
+          consumed_at?: string | null
+          created_at?: string
+          customer_user_id?: string
+          expires_at?: string
+          id?: string
+          partner_user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_completion_challenges_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       booking_control_settings: {
         Row: {
           daily_limit: number | null
@@ -1465,6 +1510,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_set_taskbuddy_feature_control: {
+        Args: { p_enabled: boolean; p_feature_key: string; p_note: string }
+        Returns: Json
+      }
       consume_taskbuddy_rate_limit: {
         Args: {
           p_key_hash: string
