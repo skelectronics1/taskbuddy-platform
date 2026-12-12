@@ -18,9 +18,9 @@
 | Customer | `apps/customer/` | Android APK/AAB via GitHub Actions / Play distribution | Supabase |
 | Partner | `apps/partner/` | Android APK/AAB via GitHub Actions / Play distribution | Supabase |
 | Founder/Admin Android | `apps/founder/` | Restricted Android APK/AAB via GitHub Actions | Supabase |
-| Founder/Admin website | `apps/admin-web/` | Cloudflare Pages only | Supabase |
 
-Customer and Partner have no Cloudflare Pages website deployment. The Admin Android app and Admin website are separate clients of the same authorized backend, not separate databases.
+
+Customer, Partner, and Founder/Admin are Android apps only and connect to the same authorized Supabase backend.
 
 ## 3. Runtime dependency flow
 
@@ -28,7 +28,7 @@ Customer and Partner have no Cloudflare Pages website deployment. The Admin Andr
 Customer Android ─┐
 Partner Android ──┼──> Supabase Auth / PostgREST / Realtime / Storage
 Founder Android ──┤              │
-Admin Website ────┘              ├── Postgres + RLS + migrations
+Founder/Admin App ──────────────┤ Postgres + RLS + migrations
                                 └── Edge Functions
                                       ├── bootstrap-founder-admin
                                       ├── saarthi-chat
@@ -47,8 +47,8 @@ The app-specific Supabase client configuration is in each app's source HTML/JS. 
 - `packages/saarthi-widget`: canonical shared SAARTHI widget source; app copies must be synced and checked.
 - `supabase/migrations`: schema, RLS, storage policy changes; never edit production schema manually without a migration.
 - `supabase/functions`: trusted server-side operations.
-- `worker/index.js` + `wrangler.worker.toml`: Cloudflare Worker configuration. Deploy only if the Admin site actually requires it; dry-run is not a production deploy.
-- `scripts/build-admin.mjs`: creates the Admin-only Cloudflare Pages output in `dist/`.
+
+
 - `apps/app-versions.json` + app package manifests: version register.
 
 ## 5. Build and release ownership
@@ -56,7 +56,7 @@ The app-specific Supabase client configuration is in each app's source HTML/JS. 
 | Workflow | Sole responsibility | Trigger |
 |---|---|---|
 | Android Debug APKs | Build three Android debug APK artifacts | Android app/shared package/version changes or manual run |
-| Cloudflare Admin website build | Build and validate Admin-only static site + Worker dry-run | Admin website/Worker/deployment config changes or manual run |
+
 | Security checks | CodeQL, secret scan, npm audit | PR, main push, manual run |
 
 Production is not updated by a preview build. Merge/release is a separate controlled step with checks and rollback plan.
@@ -64,19 +64,19 @@ Production is not updated by a preview build. Merge/release is a separate contro
 
 ## 5A. Automation status and safe change flow
 
-- **Cloudflare Pages ↔ GitHub:** Connected for the taskbuddy-platform repository and main branch. A deployment for commit a58ed7c669299ea308bc0ecc07d68656ed863a13 was manually retried after Cloudflare marked its first attempt as skipped; retry deployment 5662512c-be36-472a-9951-9e5ab9b90041 completed successfully. Production URL: https://taskbuddy-platform.pages.dev/admin/.
+- **Website hosting:** Removed by Owner direction. No production website URL is part of TaskBuddy delivery.
 - **All app clients → Supabase:** Configured to use the same Supabase project ref pmfsdxdtaeoahibvcqnx; this is runtime backend sharing, not automatic UI/code generation.
 - **Supabase schema → TypeScript:** Generated snapshot is stored at packages/supabase-types/database.types.ts. A GitHub workflow now generates a review PR daily or after migration/config changes. It requires repository Actions secrets SUPABASE_ACCESS_TOKEN and SUPABASE_PROJECT_ID.
 - **Supabase migrations → production:** Not yet automated. The live migration history and repository migration filename versions are not fully aligned. Do not run Supabase CLI db push until migration history is reconciled and a dry-run confirms no already-applied schema is replayed.
 - **Supabase Edge Functions → production:** Not yet automatically deployed. Deploy only after per-function authorization and required provider secrets are verified; KYC and alert-ingest functions remain gated.
-- **Cloudflare Pages deploy fallback:** Native Git integration is the configured delivery path. If a Pages deployment is marked skipped, use Cloudflare Retry deployment and verify the exact commit and live /admin/ route. GitHub's current Cloudflare workflow is a build/dry-run check, not a production deploy.
+
 
 ### Intended one-change flow
 
 1. Edit shared UI/business logic in its canonical repository source, or add a reviewed SQL migration for database changes.
 2. CI checks the change and generates the relevant app builds.
 3. Merge only after checks and security review.
-4. Cloudflare Pages publishes Admin website changes from main; GitHub Actions builds Customer, Partner and Founder Android APK artifacts.
+4. GitHub Actions builds Customer, Partner and Founder Android APK artifacts.
 5. Database schema changes use migrations; generated DB types are refreshed from Supabase and opened as a review PR.
 6. Production workflows never copy privileged keys into Android APKs or browser JavaScript. RLS and Edge Functions remain the authorization boundary.
 
