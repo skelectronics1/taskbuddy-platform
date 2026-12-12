@@ -150,13 +150,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           <button type="button" class="service-card" data-service="Senior Citizen Assistance"><span>🤝</span><strong>Senior Citizen Assistance</strong><small>Everyday non-medical support</small></button>
           <button type="button" class="service-card" data-service="Other Personal Tasks"><span>✨</span><strong>Other Personal Tasks</strong><small>Other permitted personal tasks</small></button>
         </div>
-        <div class="dash-note" id="serviceSelection" aria-live="polite"><strong>SAARTHI AI</strong>Your Intelligent Service & Operations Companion. Select a service to begin the next booking step.</div>
+        <div class="dash-note" id="serviceSelection" aria-live="polite"><strong>Choose a service</strong>TaskBuddy checks service availability and Partner eligibility automatically. Select a service to begin.</div>
         <section id="bookingDraft" class="booking-draft hidden">
-          <h3>Tell SAARTHI AI about your task</h3>
+          <h3>Tell TaskBuddy about your task</h3>
           <p>Selected service: <strong id="bookingCategory">—</strong></p>
           <form id="bookingRequestForm">
             <label for="bookingTask">What work do you need done?</label>
             <textarea id="bookingTask" maxlength="2000" required placeholder="Describe the work, quantity, condition and any important requirements"></textarea>
+            <label for="bookingRequiredSkill">Specialist skill needed (optional)</label>
+            <input id="bookingRequiredSkill" list="taskbuddySkillSuggestions" maxlength="120" placeholder="Leave blank for general/basic tasks">
+            <datalist id="taskbuddySkillSuggestions"><option value="Electrician"><option value="Plumber"><option value="Carpenter"><option value="AC Technician"><option value="Appliance Repair"><option value="Computer Support"><option value="Driving"></datalist>
+            <p class="hint">If you enter a specialist skill, TaskBuddy only sends the request to Partners whose matching skill document has been approved by Founder/Admin.</p>
             <label for="bookingAddress">Complete service address</label>
             <input id="bookingAddress" maxlength="300" required autocomplete="street-address" placeholder="House / building, street, area, city, PIN code">
             <div class="location-actions">
@@ -683,6 +687,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           service_category_id: selectedBookingCategory.id,
           service_area_id: area.id,
           task_description: task + (needs ? "\nAdditional instructions: " + needs : ""),
+          required_skill_name: $("bookingRequiredSkill").value.trim() || null,
           requested_date: date,
           requested_time: time,
           address_snapshot: {
@@ -694,7 +699,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             longitude: selectedLocation?.lng ?? null,
             location_source: selectedLocation?.source ?? "manual_address"
           },
-          scope_snapshot: { service_name: selectedBookingCategory.name, pricing_mode: "scope", customer_name: [profile?.first_name,profile?.last_name].filter(Boolean).join(" ") },
+          scope_snapshot: { service_name: selectedBookingCategory.name, pricing_mode: "scope", required_skill_name: $("bookingRequiredSkill").value.trim() || null, customer_name: [profile?.first_name,profile?.last_name].filter(Boolean).join(" ") },
           estimated_subtotal: 0,
           platform_fee: 0,
           gst_amount: 0,
