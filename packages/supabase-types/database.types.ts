@@ -339,6 +339,7 @@ export type Database = {
           quote_approved_at: string | null
           requested_date: string
           requested_time: string
+          required_skill_name: string | null
           scope_snapshot: NonNullable<Json>
           service_area_id: string
           service_category_id: string
@@ -365,6 +366,7 @@ export type Database = {
           quote_approved_at?: string | null
           requested_date: string
           requested_time: string
+          required_skill_name?: string | null
           scope_snapshot?: NonNullable<Json>
           service_area_id: string
           service_category_id: string
@@ -390,6 +392,7 @@ export type Database = {
           quote_approved_at?: string | null
           requested_date?: string
           requested_time?: string
+          required_skill_name?: string | null
           scope_snapshot?: NonNullable<Json>
           service_area_id?: string
           service_category_id?: string
