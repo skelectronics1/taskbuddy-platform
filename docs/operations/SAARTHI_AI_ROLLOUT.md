@@ -23,7 +23,7 @@ The function also uses Supabase-provided `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
 - A one-time, private allowlist table is created with RLS enabled and no access for anon/authenticated clients.
 - The existing Founder Google account was verified by the owner and its allowlist row was inserted directly into the production database; the account identifier is intentionally not committed to this public repository.
 - The authenticated `bootstrap-founder-admin` Edge Function validates the caller's Supabase JWT, checks the private allowlist using the service role, adds only `app_metadata.taskbuddy_role=admin`, then removes the one-time allowlist row.
-- The function is deployed with JWT verification enabled. The Founder app and Admin website login screens call it after Google sign-in, then refresh the session.
+- The function is deployed with JWT verification enabled. The private Founder/Admin Android app calls it after authorized sign-in when required.
 - This bootstrap does not create Partner/customer roles and does not replace the full permission/RLS review. The Admin workspace remains a foundation until the remaining business modules are connected and tested.
 
 ## Authorization prerequisite
@@ -38,7 +38,7 @@ Users must never be able to set this claim through editable user metadata or sig
 - Production RLS verification: all five SAARTHI/allowlist tables have RLS enabled; anon has no SELECT privilege; the one-time Founder allowlist table has no SELECT privilege for authenticated clients.
 - Production Edge Functions: `bootstrap-founder-admin` and `saarthi-chat` are active with JWT verification enabled.
 - Founder/Admin bootstrap: one account is allowlisted in a private table. The function can promote only the signed-in allowlisted account, preserves existing app metadata, then removes the one-time allowlist entry.
-- Admin Google sign-in and bootstrap UI are committed to the review branch for Founder Android and Admin website; Android build workflow is queued. They are not yet in the live Cloudflare site.
+- Admin Google sign-in and bootstrap UI are implemented in the private Founder/Admin Android app; Android build/release verification remains required.
 - OpenAI API billing/key is not configured. `saarthi-chat` will return a clear provider-not-configured response until the key is added to Supabase Edge Function Secrets.
 - Alert ingestion and KYC review functions are not yet deployed because their private ingestion secrets and trusted OCR/issuer worker are not configured.
 
@@ -52,7 +52,7 @@ Users must never be able to set this claim through editable user metadata or sig
 
 ## Not yet implemented by this foundation
 
-- Production activation of role-specific chat UIs: Customer and Partner still need trusted role provisioning; Founder/Admin and Admin website sign-in UI is in the review branch and awaiting successful build/release.
+- Production activation of role-specific chat UIs: Customer and Partner require trusted role provisioning; Founder/Admin sign-in UI is part of the private Android app and awaits successful build/release.
 - Trusted role provisioning and full Admin permission model.
 - Event ingestion from booking, payments, refunds, support, safety, app telemetry and Partner lifecycle.
 - Real-time alert generation and push notification delivery to Rahul.
