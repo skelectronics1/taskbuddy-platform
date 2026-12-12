@@ -65,7 +65,7 @@ Deno.serve(async (req: Request) => {
     if (!providerKey) return json({ error: "OTP provider is not configured." }, 503, origin);
 
     const body = await req.json().catch(() => null);
-    if (!body || !["send", "verify"].includes(body.action)) {
+    if (!body || !["send", "verify", "recover"].includes(body.action)) {
       return json({ error: "Use action 'send' or 'verify'." }, 400, origin);
     }
 
@@ -87,6 +87,34 @@ Deno.serve(async (req: Request) => {
       req.headers.get("x-real-ip") ??
       req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
     const ipKey = await sha256(ip + ":" + providerKey);
+
+    if (body.action === "recover") {
+      // Recover the exact active OTP challenge when SMS delivery succeeded but
+      // the client lost the HTTP response. This never sends another SMS.
+      const { data: challenge, error: recoveryError } = await supabase
+        .from("taskbuddy_phone_otp_challenges")
+        .select("id, expires_at, status, provider_status")
+        .eq("phone_e164", phone)
+        .eq("purpose", purpose)
+        .eq("request_id", requestId)
+        .eq("app_name", appName)
+        .eq("status", "active")
+        .eq("provider_status", "submitted")
+        .gt("expires_at", new Date().toISOString())
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (recoveryError) return json({ error: "Could not recover the existing OTP request." }, 503, origin);
+      if (!challenge) return json({ error: "No active delivered OTP was found for this request. Please request a new OTP." }, 404, origin);
+      return json({
+        success: true,
+        recovered: true,
+        challenge_id: challenge.id,
+        request_id: requestId,
+        expires_in_seconds: Math.max(0, Math.floor((new Date(challenge.expires_at).getTime() - Date.now()) / 1000)),
+        resend_after_seconds: 0,
+      }, 200, origin);
+    }
 
     if (body.action === "send") {
       // APITxT provides a no-DLT OTP route for eligible accounts.
