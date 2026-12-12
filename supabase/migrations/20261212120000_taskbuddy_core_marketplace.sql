@@ -178,13 +178,16 @@ revoke all on public.service_categories, public.service_areas, public.partner_pr
   public.bookings, public.booking_events, public.support_tickets, public.app_feedback,
   public.admin_audit_log from anon, authenticated;
 
-grant select on public.service_categories, public.service_areas to authenticated;
-grant select, insert, update on public.partner_profiles to authenticated;
+grant select, insert, update, delete on public.service_categories, public.service_areas to authenticated;
+grant select, insert on public.partner_profiles to authenticated;
+grant update (display_name, city, state, availability_status, pet_care_opt_in, vehicle_type, updated_at) on public.partner_profiles to authenticated;
 grant select, insert, delete on public.partner_service_categories, public.partner_service_areas to authenticated;
 grant select, insert, update, delete on public.customer_addresses to authenticated;
 grant select, insert on public.bookings to authenticated;
 grant select on public.booking_events to authenticated;
 grant select, insert on public.support_tickets, public.app_feedback to authenticated;
+grant update (status, priority, updated_at) on public.support_tickets to authenticated;
+grant update (status, updated_at) on public.app_feedback to authenticated;
 grant select on public.admin_audit_log to authenticated;
 grant all on public.service_categories, public.service_areas, public.partner_profiles,
   public.partner_service_categories, public.partner_service_areas, public.customer_addresses,
@@ -228,7 +231,7 @@ with check (user_id = (select auth.uid()) and (select public.taskbuddy_app_role(
 create policy "Partners update own nonapproval profile fields"
 on public.partner_profiles for update to authenticated
 using (user_id = (select auth.uid()) and (select public.taskbuddy_app_role()) = 'partner')
-with check (user_id = (select auth.uid()) and (select public.taskbuddy_app_role()) = 'partner' and onboarding_status in ('draft','submitted','under_review','verified'));
+with check (user_id = (select auth.uid()) and (select public.taskbuddy_app_role()) = 'partner');
 create policy "Admins read partner profiles"
 on public.partner_profiles for select to authenticated
 using ((select public.taskbuddy_app_role()) = 'admin');
@@ -242,7 +245,7 @@ on public.partner_service_categories for select to authenticated
 using (partner_user_id = (select auth.uid()) and (select public.taskbuddy_app_role()) = 'partner');
 create policy "Partners select own service categories"
 on public.partner_service_categories for insert to authenticated
-with check (partner_user_id = (select auth.uid()) and (select public.taskbuddy_app_role()) = 'partner');
+with check (partner_user_id = (select auth.uid()) and (select public.taskbuddy_app_role()) = 'partner' and exists (select 1 from public.service_categories c where c.id = service_category_id and c.activation_status = 'active'));
 create policy "Partners remove own service categories"
 on public.partner_service_categories for delete to authenticated
 using (partner_user_id = (select auth.uid()) and (select public.taskbuddy_app_role()) = 'partner');
@@ -255,7 +258,7 @@ on public.partner_service_areas for select to authenticated
 using (partner_user_id = (select auth.uid()) and (select public.taskbuddy_app_role()) = 'partner');
 create policy "Partners add own service areas"
 on public.partner_service_areas for insert to authenticated
-with check (partner_user_id = (select auth.uid()) and (select public.taskbuddy_app_role()) = 'partner');
+with check (partner_user_id = (select auth.uid()) and (select public.taskbuddy_app_role()) = 'partner' and exists (select 1 from public.service_areas a where a.id = service_area_id and a.activation_status = 'active'));
 create policy "Partners remove own service areas"
 on public.partner_service_areas for delete to authenticated
 using (partner_user_id = (select auth.uid()) and (select public.taskbuddy_app_role()) = 'partner');
