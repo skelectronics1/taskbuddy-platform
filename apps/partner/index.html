@@ -154,12 +154,21 @@ async function provisionPartnerRole(){
 }
 async function savePartnerProfile(user,p){
   if(!p||!p.display_name||!p.city||!p.state)throw new Error("Partner profile details are incomplete.");
-  const {error}=await supabase.from("partner_profiles").upsert({
+  const profilePayload={
     user_id:user.id,display_name:p.display_name,city:p.city,state:p.state,
     vehicle_type:p.vehicle_type||"none",pet_care_opt_in:!!p.pet_care_opt_in,
     onboarding_status:"draft",availability_status:"offline"
-  },{onConflict:"user_id"});
-  if(error)throw error;
+  };
+  // Signup is insert-only: authenticated has INSERT permission, while UPDATE
+  // is deliberately not granted broadly on partner_profiles. Never use upsert
+  // here because PostgREST requires UPDATE privilege even on the insert path.
+  const {error}=await supabase.from("partner_profiles").insert(profilePayload);
+  if(error?.code==="23505"){
+    const {data:existing,error:readError}=await supabase.from("partner_profiles")
+      .select("user_id").eq("user_id",user.id).maybeSingle();
+    if(readError)throw readError;
+    if(!existing)throw error;
+  }else if(error)throw error;
   sessionStorage.removeItem("taskbuddy_pending_partner_profile");
   $("welcome").textContent="Welcome, "+p.display_name;
   $("homeNotice").textContent="Phone verified · Google identity linked · Partner profile saved.";
