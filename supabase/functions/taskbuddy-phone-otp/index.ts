@@ -82,6 +82,9 @@ Deno.serve(async (req: Request) => {
     }
 
     const supabase = adminClient();
+    const featureKey = appName === "partner" ? "partner_app" : "customer_app";
+    const { data: appFeature, error: appFeatureError } = await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key",featureKey).maybeSingle();
+    if (appFeatureError || !appFeature?.enabled) return json({ error: "This TaskBuddy app is temporarily disabled by Founder Admin." }, 503, origin);
     const phoneKey = await sha256(phone);
     const ip = req.headers.get("cf-connecting-ip") ??
       req.headers.get("x-real-ip") ??
