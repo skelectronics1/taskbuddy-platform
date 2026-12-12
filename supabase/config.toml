@@ -14,3 +14,12 @@ verify_jwt = false
 
 [functions.bootstrap-founder-admin]
 verify_jwt = true
+
+[functions.taskbuddy-phone-otp]
+verify_jwt = false
+
+[functions.taskbuddy-send-sms-hook]
+verify_jwt = false
+
+[functions.taskbuddy-provision-app-role]
+verify_jwt = true
