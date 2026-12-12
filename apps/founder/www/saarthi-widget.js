@@ -22,7 +22,7 @@ const CSS = `
 const esc = (v) => String(v ?? "");
 const welcomeCopy = (role, name) => {
   const person = name ? " " + name + " जी" : "";
-  if (role === "admin") return "नमस्ते Rahul Kumar जी! 🙏 TaskBuddy के Founder Workspace में आपका स्वागत है। मैं SAARTHI हूँ, आपका AI Business Manager। आज के business operations और जरूरी updates के लिए तैयार हूँ।";
+  if (role === "admin") return "नमस्ते" + person + "! 🙏 TaskBuddy के Founder Workspace में आपका स्वागत है। मैं SAARTHI हूँ, आपका AI Business Manager। आज के business operations और जरूरी updates के लिए तैयार हूँ।";
   if (role === "partner") return "नमस्ते" + person + "! 🙏 TaskBuddy Partner परिवार में आपका स्वागत है। मैं SAARTHI हूँ। आपकी bookings, काम, कमाई और सहायता में आपका साथी हूँ।";
   return "नमस्ते" + person + "! 🙏 TaskBuddy में आपका स्वागत है। मैं SAARTHI हूँ, आपका Personal Assistant। बताइए, आज आपको किस काम में मदद चाहिए?";
 };
