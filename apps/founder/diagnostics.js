@@ -4,6 +4,8 @@ export function initTaskBuddyDiagnostics({ supabase, appId, appVersion = "unknow
   window.__taskBuddyDiagnosticsReady = true;
   const recent = new Map();
   const redact = (value, max = 1800) => String(value ?? "")
+    .replace(/(https?:\/\/[^\s?#]+)\?[^\s)#]*/g, "$1")
+    .replace(/\b\d{6}\b/g, "[REDACTED_CODE]")
     .replace(/Bearer\s+[A-Za-z0-9._~+/-]+=*/gi, "[REDACTED_TOKEN]")
     .replace(/eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, "[REDACTED_JWT]")
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[REDACTED_EMAIL]")
