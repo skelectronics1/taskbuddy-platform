@@ -14,8 +14,21 @@ const CSS = `
 .tb-saarthi-form input{min-width:0;flex:1;border:1px solid #cbd5e1;border-radius:10px;padding:11px}
 .tb-saarthi-form button{border:0;border-radius:10px;padding:0 14px;background:#c69b42;color:#17233b;font-weight:700}
 .tb-saarthi-form button:disabled{opacity:.55}
+.tb-saarthi-tools{display:flex;gap:7px;padding:0 12px 10px}
+.tb-saarthi-tools button{border:1px solid #cbd5e1;border-radius:9px;background:#fff;padding:7px 10px;color:#17233b}
+.tb-saarthi-tools button:disabled{opacity:.5}
 `;
 const esc = (v) => String(v ?? "");
+const welcomeCopy = (role, name) => {
+  const person = name ? name + " जी" : "जी";
+  if (role === "admin") return "नमस्ते Rahul Kumar जी! 🙏 TaskBuddy के Founder Workspace में आपका स्वागत है। मैं SAARTHI हूँ, आपका AI Business Manager। आज के business operations और जरूरी updates के लिए तैयार हूँ।";
+  if (role === "partner") return "नमस्ते " + person + "! 🙏 TaskBuddy Partner परिवार में आपका स्वागत है। मैं SAARTHI हूँ। आपकी bookings, काम, कमाई और सहायता में आपका साथी हूँ।";
+  return "नमस्ते " + person + "! 🙏 TaskBuddy में आपका स्वागत है। मैं SAARTHI हूँ, आपका Personal Assistant। बताइए, आज आपको किस काम में मदद चाहिए?";
+};
+const speak = (text) => {
+  if (!("speechSynthesis" in window) || !text) return;
+  try { window.speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(text); utterance.lang = "hi-IN"; window.speechSynthesis.speak(utterance); } catch (_) {}
+};
 export function mountSaarthi({ supabase, expectedRole, mount = document.body } = {}) {
   if (!supabase?.auth || !supabase?.functions) throw new Error("A configured Supabase client is required.");
   if (!["customer", "partner", "admin"].includes(expectedRole)) throw new Error("A fixed app role is required.");
@@ -33,10 +46,43 @@ export function mountSaarthi({ supabase, expectedRole, mount = document.body } =
   const form = document.createElement("form"); form.className = "tb-saarthi-form";
   const input = document.createElement("input"); input.type = "text"; input.maxLength = 4000; input.placeholder = "Apna sawal likhein…"; input.autocomplete = "off"; input.setAttribute("aria-label", "Message SAARTHI");
   const send = document.createElement("button"); send.type = "submit"; send.textContent = "Send";
-  form.append(input, send); panel.append(head, log, status, form); root.append(launch, panel); mount.append(root);
-  let conversationId = null, busy = false;
+  form.append(input, send);
+  const tools = document.createElement("div"); tools.className = "tb-saarthi-tools";
+  const mic = document.createElement("button"); mic.type = "button"; mic.textContent = "🎙 बोलें";
+  const voice = document.createElement("button"); voice.type = "button"; voice.textContent = "🔊 आवाज़";
+  tools.append(mic, voice);
+  panel.append(head, log, status, tools, form); root.append(launch, panel); mount.append(root);
+  let conversationId = null, busy = false, lastReply = "";
+  const recognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!recognitionCtor) mic.disabled = true;
+  mic.addEventListener("click", () => {
+    if (!recognitionCtor) { status.textContent = "इस browser में voice typing उपलब्ध नहीं है।"; return; }
+    const recognition = new recognitionCtor(); recognition.lang = "hi-IN"; recognition.interimResults = false;
+    mic.disabled = true; status.textContent = "सुन रहा हूँ…";
+    recognition.onresult = (event) => { input.value = event.results?.[0]?.[0]?.transcript || ""; status.textContent = "आपकी आवाज़ text में बदल गई।"; input.focus(); };
+    recognition.onerror = () => { status.textContent = "Voice input नहीं हो पाया। दोबारा कोशिश करें।"; };
+    recognition.onend = () => { mic.disabled = false; };
+    try { recognition.start(); } catch (_) { mic.disabled = false; status.textContent = "Microphone शुरू नहीं हो पाया।"; }
+  });
+  voice.addEventListener("click", () => { if (lastReply) speak(lastReply); else status.textContent = "अभी सुनाने के लिए कोई जवाब नहीं है।"; });
   const add = (text, who) => { const item = document.createElement("div"); item.className = "tb-saarthi-msg " + who; item.textContent = esc(text); log.append(item); log.scrollTop = log.scrollHeight; };
-  launch.addEventListener("click", () => { panel.classList.toggle("open"); if (panel.classList.contains("open")) input.focus(); });
+  launch.addEventListener("click", async () => {
+    panel.classList.toggle("open");
+    if (!panel.classList.contains("open")) return;
+    input.focus();
+    if (root.dataset.welcomed) return;
+    root.dataset.welcomed = "1";
+    try {
+      const { data } = await supabase.auth.getUser();
+      const user = data?.user;
+      if (!user || user.app_metadata?.taskbuddy_role !== expectedRole) return;
+      const meta = user.user_metadata || {};
+      const firstName = String(meta.first_name || meta.given_name || meta.full_name || meta.name || "").trim().split(/\\s+/)[0];
+      const greeting = welcomeCopy(expectedRole, firstName);
+      add(greeting, "bot"); lastReply = greeting; speak(greeting);
+      status.textContent = "TaskBuddy में आपका स्वागत है · SAARTHI";
+    } catch (_) {}
+  });
   form.addEventListener("submit", async (event) => {
     event.preventDefault(); const message = input.value.trim(); if (!message || busy) return;
     busy = true; send.disabled = true; status.textContent = "Checking secure session…"; add(message, "user"); input.value = "";
@@ -49,11 +95,11 @@ export function mountSaarthi({ supabase, expectedRole, mount = document.body } =
       const { data, error } = await supabase.functions.invoke("saarthi-chat", { body: { message, conversation_id: conversationId } });
       if (error) throw new Error(data?.error || error.message || "SAARTHI service is not available.");
       if (!data?.reply || !data?.conversation_id) throw new Error(data?.error || "SAARTHI returned an invalid response.");
-      conversationId = data.conversation_id; add(data.reply, "bot"); status.textContent = "Connected · " + (data.model || "SAARTHI");
+      conversationId = data.conversation_id; add(data.reply, "bot"); lastReply = data.reply; status.textContent = "Connected · " + (data.model || "SAARTHI");
     } catch (error) {
       const message = error instanceof Error ? error.message : "Something went wrong.";
       add(message, "bot"); status.textContent = "Not connected";
     } finally { busy = false; send.disabled = false; input.focus(); }
   });
-  return { destroy() { root.remove(); }, open() { panel.classList.add("open"); input.focus(); } };
+  return { destroy() { root.remove(); }, open() { panel.classList.add("open"); launch.click(); input.focus(); } };
 }
