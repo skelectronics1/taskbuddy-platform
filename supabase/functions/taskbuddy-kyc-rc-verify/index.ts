@@ -51,9 +51,6 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Only an authenticated TaskBuddy Partner can submit vehicle verification." }, 403, origin);
   }
 
-  const { data: kycSwitch, error: kycSwitchError } = await service.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","partner_kyc_provider").maybeSingle();
-  if (kycSwitchError || !kycSwitch?.enabled) return json({ error: "Partner KYC provider is currently disabled by Founder Admin." }, 503, origin);
-
   let input: { vehicle_number?: unknown; consent?: unknown };
   try { input = await req.json(); } catch { return json({ error: "Invalid request body." }, 400, origin); }
   if (input.consent !== true) return json({ error: "Please provide consent before checking the vehicle RC." }, 400, origin);
@@ -66,6 +63,9 @@ Deno.serve(async (req: Request) => {
   const service = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false }
   });
+  const { data: kycSwitch, error: kycSwitchError } = await service.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","partner_kyc_provider").maybeSingle();
+  if (kycSwitchError || !kycSwitch?.enabled) return json({ error: "Partner KYC provider is currently disabled by Founder Admin." }, 503, origin);
+
   const { data: profile, error: profileError } = await service
     .from("partner_profiles").select("vehicle_type").eq("user_id", user.id).maybeSingle();
   if (profileError) return json({ error: "Partner vehicle profile could not be checked." }, 503, origin);
