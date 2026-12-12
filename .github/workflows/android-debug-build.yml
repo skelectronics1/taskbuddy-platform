@@ -81,6 +81,10 @@ jobs:
         if: matrix.app == 'customer'
         run: npx --yes esbuild@0.25.12 apps/customer/native-google-auth.js --bundle --format=esm --platform=browser --target=es2020 --outfile=apps/customer/www/native-google-auth.bundle.js
 
+      - name: Bundle Partner native Google authentication
+        if: matrix.app == 'partner'
+        run: npx --yes esbuild@0.25.12 apps/partner/native-google-auth.js --bundle --format=esm --platform=browser --target=es2020 --outfile=apps/partner/www/native-google-auth.bundle.js
+
       - name: Generate Android project
         run: npm run android:add:${{ matrix.app }}
 
@@ -171,10 +175,10 @@ jobs:
           done
           exit 1
 
-      - name: Print Customer debug signing SHA-1 for Google Cloud
-        if: matrix.app == 'customer'
+      - name: Print Android debug signing fingerprints for Google Cloud
+        if: matrix.app == 'customer' || matrix.app == 'partner'
         run: |
-          echo "Customer Android package: com.taskbuddy.customer"
+          echo "Android package: ${{ matrix.app == 'customer' && 'com.taskbuddy.customer' || 'com.taskbuddy.partner' }}"
           keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey | grep -E "SHA1:|SHA256:"
 
       - name: Name APK for public release
