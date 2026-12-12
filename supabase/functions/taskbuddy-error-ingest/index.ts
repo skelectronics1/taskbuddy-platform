@@ -12,6 +12,10 @@ const cors = {
   "Cache-Control": "no-store",
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: cors });
+async function sha256(value: string): Promise<string> {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 const clean = (value: unknown, max = 2000) => String(value ?? "")
   .replace(/(https?:\/\/[^\s?#]+)\?[^\s)#]*/g, "$1")
   .replace(/\b\d{6}\b/g, "[REDACTED_CODE]")
