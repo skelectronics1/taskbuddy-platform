@@ -595,10 +595,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         supabase.from("booking_area_service_controls").select("area_id,service_category_id,enabled,daily_limit").eq("enabled",true)
       ]);
       for (const result of [globalRes,categoriesRes,areasRes,areaControlsRes,serviceControlsRes]) if (result.error) throw result.error;
-      bookingGlobalEnabled = globalRes.data?.global_enabled === true;
+      bookingGlobalEnabled = globalRes.data?.global_enabled === true && (globalRes.data?.daily_limit == null || Number(globalRes.data.daily_limit) > 0);
       const areaControlMap = new Map((areaControlsRes.data||[]).map(x=>[x.area_id,x]));
-      liveAreaServiceControls = serviceControlsRes.data||[];
-      liveServiceAreas = (areasRes.data||[]).filter(area=>areaControlMap.has(area.id)).map(area=>({...area,bookingControl:areaControlMap.get(area.id)}));
+      liveAreaServiceControls = (serviceControlsRes.data||[]).filter(x=>x.daily_limit == null || Number(x.daily_limit) > 0);
+      liveServiceAreas = (areasRes.data||[]).filter(area=>areaControlMap.has(area.id) && Number(areaControlMap.get(area.id).daily_limit ?? area.daily_booking_limit) > 0).map(area=>({...area,bookingControl:areaControlMap.get(area.id)}));
       const allowedCategoryIds = new Set(liveAreaServiceControls.filter(x=>liveServiceAreas.some(a=>a.id===x.area_id)).map(x=>x.service_category_id));
       const activeByName = new Map((categoriesRes.data||[]).filter(item=>allowedCategoryIds.has(item.id)).map(item => [item.name.toLowerCase(), item]));
       let visible = 0;
