@@ -45,6 +45,22 @@ function json(data: unknown, status = 200) {
   });
 }
 
+async function consumeRateLimit(db: ReturnType<typeof createClient>, scope: string, key: string, limit: number, windowSeconds: number) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
+  const keyHash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+  const { data, error } = await db.rpc("consume_taskbuddy_rate_limit", {
+    p_scope: scope,
+    p_key_hash: keyHash,
+    p_limit: limit,
+    p_window_seconds: windowSeconds,
+  });
+  if (error) {
+    console.error("Rate-limit check failed", error.message);
+    throw new Error("Rate-limit protection is temporarily unavailable");
+  }
+  return data === true;
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
   if (req.method === "OPTIONS") {
@@ -88,7 +104,21 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const body = await req.json();
+    if (!await consumeRateLimit(supabaseAdmin, "saarthi-chat-minute", user.id, 12, 60) ||
+        !await consumeRateLimit(supabaseAdmin, "saarthi-chat-hour", user.id, 120, 3600)) {
+      return json({ error: "Too many SAARTHI requests. Please wait and try again." }, 429, origin);
+    }
+
+    const declaredLength = Number(req.headers.get("content-length") ?? "0");
+    if (Number.isFinite(declaredLength) && declaredLength > 1_048_576) {
+      return json({ error: "Request is too large (maximum 1 MB)." }, 413, origin);
+    }
+    const rawBody = await req.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 1_048_576) {
+      return json({ error: "Request is too large (maximum 1 MB)." }, 413, origin);
+    }
+    let body: any;
+    try { body = JSON.parse(rawBody); } catch { return json({ error: "Invalid JSON request." }, 400, origin); }
     const message = typeof body.message === "string" ? body.message.trim() : "";
     const conversationId = typeof body.conversation_id === "string" ? body.conversation_id : null;
     const rawAttachments = Array.isArray(body.attachments) ? body.attachments : [];
