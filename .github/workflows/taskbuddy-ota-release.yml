@@ -54,27 +54,28 @@ jobs:
           set -euo pipefail
           OTA_VERSION="0.1.${GITHUB_RUN_NUMBER}"
           echo "OTA_VERSION=$OTA_VERSION" >> "$GITHUB_ENV"
+          command -v zip
           for APP in customer partner founder; do
             case "$APP" in
               customer) APP_ID="com.taskbuddy.customer" ;;
               partner) APP_ID="com.taskbuddy.partner" ;;
               founder) APP_ID="com.taskbuddy.admin" ;;
             esac
-            pushd "apps/$APP" >/dev/null
-            npx --yes @capgo/cli@latest bundle zip "$APP_ID" --path "www" --bundle "$OTA_VERSION" --name "$APP-ota" --no-code-check --json > "../../$APP-ota-meta.json"
+            # Keep index.html at the ZIP root, as required by Capacitor live updates.
+            pushd "apps/$APP/www" >/dev/null
+            zip -qr "../../$APP-ota.zip" .
             popd >/dev/null
-            ZIP_PATH="$(find "apps/$APP" -type f -name "$APP-ota*.zip" -print -quit)"
-            test -n "$ZIP_PATH"
-            node - "$APP" "$ZIP_PATH" "$APP-ota-meta.json" "$OTA_VERSION" "$GITHUB_REPOSITORY" "$GITHUB_RUN_NUMBER" <<'NODE'
+            ZIP_PATH="apps/$APP-ota.zip"
+            test -s "$ZIP_PATH"
+            CHECKSUM="$(sha256sum "$ZIP_PATH" | awk '{print $1}')"
+            node - "$APP" "$ZIP_PATH" "$CHECKSUM" "$OTA_VERSION" "$GITHUB_REPOSITORY" "$GITHUB_RUN_NUMBER" <<'NODE'
           const fs = require('node:fs');
-          const [app, zipPath, metaPath, version, repository, runNumber] = process.argv.slice(2);
-          const raw = fs.readFileSync(metaPath, 'utf8').trim();
-          const meta = JSON.parse(raw);
-          if (!/^[a-f0-9]{64}$/i.test(String(meta.checksum || ''))) throw new Error('Capgo CLI did not return a SHA-256 checksum');
+          const [app, zipPath, checksum, version, repository, runNumber] = process.argv.slice(2);
+          if (!/^[a-f0-9]{64}$/i.test(checksum)) throw new Error('Could not calculate SHA-256 checksum');
           const appId = app === 'founder' ? 'com.taskbuddy.admin' : 'com.taskbuddy.' + app;
           const url = 'https://github.com/' + repository + '/releases/download/ota-' + runNumber + '/' + app + '-ota.zip';
           fs.writeFileSync(app + '-ota-manifest.json', JSON.stringify({
-            appId, version, url, checksum: meta.checksum,
+            appId, version, url, checksum,
             minNativeVersionCode: 1,
             generatedAt: new Date().toISOString()
           }, null, 2) + '\n');
