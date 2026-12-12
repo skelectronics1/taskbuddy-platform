@@ -52,8 +52,10 @@ Deno.serve(async (req: Request) => {
     if (!user.phone || !user.phone_confirmed_at) return json(origin, 403, { error: "A verified mobile number is required before app activation." });
     if (!/^\+91[6-9][0-9]{9}$/.test(user.phone)) return json(origin, 403, { error: "Only verified Indian mobile numbers are supported." });
     const existingRole = String(user.app_metadata?.taskbuddy_role || "");
-    if (existingRole === "admin" || (existingRole && existingRole !== role)) {
-      return json(origin, 403, { error: "This account is already assigned to a different TaskBuddy role." });
+    const otpVerified = user.app_metadata?.taskbuddy_otp_verified === true;
+    const otpApp = String(user.app_metadata?.taskbuddy_otp_app || "");
+    if (!otpVerified || otpApp !== role || existingRole !== role) {
+      return json(origin, 403, { error: "A valid app-specific phone OTP verification is required before account activation." });
     }
     const admin = adminClient();
     const { error: updateError } = await admin.auth.admin.updateUserById(user.id, {
