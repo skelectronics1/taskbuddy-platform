@@ -596,7 +596,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     }
     document.querySelectorAll(".service-card").forEach(card => {
       card.addEventListener("click", () => {
-        if (demoMode || !card.dataset.categoryId) return;
+        if (!card.dataset.categoryId) return;
         selectedBookingService = card.dataset.service || "";
         selectedBookingCategory = { id: card.dataset.categoryId, name: selectedBookingService };
         document.querySelectorAll(".service-card").forEach(item => item.classList.toggle("selected", item === card));
