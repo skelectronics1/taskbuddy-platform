@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.taskbuddy.customer',
-  appName: 'TaskBuddy Customer',
+  appName: 'TaskBuddy',
   webDir: 'www',
   plugins: {
     CapacitorUpdater: {
