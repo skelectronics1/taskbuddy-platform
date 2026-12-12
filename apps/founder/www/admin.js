@@ -252,7 +252,7 @@ async function loadModule(name){
   const data=await rows(m.table,m.select);
   content.innerHTML='<h3>'+esc(m.title)+'</h3>'+table(data,m.cols.map(([key,label])=>({key,label})));
   moduleStatus.textContent=m.title+" loaded from Supabase. Showing up to 100 recent records.";
- }catch(e){content.innerHTML='<p class="admin-error">Could not load this module: '+esc(e.message||"Unknown error")+'</p>';moduleStatus.textContent="Module load failed. Check the authorized role and RLS permissions.";}
+ }catch(e){window.TaskBuddyDiagnostics?.capture(e,{source:"admin-module",errorCode:"TB-ADMIN-MODULE",feature:name});content.innerHTML='<p class="admin-error">Could not load this module: '+esc(e.message||"Unknown error")+'</p>';moduleStatus.textContent="Module load failed. Check the authorized role and RLS permissions.";}
 }
 async function verifyAdmin(session){
  if(verifyInFlight)return;
