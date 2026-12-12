@@ -616,7 +616,7 @@ async function syncPartnerNow(){
  }catch(error){partnerSyncBadge.textContent="Sync failed: "+(error.message||"Could not refresh Partner data")+". Showing last confirmed data.";}
  finally{partnerSyncBusy=false;}
 }
-function startPartnerLiveSync(user){
+async function startPartnerLiveSync(user){
  if(partnerSyncChannel)supabase.removeChannel(partnerSyncChannel);
  if(!user){partnerSyncChannel=null;return;}
  partnerSyncChannel=supabase.channel("partner-live-"+user.id)
