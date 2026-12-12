@@ -174,10 +174,7 @@
 
     const $ = (id) => document.getElementById(id);
     let demoMode = false; // Temporary UI-only preview. Never creates or authenticates an account.
-    // Keep phone signup paused until the approved OTP provider is configured and tested.
-    $("sendOtp").disabled = true;
-    $("sendOtp").textContent = "OTP signup temporarily paused";
-    $("sendOtp").title = "OTP provider setup is pending";
+    // Phone OTP delivery is handled by the Supabase Auth Send SMS Hook (APITxT).
     const steps = ["phoneForm","otpForm","profileForm","googleStep","loginStep","signedIn","complete","dashboard"];
     function status(message, kind="error") {
       $("status").textContent = message;
@@ -276,6 +273,10 @@
         const { data,error }=await supabase.auth.verifyOtp({phone,token:$("otp").value.trim(),type:"sms"});
         if(error) throw error;
         if(!data.session) throw new Error("OTP verification did not return an active session.");
+        const { error:roleError } = await supabase.functions.invoke("taskbuddy-provision-app-role", { body:{ role:"customer" } });
+        if(roleError) throw roleError;
+        const { error:refreshError } = await supabase.auth.refreshSession();
+        if(refreshError) throw refreshError;
         show("profileForm");
         status("Mobile number verified.", "ok");
       } catch(err){ status(err.message || "OTP verification failed."); }
