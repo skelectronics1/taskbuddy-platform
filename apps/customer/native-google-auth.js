@@ -2,7 +2,7 @@ import { SocialLogin } from "@capgo/capacitor-social-login";
 
 // Public Google OAuth Web Client ID. Replace this placeholder after creating
 // the Web OAuth client in Google Cloud Console. Never place a client secret here.
-const GOOGLE_WEB_CLIENT_ID = "__TASKBUDDY_GOOGLE_WEB_CLIENT_ID__";
+const GOOGLE_WEB_CLIENT_ID = "696022458577-3uacb6h4ohfut92ciio3dhnaj850ipim.apps.googleusercontent.com";
 
 let initialization;
 function makeNonce() {
