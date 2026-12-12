@@ -114,3 +114,31 @@ end; $$;
 revoke all on function private.guard_partner_booking_status_feature() from public,anon,authenticated;
 drop trigger if exists trg_partner_booking_status_feature on public.bookings;
 create trigger trg_partner_booking_status_feature before update of booking_status on public.bookings for each row execute function private.guard_partner_booking_status_feature();
+
+drop policy if exists "Partners read own booking offers" on public.booking_partner_offers;
+create policy "Partners read own booking offers" on public.booking_partner_offers for select to authenticated
+using(partner_user_id=(select auth.uid()) and (select public.taskbuddy_app_role())='partner'
+ and exists(select 1 from public.taskbuddy_feature_controls where feature_key='partner_app' and enabled)
+ and exists(select 1 from public.taskbuddy_feature_controls where feature_key='partner_live_offers' and enabled));
+drop policy if exists "Partners respond to own pending booking offers" on public.booking_partner_offers;
+create policy "Partners respond to own pending booking offers" on public.booking_partner_offers for update to authenticated
+using(partner_user_id=(select auth.uid()) and (select public.taskbuddy_app_role())='partner' and offer_status='pending' and expires_at>now()
+ and exists(select 1 from public.taskbuddy_feature_controls where feature_key='partner_app' and enabled)
+ and exists(select 1 from public.taskbuddy_feature_controls where feature_key='partner_live_offers' and enabled)
+ and exists(select 1 from public.taskbuddy_feature_controls where feature_key='partner_job_acceptance' and enabled))
+with check(partner_user_id=(select auth.uid()) and (select public.taskbuddy_app_role())='partner' and offer_status in ('accepted','rejected'));
+drop policy if exists "Partners read own recorded earnings" on public.taskbuddy_finance_ledger;
+create policy "Partners read own recorded earnings" on public.taskbuddy_finance_ledger for select to authenticated
+using(partner_user_id=(select auth.uid()) and (select public.taskbuddy_app_role())='partner'
+ and exists(select 1 from public.taskbuddy_feature_controls where feature_key='partner_app' and enabled)
+ and exists(select 1 from public.taskbuddy_feature_controls where feature_key='partner_earnings_view' and enabled));
+create or replace function private.enforce_partner_offer_feature_switches()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+begin
+ if not exists(select 1 from public.taskbuddy_feature_controls where feature_key='partner_app' and enabled) then raise exception 'PARTNER_APP_DISABLED'; end if;
+ if tg_op='INSERT' and not exists(select 1 from public.taskbuddy_feature_controls where feature_key='partner_matching' and enabled) then raise exception 'PARTNER_MATCHING_DISABLED'; end if;
+ if tg_op='UPDATE' and new.offer_status='accepted' and not exists(select 1 from public.taskbuddy_feature_controls where feature_key='partner_job_acceptance' and enabled) then raise exception 'PARTNER_ACCEPTANCE_DISABLED'; end if;
+ if tg_op='UPDATE' and not exists(select 1 from public.taskbuddy_feature_controls where feature_key='partner_live_offers' and enabled) then raise exception 'PARTNER_OFFERS_DISABLED'; end if;
+ return new;
+end; $$;
