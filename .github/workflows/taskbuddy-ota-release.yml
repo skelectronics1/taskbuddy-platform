@@ -30,6 +30,9 @@ jobs:
         with:
           node-version: 24
 
+      - name: Install pinned workspace dependencies
+        run: npm ci --no-audit --no-fund
+
       - name: Prepare all three web bundles
         run: |
           mkdir -p apps/customer/www apps/partner/www apps/founder/www
