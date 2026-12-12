@@ -31,7 +31,7 @@ jobs:
           node-version: 24
 
       - name: Install pinned workspace dependencies
-        run: npm ci --no-audit --no-fund
+        run: npm install --no-audit --no-fund
 
       - name: Prepare all three web bundles
         run: |
