@@ -102,8 +102,18 @@ export function mountSaarthi({ supabase, expectedRole, mount = document.body } =
       const user = sessionData?.session?.user;
       if (sessionError || !user) throw new Error("Please sign in again to continue.");
       if (user.app_metadata?.taskbuddy_role !== expectedRole) throw new Error("This account is not provisioned for this app role. Contact TaskBuddy support.");
+      status.textContent = pendingFiles.length ? "Private upload सुरक्षित किया जा रहा है…" : "SAARTHI is replying…";
+      const attachments = [];
+      for (const file of pendingFiles) {
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-90) || "attachment";
+        const objectPath = user.id + "/" + crypto.randomUUID() + "-" + safeName;
+        const { error: uploadError } = await supabase.storage.from("saarthi-private").upload(objectPath, file, { contentType: file.type, upsert: false });
+        if (uploadError) throw new Error("फ़ाइल upload नहीं हुई: " + uploadError.message);
+        attachments.push({ path: objectPath, name: file.name, mime_type: file.type });
+      }
+      if (attachments.length) { pendingFiles = []; fileList.textContent = ""; }
       status.textContent = "SAARTHI is replying…";
-      const { data, error } = await supabase.functions.invoke("saarthi-chat", { body: { message, conversation_id: conversationId } });
+      const { data, error } = await supabase.functions.invoke("saarthi-chat", { body: { message: message || "कृपया attached फ़ाइल को समझकर मदद करें।", conversation_id: conversationId, attachments } });
       if (error) throw new Error(data?.error || error.message || "SAARTHI service is not available.");
       if (!data?.reply || !data?.conversation_id) throw new Error(data?.error || "SAARTHI returned an invalid response.");
       conversationId = data.conversation_id; add(data.reply, "bot"); lastReply = data.reply; status.textContent = "Connected · " + (data.model || "SAARTHI");
