@@ -74,7 +74,7 @@ Never infer a missing rule from a neighbouring rule number. Never change Pending
 
 ## Newly confirmed product direction (2026-12-10)
 
-- **TaskBuddy is app-only:** do not create a separate public website/website product. Build separate Customer, Partner and Founder/Admin apps. Android packaging/distribution (Play Store vs direct APK) remains undecided; the current Customer web/PWA shell is not the completed app.
+- **TaskBuddy is Android-app-only:** do not create, host, deploy, or maintain any website or browser dashboard. Build separate Customer, Partner and private Founder/Admin Android apps. The HTML assets bundled inside Capacitor are app resources only, not a standalone website.
 - **SAARTHI personal assistants:** each Customer and each Partner has an individual, role-scoped personal assistant. Founder/Admin receives a manager-like Proactive AI Business Manager for authorized A-to-Z operations, reporting, follow-up and improvement guidance.
 - **Proactive app-health monitoring:** monitor available Customer/Partner app and backend telemetry to identify observable crashes, workflow failures, latency, location/permission issues, notification failures, API/database/integration errors and regressions as soon as signals are available, preferably before complaints. Every alert must carry evidence, severity, impact, confidence, recommended checks/fix, owner and status. No promise of detecting uninstrumented failures.
 - **Proactive suggestions:** AI should identify business and product gaps, risks, capacity needs and improvement opportunities, rank them and explain supporting evidence. Suggestions do not become approved rules or production features automatically.
