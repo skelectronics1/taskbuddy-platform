@@ -160,8 +160,8 @@ function show(step){
   steps.forEach(id=>$(id).classList.toggle("hidden",id!==step));
   const n=({phoneForm:1,otpForm:2,profileForm:3,googleStep:3,home:3})[step]||1;
   $("bar1").classList.toggle("active",n>=1);$("bar2").classList.toggle("active",n>=2);$("bar3").classList.toggle("active",n>=3);
-  $("heading").textContent=({phoneForm:"Create your Partner account",otpForm:"Verify your mobile number",profileForm:"Partner profile details",googleStep:"Secure your account with Google",home:"Partner account ready"})[step];
-  $("description").textContent=({phoneForm:"Enter your Indian mobile number to receive a one-time password.",otpForm:"Enter the 6-digit code sent to your mobile number.",profileForm:"These details create your initial Partner profile. Final activation requires separate verification.",googleStep:"Link your Google identity to this verified phone account.",home:"Your account is authenticated. Partner activation and live job operations remain subject to verification."})[step];
+  $("heading").textContent=({phoneForm:"Create your Partner account",otpForm:"Verify your mobile number",profileForm:"Partner profile details",googleStep:"Secure your account with Google",home:"Partner Dashboard"})[step];
+  $("description").textContent=({phoneForm:"Enter your Indian mobile number to receive a one-time password.",otpForm:"Enter the 6-digit code sent to your mobile number.",profileForm:"These details create your initial Partner profile. Final activation requires separate verification.",googleStep:"Link your Google identity to this verified phone account.",home:"Your Partner workspace is ready. Complete Personal KYC and Essential Skills onboarding; live jobs remain locked until Admin approval and activation."})[step];
   clearStatus();
 }
 function savePending(){
