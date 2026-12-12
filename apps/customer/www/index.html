@@ -614,5 +614,41 @@
       if (!allowed && customerSaarthi) { customerSaarthi.destroy(); customerSaarthi = null; }
     });
   </script>
+
+<script>
+(() => {
+  const role = location.pathname.includes('/partner') || document.title.toLowerCase().includes('partner') ? 'Partner' : 'Customer';
+  const notice = document.createElement('aside');
+  notice.id = 'taskbuddy-location-permission-status';
+  notice.setAttribute('role', 'status');
+  notice.setAttribute('aria-live', 'polite');
+  notice.style.cssText = 'max-width:560px;margin:12px auto;padding:11px 13px;border:1px solid #d5e0eb;border-radius:12px;background:#f5f8fc;color:#28445d;font:12px/1.5 system-ui,sans-serif';
+  notice.textContent = 'Checking location permission…';
+  const host = document.querySelector('.panel') || document.querySelector('main') || document.body;
+  host.append(notice);
+  const show = (state) => {
+    if (state === 'granted') {
+      notice.textContent = 'Location permission is enabled. TaskBuddy will not ask again unless you choose a location-based feature.';
+      return;
+    }
+    if (state === 'denied') {
+      notice.textContent = 'Location permission is currently blocked. You can still use manual address entry. To enable it, open Android Settings → Apps → TaskBuddy → Permissions → Location.';
+      return;
+    }
+    notice.textContent = 'Location permission is not enabled yet. You can continue with manual address entry; TaskBuddy will request location only when you choose a location-based feature.';
+  };
+  if (!navigator.permissions || typeof navigator.permissions.query !== 'function') {
+    notice.textContent = 'Automatic location-permission status is not supported on this device. Manual address entry remains available; location will be requested only when you use a location feature.';
+    return;
+  }
+  navigator.permissions.query({ name: 'geolocation' }).then((permission) => {
+    show(permission.state);
+    permission.addEventListener('change', () => show(permission.state));
+  }).catch(() => {
+    notice.textContent = 'Location permission status could not be checked automatically. Manual address entry remains available; location will be requested only when you use a location feature.';
+  });
+})();
+</script>
+
 </body>
 </html>
