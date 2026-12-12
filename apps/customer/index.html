@@ -222,7 +222,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         <button type="button" id="permissionContinue">Continue</button>
       </div>
     </section>
-    <p class="foot">Customer app only · Partner registration is handled in a separate app. · Version 0.1.12</p>
+    <p class="foot">Customer app only · Partner registration is handled in a separate app. · Version 0.1.14</p>
   </main>
 
   <script>
@@ -856,28 +856,80 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       show("googleStep");
     });
 
+    async function getNativeCustomerGoogleCredential() {
+      const nativeAuth = await import("./native-google-auth.bundle.js");
+      return nativeAuth.getTaskBuddyGoogleCredential();
+    }
+
+    async function finishNativeCustomerGoogleLogin(credential) {
+      const { data, error } = await supabase.auth.signInWithIdToken({
+        provider: "google",
+        token: credential.idToken,
+        access_token: credential.accessToken,
+        nonce: credential.nonce
+      });
+      if (error) throw error;
+      const user = data?.user;
+      if (!user || !hasTaskBuddyRole(user, "customer")) {
+        await supabase.auth.signOut();
+        show("loginStep");
+        throw new Error("यह Google account TaskBuddy Customer में registered नहीं है। पहले Customer signup पूरा करें।");
+      }
+      await ensureCustomerRole();
+      const { data: profile, error: profileError } = await supabase
+        .from("customer_profiles").select("user_id, first_name")
+        .eq("user_id", user.id).maybeSingle();
+      if (profileError) throw profileError;
+      if (!profile) {
+        await supabase.auth.signOut();
+        show("phoneForm");
+        throw new Error("इस Google account की Customer profile पूरी नहीं है। कृपया mobile OTP से signup पूरा करें।");
+      }
+      $("dashGreeting").textContent = "Welcome back" + (profile.first_name ? ", " + profile.first_name : "") + "!";
+      show("dashboard");
+      status("Google login successful. Welcome back to TaskBuddy!", "ok");
+    }
+
     $("googleButton").addEventListener("click",async()=>{
       clearStatus(); const b=$("googleButton"); busy(b,true);
       try {
         const { data:{user}, error:userError }=await supabase.auth.getUser();
         if(userError) throw userError;
         if(!user) throw new Error("Your verified mobile session has expired. Please verify your mobile number again.");
-        const { error }=await supabase.auth.linkIdentity({
-          provider:"google",
-          options:{ redirectTo:customerOAuthRedirect, queryParams:{ access_type:"offline", prompt:"select_account" } }
-        });
-        if(error) throw error;
+        if (isNativeCustomerApp) {
+          const credential = await getNativeCustomerGoogleCredential();
+          const { error } = await supabase.auth.linkIdentity({
+            provider: "google",
+            token: credential.idToken,
+            access_token: credential.accessToken,
+            nonce: credential.nonce
+          });
+          if (error) throw error;
+          const completed = await finishGoogleLinkAndSave();
+          if (!completed) throw new Error("Google account was linked, but Customer profile completion did not finish. Please retry.");
+        } else {
+          const { error }=await supabase.auth.linkIdentity({
+            provider:"google",
+            options:{ redirectTo:customerOAuthRedirect, queryParams:{ access_type:"offline", prompt:"select_account" } }
+          });
+          if(error) throw error;
+        }
       } catch(err){ status(err.message || "Google authorization could not start."); busy(b,false,"Authorize with Google"); }
     });
 
     $("loginGoogle").addEventListener("click",async()=>{
       const b=$("loginGoogle"); busy(b,true);
       try {
-        const { error }=await supabase.auth.signInWithOAuth({
-          provider:"google",
-          options:{ redirectTo:customerOAuthRedirect, queryParams:{ prompt:"select_account" } }
-        });
-        if(error) throw error;
+        if (isNativeCustomerApp) {
+          const credential = await getNativeCustomerGoogleCredential();
+          await finishNativeCustomerGoogleLogin(credential);
+        } else {
+          const { error }=await supabase.auth.signInWithOAuth({
+            provider:"google",
+            options:{ redirectTo:customerOAuthRedirect, queryParams:{ prompt:"select_account" } }
+          });
+          if(error) throw error;
+        }
       } catch(err){ status(err.message || "Google sign-in could not start."); busy(b,false,"Continue with Google"); }
     });
 
