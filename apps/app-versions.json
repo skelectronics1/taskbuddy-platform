@@ -12,14 +12,14 @@
       "platform": "Android"
     },
     "partner": {
-      "version": "0.1.10",
-      "versionCode": 11,
+      "version": "0.1.11",
+      "versionCode": 12,
       "platform": "Android",
-      "releaseNotes": "Partner KYC provider remains optional/off; skills onboarding and live booking progress UI are available."
+      "releaseNotes": "KYC-independent basic skill declarations, profile editing, Admin-controlled Partner modules and live booking progress UI."
     },
     "founderAdmin": {
-      "version": "0.2.13",
-      "versionCode": 14,
+      "version": "0.2.14",
+      "versionCode": 15,
       "platform": "Android"
     },
     "adminWebsite": {
