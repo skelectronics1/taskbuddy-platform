@@ -3,7 +3,7 @@ import { mountSaarthi } from "./saarthi-widget.js";
 import { renderBookingControls } from "./booking-controls.js";
 import { initTaskBuddyDiagnostics } from "./diagnostics.js";
 const supabase=createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG",{auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
-initTaskBuddyDiagnostics({supabase,appId:"admin",appVersion:document.querySelector(".foot")?.textContent.match(/Version\\s+([0-9.]+)/)?.[1]||"0.2.17"});
+initTaskBuddyDiagnostics({supabase,appId:"admin",appVersion:document.querySelector(".foot")?.textContent.match(/Version\s+([0-9.]+)/)?.[1]||"0.2.17"});
 const $=id=>document.getElementById(id);
 const statusEl=$("admin-status"),loginBtn=$("admin-login"),logoutBtn=$("admin-logout"),resetBtn=$("admin-reset"),emailEl=$("admin-email"),passwordEl=$("admin-password"),newPasswordEl=$("admin-new-password"),loginFields=$("admin-login-fields"),recoveryFields=$("admin-recovery-fields"),workspace=$("admin-workspace"),content=$("admin-content"),moduleStatus=$("admin-module-status");
 let widget=null,recoveryMode=false,activeModule="overview",verifyInFlight=false;
