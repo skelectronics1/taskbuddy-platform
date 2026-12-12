@@ -267,6 +267,8 @@ async function finishGoogleLinkOrLogin(){
     return true;
   }
   if(hasTaskBuddyRole(user,"partner")){
+    // Select this app's role on the trusted backend before opening the Partner workspace.
+    await provisionPartnerRole();
     const {data:profile,error}=await supabase.from("partner_profiles").select("display_name,onboarding_status").eq("user_id",user.id).maybeSingle();
     if(error)throw error;
     if(profile){
