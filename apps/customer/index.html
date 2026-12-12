@@ -227,6 +227,30 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       clearStatus();
     }
     function busy(button, yes, label) { button.disabled=yes; if(label) button.textContent=yes ? "Please wait…" : label; }
+    let resendCooldownTimer = null;
+    let resendCooldownUntil = 0;
+    function startResendCooldown(seconds = 60) {
+      resendCooldownUntil = Date.now() + seconds * 1000;
+      const button = $("resendOtp");
+      if (resendCooldownTimer) clearInterval(resendCooldownTimer);
+      const tick = () => {
+        const remaining = Math.max(0, Math.ceil((resendCooldownUntil - Date.now()) / 1000));
+        button.disabled = remaining > 0;
+        button.textContent = remaining > 0 ? `Resend OTP (${remaining}s)` : "Resend OTP";
+        if (!remaining && resendCooldownTimer) {
+          clearInterval(resendCooldownTimer);
+          resendCooldownTimer = null;
+        }
+      };
+      tick();
+      resendCooldownTimer = setInterval(tick, 1000);
+    }
+    async function ensureCustomerRole() {
+      const { error: roleError } = await supabase.functions.invoke("taskbuddy-provision-app-role", { body: { role: "customer" } });
+      if (roleError) throw roleError;
+      const { error: refreshError } = await supabase.auth.refreshSession();
+      if (refreshError) throw refreshError;
+    }
     function validDob(value) {
       if(!value) return false;
       const d = new Date(value + "T00:00:00");
@@ -282,6 +306,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         sessionStorage.setItem("taskbuddy_signup_phone", phone);
         $("sentTo").textContent = "OTP sent to " + phone;
         show("otpForm");
+        startResendCooldown(60);
         status("OTP request accepted by Supabase. Delivery depends on the configured OTP provider.", "ok");
       } catch(err) { status(err.message || "OTP could not be requested."); }
       finally { busy(b,false,"Send OTP"); }
@@ -294,6 +319,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       try {
         const { error }=await supabase.auth.signInWithOtp({phone,options:{shouldCreateUser:true}});
         if(error) throw error;
+        startResendCooldown(60);
         status("OTP resend request accepted. Check your messages.", "ok");
       } catch(err){ status(err.message || "OTP could not be resent."); }
       finally { busy(b,false,"Resend OTP"); }
@@ -309,10 +335,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         const { data,error }=await supabase.auth.verifyOtp({phone,token:$("otp").value.trim(),type:"sms"});
         if(error) throw error;
         if(!data.session) throw new Error("OTP verification did not return an active session.");
-        const { error:roleError } = await supabase.functions.invoke("taskbuddy-provision-app-role", { body:{ role:"customer" } });
-        if(roleError) throw roleError;
-        const { error:refreshError } = await supabase.auth.refreshSession();
-        if(refreshError) throw refreshError;
+        await ensureCustomerRole();
         show("profileForm");
         status("Mobile number verified.", "ok");
       } catch(err){ status(err.message || "OTP verification failed."); }
@@ -638,7 +661,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             if(profile) { $("dashGreeting").textContent = "Welcome back" + (profile.first_name ? ", " + profile.first_name : "") + "!"; show("dashboard"); status("Google login successful.", "ok"); }
             else { await supabase.auth.signOut(); show("phoneForm"); status("This Google Account has no completed TaskBuddy Customer profile. Please complete the approved mobile-verification signup first."); }
           }
-          else if(session.user.phone) show("profileForm");
+          else if(session.user.phone && session.user.phone_confirmed_at) {
+            await ensureCustomerRole();
+            show("profileForm");
+            status("Mobile number already verified. Continue your Customer signup.", "ok");
+          }
           else show("loginStep");
         } else show("phoneForm");
       } catch(err) { show("phoneForm"); status(err.message || "Could not restore the signup session."); }
