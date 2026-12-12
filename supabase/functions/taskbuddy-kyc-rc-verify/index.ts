@@ -116,7 +116,7 @@ Deno.serve(async (req: Request) => {
     identity_type: "vehicle_rc",
     provider: "apitxt",
     verification_method: "vehicle_rc_lookup",
-    status: accepted ? "verified" : "failed",
+    status: accepted ? "needs_admin_review" : "failed",
     provider_reference: providerReference,
     masked_identifier: maskedPlate,
     provider_status_code: String(data.status).slice(0, 80),
