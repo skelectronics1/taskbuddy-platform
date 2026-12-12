@@ -1,0 +1,9 @@
+{
+  "name": "TaskBuddy",
+  "short_name": "TaskBuddy",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#07172b",
+  "theme_color": "#07172b",
+  "icons": [{"src":"./taskbuddy-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
