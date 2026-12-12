@@ -12,6 +12,7 @@ const cors = {
   "Cache-Control": "no-store",
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: cors });
+const normalizeSkill = (value: unknown) => String(value ?? "").normalize("NFKC").trim().toLocaleLowerCase().replace(/\\s+/g, " ");
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { status: 200, headers: cors });
@@ -31,7 +32,7 @@ Deno.serve(async (req: Request) => {
     const body=await req.json().catch(()=>({}));
     const bookingId=String(body.booking_id??"");
     if(!/^[0-9a-f-]{36}$/i.test(bookingId))return json({success:false,error:"A valid booking ID is required."},400);
-    const {data:booking,error:bookingError}=await admin.from("bookings").select("id,customer_user_id,service_category_id,service_area_id,booking_status,partner_user_id").eq("id",bookingId).maybeSingle();
+    const {data:booking,error:bookingError}=await admin.from("bookings").select("id,customer_user_id,service_category_id,service_area_id,booking_status,partner_user_id,required_skill_name").eq("id",bookingId).maybeSingle();
     if(bookingError||!booking)return json({success:false,error:"Booking was not found."},404);
     if(!isAdmin&&booking.customer_user_id!==user.id)return json({success:false,error:"This booking does not belong to the signed-in Customer."},403);
     if(booking.partner_user_id||!["requested","matching"].includes(booking.booking_status))return json({success:false,error:"This booking is not available for Partner matching."},409);
@@ -56,8 +57,19 @@ Deno.serve(async (req: Request) => {
     for (const result of [category, area, categoryPartners, areaPartners]) if (result.error) throw result.error;
     if (category.data?.activation_status !== "active" || area.data?.activation_status !== "active") return json({ success: true, matched_count: 0, message: "Booking saved. Service coverage is not active for matching." });
     const areaIds = new Set((areaPartners.data ?? []).map((x: any) => x.partner_user_id));
-    const candidateIds = [...new Set((categoryPartners.data ?? []).map((x: any) => x.partner_user_id).filter((id: string) => areaIds.has(id)))];
+    let candidateIds = [...new Set((categoryPartners.data ?? []).map((x: any) => x.partner_user_id).filter((id: string) => areaIds.has(id)))];
     if (!candidateIds.length) return json({ success: true, matched_count: 0, message: "Booking saved. No Partner has selected this service and area yet." });
+    const requiredSkill = normalizeSkill(booking.required_skill_name);
+    if (requiredSkill) {
+      const { data: approvedSkills, error: skillError } = await admin.from("partner_skill_documents")
+        .select("partner_user_id,skill_name").in("partner_user_id", candidateIds).eq("status", "approved");
+      if (skillError) throw skillError;
+      const approvedPartnerIds = new Set((approvedSkills ?? [])
+        .filter((row: any) => normalizeSkill(row.skill_name) === requiredSkill)
+        .map((row: any) => row.partner_user_id));
+      candidateIds = candidateIds.filter((id: string) => approvedPartnerIds.has(id));
+      if (!candidateIds.length) return json({ success: true, matched_count: 0, message: "Booking saved. No Partner has an Admin-approved document for the requested specialist skill." });
+    }
 
     let query = admin.from("partner_profiles").select("user_id,vehicle_type,pet_care_opt_in").in("user_id", candidateIds).eq("onboarding_status", "verified").eq("availability_status", "available");
     if (category.data.slug === "pet-care") query = query.eq("pet_care_opt_in", true);
