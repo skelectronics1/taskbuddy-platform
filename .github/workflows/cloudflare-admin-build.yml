@@ -1,8 +1,8 @@
-name: Cloudflare Admin website build
-
+name: Cloudflare Customer and Admin website build
 on:
   pull_request:
     paths:
+      - "apps/customer/**"
       - "apps/admin-web/**"
       - "scripts/build-admin.mjs"
       - "worker/**"
@@ -13,6 +13,7 @@ on:
   push:
     branches: [main]
     paths:
+      - "apps/customer/**"
       - "apps/admin-web/**"
       - "scripts/build-admin.mjs"
       - "worker/**"
@@ -21,36 +22,36 @@ on:
       - "package.json"
       - ".github/workflows/cloudflare-admin-build.yml"
   workflow_dispatch:
-
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
-
 permissions:
   contents: read
-
 jobs:
   build-and-validate:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Build Admin-only static output
+      - name: Build separate Customer and Admin static output
         run: node scripts/build-admin.mjs
-      - name: Validate Worker and Admin JavaScript
+      - name: Validate Worker and application JavaScript
         run: |
           node --check worker/index.js
           node --input-type=module --check < apps/admin-web/saarthi-widget.js
           node --input-type=module --check < apps/admin-web/admin.js
+          node --input-type=module --check < apps/customer/saarthi-widget.js
           grep -q 'Content-Security-Policy' worker/index.js
           grep -q 'src="./admin.js"' apps/admin-web/index.html
           ! grep -q '<script type="module">' apps/admin-web/index.html
-      - name: Verify only Admin website is published
+      - name: Verify Customer and Admin are isolated
         run: |
+          test -f dist/customer/index.html
+          test -f dist/customer/saarthi-widget.js
+          test -f dist/customer/taskbuddy-icon.svg
+          test -f dist/customer/manifest.webmanifest
           test -f dist/admin/index.html
           test -f dist/admin/saarthi-widget.js
           test -f dist/index.html
@@ -58,10 +59,9 @@ jobs:
           test -f dist/_headers
           grep -q 'Content-Security-Policy:' dist/_headers
           grep -q 'Strict-Transport-Security:' dist/_headers
-          ! grep -q 'window.location.replace' dist/index.html
-          test ! -e dist/customer
-          test ! -e dist/partner
+          grep -q 'url=/customer/' dist/index.html
           grep -q 'bootstrap-founder-admin' dist/admin/admin.js
+          ! grep -q 'google' dist/admin/index.html
           cmp -s wrangler.toml wrangler.worker.toml
           grep -q '^main = "worker/index.js"$' wrangler.worker.toml
           grep -q '^\[assets\]$' wrangler.worker.toml
