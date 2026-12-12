@@ -89,18 +89,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <div class="home-card"><strong>Account & activation</strong><p id="registrationStatus">Complete Personal KYC first. Live availability and jobs remain locked until verification and Admin activation.</p></div>
 <div class="home-card" id="personalKycCard">
  <strong>1. Personal KYC</strong><p id="personalKycStatus">Checking your private KYC status…</p>
- <form id="personalKycForm" class="hidden">
-  <label for="kycLegalName">Name as on identity document</label><input id="kycLegalName" maxlength="120" autocomplete="name" required>
-  <label for="kycDob">Date of birth</label><input id="kycDob" type="date" required>
-  <label for="kycAddress">Full residential address</label><textarea id="kycAddress" rows="3" maxlength="1200" required></textarea>
-  <label for="kycCity">City</label><input id="kycCity" maxlength="100" required>
-  <label for="kycState">State</label><input id="kycState" maxlength="100" required>
-  <label for="kycPostal">PIN code</label><input id="kycPostal" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required>
-  <label for="kycAadhaarLast4">Masked Aadhaar — last 4 digits only</label><input id="kycAadhaarLast4" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="1234" required>
-  <label for="kycFile">Upload MASKED Aadhaar document only (first 8 digits hidden; never upload full Aadhaar) — PDF/JPG/PNG/WEBP, max 10 MB</label><input id="kycFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" required>
-  <label class="check"><input id="kycConsent" type="checkbox" required> I consent to TaskBuddy securely processing this identity information for Partner verification. I understand Admin access is restricted and audited.</label>
-  <button id="submitPersonalKyc" type="submit">Submit Personal KYC</button>
- </form>
+ <div id="personalKycForm" class="notice hidden">
+  <strong>API-based Personal KYC</strong>
+  <p>Aadhaar, PAN and Driving Licence will be verified through the APITxT DigiLocker consent flow. Manual identity-document uploads are disabled. You can continue using your Partner Dashboard while verification is pending.</p>
+  <p class="hint">DigiLocker provider connection is being configured. Do not upload or send identity documents through chat.</p>
+ </div>
 </div>
 <div class="home-card hidden" id="essentialSkillsSection">
  <strong>2. Essential Skills</strong>
@@ -112,18 +105,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <label for="skillFile">Upload qualification / licence / certificate (PDF, JPG, PNG, WEBP; max 15 MB)</label><input id="skillFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" required>
   <button id="submitSkillDocument" type="submit">Upload Skill Document</button>
  </form>
- <h4>3. PAN, Vehicle RC & Additional Documents</h4>
- <p>PAN verification and Vehicle RC verification are required where applicable. Do not enter your full PAN number.</p>
- <form id="complianceDocForm">
-  <label for="complianceKind">Document category</label>
-  <select id="complianceKind" required><option value="pan_card">PAN Card — PAN verification</option><option value="vehicle_rc">Vehicle RC — vehicle-based skills</option><option value="additional">Additional skill / qualification document</option></select>
-  <label for="complianceLabel">Document / related skill name</label><input id="complianceLabel" maxlength="120" placeholder="e.g. PAN Card, Two-wheeler RC, Tailoring certificate" required>
-  <label for="complianceMaskedId">Masked PAN only (format XXXXX1234X)</label><input id="complianceMaskedId" maxlength="10" pattern="XXXXX[0-9]{4}[A-Z]" placeholder="XXXXX1234X">
-  <label for="complianceVehicleType">Vehicle type (RC only)</label><select id="complianceVehicleType"><option value="">Select vehicle</option><option value="cycle">Cycle</option><option value="two_wheeler">2-Wheeler</option><option value="three_wheeler">3-Wheeler (not launch-enabled)</option><option value="four_wheeler">4-Wheeler (not launch-enabled)</option></select>
-  <label for="complianceFile">Upload document (PDF, JPG, PNG, WEBP; max 15 MB)</label><input id="complianceFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" required>
-  <button id="submitComplianceDoc" type="submit">Submit for Admin Verification</button>
+ <h4>3. Vehicle RC Verification</h4>
+ <p>Only two-wheeler RC is checked through APITxT. Cycle Partners are exempt. Insurance and PUC are not collected by TaskBuddy.</p>
+ <form id="rcVerifyForm">
+  <label for="rcVehicleNumber">Vehicle registration number</label><input id="rcVehicleNumber" maxlength="15" autocapitalize="characters" placeholder="e.g. BR01AB1234" required>
+  <label class="check"><input id="rcConsent" type="checkbox" required> I consent to TaskBuddy sending this registration number to APITxT only to verify my vehicle RC. I understand the result is used for Partner eligibility.</label>
+  <button id="verifyRcBtn" type="submit">Verify Vehicle RC</button>
  </form>
- <div id="complianceDocumentList" class="hint">PAN, RC and additional document verification statuses will appear here.</div>
+ <div id="complianceDocumentList" class="hint">No RC verification has been run yet.</div>
  <div id="skillDocumentList" class="hint">Your submitted skill documents and review status will appear here.</div>
 </div>
 <button id="signOut" type="button" class="secondary">Sign out</button>
@@ -459,56 +448,35 @@ async function uploadPrivatePartnerFile(bucket,file,maxBytes,userId){
 }
 async function loadPartnerOnboarding(){
  const user=await currentPartnerUser();
- const [{data:kyc,error:kycError},{data:docs,error:docsError},{data:compliance,error:complianceError}]=await Promise.all([
-  supabase.from("partner_kyc_submissions").select("id,status,admin_note,submitted_at,legal_name").eq("partner_user_id",user.id).maybeSingle(),
+ const [{data:identity,error:identityError},{data:docs,error:docsError},{data:profile,error:profileError}]=await Promise.all([
+  supabase.from("partner_identity_verifications").select("id,identity_type,status,masked_identifier,provider_message,provider_reference,verified_at,admin_note,created_at").eq("partner_user_id",user.id).order("created_at",{ascending:false}).limit(30),
   supabase.from("partner_skill_documents").select("id,skill_name,document_type,status,admin_note,created_at").eq("partner_user_id",user.id).order("created_at",{ascending:false}).limit(30),
-  supabase.from("partner_compliance_documents").select("id,document_kind,document_label,masked_identifier,vehicle_type,status,admin_note,created_at").eq("partner_user_id",user.id).order("created_at",{ascending:false}).limit(30)
+  supabase.from("partner_profiles").select("vehicle_type").eq("user_id",user.id).maybeSingle()
  ]);
- if(kycError)throw kycError;if(docsError)throw docsError;if(complianceError)throw complianceError;
- const kycForm=$("personalKycForm"),skills=$("essentialSkillsSection");
- if(!kyc){
-  $("personalKycStatus").textContent="Personal KYC is mandatory. Submit your identity details and masked identity document to continue.";
-  kycForm.classList.remove("hidden");skills.classList.add("hidden");
- }else{
-  $("personalKycStatus").textContent="Status: "+kyc.status+(kyc.admin_note?" · Admin note: "+kyc.admin_note:"");
-  kycForm.classList.toggle("hidden",!["rejected"].includes(kyc.status));
-  skills.classList.toggle("hidden",kyc.status==="rejected");
-  if(kyc.status==="rejected")$("personalKycStatus").textContent+=" · Correct the requested details and resubmit.";
- }
- $("complianceDocumentList").innerHTML=(compliance||[]).length ? (compliance||[]).map(d=>"<div class='notice'><b>"+String(d.document_label).replace(/[&<>"]/g,"")+"</b> · "+String(d.document_kind).replace(/[&<>"]/g,"")+" · "+String(d.status).replace(/[&<>"]/g,"")+(d.masked_identifier?" · "+String(d.masked_identifier).replace(/[&<>"]/g,""):"")+(d.admin_note?" · Admin note: "+String(d.admin_note).replace(/[&<>"]/g,""):"")+"</div>").join("") : "No PAN, RC or additional compliance documents submitted yet.";
+ if(identityError)throw identityError;if(docsError)throw docsError;if(profileError)throw profileError;
+ const rows=identity||[];
+ const personalTypes=["aadhaar","pan","driving_license"];
+ const personalReady=personalTypes.every(type=>rows.some(r=>r.identity_type===type&&r.status==="verified"));
+ const form=$("personalKycForm"),skills=$("essentialSkillsSection");
+ form.classList.toggle("hidden",personalReady);
+ skills.classList.toggle("hidden",!personalReady);
+ const identitySummary=personalTypes.map(type=>{
+  const item=rows.find(r=>r.identity_type===type);
+  return type.replace("_"," ").toUpperCase()+": "+(item?.status||"not started");
+ }).join(" · ");
+ $("personalKycStatus").textContent=personalReady
+  ? "Aadhaar, PAN and Driving Licence provider checks are complete. Final activation still requires Admin review."
+  : identitySummary+". API-based DigiLocker verification is required; manual uploads are disabled while provider connection is being finalized.";
+ $("registrationStatus").textContent="Personal identity verification: "+(personalReady?"provider checks complete":"pending")+". Admin approval and activation are still required before receiving jobs.";
+ const rcRows=rows.filter(r=>r.identity_type==="vehicle_rc");
+ $("vehicleRcCard").classList.toggle("hidden",profile?.vehicle_type!=="two_wheeler");
+ $("complianceDocumentList").innerHTML=rcRows.length
+  ? rcRows.map(r=>"<div class='notice'><b>Vehicle RC</b> · "+String(r.status).replace(/[&<>"]/g,"")+(r.masked_identifier?" · "+String(r.masked_identifier).replace(/[&<>"]/g,""):"")+(r.provider_message?" · "+String(r.provider_message).replace(/[&<>"]/g,""):"")+"</div>").join("")
+  : (profile?.vehicle_type==="two_wheeler"?"No RC verification submitted yet.":"Cycle Partners do not need RC verification.");
  $("skillDocumentList").innerHTML=(docs||[]).length
-  ? (docs||[]).map(d=>"<div class='notice'><b>"+String(d.skill_name).replace(/[&<>"]/g,"")+"</b> · "+String(d.document_type).replace(/[&<>"]/g,"")+" · Status: "+String(d.status).replace(/[&<>"]/g,"")+(d.admin_note?" · Admin note: "+String(d.admin_note).replace(/[&<>"]/g,""):"")+"</div>").join("")
+  ? docs.map(d=>"<div class='notice'><b>"+String(d.skill_name).replace(/[&<>"]/g,"")+"</b> · "+String(d.document_type).replace(/[&<>"]/g,"")+" · Status: "+String(d.status).replace(/[&<>"]/g,"")+(d.admin_note?" · Admin note: "+String(d.admin_note).replace(/[&<>"]/g,""):"")+"</div>").join("")
   : "No optional skill documents uploaded yet.";
- $("registrationStatus").textContent="Personal KYC: "+(kyc?.status||"not submitted")+". Partner activation and live job availability remain subject to Admin approval.";
 }
-$("personalKycForm").addEventListener("submit",async e=>{
- e.preventDefault();clearStatus();busy($("submitPersonalKyc"),true);
- let uploadedPath=null;
- try{
-  const user=await currentPartnerUser();
-  const last4=$("kycAadhaarLast4").value.trim();
-  if(!/^[0-9]{4}$/.test(last4))throw new Error("Enter only the last 4 digits of your Aadhaar. Never enter the full Aadhaar number.");
-  const file=$("kycFile").files[0];
-  uploadedPath=await uploadPrivatePartnerFile("partner-kyc-private",file,10*1024*1024,user.id);
-  const {data:existing,error:readError}=await supabase.from("partner_kyc_submissions").select("id,status").eq("partner_user_id",user.id).maybeSingle();
-  if(readError)throw readError;
-  const payload={
-   partner_user_id:user.id,legal_name:$("kycLegalName").value.trim(),date_of_birth:$("kycDob").value,
-   residential_address:{address:$("kycAddress").value.trim(),city:$("kycCity").value.trim(),state:$("kycState").value.trim(),postal_code:$("kycPostal").value.trim(),country:"India"},
-   masked_aadhaar:"XXXX-XXXX-"+last4,identity_document_type:"masked_aadhaar",identity_object_path:uploadedPath,
-   consent_at:new Date().toISOString(),status:"pending",admin_note:null,reviewed_by:null,reviewed_at:null,submitted_at:new Date().toISOString(),updated_at:new Date().toISOString()
-  };
-  let result;
-  if(existing?.status==="rejected")result=await supabase.from("partner_kyc_submissions").update(payload).eq("id",existing.id);
-  else if(!existing)result=await supabase.from("partner_kyc_submissions").insert(payload);
-  else throw new Error("Your KYC is already submitted and under review. Wait for Admin feedback.");
-  if(result.error)throw result.error;
-  $("kycFile").value="";
-  setStatus("Personal KYC securely submitted. You can now complete Essential Skills.","ok");
-  await loadPartnerOnboarding();
- }catch(err){setStatus(err.message||"Personal KYC could not be submitted.");}
- finally{busy($("submitPersonalKyc"),false,"Submit Personal KYC");}
-});
 $("skillDocumentForm").addEventListener("submit",async e=>{
  e.preventDefault();clearStatus();busy($("submitSkillDocument"),true);
  try{
@@ -529,38 +497,22 @@ $("skillDocumentForm").addEventListener("submit",async e=>{
 });
 
 
-$("complianceKind").addEventListener("change",()=>{
- const kind=$("complianceKind").value;
- $("complianceMaskedId").required=kind==="pan_card";
- $("complianceMaskedId").disabled=kind!=="pan_card";
- $("complianceVehicleType").required=kind==="vehicle_rc";
- $("complianceVehicleType").disabled=kind!=="vehicle_rc";
-});
-$("complianceKind").dispatchEvent(new Event("change"));
-$("complianceDocForm").addEventListener("submit",async e=>{
- e.preventDefault();clearStatus();busy($("submitComplianceDoc"),true);
+$("rcVerifyForm").addEventListener("submit",async e=>{
+ e.preventDefault();clearStatus();busy($("verifyRcBtn"),true);
  try{
-  const user=await currentPartnerUser();
-  const {data:kyc,error:kycError}=await supabase.from("partner_kyc_submissions").select("status").eq("partner_user_id",user.id).maybeSingle();
-  if(kycError)throw kycError;if(!kyc)throw new Error("Complete Personal KYC before uploading PAN, RC or additional documents.");
-  const kind=$("complianceKind").value,masked=$("complianceMaskedId").value.trim().toUpperCase(),vehicle=$("complianceVehicleType").value;
-  if(kind==="pan_card"&&!/^XXXXX[0-9]{4}[A-Z]$/.test(masked))throw new Error("PAN ke liye sirf masked format XXXXX1234X dein. Full PAN number enter na karein.");
-  if(kind==="vehicle_rc"&&!["cycle","two_wheeler","three_wheeler","four_wheeler"].includes(vehicle))throw new Error("Vehicle RC ke liye vehicle type select karein.");
-  if(kind==="vehicle_rc"&&["three_wheeler","four_wheeler"].includes(vehicle))throw new Error("3-Wheeler aur 4-Wheeler abhi launch-enabled nahi hain.");
-  const path=await uploadPrivatePartnerFile("partner-skills-private",$("complianceFile").files[0],15*1024*1024,user.id);
-  const {error}=await supabase.from("partner_compliance_documents").insert({
-   partner_user_id:user.id,document_kind:kind,document_label:$("complianceLabel").value.trim(),
-   masked_identifier:kind==="pan_card"?masked:null,vehicle_type:kind==="vehicle_rc"?vehicle:null,
-   object_path:path,status:"pending",verification_method:"admin_review"
+  if(!$("rcConsent").checked)throw new Error("Please provide consent before RC verification.");
+  const {data,error}=await supabase.functions.invoke("taskbuddy-kyc-rc-verify",{
+   body:{vehicle_number:$("rcVehicleNumber").value.trim(),consent:true}
   });
-  if(error)throw error;
-  $("complianceDocForm").reset();$("complianceKind").dispatchEvent(new Event("change"));
-  setStatus("Document securely uploaded. Admin verification is pending.","ok");
+  if(error)throw new Error(data?.error||error.message||"RC verification could not be completed.");
+  if(!data?.success)throw new Error(data?.error||"RC verification did not pass.");
+  $("rcVehicleNumber").value="";$("rcConsent").checked=false;
+  setStatus(data.message||"Vehicle RC verification completed. Admin activation is still required.","ok");
   await loadPartnerOnboarding();
- }catch(err){setStatus(err.message||"Compliance document could not be submitted.");}
- finally{busy($("submitComplianceDoc"),false,"Submit for Admin Verification");}
+ }catch(err){setStatus(err.message||"Vehicle RC verification could not be completed.");}
+ finally{busy($("verifyRcBtn"),false,"Verify Vehicle RC");}
 });
-
+ 
 async function syncPartnerNow(){
  if(partnerSyncBusy||!navigator.onLine)return;
  partnerSyncBusy=true;
