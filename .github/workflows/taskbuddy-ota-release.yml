@@ -38,6 +38,7 @@ jobs:
           mkdir -p apps/customer/www apps/partner/www apps/founder/www
           cp apps/customer/index.html apps/customer/www/index.html
           cp apps/customer/saarthi-widget.js apps/customer/www/saarthi-widget.js
+          cp apps/customer/customer-workspace.js apps/customer/www/customer-workspace.js
           cp apps/partner/index.html apps/partner/www/index.html
           cp apps/partner/saarthi-widget.js apps/partner/www/saarthi-widget.js
           cp apps/founder/index.html apps/founder/www/index.html
