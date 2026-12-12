@@ -172,6 +172,20 @@ async function finishGoogleLinkOrLogin(){
   return false;
 }
 
+let partnerResendTimer=null;
+let partnerResendUntil=0;
+function startPartnerResendCooldown(seconds=60){
+  partnerResendUntil=Date.now()+seconds*1000;
+  const button=$("resendOtp");
+  if(partnerResendTimer)clearInterval(partnerResendTimer);
+  const tick=()=>{
+    const remaining=Math.max(0,Math.ceil((partnerResendUntil-Date.now())/1000));
+    button.disabled=remaining>0;
+    button.textContent=remaining>0?"Resend OTP ("+remaining+"s)":"Resend OTP";
+    if(!remaining&&partnerResendTimer){clearInterval(partnerResendTimer);partnerResendTimer=null;}
+  };
+  tick();partnerResendTimer=setInterval(tick,1000);
+}
 function newOtpRequestId(){
   const id="TB-PART-"+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+"-"+Math.random().toString(36).slice(2));
   sessionStorage.setItem("taskbuddy_otp_request_id",id);
@@ -186,8 +200,10 @@ $("phoneForm").addEventListener("submit",async e=>{
     const {error}=await supabase.auth.signInWithOtp({phone,options:{shouldCreateUser:true,data:{taskbuddy_otp_request_id:requestId,taskbuddy_app:"partner"}}});
     if(error)throw error;
     sessionStorage.setItem("taskbuddy_partner_signup_phone",phone);
+    $("otp").value="";
     $("sentTo").textContent="OTP sent to "+phone;
     show("otpForm");
+    startPartnerResendCooldown(60);
     setStatus("OTP successfully sent.", "ok");
   }catch(err){setStatus(err.message||"OTP could not be requested.");}
   finally{busy($("sendOtp"),false,"Send OTP");}
@@ -196,9 +212,19 @@ $("resendOtp").addEventListener("click",async()=>{
   const phone=sessionStorage.getItem("taskbuddy_partner_signup_phone");
   if(!phone)return setStatus("Mobile number missing. Start again.");
   busy($("resendOtp"),true);
-  try{const requestId=newOtpRequestId();const {error}=await supabase.auth.signInWithOtp({phone,options:{shouldCreateUser:true,data:{taskbuddy_otp_request_id:requestId,taskbuddy_app:"partner"}}});if(error)throw error;setStatus("OTP successfully sent.","ok");}
-  catch(err){setStatus(err.message||"OTP could not be resent.");}
-  finally{busy($("resendOtp"),false,"Resend OTP");}
+  try{
+    const requestId=newOtpRequestId();
+    const {error}=await supabase.auth.signInWithOtp({phone,options:{shouldCreateUser:true,data:{taskbuddy_otp_request_id:requestId,taskbuddy_app:"partner"}}});
+    if(error)throw error;
+    $("otp").value="";
+    startPartnerResendCooldown(60);
+    setStatus("OTP successfully sent.","ok");
+  }catch(err){setStatus(err.message||"OTP could not be resent.");}
+  finally{
+    const cooling=Date.now()<partnerResendUntil;
+    $("resendOtp").disabled=cooling;
+    if(!cooling)$("resendOtp").textContent="Resend OTP";
+  }
 });
 $("backPhone").addEventListener("click",()=>show("phoneForm"));
 $("otpForm").addEventListener("submit",async e=>{
