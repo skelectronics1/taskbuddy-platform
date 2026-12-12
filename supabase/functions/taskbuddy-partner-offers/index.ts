@@ -5,7 +5,7 @@ const ANON=Deno.env.get("SUPABASE_ANON_KEY")??Deno.env.get("SUPABASE_PUBLISHABLE
 const SERVICE=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??"";
 const headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, x-client-info, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json","Cache-Control":"no-store"};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers});
-const normalizeSkill=(value:unknown)=>String(value??"").normalize("NFKC").trim().toLocaleLowerCase().replace(/\\s+/g," ");
+const normalizeSkill=(value:unknown)=>String(value??"").normalize("NFKC").trim().toLocaleLowerCase().replace(/\s+/g," ");
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers});
  if(req.method!=="POST")return json({success:false,error:"Method not allowed."},405);
