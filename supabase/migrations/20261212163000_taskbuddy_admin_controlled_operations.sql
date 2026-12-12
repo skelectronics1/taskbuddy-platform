@@ -322,3 +322,20 @@ begin
  end if;
  return new;
 end; $$;
+
+insert into public.taskbuddy_feature_controls(feature_key,display_name,description,enabled,category,is_locked) values
+('saarthi_customer_assistant','SAARTHI Customer Assistant','Customer-side booking guidance and service help.',false,'ai_controls',false),
+('saarthi_partner_assistant','SAARTHI Partner Assistant','Partner onboarding, job and safety guidance.',false,'ai_controls',false),
+('saarthi_admin_manager','SAARTHI Admin Business Manager','Founder-only operational analysis and admin assistance.',false,'ai_controls',false),
+('saarthi_booking_guidance','SAARTHI Booking Guidance','AI may help prepare booking details; cannot submit without Customer confirmation.',false,'ai_controls',false),
+('saarthi_price_suggestions','SAARTHI Price Suggestions','AI may suggest prices for Admin review; cannot publish or change quotes itself.',false,'ai_controls',false),
+('saarthi_support_drafts','SAARTHI Support Drafts','AI may draft support replies; Admin approval is required to send.',false,'ai_controls',false),
+('saarthi_operational_insights','SAARTHI Operational Insights','AI may summarize live platform metrics available to its role.',false,'ai_controls',false),
+('saarthi_auto_actions','SAARTHI Automated Actions','Automated high-impact actions. Keep OFF; Founder approval is mandatory.',false,'ai_controls',false),
+('saarthi_founder_approval_required','SAARTHI Founder Approval Required','Mandatory approval for refunds, payouts, suspensions, KYC decisions, pricing changes and production actions.',true,'ai_controls',true),
+('automatic_partner_dispatch','Automatic Partner Dispatch','Dispatch new eligible bookings to matching available Partners.',true,'operations',false),
+('customer_live_updates','Customer Live Booking Updates','Realtime booking status updates in Customer App.',true,'operations',false),
+('partner_live_updates','Partner Live Work Updates','Realtime job offer and booking updates in Partner App.',true,'operations',false),
+('razorpay_payments','Razorpay Payments','Future online payment gateway; not configured.',false,'integrations',false),
+('upi_gateway','UPI Gateway','Future direct UPI gateway integration; not configured.',false,'integrations',false)
+on conflict(feature_key) do update set display_name=excluded.display_name,description=excluded.description,category=excluded.category,is_locked=excluded.is_locked,updated_at=now();
