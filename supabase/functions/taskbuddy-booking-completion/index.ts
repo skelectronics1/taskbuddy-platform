@@ -18,9 +18,9 @@ Deno.serve(async(req:Request)=>{
  try{
   const {data:auth,error:authError}=await userClient.auth.getUser();
   const user=auth.user;if(authError||!user)return json({success:false,error:"Session is invalid."},401);
-  const role=user.app_metadata?.taskbuddy_role;
-  const selectedApp=user.user_metadata?.taskbuddy_app??user.app_metadata?.taskbuddy_role;
-  if(!["customer","partner"].includes(role)||selectedApp!==role)return json({success:false,error:"Only the active Customer or Partner app can use completion verification."},403);
+  const roles=Array.isArray(user.app_metadata?.taskbuddy_roles)?user.app_metadata.taskbuddy_roles:[user.app_metadata?.taskbuddy_role].filter(Boolean);
+  if(!roles.includes("customer")&&!roles.includes("partner"))return json({success:false,error:"This account is not authorized for TaskBuddy completion verification."},403);
+  let role: "customer" | "partner" | null = null;
   const body=await req.json().catch(()=>({}));
   const bookingId=String(body.booking_id??"");
   if(!/^[0-9a-f-]{36}$/i.test(bookingId))return json({success:false,error:"A valid booking ID is required."},400);
@@ -29,6 +29,9 @@ Deno.serve(async(req:Request)=>{
   const {data:booking,error:bookingError}=await admin.from("bookings").select("id,customer_user_id,partner_user_id,booking_status").eq("id",bookingId).maybeSingle();
   if(bookingError||!booking)return json({success:false,error:"Booking not found."},404);
   if(booking.booking_status!=="awaiting_customer_approval"||!booking.partner_user_id)return json({success:false,error:"Booking is not awaiting Customer completion approval."},409);
+  if(booking.customer_user_id===user.id && roles.includes("customer")) role="customer";
+  else if(booking.partner_user_id===user.id && roles.includes("partner")) role="partner";
+  else return json({success:false,error:"This account is not a participant in this booking."},403);
   if(role==="customer"){
    if(booking.customer_user_id!==user.id)return json({success:false,error:"This booking does not belong to your Customer account."},403);
    const {error:expireError}=await admin.from("booking_completion_challenges").update({consumed_at:new Date().toISOString()}).eq("booking_id",bookingId).is("consumed_at",null);
