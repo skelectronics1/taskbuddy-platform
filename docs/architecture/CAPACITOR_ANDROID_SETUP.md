@@ -10,8 +10,8 @@
 Capacitor 9 is the initial pinned major line. Current official setup requires Node.js 24+, Android Studio 2026.1.4+, and Android SDK API 26+ for Capacitor 9. Install the workspace dependencies, then run the matching `android:add:*` script to generate each native Android project. Run the matching `android:sync:*` script after web asset changes.
 
 ## Important limitations
-- Native Android projects have not yet been generated or built in this repository.
-- No APK or AAB exists yet; no signing keys, Play listing or release has been configured.
+- Native Android projects are generated on demand in GitHub Actions and are not committed to the repository. Customer, Partner and Founder/Admin unsigned debug APK builds have passed CI. These are test builds only: no release signing keys, AAB, Play listing or production release has been configured.
+- CI debug builds do not replace physical-device acceptance testing; camera, microphone, location permission prompts, OAuth redirects and file upload must still be tested on real Android devices.
 - The package IDs are initial identifiers and must be confirmed before the first public release; changing them after publication would create a different app identity.
 - Admin app distribution must remain private/restricted. Do not use a public consumer listing.
 - Customer/Partner backend functionality, Partner onboarding, Admin authorization and SAARTHI AI integrations are not implemented by these shells.

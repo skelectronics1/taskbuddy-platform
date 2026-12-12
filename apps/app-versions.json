@@ -1,0 +1,30 @@
+{
+  "product": "TaskBuddy",
+  "releaseChannel": "preview",
+  "backend": {
+    "provider": "Supabase",
+    "projectRef": "pmfsdxdtaeoahibvcqnx"
+  },
+  "apps": {
+    "customer": {
+      "version": "0.1.0",
+      "versionCode": 1,
+      "platform": "Android"
+    },
+    "partner": {
+      "version": "0.1.0",
+      "versionCode": 1,
+      "platform": "Android"
+    },
+    "founderAdmin": {
+      "version": "0.1.0",
+      "versionCode": 1,
+      "platform": "Android"
+    },
+    "adminWebsite": {
+      "version": "0.1.0",
+      "build": "Cloudflare Pages"
+    }
+  },
+  "versionPolicy": "Semantic Versioning: MAJOR breaking changes, MINOR new features, PATCH fixes. Increment Android versionCode for every Play Store release."
+}

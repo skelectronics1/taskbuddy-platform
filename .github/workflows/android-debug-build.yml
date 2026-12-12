@@ -2,10 +2,31 @@ name: Android Debug APKs
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/android-debug-build.yml'
+      - 'apps/customer/**'
+      - 'apps/partner/**'
+      - 'apps/founder/**'
+      - 'packages/**'
+      - 'scripts/set-android-version.mjs'
+      - 'apps/app-versions.json'
+      - 'package-lock.json'
   push:
     paths:
       - '.github/workflows/android-debug-build.yml'
+      - 'apps/customer/**'
+      - 'apps/partner/**'
+      - 'apps/founder/**'
+      - 'packages/**'
+      - 'scripts/set-android-version.mjs'
+      - 'apps/app-versions.json'
       - 'package.json'
+      - 'package-lock.json'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -16,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 3
       matrix:
         app: [customer, partner, founder]
 
@@ -52,6 +73,13 @@ jobs:
       - name: Sync web assets and Capacitor plugins
         run: npm run android:sync:${{ matrix.app }}
 
+      - name: Apply registered app version
+        run: node scripts/set-android-version.mjs ${{ matrix.app }}
+
+      - name: Read app version
+        id: app-version
+        run: echo "version=$(node -p "require('./apps/${{ matrix.app }}/package.json').version")" >> "$GITHUB_OUTPUT"
+
       - name: Build unsigned debug APK
         working-directory: apps/${{ matrix.app }}/android
         run: |
@@ -64,7 +92,7 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: taskbuddy-${{ matrix.app }}-debug-apk
+          name: taskbuddy-${{ matrix.app }}-v${{ steps.app-version.outputs.version }}-debug-apk
           path: apps/${{ matrix.app }}/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7

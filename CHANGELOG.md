@@ -1,0 +1,46 @@
+# TaskBuddy Changelog
+
+All apps use the same release number unless a platform-specific release is recorded below. Each app displays its version on the sign-in/start screen.
+
+## 0.1.0 — Preview foundation
+
+**Release channel:** Preview / internal testing  
+**Backend:** Supabase project `pmfsdxdtaeoahibvcqnx`
+
+### Customer Android
+- Customer signup and Google authorization UI foundation.
+- Supabase Auth client configured for the TaskBuddy project.
+- Customer profile persistence foundation.
+- Demo mode is explicitly temporary and does not save real bookings or data.
+
+### Partner Android
+- Separate Partner app shell and Supabase client configuration.
+- SAARTHI UI foundation; Partner authentication and role provisioning are not yet enabled.
+
+### Founder/Admin Android
+- Private Founder Google sign-in foundation.
+- Founder role bootstrap uses the protected Supabase Edge Function.
+- SAARTHI Admin interface foundation.
+
+### Private Admin website
+- Admin-only website hosted as a separate Cloudflare Pages site path.
+- Uses the same Supabase project and Founder/Admin identity as the Admin Android app.
+- Security headers and protected Founder bootstrap flow included.
+
+### Backend and security
+- Supabase Auth, customer profile and SAARTHI schema foundations.
+- RLS and private attachment storage policies.
+- `bootstrap-founder-admin` and `saarthi-chat` Edge Functions deployed with JWT verification.
+
+### Not included in this preview release
+- Live bookings, Partner onboarding and role provisioning.
+- Real AI replies until the OpenAI API key/billing is configured.
+- SMS OTP delivery, payment gateways, Maps API, push notifications and KYC issuer verification.
+- Production release signing and Play Store publication.
+
+## Versioning policy
+- **MAJOR**: incompatible or breaking changes.
+- **MINOR**: new user-facing features.
+- **PATCH**: bug fixes and security corrections.
+- Android Play Store releases must increment `versionCode`; debug preview builds keep the current internal code.
+- Every release must include date, app, version, changes, fixes and pending limitations here.

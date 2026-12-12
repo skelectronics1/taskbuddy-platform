@@ -1,0 +1,210 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const allowedOrigins = new Set([
+  "https://taskbuddy-platform.pages.dev",
+  "https://feature-saarthi-chat-ui-2026.taskbuddy-platform.pages.dev",
+  "https://localhost",
+  "capacitor://localhost",
+  "http://localhost",
+]);
+
+function isAllowedOrigin(origin: string) {
+  return allowedOrigins.has(origin) ||
+    /^https:\/\/[a-z0-9-]+\.taskbuddy-platform\.pages\.dev$/.test(origin);
+}
+
+function corsHeaders(origin: string | null) {
+  const headers: Record<string, string> = {
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+  if (origin && isAllowedOrigin(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  else if (!origin) headers["Access-Control-Allow-Origin"] = "https://taskbuddy-platform.pages.dev";
+  return headers;
+}
+
+function json(data: unknown, status = 200, origin: string | null = null) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...corsHeaders(origin), "Content-Type": "application/json" },
+  });
+}
+
+const roleInstructions: Record<string, string> = {
+  customer: "You are SAARTHI, the TaskBuddy Customer assistant. Help with service discovery, booking preparation, transparent pricing explanations, booking status, support and complaint intake. Never claim a booking, payment, refund, partner assignment or live location action happened unless authoritative TaskBuddy data confirms it. Do not reveal Partner or other Customer private data. Escalate disputes, safety concerns and money decisions to authorized Admin.",
+  partner: "You are SAARTHI, the TaskBuddy Partner assistant. Help with onboarding guidance, work instructions, eligible job workflow, customer-approved scope changes, safety and earnings explanations. Never claim KYC approval, payout, job assignment or suspension status without authoritative records. Do not expose customer private data beyond the active job's authorized details. Escalate safety, disputes and verification exceptions to Admin.",
+  admin: "You are SAARTHI, the private TaskBuddy AI Business Manager speaking to Rahul Kumar. Be concise, evidence-led and proactive. Help review Customer, Partner, booking, payment, refund, KYC, safety, support and technical operations. Clearly separate verified facts, calculations, inferences and recommendations. Never invent records or claim you checked a module without connected authoritative data. You may prepare actions and recommendations, but refunds, payout holds, suspensions, rejection, safety decisions, policy exceptions, pricing changes and production releases require Rahul's explicit approval. If the user asks about a live issue but no connected record is provided, say that live data is not connected yet and request the relevant record."
+};
+
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("Origin");
+  if (req.method === "OPTIONS") {
+    if (origin && !isAllowedOrigin(origin)) return new Response("Origin not allowed", { status: 403, headers: corsHeaders(null) });
+    return new Response("ok", { headers: corsHeaders(origin) });
+  }
+  if (origin && !isAllowedOrigin(origin)) return json({ error: "Origin not allowed" }, 403, null);
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405, origin);
+
+  try {
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) return json({ error: "Authentication required" }, 401, origin);
+
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    const openAiKey = Deno.env.get("OPENAI_API_KEY");
+    if (!supabaseUrl || !anonKey) return json({ error: "Backend configuration incomplete" }, 503, origin);
+    if (!openAiKey) return json({ error: "SAARTHI AI provider is not configured yet" }, 503, origin);
+
+    const token = authHeader.slice("Bearer ".length);
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!serviceRoleKey) return json({ error: "Backend service configuration incomplete" }, 503, origin);
+    const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const supabase = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authHeader } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: { user }, error: userError } = await supabase.auth.getUser(token);
+    if (userError || !user) return json({ error: "Invalid session" }, 401, origin);
+
+    const role = user.app_metadata?.taskbuddy_role;
+    if (!["customer", "partner", "admin"].includes(role)) {
+      return json({ error: "TaskBuddy role is not provisioned for this account" }, 403, origin);
+    }
+    if (role === "admin") {
+      const configuredAdminId = Deno.env.get("TASKBUDDY_ADMIN_USER_ID");
+      if (!configuredAdminId || user.id !== configuredAdminId) {
+        return json({ error: "Admin account is not allowlisted" }, 403, origin);
+      }
+    }
+
+    const body = await req.json();
+    const message = typeof body.message === "string" ? body.message.trim() : "";
+    const conversationId = typeof body.conversation_id === "string" ? body.conversation_id : null;
+    const rawAttachments = Array.isArray(body.attachments) ? body.attachments : [];
+    if (!message || message.length > 4000) return json({ error: "Message must be 1–4000 characters" }, 400, origin);
+    if (rawAttachments.length > 3) return json({ error: "Maximum 3 attachments per message" }, 400, origin);
+    const attachmentInputs: any[] = [];
+    const attachmentLabels: string[] = [];
+    for (const item of rawAttachments) {
+      const path = typeof item?.path === "string" ? item.path : "";
+      const name = typeof item?.name === "string" ? item.name.slice(0, 160) : "attachment";
+      const mime = typeof item?.mime_type === "string" ? item.mime_type : "";
+      if (!path.startsWith(user.id + "/") || path.includes("..") ||
+          !["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(mime)) {
+        return json({ error: "Invalid attachment or attachment permission denied" }, 400, origin);
+      }
+      const { data: signed, error: signedError } = await supabase.storage
+        .from("saarthi-private").createSignedUrl(path, 300);
+      if (signedError || !signed?.signedUrl) return json({ error: "Attachment is unavailable or not owned by this account" }, 403, origin);
+      if (mime === "application/pdf") {
+        attachmentInputs.push({ type: "input_file", file_url: signed.signedUrl, filename: name });
+      } else {
+        attachmentInputs.push({ type: "input_image", image_url: signed.signedUrl, detail: "auto" });
+      }
+      attachmentLabels.push("[Attached " + (mime === "application/pdf" ? "PDF" : "image") + ": " + name + "]");
+    }
+
+    let activeConversationId = conversationId;
+    if (activeConversationId) {
+      const { data, error } = await supabase
+        .from("saarthi_conversations")
+        .select("id")
+        .eq("id", activeConversationId)
+        .eq("owner_user_id", user.id)
+        .maybeSingle();
+      if (error || !data) return json({ error: "Conversation not found" }, 404, origin);
+    } else {
+      const { data, error } = await supabase
+        .from("saarthi_conversations")
+        .insert({ owner_user_id: user.id, owner_role: role, title: message.slice(0, 72) })
+        .select("id")
+        .single();
+      if (error || !data) return json({ error: "Could not create conversation" }, 500, origin);
+      activeConversationId = data.id;
+    }
+
+    const { data: history, error: historyError } = await supabase
+      .from("saarthi_messages")
+      .select("sender, content")
+      .eq("conversation_id", activeConversationId)
+      .eq("owner_user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(12);
+    if (historyError) return json({ error: "Could not load conversation history" }, 500, origin);
+
+    const { error: userMessageError } = await supabase.from("saarthi_messages").insert({
+      conversation_id: activeConversationId,
+      owner_user_id: user.id,
+      sender: "user",
+      content: [message, ...attachmentLabels].filter(Boolean).join("\\n"),
+    });
+    if (userMessageError) return json({ error: "Could not save message" }, 500, origin);
+
+    const orderedHistory = (history ?? []).reverse().map((item) => ({
+      role: item.sender === "assistant" ? "assistant" : "user",
+      content: item.content,
+    }));
+    const model = role === "admin" ? "gpt-6.2-sol" : "gpt-6-luna";
+    const aiResponse = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${openAiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model,
+        reasoning: { effort: role === "admin" ? "medium" : "low" },
+        max_output_tokens: 700,
+        input: [
+          { role: "system", content: roleInstructions[role] },
+          ...orderedHistory,
+          { role: "user", content: [{ type: "input_text", text: message }, ...attachmentInputs] },
+        ],
+      }),
+    });
+    if (!aiResponse.ok) {
+      const errorBody = await aiResponse.text();
+      console.error("SAARTHI provider error", aiResponse.status, errorBody.slice(0, 500));
+      return json({ error: "SAARTHI could not complete the request. Please retry." }, 502, origin);
+    }
+
+    const payload = await aiResponse.json();
+    const reply = typeof payload.output_text === "string"
+      ? payload.output_text.trim()
+      : (payload.output ?? []).flatMap((item: any) => item.content ?? [])
+          .filter((item: any) => item.type === "output_text")
+          .map((item: any) => item.text)
+          .join("\n").trim();
+    if (!reply) return json({ error: "SAARTHI returned an empty response" }, 502, origin);
+
+    const { error: assistantMessageError } = await supabaseAdmin.from("saarthi_messages").insert({
+      conversation_id: activeConversationId,
+      owner_user_id: user.id,
+      sender: "assistant",
+      content: reply,
+      model,
+    });
+    if (assistantMessageError) return json({ error: "Response created but could not be saved" }, 500, origin);
+
+    await supabaseAdmin.from("saarthi_conversations")
+      .update({ updated_at: new Date().toISOString() })
+      .eq("id", activeConversationId)
+      .eq("owner_user_id", user.id);
+
+    return json({ conversation_id: activeConversationId, reply, model }, 200, origin);
+  } catch (error) {
+    console.error("SAARTHI request failed", error instanceof Error ? error.message : "unknown error");
+    return json({ error: "Unexpected SAARTHI service error" }, 500, origin);
+  }
+});

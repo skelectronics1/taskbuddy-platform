@@ -1,0 +1,73 @@
+name: Cloudflare Admin website build
+
+on:
+  pull_request:
+    paths:
+      - "apps/admin-web/**"
+      - "scripts/build-admin.mjs"
+      - "worker/**"
+      - "wrangler.toml"
+      - "wrangler.worker.toml"
+      - "docs/operations/CLOUDFLARE_ADMIN_DEPLOYMENT.md"
+      - ".github/workflows/cloudflare-admin-build.yml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/admin-web/**"
+      - "scripts/build-admin.mjs"
+      - "worker/**"
+      - "wrangler.toml"
+      - "wrangler.worker.toml"
+      - "package.json"
+      - ".github/workflows/cloudflare-admin-build.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build Admin-only static output
+        run: node scripts/build-admin.mjs
+      - name: Validate Worker and Admin JavaScript
+        run: |
+          node --check worker/index.js
+          node --input-type=module --check < apps/admin-web/saarthi-widget.js
+          node --input-type=module --check < apps/admin-web/admin.js
+          grep -q 'Content-Security-Policy' worker/index.js
+          grep -q 'src="./admin.js"' apps/admin-web/index.html
+          ! grep -q '<script type="module">' apps/admin-web/index.html
+      - name: Verify only Admin website is published
+        run: |
+          test -f dist/admin/index.html
+          test -f dist/admin/saarthi-widget.js
+          test -f dist/index.html
+          test -f dist/404.html
+          test -f dist/_headers
+          grep -q 'Content-Security-Policy:' dist/_headers
+          grep -q 'Strict-Transport-Security:' dist/_headers
+          ! grep -q 'window.location.replace' dist/index.html
+          test ! -e dist/customer
+          test ! -e dist/partner
+          grep -q 'bootstrap-founder-admin' dist/admin/admin.js
+          cmp -s wrangler.toml wrangler.worker.toml
+          grep -q '^main = "worker/index.js"$' wrangler.worker.toml
+          grep -q '^\[assets\]$' wrangler.worker.toml
+          grep -q 'directory = "./dist"' wrangler.worker.toml
+          grep -q 'binding = "STATIC_ASSETS"' wrangler.worker.toml
+          grep -q '^\[previews\]$' wrangler.worker.toml
+          ! grep -q 'binding = "ASSETS"' wrangler.worker.toml
+      - name: Validate Wrangler deployment bundle without publishing
+        run: npx --yes wrangler@4 deploy --dry-run --config wrangler.worker.toml

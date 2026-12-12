@@ -8,12 +8,14 @@
     "apps/founder"
   ],
   "scripts": {
+    "build:admin": "node scripts/build-admin.mjs",
     "android:add:customer": "npm run android:add --workspace @taskbuddy/customer",
     "android:add:partner": "npm run android:add --workspace @taskbuddy/partner",
     "android:add:founder": "npm run android:add --workspace @taskbuddy/founder",
     "android:sync:customer": "npm run android:sync --workspace @taskbuddy/customer",
     "android:sync:partner": "npm run android:sync --workspace @taskbuddy/partner",
-    "android:sync:founder": "npm run android:sync --workspace @taskbuddy/founder"
+    "android:sync:founder": "npm run android:sync --workspace @taskbuddy/founder",
+    "doctor": "node scripts/taskbuddy-doctor.mjs"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.0.0",
