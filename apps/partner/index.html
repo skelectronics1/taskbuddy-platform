@@ -619,6 +619,8 @@ async function syncPartnerNow(){
 async function startPartnerLiveSync(user){
  if(partnerSyncChannel)supabase.removeChannel(partnerSyncChannel);
  if(!user){partnerSyncChannel=null;return;}
+ const {data:liveFlag,error:liveFlagError}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","partner_live_updates").maybeSingle();
+ if(liveFlagError||liveFlag?.enabled===false){partnerSyncChannel=null;return;}
  partnerSyncChannel=supabase.channel("partner-live-"+user.id)
   .on("postgres_changes",{event:"*",schema:"public",table:"partner_profiles",filter:"user_id=eq."+user.id},syncPartnerNow)
   .on("postgres_changes",{event:"*",schema:"public",table:"bookings",filter:"partner_user_id=eq."+user.id},syncPartnerNow)
