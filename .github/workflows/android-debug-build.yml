@@ -101,7 +101,7 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           import re
-          root = Path("apps/\${{ matrix.app }}/android/app/src/main")
+          root = Path("apps/${{ matrix.app }}/android/app/src/main")
           manifest_path = root / "AndroidManifest.xml"
           manifest = manifest_path.read_text()
           permissions = [
@@ -112,7 +112,7 @@ jobs:
           for permission in permissions:
               tag = f'<uses-permission android:name="{permission}" />'
               if permission not in manifest:
-                  manifest = manifest.replace("<application", f"    {tag}\\n    <application", 1)
+                  manifest = manifest.replace("<application", f"    {tag}\n    <application", 1)
           manifest_path.write_text(manifest)
 
           java_files = list(root.rglob("MainActivity.java"))
