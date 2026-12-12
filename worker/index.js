@@ -3,7 +3,8 @@ export default {
     const url = new URL(request.url);
     // Public root and OAuth fallback always return to Customer, never Admin.
     if (url.pathname === "/" || url.pathname === "/index.html") {
-      return Response.redirect(new URL("/customer/", url), 302);
+      const destination = url.searchParams.get("tb_partner_native_oauth") === "1" ? "/partner/" : "/customer/";
+      return Response.redirect(new URL(destination + url.search + url.hash, url), 302);
     }
     const assetResponse = await env.STATIC_ASSETS.fetch(request);
     const headers = new Headers(assetResponse.headers);
