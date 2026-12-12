@@ -704,12 +704,139 @@ export type Database = {
         }
         Relationships: []
       }
+      taskbuddy_edge_rate_limits: {
+        Row: {
+          expires_at: string
+          key_hash: string
+          request_count: number
+          scope: string
+          window_started_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          expires_at: string
+          key_hash: string
+          request_count: number
+          scope: string
+          window_started_at: string
+        }
+        Update: {
+          expires_at?: string
+          key_hash?: string
+          request_count?: number
+          scope?: string
+          window_started_at?: string
+        }
+        Relationships: []
+      }
+      taskbuddy_phone_otp_challenges: {
+        Row: {
+          app_name: string | null
+          attempts: number
+          consumed_at: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          invalidated_at: string | null
+          otp_hash: string
+          phone_e164: string
+          provider_request_id: string | null
+          provider_status: string | null
+          purpose: string
+          request_id: string | null
+          status: string
+          verified_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          app_name?: string | null
+          attempts?: number
+          consumed_at?: string | null
+          created_at?: string
+          expires_at: string
+          id?: string
+          invalidated_at?: string | null
+          otp_hash: string
+          phone_e164: string
+          provider_request_id?: string | null
+          provider_status?: string | null
+          purpose: string
+          request_id?: string | null
+          status?: string
+          verified_at?: string | null
+        }
+        Update: {
+          app_name?: string | null
+          attempts?: number
+          consumed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          invalidated_at?: string | null
+          otp_hash?: string
+          phone_e164?: string
+          provider_request_id?: string | null
+          provider_status?: string | null
+          purpose?: string
+          request_id?: string | null
+          status?: string
+          verified_at?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      consume_taskbuddy_rate_limit: {
+        Args: {
+          p_key_hash: string
+          p_limit: number
+          p_scope: string
+          p_window_seconds: number
+        }
+        Returns: boolean
+      }
+      create_taskbuddy_phone_otp_challenge: {
+        Args: {
+          p_app_name: string
+          p_expires_at: string
+          p_otp_hash: string
+          p_phone: string
+          p_purpose: string
+          p_request_id: string
+        }
+        Returns: string
+      }
+      set_taskbuddy_phone_otp_delivery: {
+        Args: {
+          p_challenge_id: string
+          p_delivered: boolean
+          p_provider_request_id?: string
+        }
+        Returns: boolean
+      }
       taskbuddy_app_role: { Args: Record<PropertyKey, never>; Returns: string }
+      taskbuddy_lookup_auth_user_by_phone: {
+        Args: { p_phone: string }
+        Returns: {
+          app_metadata: Json
+          phone_confirmed_at: string
+          user_id: string
+        }[]
+      }
+      verify_taskbuddy_phone_otp_challenge: {
+        Args: {
+          p_app_name: string
+          p_candidate_hash: string
+          p_challenge_id: string
+          p_phone: string
+          p_purpose: string
+          p_request_id: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       [_ in never]: never
