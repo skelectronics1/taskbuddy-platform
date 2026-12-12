@@ -52,14 +52,20 @@ Deno.serve(async (req: Request) => {
     if (!user.phone || !user.phone_confirmed_at) return json(origin, 403, { error: "A verified mobile number is required before app activation." });
     if (!/^\+91[6-9][0-9]{9}$/.test(user.phone)) return json(origin, 403, { error: "Only verified Indian mobile numbers are supported." });
     const existingRole = String(user.app_metadata?.taskbuddy_role || "");
-    const otpVerified = user.app_metadata?.taskbuddy_otp_verified === true;
-    const otpApp = String(user.app_metadata?.taskbuddy_otp_app || "");
-    if (!otpVerified || otpApp !== role || existingRole !== role) {
-      return json(origin, 403, { error: "A valid app-specific phone OTP verification is required before account activation." });
+    const existingRoles = Array.isArray(user.app_metadata?.taskbuddy_roles)
+      ? user.app_metadata.taskbuddy_roles.filter((value: unknown): value is string => typeof value === "string")
+      : (existingRole ? [existingRole] : []);
+    if (!existingRoles.includes(role)) {
+      return json(origin, 403, { error: "This account is not registered for the requested TaskBuddy app. Verify your mobile number in that app first." });
     }
     const admin = adminClient();
     const { error: updateError } = await admin.auth.admin.updateUserById(user.id, {
-      app_metadata: { ...(user.app_metadata || {}), taskbuddy_role: role },
+      app_metadata: {
+        ...(user.app_metadata || {}),
+        taskbuddy_role: existingRole || role,
+        taskbuddy_roles: Array.from(new Set([...existingRoles, role])),
+      },
+      user_metadata: { ...(user.user_metadata || {}), taskbuddy_app: role },
     });
     if (updateError) {
       console.error("Role provisioning failed", updateError.message);
