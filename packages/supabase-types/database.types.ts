@@ -360,6 +360,85 @@ export type Database = {
         }
         Relationships: []
       }
+      partner_identity_verifications: {
+        Row: {
+          admin_note: string | null
+          consent_at: string | null
+          consent_text_version: string | null
+          created_at: string
+          expires_at: string | null
+          id: string
+          identity_type: string
+          masked_identifier: string | null
+          partner_user_id: string
+          provider: string
+          provider_message: string | null
+          provider_reference: string | null
+          provider_session_id: string | null
+          provider_status_code: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          updated_at: string
+          verification_method: string
+          verified_address: Json | null
+          verified_at: string | null
+          verified_date_of_birth: string | null
+          verified_name: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          admin_note?: string | null
+          consent_at?: string | null
+          consent_text_version?: string | null
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          identity_type: string
+          masked_identifier?: string | null
+          partner_user_id: string
+          provider?: string
+          provider_message?: string | null
+          provider_reference?: string | null
+          provider_session_id?: string | null
+          provider_status_code?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          verification_method: string
+          verified_address?: Json | null
+          verified_at?: string | null
+          verified_date_of_birth?: string | null
+          verified_name?: string | null
+        }
+        Update: {
+          admin_note?: string | null
+          consent_at?: string | null
+          consent_text_version?: string | null
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          identity_type?: string
+          masked_identifier?: string | null
+          partner_user_id?: string
+          provider?: string
+          provider_message?: string | null
+          provider_reference?: string | null
+          provider_session_id?: string | null
+          provider_status_code?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          verification_method?: string
+          verified_address?: Json | null
+          verified_at?: string | null
+          verified_date_of_birth?: string | null
+          verified_name?: string | null
+        }
+        Relationships: []
+      }
       partner_kyc_access_audit: {
         Row: {
           action: string
