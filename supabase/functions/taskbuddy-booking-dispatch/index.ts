@@ -25,9 +25,8 @@ Deno.serve(async (req: Request) => {
     const { data: authData, error: authError } = await userClient.auth.getUser();
     const user = authData.user;
     if (authError || !user) return json({ success: false, error: "Customer session is invalid." }, 401);
-    const roles = Array.isArray(user.app_metadata?.taskbuddy_roles) ? user.app_metadata.taskbuddy_roles : [user.app_metadata?.taskbuddy_role];
-    const selectedApp = user.user_metadata?.taskbuddy_app ?? user.app_metadata?.taskbuddy_role;
-    if (!roles.includes("customer") || selectedApp !== "customer") return json({ success: false, error: "Only the signed-in Customer can dispatch their booking." }, 403);
+    const roles = Array.isArray(user.app_metadata?.taskbuddy_roles) ? user.app_metadata.taskbuddy_roles : [user.app_metadata?.taskbuddy_role].filter(Boolean);
+    if (!roles.includes("customer")) return json({ success: false, error: "Only an authorized TaskBuddy Customer account can dispatch a booking." }, 403);
     const body = await req.json().catch(() => ({}));
     const bookingId = String(body.booking_id ?? "");
     if (!/^[0-9a-f-]{36}$/i.test(bookingId)) return json({ success: false, error: "A valid booking ID is required." }, 400);
