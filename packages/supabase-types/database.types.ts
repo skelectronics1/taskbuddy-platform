@@ -88,6 +88,107 @@ export type Database = {
         }
         Relationships: []
       }
+      booking_area_controls: {
+        Row: {
+          area_id: string
+          daily_limit: number | null
+          enabled: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          area_id: string
+          daily_limit?: number | null
+          enabled?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          area_id?: string
+          daily_limit?: number | null
+          enabled?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_area_controls_area_id_fkey"
+            columns: ["area_id"]
+            isOneToOne: true
+            referencedRelation: "service_areas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      booking_area_service_controls: {
+        Row: {
+          area_id: string
+          daily_limit: number | null
+          enabled: boolean
+          service_category_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          area_id: string
+          daily_limit?: number | null
+          enabled?: boolean
+          service_category_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          area_id?: string
+          daily_limit?: number | null
+          enabled?: boolean
+          service_category_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_area_service_controls_area_id_fkey"
+            columns: ["area_id"]
+            isOneToOne: false
+            referencedRelation: "service_areas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_area_service_controls_service_category_id_fkey"
+            columns: ["service_category_id"]
+            isOneToOne: false
+            referencedRelation: "service_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      booking_control_settings: {
+        Row: {
+          daily_limit: number | null
+          global_enabled: boolean
+          id: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          daily_limit?: number | null
+          global_enabled?: boolean
+          id?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          daily_limit?: number | null
+          global_enabled?: boolean
+          id?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       booking_events: {
         Row: {
           actor_role: string
@@ -1012,6 +1113,115 @@ export type Database = {
           request_count?: number
           scope?: string
           window_started_at?: string
+        }
+        Relationships: []
+      }
+      taskbuddy_finance_ledger: {
+        Row: {
+          amount: number
+          booking_id: string | null
+          created_at: string
+          created_by: string
+          currency: string
+          description: string
+          direction: string
+          entry_type: string
+          external_reference: string | null
+          id: string
+          metadata: NonNullable<Json>
+          partner_user_id: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          booking_id?: string | null
+          created_at?: string
+          created_by: string
+          currency?: string
+          description: string
+          direction: string
+          entry_type: string
+          external_reference?: string | null
+          id?: string
+          metadata?: NonNullable<Json>
+          partner_user_id?: string | null
+          status?: string
+        }
+        Update: {
+          amount?: number
+          booking_id?: string | null
+          created_at?: string
+          created_by?: string
+          currency?: string
+          description?: string
+          direction?: string
+          entry_type?: string
+          external_reference?: string | null
+          id?: string
+          metadata?: NonNullable<Json>
+          partner_user_id?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "taskbuddy_finance_ledger_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      taskbuddy_founder_approvals: {
+        Row: {
+          action_key: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          details: string
+          id: string
+          proposed_payload: NonNullable<Json>
+          requested_by: string
+          status: string
+          target_id: string | null
+          target_type: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          action_key: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          details: string
+          id?: string
+          proposed_payload?: NonNullable<Json>
+          requested_by: string
+          status?: string
+          target_id?: string | null
+          target_type?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          action_key?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          details?: string
+          id?: string
+          proposed_payload?: NonNullable<Json>
+          requested_by?: string
+          status?: string
+          target_id?: string | null
+          target_type?: string | null
+          title?: string
+          updated_at?: string
         }
         Relationships: []
       }
