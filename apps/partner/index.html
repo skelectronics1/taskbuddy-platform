@@ -203,6 +203,19 @@ function isTaskBuddyAppRole(user,role){
  return hasTaskBuddyRole(user,role)&&selected===role;
 }
 const isNativePartnerApp = !!window.Capacitor?.isNativePlatform?.();
+async function getNativePartnerGoogleCredential(){
+  const module=await import("./native-google-auth.bundle.js");
+  return module.getTaskBuddyGoogleCredential();
+}
+async function finishNativePartnerGoogleLogin(credential){
+  const {data,error}=await supabase.auth.signInWithIdToken({
+    provider:"google",token:credential.idToken,access_token:credential.accessToken,nonce:credential.nonce
+  });
+  if(error)throw error;
+  const completed=await finishGoogleLinkOrLogin();
+  if(!completed)throw new Error("This Google account is not linked to a verified TaskBuddy Partner account. Please complete Partner signup first.");
+  return data;
+}
 const partnerOAuthRedirect = isNativePartnerApp
   ? "taskbuddypartner://auth/callback"
   : window.location.origin + window.location.pathname;
@@ -436,13 +449,28 @@ $("googleLink").addEventListener("click",async()=>{
       const completed=await finishGoogleLinkOrLogin();
       if(completed)return;
     }
-    const {error}=await supabase.auth.linkIdentity({provider:"google",options:{redirectTo:partnerOAuthRedirect,queryParams:{prompt:"select_account"}}});
-    if(error)throw error;
+    if(isNativePartnerApp){
+      const credential=await getNativePartnerGoogleCredential();
+      const {error}=await supabase.auth.linkIdentity({provider:"google",token:credential.idToken,access_token:credential.accessToken,nonce:credential.nonce});
+      if(error)throw error;
+      const completed=await finishGoogleLinkOrLogin();
+      if(!completed)throw new Error("Google identity was linked, but Partner profile setup could not be completed.");
+    }else{
+      const {error}=await supabase.auth.linkIdentity({provider:"google",options:{redirectTo:partnerOAuthRedirect,queryParams:{prompt:"select_account"}}});
+      if(error)throw error;
+    }
   }catch(err){setStatus(err.message||"Google linking could not start.");busy($("googleLink"),false,"Authorize with Google");}
 });
 $("loginGoogle").addEventListener("click",async()=>{
   busy($("loginGoogle"),true);
-  try{const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:partnerOAuthRedirect,queryParams:{prompt:"select_account"}}});if(error)throw error;}
+  try{
+    if(isNativePartnerApp){
+      const credential=await getNativePartnerGoogleCredential();
+      await finishNativePartnerGoogleLogin(credential);
+    }else{
+      const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:partnerOAuthRedirect,queryParams:{prompt:"select_account"}}});
+      if(error)throw error;
+    }
   catch(err){setStatus(err.message||"Google sign-in could not start.");busy($("loginGoogle"),false,"Continue with Google (existing Partner)");}
 });
 // Android OAuth callback: exchange the PKCE code inside the Partner app, then route to Partner home.
