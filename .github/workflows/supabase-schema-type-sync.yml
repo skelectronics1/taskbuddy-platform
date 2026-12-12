@@ -9,6 +9,7 @@ on:
     paths:
       - "supabase/migrations/**"
       - "supabase/config.toml"
+      - ".github/workflows/supabase-schema-type-sync.yml"
 
 permissions:
   contents: write
