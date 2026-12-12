@@ -191,6 +191,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             <div id="mySupportTickets" aria-live="polite"><p>Submit a request or refresh to see your support history.</p></div>
           </section>
         </section>
+        <div id="customerWorkspace"></div>
       </section>
       <div id="status" class="status" role="status"></div>
     </section>
@@ -224,6 +225,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <script type="module">
     import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm";
     import { mountSaarthi } from "./saarthi-widget.js";
+    import { mountCustomerWorkspace } from "./customer-workspace.js";
 
     const SUPABASE_URL = "https://pmfsdxdtaeoahibvcqnx.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG";
@@ -883,10 +885,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     })();
     // Show chat only after Supabase confirms a real Customer session with a trusted role claim.
     let customerSaarthi = null;
+    let customerWorkspace = null;
     supabase.auth.onAuthStateChange((_event, session) => {
       const allowed = isTaskBuddyAppRole(session?.user, "customer");
       if (allowed && !customerSaarthi) customerSaarthi = mountSaarthi({ supabase, expectedRole: "customer" });
       if (!allowed && customerSaarthi) { customerSaarthi.destroy(); customerSaarthi = null; }
+      if (allowed && !customerWorkspace) customerWorkspace = mountCustomerWorkspace({ supabase, expectedRole: "customer" });
+      if (!allowed && customerWorkspace) { customerWorkspace.destroy(); customerWorkspace = null; }
     });
 
     // Live profile + booking synchronization: Realtime first, foreground refresh and 30s safety refresh.
