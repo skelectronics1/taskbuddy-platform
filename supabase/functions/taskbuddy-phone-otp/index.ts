@@ -89,8 +89,9 @@ Deno.serve(async (req: Request) => {
     const ipKey = await sha256(ip + ":" + providerKey);
 
     if (body.action === "send") {
-      if (!templateId) return json({ error: "Approved SMS template is not configured." }, 503, origin);
-
+      // APITxT provides a no-DLT OTP route for eligible accounts.
+      // Use an account template only when configured; otherwise omit it and
+      // let APITxT apply its approved default no-DLT OTP route.
       const [phoneLimit, ipLimit] = await Promise.all([
         supabase.rpc("consume_taskbuddy_rate_limit", {
           p_scope: "otp_phone_minute", p_key_hash: phoneKey, p_limit: 3, p_window_seconds: 60,
@@ -121,8 +122,9 @@ Deno.serve(async (req: Request) => {
       if (createError || !challengeId) return json({ error: "Could not safely create OTP challenge." }, 503, origin);
 
       const params = new URLSearchParams({
-        authkey: providerKey, mobile: phone.slice(3), country: "91", otp, channel: "sms", template_id: templateId,
+        authkey: providerKey, mobile: phone.slice(3), country: "91", otp, channel: "sms",
       });
+      if (templateId) params.set("template_id", templateId);
       let providerResponse: Response;
       try {
         providerResponse = await fetch("https://apitxt.com/api/sendOTP", {
