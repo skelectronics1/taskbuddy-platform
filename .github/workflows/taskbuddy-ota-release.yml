@@ -42,6 +42,7 @@ jobs:
           cp apps/partner/saarthi-widget.js apps/partner/www/saarthi-widget.js
           cp apps/founder/index.html apps/founder/www/index.html
           cp apps/founder/admin.js apps/founder/www/admin.js
+          cp apps/founder/booking-controls.js apps/founder/www/booking-controls.js
           cp apps/founder/saarthi-widget.js apps/founder/www/saarthi-widget.js
           # Fail closed unless every native app bundle contains the OTA readiness call.
           for APP in customer partner founder; do
