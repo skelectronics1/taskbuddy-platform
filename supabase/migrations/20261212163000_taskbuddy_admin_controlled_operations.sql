@@ -339,3 +339,21 @@ insert into public.taskbuddy_feature_controls(feature_key,display_name,descripti
 ('razorpay_payments','Razorpay Payments','Future online payment gateway; not configured.',false,'integrations',false),
 ('upi_gateway','UPI Gateway','Future direct UPI gateway integration; not configured.',false,'integrations',false)
 on conflict(feature_key) do update set display_name=excluded.display_name,description=excluded.description,category=excluded.category,is_locked=excluded.is_locked,updated_at=now();
+
+create or replace function public.admin_set_taskbuddy_feature_control(p_feature_key text,p_enabled boolean,p_note text)
+returns jsonb language plpgsql set search_path=''
+as $$
+declare v_old boolean; v_locked boolean; v_name text;
+begin
+ if (select public.taskbuddy_app_role())<>'admin' then raise exception 'ADMIN_REQUIRED'; end if;
+ if p_note is null or length(btrim(p_note))<3 then raise exception 'ADMIN_ACTION_NOTE_REQUIRED'; end if;
+ select enabled,is_locked,display_name into v_old,v_locked,v_name from public.taskbuddy_feature_controls where feature_key=p_feature_key for update;
+ if not found then raise exception 'FEATURE_NOT_FOUND'; end if;
+ if v_locked then raise exception 'FEATURE_CONTROL_LOCKED'; end if;
+ update public.taskbuddy_feature_controls set enabled=p_enabled,updated_by=(select auth.uid()),updated_at=now() where feature_key=p_feature_key;
+ insert into public.taskbuddy_feature_control_audit(feature_key,old_enabled,new_enabled,actor_user_id,note)
+ values(p_feature_key,v_old,p_enabled,(select auth.uid()),btrim(p_note));
+ return jsonb_build_object('success',true,'feature_key',p_feature_key,'enabled',p_enabled,'display_name',v_name);
+end; $$;
+revoke all on function public.admin_set_taskbuddy_feature_control(text,boolean,text) from public,anon;
+grant execute on function public.admin_set_taskbuddy_feature_control(text,boolean,text) to authenticated;
