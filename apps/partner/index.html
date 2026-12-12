@@ -110,6 +110,15 @@ import { mountSaarthi } from "./saarthi-widget.js";
 const supabase = createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG",{
   auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
 });
+function hasTaskBuddyRole(user,role){
+ const meta=user?.app_metadata||{};
+ const roles=Array.isArray(meta.taskbuddy_roles)?meta.taskbuddy_roles:[meta.taskbuddy_role];
+ return roles.includes(role);
+}
+function isTaskBuddyAppRole(user,role){
+ const selected=user?.user_metadata?.taskbuddy_app||user?.app_metadata?.taskbuddy_role;
+ return hasTaskBuddyRole(user,role)&&selected===role;
+}
 const isNativePartnerApp = !!window.Capacitor?.isNativePlatform?.();
 const partnerOAuthRedirect = isNativePartnerApp
   ? "https://taskbuddy-platform.pages.dev/?tb_partner_native_oauth=1"
@@ -171,10 +180,12 @@ async function finishGoogleLinkOrLogin(){
     const email=identity?.identity_data?.email||user.email;
     const emailVerified=identity?.identity_data?.email_verified===true||!!user.email_confirmed_at;
     if(!email||!emailVerified)throw new Error("Google email verification could not be confirmed.");
+    await provisionPartnerRole();
     await savePartnerProfile(user,pending);
     return true;
   }
-  if(user.app_metadata?.taskbuddy_role==="partner"){
+  if(hasTaskBuddyRole(user,"partner")){
+    await provisionPartnerRole();
     const {data:profile,error}=await supabase.from("partner_profiles").select("display_name,onboarding_status").eq("user_id",user.id).maybeSingle();
     if(error)throw error;
     if(profile){
@@ -362,7 +373,7 @@ $("signOut").addEventListener("click",async()=>{await supabase.auth.signOut();se
   catch(err){show("phoneForm");setStatus(err.message||"Could not restore Partner session.");}
 })();
 supabase.auth.onAuthStateChange((_event,session)=>{
-  const allowed=session?.user?.app_metadata?.taskbuddy_role==="partner";
+  const allowed=isTaskBuddyAppRole(session?.user,"partner");
   if(allowed&&!partnerSaarthi)partnerSaarthi=mountSaarthi({supabase,expectedRole:"partner"});
   if(!allowed&&partnerSaarthi){partnerSaarthi.destroy();partnerSaarthi=null;}
 });
@@ -380,7 +391,7 @@ async function syncPartnerNow(){
  try{
   const {data:{session}}=await supabase.auth.getSession();
   const user=session?.user;
-  if(!user||user.app_metadata?.taskbuddy_role!=="partner")return;
+  if(!user||!isTaskBuddyAppRole(user,"partner"))return;
   const [{data:profile,error:profileError},{count:bookingCount,error:bookingError}]=await Promise.all([
    supabase.from("partner_profiles").select("display_name,onboarding_status,availability_status,city,state,vehicle_type,pet_care_opt_in,updated_at").eq("user_id",user.id).maybeSingle(),
    supabase.from("bookings").select("id",{count:"exact",head:true}).eq("partner_user_id",user.id)
