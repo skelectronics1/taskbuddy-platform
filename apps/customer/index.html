@@ -203,7 +203,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   // Google OAuth completes in the browser, then returns to the installed Customer app.
   (function () {
     const params = new URLSearchParams(window.location.search);
-    if (params.get("tb_native_oauth") === "1" && !window.Capacitor?.isNativePlatform?.()) {
+    if (params.get("tb_native_oauth") === "1") {
       const callback = "taskbuddy://auth/callback" + window.location.search + window.location.hash;
       window.location.replace(callback);
     }
