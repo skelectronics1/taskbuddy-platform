@@ -106,3 +106,14 @@ revoke all on function public.verify_taskbuddy_phone_otp_challenge(uuid,text,tex
 grant execute on function public.create_taskbuddy_phone_otp_challenge(text,text,text,text,text,timestamptz) to service_role;
 grant execute on function public.set_taskbuddy_phone_otp_delivery(uuid,boolean,text) to service_role;
 grant execute on function public.verify_taskbuddy_phone_otp_challenge(uuid,text,text,text,text,text) to service_role;
+
+
+create or replace function public.taskbuddy_lookup_auth_user_by_phone(p_phone text)
+returns table(user_id uuid, phone_confirmed_at timestamptz, app_metadata jsonb)
+language sql security definer set search_path = auth, pg_temp
+as $$
+  select u.id, u.phone_confirmed_at, coalesce(u.raw_app_meta_data, '{}'::jsonb)
+  from auth.users u where u.phone = p_phone limit 1;
+$$;
+revoke all on function public.taskbuddy_lookup_auth_user_by_phone(text) from public, anon, authenticated;
+grant execute on function public.taskbuddy_lookup_auth_user_by_phone(text) to service_role;
