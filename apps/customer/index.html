@@ -130,6 +130,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <section id="dashboard" class="hidden dashboard">
         <div id="demoBanner" class="notice hidden"><strong>DEMO MODE — Preview only</strong><br>No account is signed in. Changes are not saved. Booking and payment are unavailable.<button type="button" class="secondary" id="exitDemo">Exit Demo</button></div>
         <div class="dash-head"><div><div class="eyebrow">Customer home</div><h2 id="dashGreeting">Welcome to TaskBuddy</h2><p>What do you need help with today?</p></div></div>
+        <button type="button" class="secondary" id="becomePartner">🤝 Become a TaskBuddy Partner</button>
         <label for="serviceSearch">Find a service</label>
         <input id="serviceSearch" class="dash-search" type="search" placeholder="Search available services">
         <div class="service-grid" id="serviceGrid">
@@ -728,6 +729,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       demoState.service="";demoSetView("home");
       show("phoneForm");
     });
+    $("becomePartner").addEventListener("click",()=>{ window.location.assign("/partner/"); });
     $("backPhone").addEventListener("click",()=>show("phoneForm"));
     $("showLogin").addEventListener("click",()=>show("loginStep"));
     $("backToSignup").addEventListener("click",()=>show("phoneForm"));
