@@ -19,7 +19,7 @@ async function verifyAdmin(session){
  const {data:{user:verified},error}=await supabase.auth.getUser();
  if(error||verified?.app_metadata?.taskbuddy_role!=="admin"){say("Founder/Admin permission verify nahi hui. Dobara sign in karein.");return;}
  if(!widget)widget=mountSaarthi({supabase,expectedRole:"admin"});
- loginFields.hidden=true;recoveryFields.hidden=true;showRecovery(false);
+ recoveryMode=false;loginFields.hidden=true;recoveryFields.hidden=true;loginBtn.hidden=true;resetBtn.hidden=true;logoutBtn.hidden=false;
  say("Founder/Admin session verified. SAARTHI is available. Other Admin modules will appear as secure backends are connected.");
 }
 loginBtn.addEventListener("click",async()=>{
