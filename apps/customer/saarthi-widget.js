@@ -101,5 +101,5 @@ export function mountSaarthi({ supabase, expectedRole, mount = document.body } =
       add(message, "bot"); status.textContent = "Not connected";
     } finally { busy = false; send.disabled = false; input.focus(); }
   });
-  return { destroy() { root.remove(); }, open() { panel.classList.add("open"); launch.click(); input.focus(); } };
+  return { destroy() { root.remove(); }, open() { if (!panel.classList.contains("open")) launch.click(); input.focus(); } };
 }
