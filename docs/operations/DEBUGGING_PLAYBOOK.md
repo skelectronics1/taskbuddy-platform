@@ -1,0 +1,99 @@
+# TaskBuddy debugging and repair playbook
+
+## Purpose
+
+Make every defect traceable to its owning screen, client, backend function, database object, deployment and version. Do not add another monitoring platform or duplicate pipeline by default. Use repository evidence, GitHub Actions, Supabase logs and Cloudflare deployment logs first.
+
+## First response to an error
+
+Capture:
+- App/surface: Customer Android, Partner Android, Founder/Admin Android or Admin website.
+- App version, build number and commit SHA.
+- UTC timestamp and user's local timezone.
+- Screen/action and exact steps to reproduce.
+- Visible error text and safe error code.
+- Request/correlation ID, Edge Function name and HTTP status if available.
+- Whether it affects one user, one role, one device or everyone.
+
+Never record passwords, OTPs, access tokens, full payment data, Aadhaar numbers, private documents or raw authorization headers. Redact phone/email and user IDs in shared issue reports.
+
+## Fixed investigation order
+
+1. **Reproduce** on the same app version and role. Do not immediately change code.
+2. **Locate owner** using `docs/architecture/CONNECTION_MAP.md` and `apps/app-versions.json`.
+3. **Check recent changes**: compare the last known-good commit with the failing commit; inspect `CHANGELOG.md`.
+4. **Classify the layer**:
+   - UI/navigation: owning app folder.
+   - Client/API configuration: owning app's Supabase initialization.
+   - Authentication/authorization: Supabase Auth, Edge Function JWT verification, role metadata and RLS.
+   - Data/schema: migration and SQL policy.
+   - Upload: private Storage bucket, MIME/size policy and signed access.
+   - AI: `saarthi-chat`, provider key/billing, request/response logs with content redacted.
+   - Hosting: Admin Pages build/deployment or Worker logs only.
+   - Android packaging: Android workflow, Capacitor sync, Gradle and artifact version.
+5. **Inspect authoritative logs**: GitHub Actions job logs for builds; Supabase Edge Function/Postgres/Auth logs for backend; Cloudflare build/Worker logs for Admin hosting.
+6. **Form one root-cause hypothesis** and verify it with a minimal test. Avoid unrelated refactors.
+7. **Fix at the correct owner**; add a regression test/check that would have caught this exact defect.
+8. **Run the smallest relevant test**, then the full release gates. Verify the same user journey after deployment.
+9. **Update** the issue, changelog, version and connection map only when the actual behavior/ownership changed.
+
+## Error report template
+
+```text
+TB-YYYYMMDD-###
+Surface / app version:
+Commit SHA:
+Role:
+UTC time:
+Screen and action:
+Reproduction steps:
+Expected:
+Actual:
+Safe error code / HTTP status:
+Correlation ID:
+Affected scope:
+Last known good version:
+Evidence/log link:
+Root cause:
+Fix commit:
+Regression test:
+Verification result:
+Rollback plan:
+```
+
+## Error code conventions
+
+- `TB-AUTH-xxx`: sign-in, session, role and token.
+- `TB-PERM-xxx`: RLS, ownership and access denial.
+- `TB-DATA-xxx`: database, migration and validation.
+- `TB-NET-xxx`: network, timeout and upstream availability.
+- `TB-UPLOAD-xxx`: Storage, MIME, size and signed URL.
+- `TB-AI-xxx`: SAARTHI/provider response and tool execution.
+- `TB-BOOK-xxx`: booking and assignment state transitions.
+- `TB-PAY-xxx`: payment, refund and webhook.
+- `TB-APP-xxx`: UI, navigation and local app state.
+- `TB-BUILD-xxx`: CI, Gradle, packaging and release.
+- `TB-HOST-xxx`: Admin Pages/Worker deployment.
+
+Do not invent an error code if the application has not emitted one. Preserve the original provider error privately and show users a safe actionable message.
+
+## Commands
+
+- `npm run doctor`: read-only source/config checks; no network calls and no mutations.
+- `npm run build:admin`: build Admin-only static output locally.
+- GitHub Actions → Android Debug APKs: build APK artifacts.
+- GitHub Actions → Cloudflare Admin website build: Admin-only build and Worker dry-run.
+- GitHub Actions → Security checks: CodeQL, secret scan and dependency audit.
+
+## Release and rollback
+
+- Do not deploy production directly from a feature branch.
+- Require relevant checks to pass on the exact commit being released.
+- Keep the previous known-good deployment/artifact and migration compatibility in mind.
+- Database migrations must be backward-compatible with the currently deployed app during rollout; never casually drop/rename production columns.
+- If a release causes an incident, stop further rollout, revert the application change or redeploy the last known-good artifact, then handle any database rollback only with a reviewed migration plan.
+- A green static doctor or build is not proof of live Supabase connectivity. Real authenticated role-based tests are required.
+
+## Known boundary
+
+Current diagnostics are static/read-only. Live booking, payment, OTP, Maps, push, KYC and real AI flows need their respective provider credentials, deployed functions and test accounts before they can be reported as verified.
