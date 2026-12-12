@@ -204,6 +204,54 @@ supabase.auth.onAuthStateChange((_event,session)=>{
   if(allowed&&!partnerSaarthi)partnerSaarthi=mountSaarthi({supabase,expectedRole:"partner"});
   if(!allowed&&partnerSaarthi){partnerSaarthi.destroy();partnerSaarthi=null;}
 });
+
+// Keep Partner profile and assigned booking counters current across devices and sessions.
+let partnerSyncChannel=null, partnerSyncBusy=false;
+const partnerSyncBadge=document.createElement("div");
+partnerSyncBadge.id="partner-live-sync";
+partnerSyncBadge.className="notice";
+partnerSyncBadge.textContent="Live sync starting…";
+$("home").prepend(partnerSyncBadge);
+async function syncPartnerNow(){
+ if(partnerSyncBusy||!navigator.onLine)return;
+ partnerSyncBusy=true;
+ try{
+  const {data:{session}}=await supabase.auth.getSession();
+  const user=session?.user;
+  if(!user||user.app_metadata?.taskbuddy_role!=="partner")return;
+  const [{data:profile,error:profileError},{count:bookingCount,error:bookingError}]=await Promise.all([
+   supabase.from("partner_profiles").select("display_name,onboarding_status,availability_status,city,state,vehicle_type,pet_care_opt_in,updated_at").eq("user_id",user.id).maybeSingle(),
+   supabase.from("bookings").select("id",{count:"exact",head:true}).eq("partner_user_id",user.id)
+  ]);
+  if(profileError)throw profileError;
+  if(bookingError)throw bookingError;
+  if(profile){
+   $("welcome").textContent="Welcome"+(profile.display_name?", "+profile.display_name:"")+"!";
+   $("registrationStatus").textContent="Current status: "+profile.onboarding_status+". Availability: "+profile.availability_status+". Final activation requires Admin KYC approval.";
+  }
+  partnerSyncBadge.textContent="Live sync connected · "+(bookingCount??0)+" assigned bookings · Updated "+new Date().toLocaleTimeString();
+ }catch(error){
+  partnerSyncBadge.textContent="Sync failed: "+(error.message||"Could not refresh Partner data")+". Showing last confirmed data.";
+ }finally{partnerSyncBusy=false;}
+}
+function startPartnerLiveSync(user){
+ if(partnerSyncChannel)supabase.removeChannel(partnerSyncChannel);
+ if(!user){partnerSyncChannel=null;return;}
+ partnerSyncChannel=supabase.channel("partner-live-"+user.id)
+  .on("postgres_changes",{event:"*",schema:"public",table:"partner_profiles",filter:"user_id=eq."+user.id},syncPartnerNow)
+  .on("postgres_changes",{event:"*",schema:"public",table:"bookings",filter:"partner_user_id=eq."+user.id},syncPartnerNow)
+  .on("postgres_changes",{event:"*",schema:"public",table:"partner_kyc_review_cases",filter:"partner_user_id=eq."+user.id},syncPartnerNow)
+  .on("postgres_changes",{event:"*",schema:"public",table:"partner_service_areas"},syncPartnerNow)
+  .on("postgres_changes",{event:"*",schema:"public",table:"partner_service_categories"},syncPartnerNow)
+  .subscribe(state=>{if(state==="SUBSCRIBED")syncPartnerNow();});
+}
+supabase.auth.onAuthStateChange((_event,session)=>queueMicrotask(()=>startPartnerLiveSync(session?.user||null)));
+window.addEventListener("focus",syncPartnerNow);
+window.addEventListener("online",syncPartnerNow);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncPartnerNow();});
+setInterval(syncPartnerNow,30000);
+supabase.auth.getSession().then(({data})=>startPartnerLiveSync(data.session?.user||null));
+
 </script>
 </body>
 </html>
