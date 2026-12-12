@@ -397,7 +397,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         });
         if (sessionError) throw sessionError;
         sessionStorage.removeItem("taskbuddy_customer_otp_challenge_id");
-        await ensureCustomerRole();
+        // Secure OTP Edge Function already assigns the Customer role server-side.
         show("profileForm");
         status("Mobile number verified.", "ok");
       } catch(err){
@@ -728,7 +728,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             else { await supabase.auth.signOut(); show("phoneForm"); status("This Google Account has no completed TaskBuddy Customer profile. Please complete the approved mobile-verification signup first."); }
           }
           else if(session.user.phone && session.user.phone_confirmed_at) {
-            await ensureCustomerRole();
+            // Secure OTP Edge Function already assigns the Customer role server-side.
             show("profileForm");
             status("Mobile number already verified. Continue your Customer signup.", "ok");
           }
