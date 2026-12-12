@@ -180,7 +180,7 @@ Deno.serve(async (req: Request) => {
       if (lookupError) return json({ error: "Account verification is temporarily unavailable." }, 503, origin);
       const existing = Array.isArray(existingRows) ? existingRows[0] : null;
       const role = appName;
-      const passwordBytes = new Uint8Array(48);
+      const passwordBytes = new Uint8Array(24);
       crypto.getRandomValues(passwordBytes);
       const temporaryPassword = "TbOtp-" + [...passwordBytes].map((b) => b.toString(16).padStart(2, "0")).join("") + "!a9";
       let userId: string;
