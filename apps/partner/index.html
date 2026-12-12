@@ -105,7 +105,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <label for="skillFile">Upload qualification / licence / certificate (PDF, JPG, PNG, WEBP; max 15 MB)</label><input id="skillFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" required>
   <button id="submitSkillDocument" type="submit">Upload Skill Document</button>
  </form>
- <h4>3. Vehicle RC Verification</h4>
+ <div id="vehicleRcCard">\n  <h4>3. Vehicle RC Verification</h4>
  <p>Only two-wheeler RC is checked through APITxT. Cycle Partners are exempt. Insurance and PUC are not collected by TaskBuddy.</p>
  <form id="rcVerifyForm">
   <label for="rcVehicleNumber">Vehicle registration number</label><input id="rcVehicleNumber" maxlength="15" autocapitalize="characters" placeholder="e.g. BR01AB1234" required>
@@ -113,7 +113,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <button id="verifyRcBtn" type="submit">Verify Vehicle RC</button>
  </form>
  <div id="complianceDocumentList" class="hint">No RC verification has been run yet.</div>
- <div id="skillDocumentList" class="hint">Your submitted skill documents and review status will appear here.</div>
+   </div>\n  <div id="skillDocumentList" class="hint">Your submitted skill documents and review status will appear here.</div>
 </div>
 <button id="signOut" type="button" class="secondary">Sign out</button>
 </div>
