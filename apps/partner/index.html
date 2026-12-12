@@ -538,7 +538,9 @@ $("basicSkillsForm").addEventListener("submit",async e=>{
 $("skillDocumentForm").addEventListener("submit",async e=>{
  e.preventDefault();clearStatus();busy($("submitSkillDocument"),true);
  try{
-  const user=await currentPartnerUser();
+  const user=await currentPartnerUser(),flags=await loadPartnerFeatureFlags();
+  if(!flags.partner_app||!flags.partner_skills||!flags.partner_skill_documents)throw new Error("Partner skill-document uploads are paused by Founder Admin.");
+  if(!$("skillName").value.trim())throw new Error("Enter the skilled service name.");
   // Skill documents are independent of optional provider KYC; Admin reviews each skill before matching.
   const path=await uploadPrivatePartnerFile("partner-skills-private",$("skillFile").files[0],15*1024*1024,user.id);
   const {error}=await supabase.from("partner_skill_documents").insert({
@@ -634,8 +636,10 @@ async function loadPartnerSupportForms(){
  const supportHistory=$("partner-support-history"),feedbackHistory=$("partner-feedback-history");
  supportForm.hidden=!flags.partner_app||!flags.partner_support;
  feedbackForm.hidden=!flags.partner_app||!flags.partner_feedback;
+ supportHistory.hidden=!flags.partner_app||!flags.partner_support;
+ feedbackHistory.hidden=!flags.partner_app||!flags.partner_feedback;
  if(!supportForm.dataset.bound){supportForm.dataset.bound="1";supportForm.addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(e.currentTarget);const {error}=await supabase.from("support_tickets").insert({requester_user_id:user.id,requester_role:"partner",subject:String(fd.get("subject")).trim(),description:String(fd.get("description")).trim()});if(error){setStatus(error.message);return;}e.currentTarget.reset();setStatus("Support request sent to Founder/Admin.","ok");await loadPartnerSupportForms();});}
- if(!feedbackForm.dataset.bound){feedbackForm.dataset.bound="1";feedbackForm.addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(e.currentTarget);const {error}=await supabase.from("app_feedback").insert({reporter_user_id:user.id,reporter_role:"partner",app_version:"0.1.12",feature_area:"partner_app",feedback_type:"usability",details:String(fd.get("details")).trim()});if(error){setStatus(error.message);return;}e.currentTarget.reset();setStatus("Feedback submitted.","ok");await loadPartnerSupportForms();});}
+ if(!feedbackForm.dataset.bound){feedbackForm.dataset.bound="1";feedbackForm.addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(e.currentTarget);const {error}=await supabase.from("app_feedback").insert({reporter_user_id:user.id,reporter_role:"partner",app_version:"0.1.13",feature_area:"partner_app",feedback_type:"usability",details:String(fd.get("details")).trim()});if(error){setStatus(error.message);return;}e.currentTarget.reset();setStatus("Feedback submitted.","ok");await loadPartnerSupportForms();});}
  const [tickets,feedback]=await Promise.all([
   flags.partner_app&&flags.partner_support?supabase.from("support_tickets").select("id,subject,status,priority,created_at,updated_at").eq("requester_user_id",user.id).eq("requester_role","partner").order("created_at",{ascending:false}).limit(20):Promise.resolve({data:[],error:null}),
   flags.partner_app&&flags.partner_feedback?supabase.from("app_feedback").select("id,feedback_type,status,details,created_at,updated_at").eq("reporter_user_id",user.id).eq("reporter_role","partner").order("created_at",{ascending:false}).limit(20):Promise.resolve({data:[],error:null})
