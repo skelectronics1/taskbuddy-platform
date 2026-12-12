@@ -230,18 +230,23 @@ Deno.serve(async (req: Request) => {
       let userId: string;
       if (existing) {
         const existingRole = String(existing.app_metadata?.taskbuddy_role ?? "");
-        // A legacy phone-only Auth user may be confirmed but have no TaskBuddy role.
-        // A fresh bound OTP safely completes that pending signup; cross-app roles stay blocked.
-        // Existing same-app accounts may sign in after a fresh verified OTP.
-        // Cross-app account takeover remains blocked.
-        if (existingRole && existingRole !== role) {
-          return json({ error: "This mobile number is registered in a different TaskBuddy app." }, 409, origin);
-        }
+        const priorRoles = Array.isArray(existing.app_metadata?.taskbuddy_roles)
+          ? existing.app_metadata.taskbuddy_roles.filter((value: unknown): value is string => typeof value === "string")
+          : (existingRole ? [existingRole] : []);
+        const nextRoles = Array.from(new Set([...priorRoles, role]));
+        // The phone has just passed an app-bound OTP challenge. Preserve every
+        // previously provisioned app role and add only the app verified by this OTP.
         const { data: updated, error: updateError } = await supabase.auth.admin.updateUserById(existing.user_id, {
           password: temporaryPassword,
           phone_confirm: true,
-          app_metadata: { ...(existing.app_metadata || {}), taskbuddy_role: role, taskbuddy_otp_verified: true, taskbuddy_otp_app: appName },
-          user_metadata: { taskbuddy_app: appName, taskbuddy_otp_request_id: requestId },
+          app_metadata: {
+            ...(existing.app_metadata || {}),
+            taskbuddy_role: existingRole || role,
+            taskbuddy_roles: nextRoles,
+            taskbuddy_otp_verified: true,
+            taskbuddy_otp_app: appName,
+          },
+          user_metadata: { ...(existing.user_metadata || {}), taskbuddy_app: appName, taskbuddy_otp_request_id: requestId },
         });
         if (updateError || !updated.user) {
           console.error("OTP account activation failed", updateError?.message ?? "unknown");
@@ -251,7 +256,7 @@ Deno.serve(async (req: Request) => {
       } else {
         const { data: created, error: createUserError } = await supabase.auth.admin.createUser({
           phone, password: temporaryPassword, phone_confirm: true,
-          app_metadata: { taskbuddy_role: role, taskbuddy_otp_verified: true, taskbuddy_otp_app: appName },
+          app_metadata: { taskbuddy_role: role, taskbuddy_roles: [role], taskbuddy_otp_verified: true, taskbuddy_otp_app: appName },
           user_metadata: { taskbuddy_app: appName, taskbuddy_otp_request_id: requestId },
         });
         if (createUserError || !created.user) {
