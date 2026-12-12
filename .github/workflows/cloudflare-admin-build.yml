@@ -8,6 +8,7 @@ on:
       - "worker/**"
       - "wrangler.toml"
       - "package.json"
+      - "docs/operations/CLOUDFLARE_ADMIN_DEPLOYMENT.md"
       - ".github/workflows/cloudflare-admin-build.yml"
   push:
     branches: [main]
