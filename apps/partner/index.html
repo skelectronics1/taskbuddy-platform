@@ -489,7 +489,7 @@ $("personalKycForm").addEventListener("submit",async e=>{
   else if(!existing)result=await supabase.from("partner_kyc_submissions").insert(payload);
   else throw new Error("Your KYC is already submitted and under review. Wait for Admin feedback.");
   if(result.error)throw result.error;
-  $("personalKycFile").value="";
+  $("kycFile").value="";
   setStatus("Personal KYC securely submitted. You can now complete Essential Skills.","ok");
   await loadPartnerOnboarding();
  }catch(err){setStatus(err.message||"Personal KYC could not be submitted.");}
