@@ -16,10 +16,10 @@
 - [ ] Select and pin frontend framework/toolchain.
 - [ ] Configure monorepo workspace, formatting, linting, type checking and CI.
 - [x] Confirm Customer and Partner distribution: Google Play Store + direct APK.
-- [x] Confirm Founder/Admin: private Android app + private Admin-only website, unified backend and capabilities.
+- [x] Confirm all three roles are Android apps only; no websites or browser dashboards.
 - [ ] Select and validate private/restricted Admin app distribution route; never publicly discoverable.
-- [ ] Establish separate Customer and Partner Android app shells, a private Founder/Admin Android app, and a private Admin-only website; no public Customer/Partner websites.
-- [ ] Ensure Admin app and Admin website expose the same authorized modules, reports, controls and SAARTHI Business Manager.
+- [ ] Complete separate Customer, Partner, and private Founder/Admin Android apps.
+- [ ] Complete authorized Founder/Admin modules, reports, controls and SAARTHI Business Manager in the private Android app.
 - [ ] Add safe environment configuration and secret scanning.
 - [ ] Add automated build/test pipeline.
 
@@ -108,7 +108,7 @@
 
 ## Confirmed platform delivery constraint
 
-See [Platform Delivery Decision](product/PLATFORM_DELIVERY_DECISION.md). Customer and Partner are Android apps distributed via Google Play Store and direct APK; neither gets a separate public website. Founder/Admin has a private Android app and a private Admin-only website. Both Admin interfaces share one backend, authorization model and feature set. Admin app distribution must be private/restricted and not publicly discoverable. Do not mark app delivery complete while only the existing Customer web/PWA shell exists.
+See [Platform Delivery Decision](product/PLATFORM_DELIVERY_DECISION.md). Customer, Partner, and private Founder/Admin are Android apps only. No website or browser dashboard is to be built or deployed. All apps share one backend with role-based access. Do not mark app delivery complete until Android builds and real-device checks pass.
 
 
 ## First implementation sequence (approved direction; no production data changes)
@@ -117,7 +117,7 @@ See [Platform Delivery Decision](product/PLATFORM_DELIVERY_DECISION.md). Custome
 3. Build app shells and shared authenticated domain layer without enabling new production data collection.
 4. Build Customer flows, then Partner flows, then unified private Admin app and website.
 5. Add telemetry, role-isolated SAARTHI assistants and Admin Business Manager only after event contracts, access rules and retention are approved.
-6. Run build, security, RLS, role-isolation and real-device tests; Owner performs Cloudflare deployment and release approvals.
+6. Run Android build, security, RLS, role-isolation and real-device tests; Owner approves app releases.
 
 
 ## Capacitor foundation checkpoint — 2026-12-10
@@ -126,7 +126,7 @@ See [Platform Delivery Decision](product/PLATFORM_DELIVERY_DECISION.md). Custome
 - [x] Add separate Capacitor workspace packages and initial Android app configurations for Customer, Partner and Founder/Admin.
 - [x] Preserve the existing Customer HTML unchanged and copy it into the Customer Capacitor web-assets directory.
 - [x] Create initial Partner and private Admin Android app shells.
-- [x] Create initial private Admin website shell.
+- [x] Create initial private Admin Android shell; legacy website shell subsequently removed.
 - [x] Add setup documentation and clean Capacitor web asset directories.
 - [ ] Install and resolve workspace dependencies; generate lockfile.
 - [x] Generate the three native Android projects in CI on demand.
@@ -137,4 +137,4 @@ See [Platform Delivery Decision](product/PLATFORM_DELIVERY_DECISION.md). Custome
 - [ ] Implement SAARTHI assistants and evidence-backed telemetry after data contracts and retention are approved.
 - [ ] Complete security, privacy, accessibility, performance and release checks.
 
-The initial Partner/Admin screens are non-functional shells. No production data writes, schema changes, app publishing or Cloudflare deployment occurred in this checkpoint.
+The initial Partner/Admin screens are non-functional shells. No production app publishing is claimed.
