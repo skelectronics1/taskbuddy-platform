@@ -130,7 +130,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <div class="home-card"><strong>Partner rules & safety</strong><ul class="hint" style="padding-left:20px;line-height:1.7"><li>Accept only tasks you can complete safely and honestly.</li><li>Customer must approve scope, time, price or Partner changes before work changes.</li><li>Cleaning materials are supplied by Customer; shifting truck/tempo is arranged by Customer.</li><li>Pickup/drop launch eligibility is cycle or 2-wheeler only; no 3/4-wheeler.</li><li>Driving is only in the Customer-owned vehicle with matching valid licence.</li><li>Pet care is opt-in only. Bank tasks, utility bills and materials-purchase errands are excluded.</li><li>Never ask Customer for off-platform payment; record every approved cash transaction.</li><li>Do not mark work complete before Customer completion confirmation/OTP.</li></ul></div>
  <div class="home-card"><strong>Partner Help & Feedback</strong><form id="partner-support-form"><label>Support subject</label><input name="subject" maxlength="160" required><label>Details</label><input name="description" maxlength="2000" required><button type="submit">Send support request</button></form><form id="partner-feedback-form"><label>Feedback</label><input name="details" maxlength="2000" required><button type="submit" class="secondary">Submit feedback</button></form></div>
 </div>
-\n<button id="signOut" type="button" class="secondary">Sign out</button>
+
+<button id="signOut" type="button" class="secondary">Sign out</button>
 </div>
 <div id="status" class="status" role="status" aria-live="polite"></div>
 </section>
@@ -620,7 +621,9 @@ function startPartnerLiveSync(user){
  if(!user){partnerSyncChannel=null;return;}
  partnerSyncChannel=supabase.channel("partner-live-"+user.id)
   .on("postgres_changes",{event:"*",schema:"public",table:"partner_profiles",filter:"user_id=eq."+user.id},syncPartnerNow)
-  .on("postgres_changes",{event:"*",schema:"public",table:"bookings",filter:"partner_user_id=eq."+user.id},syncPartnerNow)\n  .on("postgres_changes",{event:"*",schema:"public",table:"booking_partner_offers",filter:"partner_user_id=eq."+user.id},syncPartnerNow)\n  .on("postgres_changes",{event:"*",schema:"public",table:"taskbuddy_feature_controls"},syncPartnerNow)
+  .on("postgres_changes",{event:"*",schema:"public",table:"bookings",filter:"partner_user_id=eq."+user.id},syncPartnerNow)
+  .on("postgres_changes",{event:"*",schema:"public",table:"booking_partner_offers",filter:"partner_user_id=eq."+user.id},syncPartnerNow)
+  .on("postgres_changes",{event:"*",schema:"public",table:"taskbuddy_feature_controls"},syncPartnerNow)
   .on("postgres_changes",{event:"*",schema:"public",table:"partner_kyc_review_cases",filter:"partner_user_id=eq."+user.id},syncPartnerNow)
   .on("postgres_changes",{event:"*",schema:"public",table:"partner_kyc_submissions",filter:"partner_user_id=eq."+user.id},syncPartnerNow)
   .on("postgres_changes",{event:"*",schema:"public",table:"partner_skill_documents",filter:"partner_user_id=eq."+user.id},syncPartnerNow)
