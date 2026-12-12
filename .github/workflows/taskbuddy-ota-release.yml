@@ -40,6 +40,10 @@ jobs:
           cp apps/founder/index.html apps/founder/www/index.html
           cp apps/founder/admin.js apps/founder/www/admin.js
           cp apps/founder/saarthi-widget.js apps/founder/www/saarthi-widget.js
+          # Fail closed unless every native app bundle contains the OTA readiness call.
+          for APP in customer partner founder; do
+            grep -Fq 'notifyAppReady' "apps/$APP/www/index.html" || { echo "Missing OTA readiness call in $APP bundle"; exit 1; }
+          done
 
       - name: Create Capgo-compatible OTA archives and checksums
         shell: bash
@@ -54,7 +58,7 @@ jobs:
               founder) APP_ID="com.taskbuddy.admin" ;;
             esac
             pushd "apps/$APP" >/dev/null
-            npx --yes @capgo/cli@latest bundle zip "$APP_ID" --path "www" --bundle "$OTA_VERSION" --name "$APP-ota" --json > "../../$APP-ota-meta.json"
+            npx --yes @capgo/cli@latest bundle zip "$APP_ID" --path "www" --bundle "$OTA_VERSION" --name "$APP-ota" --no-code-check --json > "../../$APP-ota-meta.json"
             popd >/dev/null
             ZIP_PATH="$(find "apps/$APP" -type f -name "$APP-ota*.zip" -print -quit)"
             test -n "$ZIP_PATH"
