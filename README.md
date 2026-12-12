@@ -15,7 +15,7 @@ A fresh rebuild of TaskBuddy as three distinct applications:
 - Product rules remain the source of truth; Final, Pending, and Future statuses must not be conflated.
 - Security, server-side authorization, database Row Level Security, auditability, and privacy are foundational.
 - Customer and Partner: Android apps distributed through Google Play Store and direct APK.
-- Founder/Admin: private Android app plus private Admin-only website; both use one unified private Admin system.
+- Founder/Admin: private Android app only; no website/dashboard is part of the product.
 - AI assists operations but does not autonomously make high-impact decisions.
 
 ## Planned repository structure
@@ -23,7 +23,6 @@ A fresh rebuild of TaskBuddy as three distinct applications:
 - `apps/customer` — Customer application
 - `apps/partner` — Partner application
 - `apps/founder` — private Founder/Admin Android application
-- `apps/admin-web` — private Admin-only website
 - `packages/domain` — shared domain contracts and validation
 - `packages/ui` — neutral reusable UI primitives
 - `supabase/migrations` — database migrations
@@ -33,9 +32,9 @@ A fresh rebuild of TaskBuddy as three distinct applications:
 
 ## Current status
 
-Capacitor workspace foundation has been started for the three Android apps. The existing Customer HTML has been preserved and copied into its Capacitor web-assets folder. Partner and private Admin Android shells plus a private Admin website shell exist, but they are placeholders—not functional authenticated apps. Native Android projects have not yet been generated; dependencies have not been installed or built; no APK/AAB, app-store release, production backend expansion or deployment is claimed. Secrets and service-role keys must never be committed to Git.
+Capacitor workspace foundation has been started for the three Android apps. The existing Customer HTML has been preserved and copied into its Capacitor web-assets folder. Partner and private Founder/Admin Android shells exist; the Admin website surface has been removed by Owner direction. Native Android projects have not yet been generated; dependencies have not been installed or built; no APK/AAB, app-store release, production backend expansion or deployment is claimed. Secrets and service-role keys must never be committed to Git.
 
 
 ## Confirmed delivery model
 
-Customer and Partner are Android apps (Google Play Store + direct APK); do not build separate public websites for them. Founder/Admin has a private Android app and a private Admin-only website. Both Admin interfaces must provide the same authorized modules and use the same backend, permissions, reports and SAARTHI AI Business Manager. The Admin app must not be publicly discoverable. See [Platform Delivery Decision](docs/product/PLATFORM_DELIVERY_DECISION.md).
+All three experiences are Android apps only: Customer, Partner, and private Founder/Admin. Do not create, host, deploy, or maintain any website or web dashboard. All three apps use the same TaskBuddy Supabase backend with strict role-based access. See [Platform Delivery Decision](docs/product/PLATFORM_DELIVERY_DECISION.md).
