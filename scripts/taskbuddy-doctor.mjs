@@ -94,6 +94,8 @@ for (const app of ["customer","partner"]) {
 }
 if (read("apps/founder/admin.js").includes("initTaskBuddyDiagnostics") && read("apps/founder/index.html").includes("data-module=\"diagnostics\"")) ok("Founder Admin initializes diagnostics and exposes the private Diagnostics module");
 else fail("Founder Admin diagnostics module is not wired");
+if (JSON.parse(read("package.json")).scripts?.["build:admin"] === "node scripts/write-web-version.mjs founder" && read("scripts/write-web-version.mjs").includes('founder: { directory: "apps/founder/www", appId: "com.taskbuddy.admin", sourceFiles:')) ok("Founder Pages build command syncs maintained Admin source");
+else fail("Founder Pages build command/source sync is missing");
 
 if (!exists("node_modules")) warn("node_modules absent; JavaScript syntax checks ran, dependency checks were not run");
 console.log(`\nResult: ${failed} failure(s), ${warned} warning(s).`);
