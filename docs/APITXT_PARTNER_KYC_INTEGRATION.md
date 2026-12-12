@@ -25,6 +25,16 @@ Partner can read only their own status; Admin can review; writes from provider f
 - Successful provider response is saved as `needs_admin_review`; Founder/Admin must approve it before it becomes `verified`. The Pickup & Drop insert policy now requires that Admin-approved provider RC result. Cycle is exempt.
 - APITxT secret name required in Supabase Edge Function secrets: `APITXT_AUTHKEY`. It must never be placed in app code or chat. The function fails closed until this secret is configured.
 - The provider response includes insurance and PUCC fields, but TaskBuddy does not store or use them.
+- The Partner UI no longer exposes manual Aadhaar, PAN or RC uploads. Supabase RLS also blocks Partner INSERT/UPDATE on legacy personal KYC and compliance tables, and blocks uploads to the personal-KYC storage bucket. Existing records are preserved for Admin-only legacy review.
+
+## DigiLocker contract inspected
+APITxT's public DigiLocker product page documents this sequence:
+1. `POST /api/digilockerStart` with the requested document set; the returned consent URL is valid for 20 minutes.
+2. Partner follows the consent link and signs in to DigiLocker with OTP, then approves sharing.
+3. Poll `/digilockerStatus?authkey=...&verification_id=...` until `data.stage` is `AUTHENTICATED`; handle `EXPIRED` and `CONSENT_DENIED`.
+4. Fetch `/api/digilockerDocument/AADHAAR`, `/PAN`, and `/DRIVING_LICENSE` for structured data. APITxT describes one credit per start session and no extra charge for polling/document fetches.
+
+The public page does not expose the exact start request JSON, response field carrying the consent URL, or the full document-fetch parameter/authentication contract. The advertised developer subpage currently returns 404 publicly. Therefore the DigiLocker Edge Function is not yet wired to guessed payloads. Confirm these exact fields from the authenticated APITxT API docs/Verification Hub before deploying that flow.
 
 ## Provider contract gate — do not guess
 APITxT's public product pages describe the capabilities but do not expose the complete authenticated request/response contract for the account-specific DigiLocker session, document retrieval, PAN/DL verification or RC lookup. Before implementing outbound calls, confirm from the authenticated APITxT developer portal:
