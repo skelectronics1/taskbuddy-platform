@@ -29,3 +29,6 @@ verify_jwt = true
 
 [functions.taskbuddy-booking-completion]
 verify_jwt = true
+
+[functions.taskbuddy-partner-offers]
+verify_jwt = true
