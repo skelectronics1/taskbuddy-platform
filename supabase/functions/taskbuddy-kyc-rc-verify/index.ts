@@ -47,7 +47,7 @@ Deno.serve(async (req: Request) => {
   if (authError || !user) return json({ error: "Partner session is invalid. Please sign in again." }, 401, origin);
   const meta = user.app_metadata ?? {};
   const roles = Array.isArray(meta.taskbuddy_roles) ? meta.taskbuddy_roles : [meta.taskbuddy_role];
-  if (!roles.includes("partner") || user.user_metadata?.taskbuddy_app !== "partner") {
+  if (!roles.includes("partner")) {
     return json({ error: "Only an authenticated TaskBuddy Partner can submit vehicle verification." }, 403, origin);
   }
 
