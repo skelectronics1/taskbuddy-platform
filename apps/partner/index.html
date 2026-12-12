@@ -187,9 +187,17 @@ function startPartnerResendCooldown(seconds=60){
   tick();partnerResendTimer=setInterval(tick,1000);
 }
 function newOtpRequestId(){
-  const id="TB-PART-"+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+"-"+Math.random().toString(36).slice(2));
-  sessionStorage.setItem("taskbuddy_otp_request_id",id);
-  return id;
+  return "TB-PART-"+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+"-"+Math.random().toString(36).slice(2));
+}
+async function taskBuddyPhoneOtp(action,phone,requestId,extra={}){
+  const {data,error}=await supabase.functions.invoke("taskbuddy-phone-otp",{body:{action,phone,app:"partner",request_id:requestId,...extra}});
+  if(error){
+    let message=error.message||"OTP service is temporarily unavailable.";
+    try{const payload=await error.context?.json();if(payload?.error)message=payload.error;}catch{}
+    throw new Error(message);
+  }
+  if(!data?.success)throw new Error(data?.error||"OTP request could not be completed.");
+  return data;
 }
 $("phoneForm").addEventListener("submit",async e=>{
   e.preventDefault();clearStatus();
@@ -197,9 +205,10 @@ $("phoneForm").addEventListener("submit",async e=>{
   busy($("sendOtp"),true);
   try{
     const requestId=newOtpRequestId();
-    const {error}=await supabase.auth.signInWithOtp({phone,options:{shouldCreateUser:true,data:{taskbuddy_otp_request_id:requestId,taskbuddy_app:"partner"}}});
-    if(error)throw error;
+    const result=await taskBuddyPhoneOtp("send",phone,requestId);
     sessionStorage.setItem("taskbuddy_partner_signup_phone",phone);
+    sessionStorage.setItem("taskbuddy_partner_otp_request_id",requestId);
+    sessionStorage.setItem("taskbuddy_partner_otp_challenge_id",result.challenge_id);
     $("otp").value="";
     $("sentTo").textContent="OTP sent to "+phone;
     show("otpForm");
@@ -214,8 +223,9 @@ $("resendOtp").addEventListener("click",async()=>{
   busy($("resendOtp"),true);
   try{
     const requestId=newOtpRequestId();
-    const {error}=await supabase.auth.signInWithOtp({phone,options:{shouldCreateUser:true,data:{taskbuddy_otp_request_id:requestId,taskbuddy_app:"partner"}}});
-    if(error)throw error;
+    const result=await taskBuddyPhoneOtp("send",phone,requestId);
+    sessionStorage.setItem("taskbuddy_partner_otp_request_id",requestId);
+    sessionStorage.setItem("taskbuddy_partner_otp_challenge_id",result.challenge_id);
     $("otp").value="";
     startPartnerResendCooldown(60);
     setStatus("OTP successfully sent.","ok");
@@ -233,9 +243,14 @@ $("otpForm").addEventListener("submit",async e=>{
   if(!phone)return setStatus("Mobile number missing. Start again.");
   busy($("verifyOtp"),true);
   try{
-    const {data,error}=await supabase.auth.verifyOtp({phone,token:$("otp").value.trim(),type:"sms"});
-    if(error)throw error;
-    if(!data.session)throw new Error("OTP verification did not return an active session.");
+    const requestId=sessionStorage.getItem("taskbuddy_partner_otp_request_id");
+    const challengeId=sessionStorage.getItem("taskbuddy_partner_otp_challenge_id");
+    if(!requestId||!challengeId)throw new Error("This OTP request is no longer active. Please request a new OTP.");
+    const result=await taskBuddyPhoneOtp("verify",phone,requestId,{challenge_id:challengeId,otp:$("otp").value.trim()});
+    if(!result.session?.access_token||!result.session?.refresh_token)throw new Error("Secure sign-in could not be created.");
+    const {error:sessionError}=await supabase.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});
+    if(sessionError)throw sessionError;
+    sessionStorage.removeItem("taskbuddy_partner_otp_challenge_id");
     await provisionPartnerRole();
     show("profileForm");
     setStatus("Mobile verified. Complete your Partner profile.","ok");
