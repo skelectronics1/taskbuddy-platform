@@ -1,4 +1,4 @@
-name: Android Debug APKs
+name: TaskBuddy Android APKs (Customer Partner Founder)
 
 on:
   workflow_dispatch:
