@@ -15,6 +15,24 @@ const cors = {
 const noUpdate = (message = "No compatible update is currently published.") =>
   new Response(JSON.stringify({ message }), { status: 200, headers: cors });
 
+function validSemver(value: string): boolean {
+  return /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(value);
+}
+function compareSemver(a: string, b: string): number {
+  const parse = (v: string) => {
+    const [core, pre = ""] = v.split("-", 2);
+    return { nums: core.split(".").map(Number), pre };
+  };
+  const left = parse(a), right = parse(b);
+  for (let i = 0; i < 3; i++) {
+    if (left.nums[i] !== right.nums[i]) return left.nums[i] > right.nums[i] ? 1 : -1;
+  }
+  if (!left.pre && right.pre) return 1;
+  if (left.pre && !right.pre) return -1;
+  if (left.pre === right.pre) return 0;
+  return left.pre.localeCompare(right.pre, undefined, { numeric: true });
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405, headers: cors });
@@ -25,16 +43,24 @@ Deno.serve(async (req: Request) => {
     const manifestName = APP_ASSETS[appId];
     if (!manifestName) return noUpdate("Unknown TaskBuddy app ID.");
 
-    const releaseResponse = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
+    // Do not use GitHub's generic /releases/latest endpoint: Android APK releases
+    // can become latest and hide the separate OTA release.
+    const releasesResponse = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=100`, {
       headers: { "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
     });
-    if (releaseResponse.status === 404) return noUpdate();
-    if (!releaseResponse.ok) return noUpdate("Update catalogue is temporarily unavailable.");
+    if (!releasesResponse.ok) return noUpdate("Update catalogue is temporarily unavailable.");
+    const releases = await releasesResponse.json();
+    const release = (Array.isArray(releases) ? releases : [])
+      .filter((item: { draft?: boolean; prerelease?: boolean; tag_name?: string; assets?: Array<{ name?: string }> }) =>
+        !item.draft && !item.prerelease && /^ota-\d+$/.test(String(item.tag_name ?? "")) &&
+        (item.assets ?? []).some((asset) => asset.name === manifestName))
+      .sort((a: { published_at?: string; created_at?: string }, b: { published_at?: string; created_at?: string }) =>
+        String(b.published_at ?? b.created_at ?? "").localeCompare(String(a.published_at ?? a.created_at ?? "")));
+    const latestOta = release[0];
+    if (!latestOta) return noUpdate();
 
-    const release = await releaseResponse.json();
-    const asset = (release.assets ?? []).find((item: { name?: string }) => item.name === manifestName);
+    const asset = latestOta.assets.find((item: { name?: string }) => item.name === manifestName);
     if (!asset?.browser_download_url) return noUpdate();
-
     const manifestResponse = await fetch(asset.browser_download_url, { headers: { "Accept": "application/json" } });
     if (!manifestResponse.ok) return noUpdate("Update manifest is temporarily unavailable.");
     const manifest = await manifestResponse.json();
@@ -44,11 +70,22 @@ Deno.serve(async (req: Request) => {
     const checksum = String(manifest?.checksum ?? "");
     const minNativeVersionCode = Number(manifest?.minNativeVersionCode ?? 1);
     const nativeVersionCode = Number(body?.version_code ?? 0);
+    const currentVersion = String(body?.version_name ?? "builtin");
+    const expectedAppId = appId;
+    const expectedZip = appId === "com.taskbuddy.admin" ? "founder-ota.zip" : appId.replace("com.taskbuddy.", "") + "-ota.zip";
+    const expectedUrl = `https://github.com/${REPO}/releases/download/${latestOta.tag_name}/${expectedZip}`;
 
-    if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(version)) return noUpdate("Invalid update version.");
-    if (!url.startsWith("https://")) return noUpdate("Update URL must use HTTPS.");
+    if (manifest?.appId !== expectedAppId) return noUpdate("Update app identity does not match.");
+    if (!validSemver(version)) return noUpdate("Invalid update version.");
+    if (url !== expectedUrl) return noUpdate("Update URL is not an approved TaskBuddy release asset.");
     if (!/^[a-f0-9]{64}$/i.test(checksum)) return noUpdate("Update checksum is missing or invalid.");
     if (!Number.isFinite(nativeVersionCode) || nativeVersionCode < minNativeVersionCode) return noUpdate("This update requires a newer TaskBuddy app. Install the latest APK.");
+
+    // Capgo sends "builtin" for the embedded bundle, otherwise the installed OTA semver.
+    if (currentVersion !== "builtin") {
+      if (!validSemver(currentVersion)) return noUpdate("Installed bundle version could not be verified.");
+      if (compareSemver(version, currentVersion) <= 0) return noUpdate("The installed app already has the latest update.");
+    }
 
     return new Response(JSON.stringify({ version, url, checksum }), { status: 200, headers: cors });
   } catch (_error) {
