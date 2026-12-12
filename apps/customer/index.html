@@ -581,18 +581,26 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     const bookingReview = $("bookingReview");
     let selectedBookingCategory = null;
     let liveServiceAreas = [];
+    let bookingGlobalEnabled = false;
+    let liveAreaServiceControls = [];
     async function loadCustomerCatalog() {
       const { data: sessionData } = await supabase.auth.getSession();
       const user = sessionData?.session?.user;
       if (!user || !isTaskBuddyAppRole(user, "customer")) return;
-      const [{ data: categories, error: categoryError }, { data: areas, error: areaError }] = await Promise.all([
-        supabase.from("service_categories").select("id,slug,name,description,pricing_mode").eq("activation_status","active").order("name"),
-        supabase.from("service_areas").select("id,name,city,state,postal_codes,daily_booking_limit").eq("activation_status","active")
+      const [globalRes,categoriesRes,areasRes,areaControlsRes,serviceControlsRes] = await Promise.all([
+        supabase.from("booking_control_settings").select("global_enabled,daily_limit").eq("id",1).maybeSingle(),
+        supabase.from("service_categories").select("id,slug,name,description,pricing_mode,activation_status").eq("activation_status","active").order("name"),
+        supabase.from("service_areas").select("id,name,city,state,postal_codes,daily_booking_limit,activation_status").eq("activation_status","active"),
+        supabase.from("booking_area_controls").select("area_id,enabled,daily_limit").eq("enabled",true),
+        supabase.from("booking_area_service_controls").select("area_id,service_category_id,enabled,daily_limit").eq("enabled",true)
       ]);
-      if (categoryError) throw categoryError;
-      if (areaError) throw areaError;
-      liveServiceAreas = areas || [];
-      const activeByName = new Map((categories || []).map(item => [item.name.toLowerCase(), item]));
+      for (const result of [globalRes,categoriesRes,areasRes,areaControlsRes,serviceControlsRes]) if (result.error) throw result.error;
+      bookingGlobalEnabled = globalRes.data?.global_enabled === true;
+      const areaControlMap = new Map((areaControlsRes.data||[]).map(x=>[x.area_id,x]));
+      liveAreaServiceControls = serviceControlsRes.data||[];
+      liveServiceAreas = (areasRes.data||[]).filter(area=>areaControlMap.has(area.id)).map(area=>({...area,bookingControl:areaControlMap.get(area.id)}));
+      const allowedCategoryIds = new Set(liveAreaServiceControls.filter(x=>liveServiceAreas.some(a=>a.id===x.area_id)).map(x=>x.service_category_id));
+      const activeByName = new Map((categoriesRes.data||[]).filter(item=>allowedCategoryIds.has(item.id)).map(item => [item.name.toLowerCase(), item]));
       let visible = 0;
       document.querySelectorAll(".service-card").forEach(card => {
         const item = activeByName.get(String(card.dataset.service || "").toLowerCase());
@@ -600,11 +608,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         card.classList.toggle("hidden", !item);
         if (item) visible++;
       });
-      if (!visible) {
-        $("serviceSelection").innerHTML = "<strong>TaskBuddy launch is being prepared</strong>Services will appear here after Founder activates the service categories and verified service coverage. Your account is live; booking is not open in this area yet.";
+      if (!bookingGlobalEnabled) {
+        $("serviceSelection").innerHTML = "<strong>Bookings are currently paused</strong>TaskBuddy is not accepting new bookings right now. Your existing bookings remain available in My Bookings.";
+        bookingDraft.classList.add("hidden");
+      } else if (!visible) {
+        $("serviceSelection").innerHTML = "<strong>TaskBuddy launch is being prepared</strong>Services appear here only after Founder activates the category, service area and area-wise service booking controls.";
         bookingDraft.classList.add("hidden");
       } else {
-        $("serviceSelection").innerHTML = "<strong>Live services available</strong>Select an active service and submit your request. Only confirmed coverage is shown.";
+        $("serviceSelection").innerHTML = "<strong>Live services available</strong>Only services enabled by Founder for at least one active area are shown. Final availability is checked again by the secure booking backend.";
       }
     }
     document.querySelectorAll(".service-card").forEach(card => {
@@ -628,6 +639,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       const time = $("bookingTime").value;
       const needs = $("bookingNeeds").value.trim();
       const button = event.submitter || $("bookingRequestForm").querySelector('button[type="submit"]');
+      if (!bookingGlobalEnabled) return status("TaskBuddy has temporarily paused all new bookings. Your existing bookings are not affected.");
       if (!selectedBookingCategory || !task || task.length < 10 || !address || !date || !time) {
         status("Please select an active service and complete the task, address, date and time details.");
         return;
@@ -637,10 +649,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       if (!pinMatch) return status("Please include the 6-digit PIN code in your complete service address.");
       const area = liveServiceAreas.find(item => Array.isArray(item.postal_codes) && item.postal_codes.includes(pinMatch[1]));
       if (!area) return status("TaskBuddy is not active at this PIN code yet. No booking was created.");
-      if (Number(area.daily_booking_limit) <= 0) return status("Bookings are temporarily closed in this service area. No booking was created.");
+      const areaControl = area.bookingControl;
+      if (!areaControl?.enabled) return status("Bookings are currently OFF in this service area.");
+      const serviceControl = liveAreaServiceControls.find(x=>x.area_id===area.id && x.service_category_id===selectedBookingCategory.id);
+      if (!serviceControl?.enabled) return status("This service is currently OFF in the selected area.");
+      const effectiveAreaLimit = areaControl.daily_limit ?? area.daily_booking_limit;
+      if (Number(effectiveAreaLimit) <= 0) return status("The daily booking limit for this area is zero. No booking was created.");
       const { count: todayCount, error: countError } = await supabase.from("bookings").select("id",{count:"exact",head:true}).eq("service_area_id",area.id).eq("requested_date",date).neq("booking_status","cancelled");
       if (countError) return status(countError.message || "Could not verify today's booking capacity.");
-      if (todayCount >= Number(area.daily_booking_limit)) return status("Today's booking limit for this service area has been reached. Please choose another date.");
+      if (todayCount >= Number(effectiveAreaLimit)) return status("Today's booking limit for this service area has been reached. Please choose another date.");
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       const user = sessionData?.session?.user;
       if (sessionError || !user || !isTaskBuddyAppRole(user,"customer")) return status("Please sign in again with your Customer account.");
@@ -687,7 +704,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         status("Your service request is saved in TaskBuddy.", "ok");
         await syncCustomerNow();
       } catch(error) {
-        status(error?.message || "Booking request could not be saved. Please try again.");
+        const message=String(error?.message||"");
+        if(message.includes("BOOKING_GLOBAL_DISABLED")) status("TaskBuddy has paused all new bookings. No booking was created.");
+        else if(message.includes("BOOKING_AREA_DISABLED")) status("Bookings are OFF in this service area. No booking was created.");
+        else if(message.includes("BOOKING_SERVICE_AREA_DISABLED")) status("This service is OFF in this area. No booking was created.");
+        else if(message.includes("BOOKING_GLOBAL_LIMIT")) status("TaskBuddy's global daily booking limit has been reached.");
+        else if(message.includes("BOOKING_AREA_LIMIT")) status("This area's daily booking limit has been reached.");
+        else if(message.includes("BOOKING_SERVICE_LIMIT")) status("This service's daily booking limit has been reached in this area.");
+        else status(message || "Booking request could not be saved. Please try again.");
       } finally { busy(button,false,"Submit Booking Request"); }
     });
 
@@ -902,6 +926,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         .on("postgres_changes", { event: "*", schema: "public", table: "bookings", filter: "customer_user_id=eq." + user.id }, syncCustomerNow)
         .on("postgres_changes", { event: "*", schema: "public", table: "service_categories" }, syncCustomerNow)
         .on("postgres_changes", { event: "*", schema: "public", table: "service_areas" }, syncCustomerNow)
+        .on("postgres_changes", { event: "*", schema: "public", table: "booking_control_settings" }, syncCustomerNow)
+        .on("postgres_changes", { event: "*", schema: "public", table: "booking_area_controls" }, syncCustomerNow)
+        .on("postgres_changes", { event: "*", schema: "public", table: "booking_area_service_controls" }, syncCustomerNow)
         .subscribe((state) => { if (state === "SUBSCRIBED") syncCustomerNow(); });
     }
     supabase.auth.onAuthStateChange((_event, session) => {
