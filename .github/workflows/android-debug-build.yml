@@ -39,7 +39,7 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        app: [customer]
+        app: [customer, partner, founder]
 
     steps:
       - name: Check out repository
@@ -67,12 +67,12 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Prepare Customer app web assets
-        if: matrix.app == 'customer'
+      - name: Prepare app web assets
         run: |
-          mkdir -p apps/customer/www
-          cp apps/customer/index.html apps/customer/www/index.html
-          cp apps/customer/saarthi-widget.js apps/customer/www/saarthi-widget.js
+          mkdir -p apps/${{ matrix.app }}/www
+          cp apps/${{ matrix.app }}/index.html apps/${{ matrix.app }}/www/index.html
+          if [ -f apps/${{ matrix.app }}/saarthi-widget.js ]; then cp apps/${{ matrix.app }}/saarthi-widget.js apps/${{ matrix.app }}/www/saarthi-widget.js; fi
+          if [ "${{ matrix.app }}" = "founder" ]; then cp apps/founder/admin.js apps/founder/www/admin.js; fi
 
       - name: Generate Android project
         run: npm run android:add:${{ matrix.app }}
