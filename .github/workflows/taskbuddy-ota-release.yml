@@ -30,6 +30,9 @@ jobs:
         with:
           node-version: 24
 
+      - name: Install pinned workspace dependencies
+        run: npm install --no-audit --no-fund
+
       - name: Prepare all three web bundles
         run: |
           set -euo pipefail
@@ -43,7 +46,6 @@ jobs:
           cp apps/founder/admin.js apps/founder/www/admin.js
           cp apps/founder/booking-controls.js apps/founder/www/booking-controls.js
           cp apps/founder/saarthi-widget.js apps/founder/www/saarthi-widget.js
-          # Verify the app startup code contains the readiness acknowledgement.
           for APP in customer partner founder; do
             grep -Fq 'notifyAppReady()' "apps/$APP/www/index.html" || { echo "Missing notifyAppReady() in $APP bundle"; exit 1; }
           done
