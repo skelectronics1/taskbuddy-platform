@@ -1,0 +1,187 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const allowedOrigins = new Set([
+  "https://taskbuddy-platform.pages.dev",
+  "https://feature-saarthi-chat-ui-2026.taskbuddy-platform.pages.dev",
+  "capacitor://localhost",
+  "http://localhost",
+  "https://localhost",
+]);
+
+function corsHeaders(origin: string | null) {
+  const allowed = !!origin && allowedOrigins.has(origin);
+  return {
+    "Access-Control-Allow-Origin": allowed ? origin! : "null",
+    "Vary": "Origin",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Content-Type": "application/json",
+  };
+}
+const json = (body: unknown, status = 200, origin: string | null = null) =>
+  new Response(JSON.stringify(body), { status, headers: corsHeaders(origin) });
+
+async function sha256(value: string): Promise<string> {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function hmac(secret: string, value: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value));
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function randomOtp(): string {
+  const a = new Uint32Array(1);
+  crypto.getRandomValues(a);
+  return String(100000 + (a[0] % 900000));
+}
+function adminClient() {
+  const url = Deno.env.get("SUPABASE_URL");
+  let key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const secretsRaw = Deno.env.get("SUPABASE_SECRET_KEYS");
+  if (!key && secretsRaw) {
+    try { key = JSON.parse(secretsRaw).default; } catch { /* fail closed */ }
+  }
+  if (!url || !key) throw new Error("Server auth credentials unavailable.");
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+function normalizePhone(value: unknown): string | null {
+  let phone = String(value ?? "").replace(/[\s()-]/g, "");
+  if (/^[6-9][0-9]{9}$/.test(phone)) phone = "+91" + phone;
+  else if (/^91[6-9][0-9]{9}$/.test(phone)) phone = "+" + phone;
+  return /^\+91[6-9][0-9]{9}$/.test(phone) ? phone : null;
+}
+
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("origin");
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(origin) });
+  if (req.method !== "POST") return json({ error: "Method not allowed." }, 405, origin);
+
+  try {
+    const providerKey = Deno.env.get("APITXT_AUTH_KEY")?.trim();
+    const templateId = Deno.env.get("APITXT_SMS_TEMPLATE_ID")?.trim();
+    if (!providerKey) return json({ error: "OTP provider is not configured." }, 503, origin);
+
+    const body = await req.json().catch(() => null);
+    if (!body || !["send", "verify"].includes(body.action)) {
+      return json({ error: "Use action 'send' or 'verify'." }, 400, origin);
+    }
+
+    const phone = normalizePhone(body.phone);
+    const appName = String(body.app ?? "");
+    const purpose = appName === "customer" ? "customer_signup"
+      : appName === "partner" ? "partner_signup" : "";
+    const requestId = String(body.request_id ?? "");
+    if (!phone || !purpose ||
+        !/^TB-(CUST|PART)-[a-zA-Z0-9-]{8,80}$/.test(requestId) ||
+        (appName === "customer" && !requestId.startsWith("TB-CUST-")) ||
+        (appName === "partner" && !requestId.startsWith("TB-PART-"))) {
+      return json({ error: "Invalid phone, app or OTP request ID." }, 400, origin);
+    }
+
+    const supabase = adminClient();
+    const phoneKey = await sha256(phone);
+    const ip = req.headers.get("cf-connecting-ip") ??
+      req.headers.get("x-real-ip") ??
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+    const ipKey = await sha256(ip + ":" + providerKey);
+
+    if (body.action === "send") {
+      if (!templateId) return json({ error: "Approved SMS template is not configured." }, 503, origin);
+
+      const [phoneLimit, ipLimit] = await Promise.all([
+        supabase.rpc("consume_taskbuddy_rate_limit", {
+          p_scope: "otp_phone_minute", p_key_hash: phoneKey, p_limit: 3, p_window_seconds: 60,
+        }),
+        supabase.rpc("consume_taskbuddy_rate_limit", {
+          p_scope: "otp_ip_hour", p_key_hash: ipKey, p_limit: 10, p_window_seconds: 3600,
+        }),
+      ]);
+      if (phoneLimit.error || ipLimit.error) return json({ error: "OTP security limiter unavailable." }, 503, origin);
+      if (phoneLimit.data !== true || ipLimit.data !== true) {
+        return json({ error: "OTP request limit reached. Try again later." }, 429, origin);
+      }
+
+      const { data: recent, error: recentError } = await supabase
+        .from("taskbuddy_phone_otp_challenges").select("created_at")
+        .eq("phone_e164", phone).eq("purpose", purpose)
+        .gte("created_at", new Date(Date.now() - 30_000).toISOString())
+        .limit(1);
+      if (recentError) return json({ error: "OTP service temporarily unavailable." }, 503, origin);
+      if (recent?.length) return json({ error: "Please wait 30 seconds before requesting another OTP." }, 429, origin);
+
+      const otp = randomOtp();
+      const otpHash = await hmac(providerKey, phone + ":" + purpose + ":" + requestId + ":" + otp);
+      const { data: challengeId, error: createError } = await supabase.rpc("create_taskbuddy_phone_otp_challenge", {
+        p_phone: phone, p_purpose: purpose, p_request_id: requestId, p_app_name: appName,
+        p_otp_hash: otpHash, p_expires_at: new Date(Date.now() + 5 * 60_000).toISOString(),
+      });
+      if (createError || !challengeId) return json({ error: "Could not safely create OTP challenge." }, 503, origin);
+
+      const params = new URLSearchParams({
+        authkey: providerKey, mobile: phone.slice(3), country: "91", otp, channel: "sms", template_id: templateId,
+      });
+      let providerResponse: Response;
+      try {
+        providerResponse = await fetch("https://apitxt.com/api/sendOTP", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: params.toString(),
+          signal: AbortSignal.timeout(12_000),
+        });
+      } catch {
+        await supabase.rpc("set_taskbuddy_phone_otp_delivery", {
+          p_challenge_id: challengeId, p_delivered: false, p_provider_request_id: null,
+        });
+        return json({ error: "OTP provider could not be reached. Request a new code later." }, 502, origin);
+      }
+      const providerBody = await providerResponse.json().catch(() => ({}));
+      const accepted = providerResponse.ok && providerBody?.status !== false &&
+        providerBody?.success !== false && !providerBody?.error;
+      const providerRequestId = String(providerBody?.request_id ?? providerBody?.requestId ?? "").slice(0, 120);
+      const { data: activated, error: deliveryError } = await supabase.rpc("set_taskbuddy_phone_otp_delivery", {
+        p_challenge_id: challengeId, p_delivered: accepted, p_provider_request_id: providerRequestId || null,
+      });
+      if (deliveryError || activated !== true || !accepted) {
+        return json({ error: "OTP provider did not confirm delivery. Request a new code." }, 502, origin);
+      }
+      return json({ success: true, challenge_id: challengeId, request_id: requestId,
+        expires_in_seconds: 300, resend_after_seconds: 30 }, 200, origin);
+    }
+
+    const verifyLimit = await supabase.rpc("consume_taskbuddy_rate_limit", {
+      p_scope: "otp_verify_phone_10m", p_key_hash: phoneKey, p_limit: 10, p_window_seconds: 600,
+    });
+    if (verifyLimit.error) return json({ error: "OTP security limiter unavailable." }, 503, origin);
+    if (verifyLimit.data !== true) return json({ error: "Verification limit reached. Request a new OTP later." }, 429, origin);
+
+    const challengeId = String(body.challenge_id ?? "");
+    const otp = String(body.otp ?? "");
+    if (!/^[0-9a-f-]{36}$/i.test(challengeId) || !/^\d{6}$/.test(otp)) {
+      return json({ error: "Enter the 6-digit OTP for this request." }, 400, origin);
+    }
+    const candidateHash = await hmac(providerKey, phone + ":" + purpose + ":" + requestId + ":" + otp);
+    const { data: result, error: verifyError } = await supabase.rpc("verify_taskbuddy_phone_otp_challenge", {
+      p_challenge_id: challengeId, p_phone: phone, p_purpose: purpose,
+      p_request_id: requestId, p_app_name: appName, p_candidate_hash: candidateHash,
+    });
+    if (verifyError) return json({ error: "OTP verification service is temporarily unavailable." }, 503, origin);
+
+    if (result === "verified") return json({ success: true, verified: true, app: appName }, 200, origin);
+    const messages: Record<string, string> = {
+      not_found: "This OTP belongs to a different mobile number, app or request.",
+      already_used: "This OTP has already been used. Request a new OTP.",
+      not_active: "This OTP is no longer valid. Request a new OTP.",
+      expired: "OTP expired. Request a new one.",
+      locked: "Too many incorrect attempts. Request a new OTP later.",
+      wrong_code: "Incorrect OTP.",
+    };
+    const status = result === "locked" ? 429 : result === "expired" ? 410 : result === "not_found" ? 404 : 400;
+    return json({ error: messages[String(result)] ?? "OTP verification failed." }, status, origin);
+  } catch (error) {
+    console.error("OTP service error", error instanceof Error ? error.name : "unknown_error");
+    return json({ error: "OTP service temporarily unavailable." }, 500, origin);
+  }
+});
