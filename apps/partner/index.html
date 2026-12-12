@@ -465,7 +465,7 @@ async function loadPartnerOnboarding(){
   return type.replace("_"," ").toUpperCase()+": "+(item?.status||"not started");
  }).join(" · ");
  $("personalKycStatus").textContent=personalReady
-  ? "Aadhaar, PAN and Driving Licence provider checks are complete. Final activation still requires Admin review."
+  ? "Aadhaar, PAN and Driving Licence provider checks and Admin review are complete. Partner activation is still separate."
   : identitySummary+". API-based DigiLocker verification is required; manual uploads are disabled while provider connection is being finalized.";
  $("registrationStatus").textContent="Personal identity verification: "+(personalReady?"provider checks complete":"pending")+". Admin approval and activation are still required before receiving jobs.";
  const rcRows=rows.filter(r=>r.identity_type==="vehicle_rc");
@@ -481,10 +481,11 @@ $("skillDocumentForm").addEventListener("submit",async e=>{
  e.preventDefault();clearStatus();busy($("submitSkillDocument"),true);
  try{
   const user=await currentPartnerUser();
-  const {data:kyc,error:kycError}=await supabase.from("partner_kyc_submissions").select("status").eq("partner_user_id",user.id).maybeSingle();
-  if(kycError)throw kycError;
-  if(!kyc)throw new Error("Complete Personal KYC before adding skill documents.");
-  const path=await uploadPrivatePartnerFile("partner-skills-private",$("skillFile").files[0],15*1024*1024,user.id);
+  const {data:identityRows,error:identityError}=await supabase.from("partner_identity_verifications").select("identity_type,status").eq("partner_user_id",user.id);
+   if(identityError)throw identityError;
+   const requiredIdentity=["aadhaar","pan","driving_license"];
+   if(!requiredIdentity.every(type=>(identityRows||[]).some(r=>r.identity_type===type&&r.status==="verified")))throw new Error("Complete provider-based Personal KYC and Admin review before adding skill documents.");
+   const path=await uploadPrivatePartnerFile("partner-skills-private",$("skillFile").files[0],15*1024*1024,user.id);
   const {error}=await supabase.from("partner_skill_documents").insert({
    partner_user_id:user.id,skill_name:$("skillName").value.trim(),document_type:$("skillDocType").value,object_path:path,status:"pending"
   });
