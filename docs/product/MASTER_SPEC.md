@@ -6,7 +6,7 @@
 
 ## 1. Product direction
 
-TaskBuddy is a local-services platform connecting Customers with eligible, verified Partners. The confirmed platform delivery structure is defined in [Platform Delivery Decision](PLATFORM_DELIVERY_DECISION.md): Customer Android App and Partner Android App (Google Play Store + direct APK), plus a private Founder/Admin Android App and a private Admin-only website. No separate public Customer or Partner website is to be built. The Admin app and Admin website are two interfaces to one unified private Admin system with the same authorized modules, reports, controls and SAARTHI AI Business Manager. Admin app distribution must remain private/restricted and not publicly discoverable. Each app has role-specific navigation and workflows. Do not treat the existing Customer web/PWA shell as proof that Android app delivery is complete.
+TaskBuddy is a local-services platform connecting Customers with eligible, verified Partners. The confirmed platform delivery structure is defined in [Platform Delivery Decision](PLATFORM_DELIVERY_DECISION.md): Customer Android App, Partner Android App, and private Founder/Admin Android App. No website, browser dashboard, or web deployment is part of the product. All three apps connect to one unified Supabase backend with strict role-based authorization. Admin app distribution must remain private/restricted and not publicly discoverable. Each app has role-specific navigation and workflows. Do not treat the app's bundled WebView assets as a standalone website.
 
 ## 2. Rebuild boundary
 
@@ -156,9 +156,9 @@ A feature is not complete merely because a screen exists. Completion requires:
 
 - Customer: Android app, Google Play Store and direct APK; no separate public website.
 - Partner: Android app, Google Play Store and direct APK; no separate public website.
-- Founder/Admin: private Android app plus private Admin-only website.
-- Admin Android app and Admin website must use the same TaskBuddy backend, authorization model and authoritative data. Both expose the same authorized modules, reports, alerts, controls and SAARTHI AI Business Manager capabilities; interface layout may adapt to mobile/desktop.
+- Founder/Admin: private Android app only; no website or browser dashboard.
+- The private Founder/Admin Android app uses the same TaskBuddy backend, authorization model and authoritative data as the Customer and Partner apps, with Founder-only modules and controls.
 - Admin access is restricted to Founder and explicitly authorized staff. Enforce server-side role/resource permissions, secure sessions, audit logs and least privilege. A hidden URL or client-only route guard is not sufficient.
 - Admin app must not be publicly discoverable; evaluate a suitable private Play distribution mechanism and controlled APK distribution before release.
-- Admin website is not a public Customer/Partner website or public marketing site.
+- No website or browser-based Admin interface is permitted.
 - Existing Customer PWA/web shell is a legacy starting point only. Preserve it during migration until replacement is verified; do not claim Android app delivery until packaged and tested on Android devices.
