@@ -704,17 +704,23 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           payment_status: "pending"
         }).select("id,booking_number,booking_status,created_at").single();
         if (bookingError) throw bookingError;
+        let dispatchMessage="Partner matching is awaiting Founder/Admin review.";
+        try{
+          const {data:dispatch,error:dispatchError}=await supabase.functions.invoke("taskbuddy-booking-dispatch",{body:{booking_id:booking.id}});
+          if(dispatchError)throw dispatchError;
+          dispatchMessage=dispatch?.message||((dispatch?.matched_count||0)+" matching Partners notified.");
+        }catch(dispatchError){console.warn("[TaskBuddy] Booking saved but automatic Partner dispatch did not complete:",dispatchError);dispatchMessage="Your request is saved. Founder/Admin can dispatch it to eligible Partners.";}
         bookingReview.replaceChildren();
         const heading=document.createElement("strong");
         heading.textContent="Request successfully submitted";
         bookingReview.appendChild(heading);
         const detail=document.createElement("p");
-        detail.textContent="TaskBuddy request #" + booking.booking_number + " is saved. Final scope, price and Partner assignment will be confirmed before any payment is requested.";
+        detail.textContent="TaskBuddy request #" + booking.booking_number + " is saved. "+dispatchMessage+" Final scope and price are confirmed by Founder/Admin before payment.";
         bookingReview.appendChild(detail);
         bookingReview.classList.remove("hidden");
         $("bookingRequestForm").reset();
         selectedLocation=null;
-        status("Your service request is saved in TaskBuddy.", "ok");
+        status("Your service request is saved in TaskBuddy. "+dispatchMessage, "ok");
         await syncCustomerNow();
       } catch(error) {
         const message=String(error?.message||"");
