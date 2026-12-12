@@ -699,5 +699,21 @@
 })();
 </script>
 
+<!-- TaskBuddy OTA updater readiness handshake -->
+<script>
+(function () {
+  if (!window.Capacitor || !window.Capacitor.isNativePlatform?.()) return;
+  const updater = window.Capacitor?.Plugins?.CapacitorUpdater;
+  if (!updater || typeof updater.notifyAppReady !== "function") {
+    console.warn("[TaskBuddy OTA] Native updater plugin is not installed in this build.");
+    return;
+  }
+  const ready = () => setTimeout(() => {
+    updater.notifyAppReady().catch((error) => console.warn("[TaskBuddy OTA] Ready confirmation failed:", error));
+  }, 5000);
+  if (document.readyState === "complete") ready();
+  else window.addEventListener("load", ready, { once: true });
+})();
+</script>
 </body>
 </html>
