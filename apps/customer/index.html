@@ -217,6 +217,29 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       $("status").className = "status show " + kind;
     }
     function clearStatus(){ $("status").className = "status"; $("status").textContent = ""; }
+    function authErrorMessage(err, context = "verify") {
+      const code = String(err?.code || err?.error_code || "").toLowerCase();
+      const message = String(err?.message || err?.msg || "").toLowerCase();
+      const statusCode = Number(err?.status || err?.statusCode || 0);
+
+      if (code.includes("otp_expired") || code.includes("token_expired") || /otp.*expired|expired.*otp|token has expired/.test(message)) {
+        return "आपका OTP expire हो गया है। नया OTP पाने के लिए Resend OTP दबाएँ।";
+      }
+      if (code.includes("invalid_otp") || code.includes("otp_invalid") || code.includes("bad_code") || /invalid.*(otp|token|code)|incorrect.*(otp|code)|token is invalid/.test(message)) {
+        return "गलत OTP है। SMS में आया 6 अंकों का सही OTP डालकर फिर कोशिश करें।";
+      }
+      if (code.includes("over_sms_send_rate_limit") || code.includes("over_request_rate_limit") ||
+          code.includes("over_email_send_rate_limit") || statusCode === 429 ||
+          /rate.?limit|too many requests|too many attempts|request limit|sms.*limit|maximum.*attempt/.test(message)) {
+        return context === "verify"
+          ? "OTP verification की limit पूरी हो गई है। कुछ समय रुककर नया OTP मँगाएँ और फिर कोशिश करें।"
+          : "OTP भेजने की limit पूरी हो गई है। SMS खर्च से बचने के लिए अभी दोबारा न दबाएँ; कुछ समय बाद कोशिश करें।";
+      }
+      if (statusCode === 0 && /network|fetch|timeout|connection/.test(message)) {
+        return "Network connection में समस्या है। Internet जाँचकर फिर कोशिश करें।";
+      }
+      return err?.message || (context === "verify" ? "OTP verify नहीं हो पाया। फिर कोशिश करें।" : "OTP request पूरी नहीं हुई।");
+    }
     function show(step) {
       steps.forEach(id => $(id).classList.toggle("hidden", id !== step));
       const n = ({phoneForm:1,otpForm:2,profileForm:3,googleStep:4,loginStep:0,signedIn:0,complete:4,dashboard:4})[step] ?? 1;
@@ -308,7 +331,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         show("otpForm");
         startResendCooldown(60);
         status("OTP request accepted by Supabase. Delivery depends on the configured OTP provider.", "ok");
-      } catch(err) { status(err.message || "OTP could not be requested."); }
+      } catch(err) { status(authErrorMessage(err, "send")); }
       finally { busy(b,false,"Send OTP"); }
     });
 
@@ -321,7 +344,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         if(error) throw error;
         startResendCooldown(60);
         status("OTP resend request accepted. Check your messages.", "ok");
-      } catch(err){ status(err.message || "OTP could not be resent."); }
+      } catch(err){ status(authErrorMessage(err, "send")); }
       finally {
         const coolingDown = Date.now() < resendCooldownUntil;
         b.disabled = coolingDown;
@@ -342,7 +365,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         await ensureCustomerRole();
         show("profileForm");
         status("Mobile number verified.", "ok");
-      } catch(err){ status(err.message || "OTP verification failed."); }
+      } catch(err){
+        const message = authErrorMessage(err, "verify");
+        if (/expire|गलत OTP|limit पूरी/.test(message)) $("otp").value = "";
+        status(message);
+      }
       finally { busy(b,false,"Verify mobile"); }
     });
 
