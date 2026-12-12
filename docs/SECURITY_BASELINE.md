@@ -6,7 +6,7 @@
 - Both Founder/Admin bootstrap and SAARTHI chat Edge Functions require JWT verification.
 - SAARTHI Edge Function CORS is restricted to the production TaskBuddy Pages host, TaskBuddy Pages preview hosts, and the known local/Capacitor origins. It no longer sends wildcard CORS.
 - SAARTHI role checks are repeated on the server; Admin requests additionally check the allowlisted Founder Auth UUID.
-- RLS is enabled on the five SAARTHI/Founder bootstrap tables. Customer/Partner conversation and message rows are owner-scoped; Admin alerts are assigned-Admin scoped; Partner KYC reads are own-case scoped; final KYC decisions require an Admin identity.
+- RLS is enabled on all six current public tables, including `customer_profiles`. Customer profile read/create/update policies are owner-scoped; verified-phone checks use a private-schema function that checks only the caller's own Auth record. Customer/Partner conversation and message rows are owner-scoped; Admin alerts are assigned-Admin scoped; Partner KYC reads are own-case scoped; final KYC decisions require an Admin identity.
 - The one-time Admin allowlist has RLS enabled, no client policies, and service-role-only table grants.
 - SAARTHI attachments use a private Storage bucket with authenticated per-user folder policies, allowed MIME types and a 12 MiB object limit.
 - The Admin website is the only web output. Customer and Partner are Android-only app surfaces.
@@ -15,8 +15,8 @@
 
 ## Verified against the connected Supabase project
 
-- All five tables have RLS enabled.
-- Four SAARTHI tables have owner/role policies; the Founder allowlist intentionally has zero client policies and service-role-only access.
+- All six public tables have RLS enabled.
+- Customer profiles have owner-scoped policies and verified-phone checks. Four SAARTHI tables have owner/role policies; the Founder allowlist intentionally has zero client policies and service-role-only access.
 - The private SAARTHI Storage bucket has user-folder INSERT, SELECT and DELETE policies.
 - Supabase currently reports one INFO finding for the intentionally policy-less private allowlist and one WARN finding because Leaked Password Protection is disabled.
 
