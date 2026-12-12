@@ -180,7 +180,8 @@ async function finishGoogleLinkOrLogin(){
     const email=identity?.identity_data?.email||user.email;
     const emailVerified=identity?.identity_data?.email_verified===true||!!user.email_confirmed_at;
     if(!email||!emailVerified)throw new Error("Google email verification could not be confirmed.");
-    await provisionPartnerRole();
+    // The trusted phone-OTP Edge Function already provisions the Partner role.
+    // Do not repeat role activation here; its stale JWT guard can return 403.
     await savePartnerProfile(user,pending);
     return true;
   }
@@ -315,7 +316,7 @@ $("otpForm").addEventListener("submit",async e=>{
     const {error:sessionError}=await supabase.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});
     if(sessionError)throw sessionError;
     sessionStorage.removeItem("taskbuddy_partner_otp_challenge_id");
-    await provisionPartnerRole();
+    // The trusted OTP verification already assigned the Partner app role.
     show("profileForm");
     setStatus("Mobile verified. Complete your Partner profile.","ok");
   }catch(err){
