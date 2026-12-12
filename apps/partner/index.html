@@ -588,7 +588,7 @@ async function setPartnerAvailability(){
  const eligible=["active","verified"].includes(profile?.onboarding_status);
  btn.disabled=!eligible;btn.textContent=profile?.availability_status==="available"?"Go Offline":"Go Online";
  label.textContent=eligible?"Current status: "+profile.availability_status+". Only go online when ready to accept work.":"Availability is locked until Founder activates your verified Partner profile.";
- btn.onclick=async()=>{btn.disabled=true;try{const next=profile.availability_status==="online"?"offline":"available";const {error}=await supabase.from("partner_profiles").update({availability_status:next,updated_at:new Date().toISOString()}).eq("user_id",user.id);if(error)throw error;await setPartnerAvailability();await syncPartnerNow();}catch(e){setStatus(e.message||"Availability could not be changed.");btn.disabled=false;}};
+ btn.onclick=async()=>{btn.disabled=true;try{const next=profile.availability_status==="available"?"offline":"available";const {error}=await supabase.from("partner_profiles").update({availability_status:next,updated_at:new Date().toISOString()}).eq("user_id",user.id);if(error)throw error;await setPartnerAvailability();await syncPartnerNow();}catch(e){setStatus(e.message||"Availability could not be changed.");btn.disabled=false;}};
 }
 async function loadPartnerSupportForms(){
  const user=await currentPartnerUser();
