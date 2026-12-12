@@ -218,6 +218,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
       auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
     });
+    function hasTaskBuddyRole(user, role) {
+      const meta = user?.app_metadata || {};
+      const roles = Array.isArray(meta.taskbuddy_roles) ? meta.taskbuddy_roles : [meta.taskbuddy_role];
+      return roles.includes(role);
+    }
+    function isTaskBuddyAppRole(user, role) {
+      const selected = user?.user_metadata?.taskbuddy_app || user?.app_metadata?.taskbuddy_role;
+      return hasTaskBuddyRole(user, role) && selected === role;
+    }
 
     const isNativeCustomerApp = !!window.Capacitor?.isNativePlatform?.();
     const customerOAuthRedirect = isNativeCustomerApp
@@ -325,6 +334,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       if(userError) throw userError;
       const googleIdentity = (user.identities || []).find(i => i.provider === "google");
       if(!googleIdentity) return false;
+      await ensureCustomerRole();
       const googleEmail = googleIdentity.identity_data?.email || user.email;
       const emailVerified = googleIdentity.identity_data?.email_verified === true || !!user.email_confirmed_at;
       if(!googleEmail || !emailVerified) throw new Error("Google email verification could not be confirmed. Please retry with a verified Google Account.");
@@ -775,6 +785,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             if (error) throw error;
             const linked = await finishGoogleLinkAndSave();
             if (linked) return;
+            await ensureCustomerRole();
             const { data: { session } } = await supabase.auth.getSession();
             if (!session) throw new Error("Google login session could not be restored. Please try again.");
             const { data: { user }, error: userError } = await supabase.auth.getUser();
@@ -817,6 +828,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           const { data:{user} }=await supabase.auth.getUser();
           const hasGoogle=(user?.identities||[]).some(i=>i.provider==="google");
           if(hasGoogle) {
+            await ensureCustomerRole();
             const { data:profile, error:profileError } = await supabase.from("customer_profiles").select("user_id, first_name").eq("user_id", user.id).maybeSingle();
             if(profileError) throw profileError;
             if(profile) { $("dashGreeting").textContent = "Welcome back" + (profile.first_name ? ", " + profile.first_name : "") + "!"; show("dashboard"); status("Google login successful.", "ok"); }
@@ -834,7 +846,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     // Show chat only after Supabase confirms a real Customer session with a trusted role claim.
     let customerSaarthi = null;
     supabase.auth.onAuthStateChange((_event, session) => {
-      const allowed = session?.user?.app_metadata?.taskbuddy_role === "customer";
+      const allowed = isTaskBuddyAppRole(session?.user, "customer");
       if (allowed && !customerSaarthi) customerSaarthi = mountSaarthi({ supabase, expectedRole: "customer" });
       if (!allowed && customerSaarthi) { customerSaarthi.destroy(); customerSaarthi = null; }
     });
@@ -852,7 +864,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       try {
         const { data: { session } } = await supabase.auth.getSession();
         const user = session?.user;
-        if (!user || user.app_metadata?.taskbuddy_role !== "customer") return;
+        if (!user || !isTaskBuddyAppRole(user, "customer")) return;
         const [{ data: profile, error: profileError }, { count: bookingCount, error: bookingError }] = await Promise.all([
           supabase.from("customer_profiles").select("first_name,last_name,updated_at").eq("user_id", user.id).maybeSingle(),
           supabase.from("bookings").select("id", { count: "exact", head: true }).eq("customer_user_id", user.id)
