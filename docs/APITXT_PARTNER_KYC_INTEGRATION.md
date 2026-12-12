@@ -18,6 +18,14 @@
 Migration `20261212165000_partner_identity_provider_verification_foundation.sql` creates `partner_identity_verifications`.
 Partner can read only their own status; Admin can review; writes from provider flow must be server-side using the Supabase service role. No client insert policy exists.
 
+## Vehicle RC — implemented server-side
+- Supabase Edge Function: `taskbuddy-kyc-rc-verify` (JWT required).
+- APITxT endpoint documented publicly: `GET https://apitxt.com/api/vehicleRcVerify` with `authkey` and `vehicle_number`.
+- The function requires explicit Partner consent, validates Partner role and two-wheeler profile, applies per-minute/per-day limits, and stores only a masked plate, provider reference/status and timestamps.
+- Successful provider response is saved as `needs_admin_review`; Founder/Admin must approve it before it becomes `verified`. The Pickup & Drop insert policy now requires that Admin-approved provider RC result. Cycle is exempt.
+- APITxT secret name required in Supabase Edge Function secrets: `APITXT_AUTHKEY`. It must never be placed in app code or chat. The function fails closed until this secret is configured.
+- The provider response includes insurance and PUCC fields, but TaskBuddy does not store or use them.
+
 ## Provider contract gate — do not guess
 APITxT's public product pages describe the capabilities but do not expose the complete authenticated request/response contract for the account-specific DigiLocker session, document retrieval, PAN/DL verification or RC lookup. Before implementing outbound calls, confirm from the authenticated APITxT developer portal:
 1. Base URL and production vs test host.
