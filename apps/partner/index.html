@@ -172,17 +172,23 @@ async function finishGoogleLinkOrLogin(){
   return false;
 }
 
+function newOtpRequestId(){
+  const id="TB-PART-"+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+"-"+Math.random().toString(36).slice(2));
+  sessionStorage.setItem("taskbuddy_otp_request_id",id);
+  return id;
+}
 $("phoneForm").addEventListener("submit",async e=>{
   e.preventDefault();clearStatus();
   const phone="+91"+$("phone").value.trim();
   busy($("sendOtp"),true);
   try{
-    const {error}=await supabase.auth.signInWithOtp({phone,options:{shouldCreateUser:true}});
+    const requestId=newOtpRequestId();
+    const {error}=await supabase.auth.signInWithOtp({phone,options:{shouldCreateUser:true,data:{taskbuddy_otp_request_id:requestId,taskbuddy_app:"partner"}}});
     if(error)throw error;
     sessionStorage.setItem("taskbuddy_partner_signup_phone",phone);
-    $("sentTo").textContent="OTP request submitted for "+phone;
+    $("sentTo").textContent="OTP sent to "+phone;
     show("otpForm");
-    setStatus("OTP request accepted. Check your SMS inbox.", "ok");
+    setStatus("OTP successfully sent.", "ok");
   }catch(err){setStatus(err.message||"OTP could not be requested.");}
   finally{busy($("sendOtp"),false,"Send OTP");}
 });
@@ -190,7 +196,7 @@ $("resendOtp").addEventListener("click",async()=>{
   const phone=sessionStorage.getItem("taskbuddy_partner_signup_phone");
   if(!phone)return setStatus("Mobile number missing. Start again.");
   busy($("resendOtp"),true);
-  try{const {error}=await supabase.auth.signInWithOtp({phone,options:{shouldCreateUser:true}});if(error)throw error;setStatus("OTP resend request accepted. Check your messages.","ok");}
+  try{const requestId=newOtpRequestId();const {error}=await supabase.auth.signInWithOtp({phone,options:{shouldCreateUser:true,data:{taskbuddy_otp_request_id:requestId,taskbuddy_app:"partner"}}});if(error)throw error;setStatus("OTP successfully sent.","ok");}
   catch(err){setStatus(err.message||"OTP could not be resent.");}
   finally{busy($("resendOtp"),false,"Resend OTP");}
 });
