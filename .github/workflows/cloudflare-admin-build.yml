@@ -7,6 +7,7 @@ on:
       - "scripts/build-admin.mjs"
       - "worker/**"
       - "wrangler.toml"
+      - "wrangler.worker.toml"
       - "package.json"
       - "docs/operations/CLOUDFLARE_ADMIN_DEPLOYMENT.md"
       - ".github/workflows/cloudflare-admin-build.yml"
@@ -17,6 +18,7 @@ on:
       - "scripts/build-admin.mjs"
       - "worker/**"
       - "wrangler.toml"
+      - "wrangler.worker.toml"
       - "package.json"
       - ".github/workflows/cloudflare-admin-build.yml"
   workflow_dispatch:
@@ -49,11 +51,12 @@ jobs:
           test ! -e dist/customer
           test ! -e dist/partner
           grep -q 'bootstrap-founder-admin' dist/admin/index.html
-          grep -q 'pages_build_output_dir = "./dist"' wrangler.toml
-          ! grep -q '^main =' wrangler.toml
-          ! grep -q '^\[assets\]' wrangler.toml
+          cmp -s wrangler.toml wrangler.worker.toml
+          grep -q '^main = "worker/index.js"$' wrangler.worker.toml
+          grep -q '^\[assets\]$' wrangler.worker.toml
+          grep -q 'directory = "./dist"' wrangler.worker.toml
           grep -q 'binding = "STATIC_ASSETS"' wrangler.worker.toml
-          grep -q '^\[previews\]' wrangler.worker.toml
+          grep -q '^\[previews\]$' wrangler.worker.toml
           ! grep -q 'binding = "ASSETS"' wrangler.worker.toml
       - name: Validate Wrangler deployment bundle without publishing
         run: npx --yes wrangler@4 deploy --dry-run --config wrangler.worker.toml
