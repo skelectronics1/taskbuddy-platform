@@ -678,7 +678,7 @@ async function syncPartnerNow(){
   const {data:{session}}=await supabase.auth.getSession(),user=session?.user;
   if(!user||!isTaskBuddyAppRole(user,"partner"))return;
   const flags=await loadPartnerFeatureFlags();
-  if(!flags.partner_app){$("partner-workspace").hidden=true;$("personalKycCard").hidden=true;$("essentialSkillsSection").classList.add("hidden");$("partner-profile-card").hidden=true;$("partner-work-status").textContent="Partner App is paused by Founder Admin. Contact TaskBuddy support for updates.";return;}
+  if(!flags.partner_app){$("partner-workspace").hidden=true;$("personalKycCard").hidden=true;$("essentialSkillsSection").classList.add("hidden");$("partner-profile-card").hidden=true;$("homeNotice").textContent="Partner App is paused by Founder Admin. Contact TaskBuddy support for updates.";return;}
   $("personalKycCard").hidden=false;
   $("partner-workspace").hidden=false;
   const [{data:profile,error:profileError},{count:bookingCount,error:bookingError}]=await Promise.all([
