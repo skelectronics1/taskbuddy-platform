@@ -97,6 +97,10 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    const { data: aiSwitch, error: aiSwitchError } = await supabaseAdmin.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","saarthi_ai").maybeSingle();
+    if (aiSwitchError) return json({ error: "SAARTHI feature control could not be verified" }, 503, origin);
+    if (!aiSwitch?.enabled) return json({ error: "SAARTHI AI is currently disabled by Founder Admin" }, 503, origin);
+
     if (!await consumeRateLimit(supabaseAdmin, "saarthi-chat-minute", user.id, 12, 60) ||
         !await consumeRateLimit(supabaseAdmin, "saarthi-chat-hour", user.id, 120, 3600)) {
       return json({ error: "Too many SAARTHI requests. Please wait and try again." }, 429, origin);
