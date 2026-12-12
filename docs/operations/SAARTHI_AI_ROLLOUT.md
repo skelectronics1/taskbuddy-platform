@@ -18,6 +18,14 @@ Configure in Supabase Edge Function Secrets:
 
 The function also uses Supabase-provided `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Do not put an OpenAI key in an Android app, browser bundle, GitHub file, or chat message.
 
+## Founder/Admin bootstrap (implemented in production)
+
+- A one-time, private allowlist table is created with RLS enabled and no access for anon/authenticated clients.
+- The existing Founder Google account was verified by the owner and its allowlist row was inserted directly into the production database; the account identifier is intentionally not committed to this public repository.
+- The authenticated `bootstrap-founder-admin` Edge Function validates the caller's Supabase JWT, checks the private allowlist using the service role, adds only `app_metadata.taskbuddy_role=admin`, then removes the one-time allowlist row.
+- The function is deployed with JWT verification enabled. The Founder app and Admin website login screens call it after Google sign-in, then refresh the session.
+- This bootstrap does not create Partner/customer roles and does not replace the full permission/RLS review. The Admin workspace remains a foundation until the remaining business modules are connected and tested.
+
 ## Authorization prerequisite
 
 The Edge Function expects a trusted server-provisioned Auth app-metadata claim:
