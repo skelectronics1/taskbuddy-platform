@@ -127,11 +127,51 @@ const modules={
  alerts:{title:"SAARTHI Alerts",table:"saarthi_alerts",select:"id,category,severity,title,status,created_at",cols:[["id","Alert ID"],["category","Category"],["severity","Severity"],["title","Title"],["status","Status"],["created_at","Created"]]},
  audit:{title:"Admin Audit Log",table:"admin_audit_log",select:"id,actor_user_id,action,target_type,target_id,created_at",cols:[["id","ID"],["actor_user_id","Actor"],["action","Action"],["target_type","Target"],["target_id","Target ID"],["created_at","Time"]]}
 };
+
+async function loadFinance(){
+ moduleStatus.textContent="Finance ledger live records load ho rahe hain…";
+ const {data,error}=await supabase.from("taskbuddy_finance_ledger").select("id,booking_id,partner_user_id,entry_type,direction,amount,currency,status,external_reference,description,created_at").order("created_at",{ascending:false}).limit(200);
+ if(error)throw error;
+ const rowsLive=data||[];
+ const sum=(types,dir)=>rowsLive.filter(x=>types.includes(x.entry_type)&&x.direction===dir&&x.status==="recorded").reduce((n,x)=>n+Number(x.amount||0),0);
+ const cards=[["Ledger entries",rowsLive.length],["Recorded credits","₹"+sum(["customer_payment","platform_fee","partner_earning","adjustment"],"credit").toFixed(2)],["Recorded debits","₹"+sum(["refund","payout","adjustment"],"debit").toFixed(2)],["Pending entries",rowsLive.filter(x=>x.status==="pending").length]];
+ content.innerHTML='<h3>Finance & Ledger</h3><p class="admin-muted">Verified ledger entries only. This screen does not transfer money or initiate payouts. No sample transactions are generated.</p><div class="admin-kpis">'+cards.map(x=>'<div class="admin-kpi"><strong>'+esc(x[1])+'</strong><span>'+esc(x[0])+'</span></div>').join("")+'</div><h4 style="margin-top:18px">Recent ledger entries</h4>'+table(rowsLive,[["created_at","Date"],["entry_type","Entry"],["direction","Direction"],["amount","Amount"],["currency","Currency"],["status","Status"],["booking_id","Booking"],["partner_user_id","Partner"],["external_reference","Reference"],["description","Description"]].map(([key,label])=>({key,label})))+'<p class="admin-muted">Ledger is ready for verified payment/payout events. Gateway and bank transfers remain disconnected until a provider and reconciliation flow are configured.</p>';
+ moduleStatus.textContent="Finance ledger connected · "+rowsLive.length+" real entries loaded.";
+}
+async function loadReports(){
+ moduleStatus.textContent="Operational reports calculate ho rahe hain…";
+ const defs=[["Customers","customer_profiles"],["Partners","partner_profiles"],["Bookings","bookings"],["Support tickets","support_tickets"],["Services","service_categories"],["Areas","service_areas"],["Personal KYC","partner_kyc_submissions"],["Provider verification records","partner_identity_verifications"],["Skill documents","partner_skill_documents"]];
+ const counts=await Promise.all(defs.map(async ([label,t])=>({label,count:await count(t)})));
+ const [bookingRes,kycRes,approvalRes]=await Promise.all([
+  supabase.from("bookings").select("booking_status,payment_status,estimated_total").limit(1000),
+  supabase.from("partner_identity_verifications").select("status").limit(1000),
+  supabase.from("taskbuddy_founder_approvals").select("status").limit(1000)
+ ]);
+ for(const r of [bookingRes,kycRes,approvalRes])if(r.error)throw r.error;
+ const bookings=bookingRes.data||[],kycs=kycRes.data||[],approvals=approvalRes.data||[];
+ const stats=[["Completed bookings",bookings.filter(x=>x.booking_status==="completed").length],["Cancelled bookings",bookings.filter(x=>x.booking_status==="cancelled").length],["Payment marked paid",bookings.filter(x=>x.payment_status==="paid").length],["KYC verified",kycs.filter(x=>x.status==="verified").length],["KYC pending",kycs.filter(x=>["not_started","consent_pending","otp_pending","provider_processing","needs_admin_review"].includes(x.status)).length],["Approvals pending",approvals.filter(x=>x.status==="pending").length]];
+ content.innerHTML='<h3>Reports & Analytics</h3><p class="admin-muted">Calculated from live Supabase records visible to Founder/Admin. Lists are capped at 1,000 for status breakdowns.</p><div class="admin-kpis">'+stats.map(x=>'<div class="admin-kpi"><strong>'+esc(x[1])+'</strong><span>'+esc(x[0])+'</span></div>').join("")+'</div><h4 style="margin-top:18px">Platform totals</h4>'+table(counts,[{key:"label",label:"Metric"},{key:"count",label:"Live records"}])+'<p class="admin-muted">Revenue is not estimated from booking totals. Only the verified Finance Ledger is used for financial reporting.</p>';
+ moduleStatus.textContent="Reports calculated from live database.";
+}
+async function loadApprovals(){
+ moduleStatus.textContent="Founder approval queue load ho rahi hai…";
+ const {data,error}=await supabase.from("taskbuddy_founder_approvals").select("id,action_key,title,details,target_type,target_id,proposed_payload,status,requested_by,decided_by,decision_note,decided_at,created_at").order("created_at",{ascending:false}).limit(100);
+ if(error)throw error;
+ const list=data||[];
+ content.innerHTML='<h3>Founder Approvals</h3><p class="admin-muted">Approval decisions are recorded here. Approving a request does not itself execute a payment, refund, suspension, or policy change; those actions need their own verified backend handler.</p><form class="admin-form" id="approval-form"><label>Action key<input name="action_key" required maxlength="100" placeholder="e.g. activate_service_area"></label><label>Request title<input name="title" required maxlength="160"></label><label>Details<textarea name="details" required maxlength="2000" style="min-height:74px"></textarea></label><label>Target type<input name="target_type" maxlength="80" placeholder="optional"></label><label>Target ID<input name="target_id" maxlength="120" placeholder="optional"></label><button type="submit">Create approval request</button></form><h4>Approval queue</h4>'+table(list,[["created_at","Created"],["title","Request"],["action_key","Action"],["target_type","Target type"],["target_id","Target ID"],["status","Status"],["decision_note","Decision note"],["decided_at","Decision time"]].map(([key,label])=>({key,label})))+'<div id="approval-actions" style="display:grid;gap:8px;margin-top:12px">'+list.filter(x=>x.status==="pending").map(x=>'<div style="border:1px solid #31536e;border-radius:12px;padding:12px" data-approval-id="'+esc(x.id)+'"><strong>'+esc(x.title)+'</strong><p class="admin-muted">'+esc(x.details)+'</p><input data-decision-note placeholder="Decision note (required for reject)" maxlength="500" style="width:100%;padding:10px;margin:6px 0"><div style="display:flex;gap:8px"><button data-approval-decision="approved" type="button">Approve request</button><button class="secondary" data-approval-decision="rejected" type="button">Reject request</button></div></div>').join("")+'</div>';
+ $("approval-form").addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(e.currentTarget);const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error("Admin session expired.");const payload={action_key:String(fd.get("action_key")).trim(),title:String(fd.get("title")).trim(),details:String(fd.get("details")).trim(),target_type:String(fd.get("target_type")||"").trim()||null,target_id:String(fd.get("target_id")||"").trim()||null,requested_by:user.id};const res=await supabase.from("taskbuddy_founder_approvals").insert(payload);if(res.error)throw res.error;await loadApprovals();});
+ content.querySelectorAll("[data-approval-decision]").forEach(btn=>btn.addEventListener("click",async()=>{const wrap=btn.closest("[data-approval-id]"),id=wrap.dataset.approvalId,note=wrap.querySelector("[data-decision-note]").value.trim(),decision=btn.dataset.approvalDecision;if(decision==="rejected"&&!note){moduleStatus.textContent="Reject karne ke liye decision note zaroori hai.";return;}btn.disabled=true;try{const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error("Admin session expired.");const {error}=await supabase.from("taskbuddy_founder_approvals").update({status:decision,decided_by:user.id,decision_note:note||null,decided_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",id).eq("status","pending");if(error)throw error;await loadApprovals();}catch(err){moduleStatus.textContent="Decision save failed: "+err.message;btn.disabled=false;}}));
+ moduleStatus.textContent=list.length+" approval requests loaded.";
+}
+
 async function loadModule(name){
  activeModule=name;
  document.querySelectorAll("#admin-nav [data-module]").forEach(b=>b.classList.toggle("active",b.dataset.module===name));
  try{
   if(name==="overview")return await loadOverview();
+  if(name==="finance")return await loadFinance();
+  if(name==="reports")return await loadReports();
+  if(name==="approvals")return await loadApprovals();
   if(name==="kyc")return await loadPartnerKyc();
   if(name==="services"){
    const data=await rows("service_categories","id,slug,name,description,pricing_mode,activation_status,requires_partner_opt_in","created_at");
