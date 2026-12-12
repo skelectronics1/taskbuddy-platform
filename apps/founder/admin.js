@@ -13,7 +13,7 @@ async function refreshAdminLive(){
 }
 function startAdminLiveSync(){
  if(adminLiveChannel)supabase.removeChannel(adminLiveChannel);
- const tables=["customer_profiles","partner_profiles","bookings","booking_events","partner_kyc_review_cases","support_tickets","app_feedback","saarthi_alerts","service_categories","service_areas","partner_service_areas","partner_service_categories","admin_audit_log"];
+ const tables=["customer_profiles","partner_profiles","bookings","booking_events","partner_kyc_review_cases","partner_kyc_submissions","partner_skill_documents","partner_kyc_access_audit","support_tickets","app_feedback","saarthi_alerts","service_categories","service_areas","partner_service_areas","partner_service_categories","admin_audit_log"];
  let channel=supabase.channel("founder-admin-live");
  for(const tableName of tables)channel=channel.on("postgres_changes",{event:"*",schema:"public",table:tableName},refreshAdminLive);
  adminLiveChannel=channel.subscribe(state=>{
@@ -43,11 +43,72 @@ async function count(tableName){
 }
 async function loadOverview(){
  moduleStatus.textContent="Live Supabase counts load ho rahe hain…";
- const names=[["Customers","customer_profiles"],["Partners","partner_profiles"],["Bookings","bookings"],["Support Tickets","support_tickets"],["KYC Cases","partner_kyc_review_cases"],["Open Alerts","saarthi_alerts"],["Services","service_categories"],["Areas","service_areas"]];
+ const names=[["Customers","customer_profiles"],["Partners","partner_profiles"],["Bookings","bookings"],["Support Tickets","support_tickets"],["Personal KYC","partner_kyc_submissions"],["Skill Documents","partner_skill_documents"],["KYC Cases","partner_kyc_review_cases"],["Open Alerts","saarthi_alerts"],["Services","service_categories"],["Areas","service_areas"]];
  const results=await Promise.all(names.map(async ([label,t])=>({label,count:await count(t)})));
  content.innerHTML='<h3>Operational Overview</h3><div class="admin-kpis">'+results.map(x=>'<div class="admin-kpi"><strong>'+x.count+'</strong><span>'+esc(x.label)+'</span></div>').join("")+'</div><p class="admin-muted" style="margin-top:14px">Counts reflect records visible to the authorized Founder/Admin session. Zero means no records have been created yet; it does not mean the module is fully operational.</p>';
  moduleStatus.textContent="Live database overview loaded.";
 }
+
+async function writeKycAudit(partnerId,resourceType,resourceId,action){
+ const {data:{user},error:userError}=await supabase.auth.getUser();
+ if(userError||!user)throw new Error("Admin session could not be verified.");
+ const {error}=await supabase.from("partner_kyc_access_audit").insert({
+  actor_user_id:user.id,partner_user_id:partnerId,resource_type:resourceType,resource_id:resourceId,action
+ });
+ if(error)throw error;
+}
+async function loadPartnerKyc(){
+ moduleStatus.textContent="Private Partner KYC and skill documents are loading…";
+ const [personalRes,skillRes]=await Promise.all([
+  supabase.from("partner_kyc_submissions").select("id,partner_user_id,legal_name,date_of_birth,residential_address,masked_aadhaar,identity_document_type,identity_object_path,status,admin_note,submitted_at").order("submitted_at",{ascending:false}).limit(100),
+  supabase.from("partner_skill_documents").select("id,partner_user_id,service_category_id,skill_name,document_type,object_path,status,ai_analysis,admin_note,submitted_at").order("submitted_at",{ascending:false}).limit(100)
+ ]);
+ if(personalRes.error)throw personalRes.error;if(skillRes.error)throw skillRes.error;
+ const all=[...(personalRes.data||[]),...(skillRes.data||[])];
+ const ids=[...new Set(all.map(x=>x.partner_user_id))];
+ let profiles=[];
+ if(ids.length){const p=await supabase.from("partner_profiles").select("user_id,display_name,city,state").in("user_id",ids);if(p.error)throw p.error;profiles=p.data||[];}
+ const byId=new Map(profiles.map(p=>[p.user_id,p]));
+ const card=(r,kind)=>{
+  const p=byId.get(r.partner_user_id)||{};
+  const personal=kind==="personal";
+  const title=personal?"Personal Identity KYC":r.skill_name+" · "+r.document_type;
+  const details=personal
+   ? '<div><b>DOB:</b> '+esc(r.date_of_birth)+' · <b>Masked Aadhaar:</b> '+esc(r.masked_aadhaar||"Not supplied")+'</div><div><b>Address:</b> '+fmt(r.residential_address)+'</div><div><b>Identity type:</b> '+esc(r.identity_document_type)+'</div>'
+   : '<div><b>Skill:</b> '+esc(r.skill_name)+' · <b>Document:</b> '+esc(r.document_type)+'</div><div><b>AI pre-check:</b> '+fmt(r.ai_analysis||{})+'</div>';
+  const bucket=personal?"partner-kyc-private":"partner-skills-private";
+  return '<article class="admin-kpi" style="margin:12px 0;padding:16px" data-kyc-card data-kind="'+kind+'" data-id="'+esc(r.id)+'" data-partner="'+esc(r.partner_user_id)+'" data-bucket="'+bucket+'" data-path="'+esc(r.identity_object_path||r.object_path)+'"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><strong style="font-size:16px;color:#f4f8fc">'+esc(title)+'</strong><span>'+esc(r.status)+'</span></div><p style="margin:7px 0"><b>Partner:</b> '+esc(p.display_name||"Partner")+" · "+esc(r.partner_user_id)+'</p>'+details+'<p class="admin-muted">Submitted: '+esc(r.submitted_at)+'</p><button type="button" data-kyc-action="prepare" style="margin:5px 6px 5px 0">View uploaded document</button><a data-kyc-open hidden target="_blank" rel="noopener noreferrer">Open secure document (short-lived link)</a><label style="display:block;margin-top:8px">Admin review note<textarea data-kyc-note rows="2" style="display:block;width:100%;margin-top:5px;background:#081a2a;color:#fff;border:1px solid #52708b;border-radius:8px;padding:9px">'+esc(r.admin_note||"")+'</textarea></label><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-kyc-action="approve">Approve</button><button type="button" data-kyc-action="reject" style="background:#7d3035;color:#fff">Reject</button></div></article>';
+ };
+ content.innerHTML='<h3>Private Partner KYC & Skill Verification</h3><p class="admin-muted">Only authorized Admin sessions can read these records and open private documents. Document links are short-lived. Every open and decision is audit logged. AI analysis is advisory only; Admin makes the final decision.</p><h4>Personal KYC ('+(personalRes.data||[]).length+')</h4>'+((personalRes.data||[]).map(r=>card(r,"personal")).join("")||'<p class="admin-muted">No personal KYC submissions yet.</p>')+'<h4 style="margin-top:22px">Skill & Qualification Documents ('+(skillRes.data||[]).length+')</h4>'+((skillRes.data||[]).map(r=>card(r,"skill")).join("")||'<p class="admin-muted">No skill documents uploaded yet.</p>');
+ content.querySelectorAll("[data-kyc-action]").forEach(btn=>btn.addEventListener("click",async()=>{
+  const c=btn.closest("[data-kyc-card]"),kind=c.dataset.kind,resourceId=c.dataset.id,partnerId=c.dataset.partner;
+  const tableName=kind==="personal"?"partner_kyc_submissions":"partner_skill_documents";
+  const resourceType=kind==="personal"?"personal_kyc":"skill_document";
+  const note=c.querySelector("[data-kyc-note]").value.trim();
+  btn.disabled=true;
+  try{
+   if(btn.dataset.kycAction==="prepare"){
+    await writeKycAudit(partnerId,resourceType,resourceId,"open_document");
+    const {data,error}=await supabase.storage.from(c.dataset.bucket).createSignedUrl(c.dataset.path,120);
+    if(error)throw error;
+    const a=c.querySelector("[data-kyc-open]");a.href=data.signedUrl;a.hidden=false;
+    moduleStatus.textContent="Document access logged. Link expires in 2 minutes; select Open secure document.";
+   }else{
+    const decision=btn.dataset.kycAction==="approve"?"approved":"rejected";
+    if(decision==="rejected"&&!note)throw new Error("Rejection ke liye reason/review note zaroor likhein.");
+    const {data:{user},error:userError}=await supabase.auth.getUser();if(userError||!user)throw new Error("Admin session expired.");
+    const {error}=await supabase.from(tableName).update({status:decision,admin_note:note,reviewed_by:user.id,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",resourceId);
+    if(error)throw error;
+    await writeKycAudit(partnerId,resourceType,resourceId,decision==="approved"?"approve":"reject");
+    moduleStatus.textContent=(kind==="personal"?"Personal KYC":"Skill document")+" "+decision+". Partner activation remains a separate Admin action.";
+    await loadPartnerKyc();
+   }
+  }catch(error){moduleStatus.textContent="KYC action failed: "+(error.message||"Unknown error");}
+  finally{btn.disabled=false;}
+ }));
+ moduleStatus.textContent="Private KYC and Skill Review loaded. Admin access is restricted and audited.";
+}
+
 const modules={
  bookings:{title:"Bookings",table:"bookings",select:"booking_number,id,customer_user_id,partner_user_id,service_category_id,service_area_id,booking_status,payment_status,requested_date,requested_time,estimated_total,created_at",cols:[["booking_number","Booking #"],["id","Booking ID"],["customer_user_id","Customer ID"],["partner_user_id","Partner ID"],["service_category_id","Service"],["service_area_id","Area"],["booking_status","Status"],["payment_status","Payment"],["requested_date","Date"],["requested_time","Time"],["estimated_total","Total"],["created_at","Created"]]},
  customers:{title:"Customers",table:"customer_profiles",select:"user_id,first_name,last_name,date_of_birth,created_at",cols:[["user_id","User ID"],["first_name","First name"],["last_name","Last name"],["date_of_birth","DOB"],["created_at","Created"]]},
@@ -63,6 +124,7 @@ async function loadModule(name){
  document.querySelectorAll("#admin-nav [data-module]").forEach(b=>b.classList.toggle("active",b.dataset.module===name));
  try{
   if(name==="overview")return await loadOverview();
+  if(name==="kyc")return await loadPartnerKyc();
   if(name==="services"){
    const data=await rows("service_categories","id,slug,name,description,pricing_mode,activation_status,requires_partner_opt_in","created_at");
    content.innerHTML='<h3>Service Catalogue</h3><p class="admin-muted">New services are saved as Draft. Public activation is intentionally not offered until verified Partner coverage and launch readiness are confirmed.</p><form class="admin-form" id="service-form"><label>Service name<input name="name" required maxlength="100"></label><label>Slug<input name="slug" required pattern="[a-z0-9-]+" maxlength="100"></label><label>Pricing model<select name="pricing_mode"><option value="scope">Scope based</option><option value="fixed">Fixed</option><option value="hourly">Hourly</option><option value="quote">Quote</option></select></label><label>Partner opt-in<select name="requires_partner_opt_in"><option value="false">No</option><option value="true">Yes</option></select></label><button type="submit">Save as Draft</button></form>'+table(data,[["name","Name"],["slug","Slug"],["pricing_mode","Pricing"],["activation_status","Status"],["requires_partner_opt_in","Opt-in"]].map(([key,label])=>({key,label})));
