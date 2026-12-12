@@ -12,7 +12,7 @@ const cors = {
   "Cache-Control": "no-store",
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: cors });
-const normalizeSkill = (value: unknown) => String(value ?? "").normalize("NFKC").trim().toLocaleLowerCase().replace(/\\s+/g, " ");
+const normalizeSkill = (value: unknown) => String(value ?? "").normalize("NFKC").trim().toLocaleLowerCase().replace(/\s+/g, " ");
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { status: 200, headers: cors });
