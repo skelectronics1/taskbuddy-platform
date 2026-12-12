@@ -86,7 +86,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <div id="home" class="hidden home">
 <div class="notice" id="homeNotice">Partner account authenticated.</div>
 <h2 id="welcome">Partner Dashboard</h2>
-<div class="home-card"><strong>Account & activation</strong><p id="registrationStatus">Complete Personal KYC first. Live availability and jobs remain locked until verification and Admin activation.</p></div>
+<div class="home-card"><strong>Account & activation</strong><p id="registrationStatus">Partner KYC provider is paused. Complete your profile and skills; live availability and jobs unlock only after Admin verification and activation.</p></div>
 <div class="home-card" id="personalKycCard">
  <strong>1. Personal KYC</strong><p id="personalKycStatus">Checking your private KYC status…</p>
  <div id="personalKycForm" class="notice hidden">
@@ -135,7 +135,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </div>
 <div id="status" class="status" role="status" aria-live="polite"></div>
 </section>
-<div class="foot">Partner Android App · Secure OTP + Google identity · Version 0.1.8</div>
+<div class="foot">Partner Android App · Secure OTP + Google identity · Version 0.1.9</div>
 </main>
 
 <script>
@@ -178,7 +178,7 @@ function show(step){
   const n=({phoneForm:1,otpForm:2,profileForm:3,googleStep:3,home:3})[step]||1;
   $("bar1").classList.toggle("active",n>=1);$("bar2").classList.toggle("active",n>=2);$("bar3").classList.toggle("active",n>=3);
   $("heading").textContent=({phoneForm:"Create your Partner account",otpForm:"Verify your mobile number",profileForm:"Partner profile details",googleStep:"Secure your account with Google",home:"Partner Dashboard"})[step];
-  $("description").textContent=({phoneForm:"Enter your Indian mobile number to receive a one-time password.",otpForm:"Enter the 6-digit code sent to your mobile number.",profileForm:"These details create your initial Partner profile. Final activation requires separate verification.",googleStep:"Link your Google identity to this verified phone account.",home:"Your Partner workspace is ready. Complete Personal KYC and Essential Skills onboarding; live jobs remain locked until Admin approval and activation."})[step];
+  $("description").textContent=({phoneForm:"Enter your Indian mobile number to receive a one-time password.",otpForm:"Enter the 6-digit code sent to your mobile number.",profileForm:"These details create your initial Partner profile. Final activation requires separate verification.",googleStep:"Link your Google identity to this verified phone account.",home:"Your Partner workspace is ready. Set up your profile and skills without AI. Live jobs unlock only after Admin verification and activation."})[step];
   clearStatus();
 }
 function savePending(){
@@ -471,21 +471,16 @@ async function loadPartnerOnboarding(){
  ]);
  if(identityError)throw identityError;if(docsError)throw docsError;if(profileError)throw profileError;
  const rows=identity||[];
- const personalTypes=["aadhaar","pan","driving_license"];
- const personalReady=personalTypes.every(type=>rows.some(r=>r.identity_type===type&&r.status==="verified"));
- const form=$("personalKycForm"),skills=$("essentialSkillsSection"),vehicleRcCard=$("vehicleRcCard"),rcVerifyForm=$("rcVerifyForm");
- form.classList.toggle("hidden",personalReady);
- skills.classList.toggle("hidden",!personalReady);
+ const form=$("personalKycForm"),skills=$("essentialSkillsSection"),vehicleRcCard=$("vehicleRcCard");
+ // KYC provider remains paused. Profile and skills must work without it.
+ form.classList.toggle("hidden",!flags.partner_kyc_provider);
+ skills.classList.remove("hidden");
  vehicleRcCard.hidden=!flags.partner_kyc_provider;
- if(!flags.partner_kyc_provider){$("complianceDocumentList").textContent="Vehicle RC provider verification is paused by Founder Admin. It will appear after APITxT KYC/RC integration is enabled.";}
- const identitySummary=personalTypes.map(type=>{
-  const item=rows.find(r=>r.identity_type===type);
-  return type.replace("_"," ").toUpperCase()+": "+(item?.status||"not started");
- }).join(" · ");
- $("personalKycStatus").textContent=personalReady
-  ? "Aadhaar, PAN and Driving Licence provider checks and Admin review are complete. Partner activation is still separate."
-  : identitySummary+". API-based DigiLocker verification is required; manual uploads are disabled while provider connection is being finalized.";
- $("registrationStatus").textContent="Personal identity verification: "+(personalReady?"provider checks complete":"pending")+". Admin approval and activation are still required before receiving jobs.";
+ $("personalKycStatus").textContent=flags.partner_kyc_provider
+  ? "Partner KYC provider is enabled. Complete its configured verification flow when available; Admin activation remains separate."
+  : "Partner KYC provider is paused by Founder Admin. No Aadhaar/PAN/DL upload or provider check is required in this test build. Profile, skills and support remain available; live jobs require separate Admin verification and activation.";
+ if(!flags.partner_kyc_provider){$("complianceDocumentList").textContent="Vehicle RC verification is paused by Founder Admin.";}
+ $("registrationStatus").textContent="Partner KYC provider: "+(flags.partner_kyc_provider?"enabled":"paused")+". Profile and skill setup are available; Admin verification/activation is required before receiving live jobs.";
  const rcRows=rows.filter(r=>r.identity_type==="vehicle_rc");
  $("vehicleRcCard").classList.toggle("hidden",profile?.vehicle_type!=="two_wheeler");
  $("complianceDocumentList").innerHTML=rcRows.length
@@ -499,11 +494,8 @@ $("skillDocumentForm").addEventListener("submit",async e=>{
  e.preventDefault();clearStatus();busy($("submitSkillDocument"),true);
  try{
   const user=await currentPartnerUser();
-  const {data:identityRows,error:identityError}=await supabase.from("partner_identity_verifications").select("identity_type,status").eq("partner_user_id",user.id);
-   if(identityError)throw identityError;
-   const requiredIdentity=["aadhaar","pan","driving_license"];
-   if(!requiredIdentity.every(type=>(identityRows||[]).some(r=>r.identity_type===type&&r.status==="verified")))throw new Error("Complete provider-based Personal KYC and Admin review before adding skill documents.");
-   const path=await uploadPrivatePartnerFile("partner-skills-private",$("skillFile").files[0],15*1024*1024,user.id);
+  // Skill documents are independent of optional provider KYC; Admin reviews each skill before matching.
+  const path=await uploadPrivatePartnerFile("partner-skills-private",$("skillFile").files[0],15*1024*1024,user.id);
   const {error}=await supabase.from("partner_skill_documents").insert({
    partner_user_id:user.id,skill_name:$("skillName").value.trim(),document_type:$("skillDocType").value,object_path:path,status:"pending"
   });
@@ -553,7 +545,7 @@ async function loadPartnerAssignedBookings(){
  const user=await currentPartnerUser(),target=$("partner-assigned-list");
  const {data,error}=await supabase.from("bookings").select("id,booking_number,task_description,requested_date,requested_time,booking_status,payment_status,estimated_total,address_snapshot,scope_snapshot").eq("partner_user_id",user.id).order("created_at",{ascending:false}).limit(30);
  if(error)throw error;if(!data?.length){target.textContent="No assigned bookings yet.";return;}
- target.innerHTML=data.map(b=>{const next=b.booking_status==="assigned"?"partner_en_route":b.booking_status==="partner_en_route"?"in_progress":b.booking_status==="in_progress"?"awaiting_customer_approval":null;const label=next==="partner_en_route"?"Start route":next==="in_progress"?"Start work":next==="awaiting_customer_approval"?"Submit for Customer approval":"";const addr=b.address_snapshot||{},addressText=[addr.address_text,addr.postal_code,addr.city,addr.state].filter(Boolean).join(", "),customerName=b.scope_snapshot?.customer_name||"";return '<div class="notice" data-assigned-booking="'+safeText(b.id)+'"><b>Booking #'+safeText(b.booking_number)+'</b><p>'+safeText(b.task_description)+'</p>'+(customerName?'<div class="hint">Customer: '+safeText(customerName)+'</div>':'')+(addressText?'<div class="hint"><b>Assigned address:</b> '+safeText(addressText)+'</div>':'')+'<span>'+safeText(b.booking_status)+' · '+safeText(b.requested_date)+' '+safeText(b.requested_time)+' · ₹'+safeText(b.estimated_total)+'</span>'+(next?'<button type="button" data-next-status="'+next+'">'+label+'</button>':'')+(b.booking_status==="awaiting_customer_approval"?'<form data-completion-booking="'+safeText(b.id)+'" style="display:flex;gap:7px;margin-top:9px"><input name="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="Customer 6-digit OTP" required><button type="submit">Verify & complete</button></form>':'')+'</div>';}).join("");
+ target.innerHTML=data.map(b=>{const next=b.booking_status==="assigned"?"partner_en_route":b.booking_status==="partner_en_route"?"in_progress":b.booking_status==="in_progress"?"awaiting_customer_approval":null;const label=next==="partner_en_route"?"Start route":next==="in_progress"?"Start work":next==="awaiting_customer_approval"?"Submit for Customer approval":"";const addr=b.address_snapshot||{},addressText=[addr.address_text,addr.postal_code,addr.city,addr.state].filter(Boolean).join(", "),customerName=b.scope_snapshot?.customer_name||"";const stageIndex=({assigned:0,partner_en_route:1,in_progress:2,awaiting_customer_approval:3,completed:4})[b.booking_status]??0;const routeLabels=["Assigned","On the way","Work in progress","Customer confirmation","Completed"];const routeVisual='<div class="tb-live-route" aria-label="Booking progress"><span class="tb-route-node">✓</span><span class="tb-route-label">'+routeLabels[stageIndex]+'</span><span class="tb-route-node">'+(stageIndex>=2?"✓":"●")+'</span><span class="tb-route-label">Task</span><span class="tb-route-node">'+(stageIndex>=3?"✓":"○")+'</span></div><div class="hint">Live booking status · Map/GPS tracking is paused until Founder enables Maps.</div>';return '<div class="notice" data-assigned-booking="'+safeText(b.id)+'"><b>Booking #'+safeText(b.booking_number)+'</b>'+routeVisual+'<p>'+safeText(b.task_description)+'</p>'+(customerName?'<div class="hint">Customer: '+safeText(customerName)+'</div>':'')+(addressText?'<div class="hint"><b>Assigned address:</b> '+safeText(addressText)+'</div>':'')+'<span>'+safeText(b.booking_status)+' · '+safeText(b.requested_date)+' '+safeText(b.requested_time)+' · ₹'+safeText(b.estimated_total)+'</span>'+(next?'<button type="button" data-next-status="'+next+'">'+label+'</button>':'')+(b.booking_status==="awaiting_customer_approval"?'<form data-completion-booking="'+safeText(b.id)+'" style="display:flex;gap:7px;margin-top:9px"><input name="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="Customer 6-digit OTP" required><button type="submit">Verify & complete</button></form>':'')+'</div>';}).join("");
  target.querySelectorAll("[data-completion-booking]").forEach(form=>form.addEventListener("submit",async e=>{e.preventDefault();const btn=form.querySelector("button"),bookingId=form.dataset.completionBooking,code=form.querySelector("input").value.trim();btn.disabled=true;try{const {data,error}=await supabase.functions.invoke("taskbuddy-booking-completion",{body:{booking_id:bookingId,code}});if(error)throw error;if(!data?.success)throw new Error(data?.error||"Completion code verification failed.");setStatus("Booking completed after Customer OTP verification.","ok");await loadPartnerAssignedBookings();}catch(err){setStatus(err.message||"Completion code could not be verified.");btn.disabled=false;}}));
 target.querySelectorAll("[data-next-status]").forEach(btn=>btn.addEventListener("click",async()=>{const card=btn.closest("[data-assigned-booking]");btn.disabled=true;try{const {error}=await supabase.from("bookings").update({booking_status:btn.dataset.nextStatus,updated_at:new Date().toISOString()}).eq("id",card.dataset.assignedBooking);if(error)throw error;setStatus("Booking status updated. Customer and Admin receive the live update.","ok");await loadPartnerAssignedBookings();}catch(e){setStatus(e.message||"Booking status could not be updated.");btn.disabled=false;}}));
 }
