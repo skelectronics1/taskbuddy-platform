@@ -36,10 +36,10 @@ Deno.serve(async (req: Request) => {
     if (bookingError || !booking) return json({ success: false, error: "Booking was not found for this Customer." }, 404);
     if (booking.partner_user_id || !["requested", "matching"].includes(booking.booking_status)) return json({ success: false, error: "This booking is not available for Partner matching." }, 409);
 
-    const { data: switches, error: switchError } = await admin.from("taskbuddy_feature_controls").select("feature_key,enabled").in("feature_key", ["booking_requests", "partner_matching"]);
+    const { data: switches, error: switchError } = await admin.from("taskbuddy_feature_controls").select("feature_key,enabled").in("feature_key", ["booking_requests", "partner_matching", "automatic_partner_dispatch"]);
     if (switchError) throw switchError;
     const enabled = Object.fromEntries((switches ?? []).map((x: any) => [x.feature_key, x.enabled]));
-    if (!enabled.booking_requests || !enabled.partner_matching) return json({ success: true, matched_count: 0, message: "Booking saved. Partner matching is currently paused by Founder Admin." });
+    if (!enabled.booking_requests || !enabled.partner_matching || !enabled.automatic_partner_dispatch) return json({ success: true, matched_count: 0, message: "Booking saved. Partner matching is currently paused by Founder Admin." });
 
     const [category, area, categoryPartners, areaPartners] = await Promise.all([
       admin.from("service_categories").select("id,slug,activation_status").eq("id", booking.service_category_id).maybeSingle(),
