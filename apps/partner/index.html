@@ -601,6 +601,9 @@ async function syncPartnerNow(){
  try{
   const {data:{session}}=await supabase.auth.getSession(),user=session?.user;
   if(!user||!isTaskBuddyAppRole(user,"partner"))return;
+  const flags=await loadPartnerFeatureFlags();
+  if(!flags.partner_app){$("partner-workspace").hidden=true;$("partner-work-status").textContent="Partner App is paused by Founder Admin. Contact TaskBuddy support for updates.";return;}
+  $("partner-workspace").hidden=false;
   const [{data:profile,error:profileError},{count:bookingCount,error:bookingError}]=await Promise.all([
    supabase.from("partner_profiles").select("display_name,onboarding_status,availability_status,city,state,vehicle_type,pet_care_opt_in,updated_at").eq("user_id",user.id).maybeSingle(),
    supabase.from("bookings").select("id",{count:"exact",head:true}).eq("partner_user_id",user.id)
