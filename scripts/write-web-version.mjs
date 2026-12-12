@@ -1,7 +1,7 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile, copyFile, mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 const apps = {
-  customer: { directory: "apps/customer/www", appId: "com.taskbuddy.customer" },
+  customer: { directory: "apps/customer/www", appId: "com.taskbuddy.customer", sourceFiles: ["index.html","customer-workspace.js","manifest.webmanifest","saarthi-widget.js","taskbuddy-icon.svg"] },
   partner: { directory: "apps/partner/www", appId: "com.taskbuddy.partner" },
   founder: { directory: "apps/founder/www", appId: "com.taskbuddy.admin" }
 };
@@ -9,7 +9,14 @@ const name = process.argv[2], app = apps[name];
 if (!app) throw new Error("Usage: node scripts/write-web-version.mjs <customer|partner|founder>");
 const commitSha = process.env.CF_PAGES_COMMIT_SHA || process.env.GITHUB_SHA;
 if (!commitSha || !/^[a-f0-9]{7,40}$/i.test(commitSha)) throw new Error("Cloudflare Pages commit SHA missing; refusing an unversioned deploy.");
-const root = resolve(app.directory), indexPath = resolve(root, "index.html");
+const root = resolve(app.directory);
+await mkdir(root, { recursive: true });
+// Customer production output must be built from maintained source, never from a stale preview copy.
+if (app.sourceFiles) {
+  const sourceRoot = resolve("apps", name);
+  for (const file of app.sourceFiles) await copyFile(resolve(sourceRoot, file), resolve(root, file));
+}
+const indexPath = resolve(root, "index.html");
 let html = await readFile(indexPath, "utf8");
 const marker = '<meta name="taskbuddy-build" content="source">';
 if (html.includes(marker)) html = html.replace(marker, '<meta name="taskbuddy-build" content="' + commitSha + '">');
