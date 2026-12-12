@@ -31,7 +31,7 @@
 4. Deploy alert ingestion and KYC review endpoints with JWT disabled only because they use independent high-entropy server secrets. Never expose these secrets to mobile clients.
 5. Deploy SAARTHI chat after OpenAI key and trusted role claims are ready.
 6. Connect authoritative server-side business events and push delivery.
-7. Integrate chat UIs into all Android apps and Admin website; test authorization boundaries before launch.
+7. Integrate chat UIs into all three Android apps; test authorization boundaries before launch.
 
 ## Security follow-up
 Supabase Auth leaked-password protection warning remains open. Enable it in Auth security settings before public launch. Review the identity foundation PR and test RLS with disposable customer, partner and admin users before applying any migrations.
