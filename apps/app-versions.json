@@ -12,13 +12,13 @@
       "platform": "Android"
     },
     "partner": {
-      "version": "0.1.5",
-      "versionCode": 6,
+      "version": "0.1.6",
+      "versionCode": 7,
       "platform": "Android"
     },
     "founderAdmin": {
-      "version": "0.2.8",
-      "versionCode": 9,
+      "version": "0.2.9",
+      "versionCode": 10,
       "platform": "Android"
     },
     "adminWebsite": {
