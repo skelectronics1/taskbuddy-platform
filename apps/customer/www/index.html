@@ -2,10 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="taskbuddy-build" content="source">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#102b46">
-  <title>TaskBuddy — Customer Account</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07172b">
+  <title>TaskBuddy</title>
   <style>
     :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#14283b;background:#f3f6fa;font-synthesis:none}
     *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:18px}
@@ -38,11 +37,67 @@
     .booking-draft{margin-top:16px;padding:15px;border:1px solid #dce6ee;border-radius:14px;background:#fbfdff}.booking-draft h3{font-size:17px;margin:0 0 7px}.booking-draft p{font-size:12px;color:#65798c;line-height:1.5}.booking-draft label{margin-top:12px}.booking-draft textarea{width:100%;min-height:86px;border:1px solid #d8e1ea;border-radius:10px;padding:10px;font:inherit;resize:vertical}.booking-review{margin-top:12px;padding:13px;background:#f0f6fa;border-radius:12px;font-size:13px;line-height:1.6;overflow-wrap:anywhere}.booking-review strong{color:#183a55}.booking-review button{margin-top:12px}
     .location-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.location-actions button{margin-top:9px;font-size:12px}.map-status{font-size:12px;color:#526b80;line-height:1.45;margin-top:8px}.map-canvas{height:260px;border-radius:12px;border:1px solid #d8e1ea;margin-top:10px;overflow:hidden}.permission-intro{position:fixed;inset:0;z-index:1000;background:#102b46aa;display:grid;place-items:center;padding:18px}.permission-card{width:min(100%,440px);background:#fff;border-radius:22px;padding:23px;box-shadow:0 20px 70px #102b4640}.permission-card h2{margin:7px 0 8px;font-size:22px}.permission-card p,.permission-card li{font-size:13px;line-height:1.5;color:#63778a}.permission-card ul{padding-left:19px}.permission-card button{margin-top:10px}
     @media(max-width:420px){body{padding:12px}.panel{padding:22px 18px;border-radius:20px}h1{font-size:24px}.location-actions{grid-template-columns:1fr}}
-  .brand-logo{width:54px;height:54px;flex:0 0 54px;display:block;filter:drop-shadow(0 3px 5px #102b4620)}.brand{align-items:center}.brand strong{letter-spacing:-.35px}</style>
+  .brand-logo{width:54px;height:54px;flex:0 0 54px;display:block;filter:drop-shadow(0 3px 5px #102b4620)}.brand{align-items:center}.brand strong{letter-spacing:-.35px}
+/* TaskBuddy premium depth system — responsive, GPU-light and motion-accessible */
+:root{color-scheme:dark;--tb-navy:#07172b;--tb-blue:#1478c9;--tb-cyan:#55c7ff;--tb-orange:#ff8a24;--tb-gold:#e7bd68;--tb-glass:rgba(16,43,70,.78);--tb-line:rgba(125,190,235,.23)}
+html{background:var(--tb-navy);min-height:100%;scroll-behavior:smooth}
+body{position:relative;isolation:isolate;overflow-x:hidden;background:radial-gradient(ellipse at 8% 4%,rgba(21,116,190,.28),transparent 42%),radial-gradient(ellipse at 95% 88%,rgba(255,138,36,.12),transparent 36%),linear-gradient(145deg,#061426 0%,#0b2541 55%,#07172b 100%);color:#eff7ff}
+body:before,body:after{content:"";position:fixed;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(2px);opacity:.5}
+body:before{width:240px;height:240px;top:8%;right:-110px;background:radial-gradient(circle,rgba(42,174,255,.22),transparent 70%);animation:tbFloat 12s ease-in-out infinite}
+body:after{width:280px;height:280px;bottom:2%;left:-160px;background:radial-gradient(circle,rgba(255,145,53,.14),transparent 70%);animation:tbFloat 15s ease-in-out infinite reverse}
+.shell{position:relative;z-index:1;perspective:1100px}
+.panel,.workspace{background:linear-gradient(145deg,rgba(20,55,87,.91),rgba(7,25,45,.91));border:1px solid var(--tb-line);border-radius:26px;box-shadow:0 28px 75px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.08);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);transform:translateZ(0)}
+.brand{position:relative;filter:drop-shadow(0 8px 18px rgba(0,0,0,.25))}
+.brand-logo{width:58px;height:58px;filter:drop-shadow(0 8px 16px rgba(30,156,235,.3))}
+.brand strong{color:#fff;text-shadow:0 2px 18px rgba(85,199,255,.18)}
+.brand small,.sub,p,.hint{color:#b6cce0}
+h1,h2,h3{color:#f6fbff}
+input,select,textarea{background:rgba(4,19,35,.72)!important;color:#f4faff!important;border-color:rgba(142,193,230,.3)!important;border-radius:13px!important}
+input::placeholder,textarea::placeholder{color:#8ea9c1}
+button{background:linear-gradient(115deg,#167bd0,#0b5eaa)!important;color:#fff!important;border:1px solid rgba(151,218,255,.28)!important;border-radius:14px!important;box-shadow:0 9px 22px rgba(0,91,166,.25),inset 0 1px rgba(255,255,255,.18);transition:transform .2s ease,box-shadow .2s ease,filter .2s ease}
+button.secondary{background:rgba(17,48,75,.78)!important;color:#dcefff!important;border:1px solid rgba(139,188,224,.3)!important;box-shadow:inset 0 1px rgba(255,255,255,.06)}
+button.google{background:linear-gradient(115deg,#f6fbff,#dcecff)!important;color:#173653!important}
+button:active{transform:translateY(1px) scale(.985)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(85,199,255,.55);outline-offset:2px}
+.service-card,.admin-nav button,.notice,.tag,.eyebrow,.steps span{box-shadow:0 8px 22px rgba(0,0,0,.16)}
+.demo-item{background:linear-gradient(145deg,rgba(21,57,88,.96),rgba(7,25,45,.96))!important;border:1px solid rgba(85,199,255,.24)!important;border-radius:18px!important;box-shadow:0 16px 34px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.08)!important;transform:translateZ(0)}
+.demo-pill{box-shadow:0 5px 14px rgba(0,0,0,.2)}
+.tb-booking-progress{display:flex;gap:5px;margin:12px 0}
+.tb-booking-progress span{height:6px;flex:1;border-radius:10px;background:#28445e}
+.tb-booking-progress span.done{background:linear-gradient(90deg,#167bd0,#55c7ff);box-shadow:0 0 12px #2da8ef55}
+.tb-live-route{position:relative;display:flex;align-items:center;gap:10px;padding:14px;margin:10px 0;border-radius:14px;background:linear-gradient(120deg,#0a2b49,#123d5c);border:1px solid #2c719e;overflow:hidden}
+.tb-live-route:before{content:"";position:absolute;left:30px;right:30px;top:50%;height:2px;background:repeating-linear-gradient(90deg,#55c7ff 0 8px,transparent 8px 14px);opacity:.7}
+.tb-route-node{z-index:1;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#0b2237;border:2px solid #55c7ff;box-shadow:0 0 16px #55c7ff55}
+.tb-route-label{z-index:1;flex:1;font-size:11px;text-align:center;color:#e8f6ff}
+.steps span.active{background:linear-gradient(90deg,var(--tb-blue),var(--tb-cyan))}
+#taskbuddy-splash{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(ellipse at 50% 40%,#164d7b 0%,#0b2541 43%,#061426 100%);opacity:1;visibility:visible;transition:opacity .45s ease,visibility .45s ease;animation:tbSplashAutoHide .45s ease 3.5s forwards}
+#taskbuddy-splash.tb-hidden{opacity:0;visibility:hidden;pointer-events:none}@keyframes tbSplashAutoHide{to{opacity:0;visibility:hidden;pointer-events:none}}
+.tb-splash-logo{width:112px;height:112px;border-radius:32px;overflow:hidden;box-shadow:0 18px 55px rgba(0,0,0,.38),0 0 35px rgba(52,178,255,.22);animation:tbPulse 2.1s ease-in-out infinite}
+.tb-splash-logo img{width:100%;height:100%;display:block}
+.tb-splash-name{font-size:25px;font-weight:850;letter-spacing:-.6px;color:#fff}
+.tb-splash-tag{font-size:12px;color:#b5d5ed;letter-spacing:.35px}
+@keyframes tbFloat{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-18px,0)}}
+@keyframes tbPulse{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-5px) scale(1.035)}}
+@media(hover:hover) and (pointer:fine){.panel,.workspace{transition:transform .35s ease,box-shadow .35s ease}.panel:hover,.workspace:hover{transform:translateY(-3px) rotateX(.35deg);box-shadow:0 34px 90px rgba(0,0,0,.42),0 0 0 1px rgba(85,199,255,.08),inset 0 1px rgba(255,255,255,.08)}button:hover{transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 14px 28px rgba(0,91,166,.32)}}
+@media(max-width:520px){body{padding:14px!important}.panel{padding:22px!important;border-radius:22px}.brand-logo{width:52px;height:52px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+</style>
+<link rel="icon" type="image/svg+xml" href="./taskbuddy-icon.svg"><link rel="manifest" href="./manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TaskBuddy">
+<style id="taskbuddy-readable-text">
+  :root{font-size:16px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  small,.hint,.foot,.tag,.eyebrow,.notice,.status,.admin-muted,.admin-kpi span,.admin-table,.demo-pill,.demo-warning,.map-status,.service-card small,.demo-item small,.tb-route-label,.tbw-muted,.tbw-pill,.tb-saarthi-filelist{font-size:max(12px,.75rem)!important;line-height:1.45}
+  label,.admin-form label{font-size:max(13px,.8125rem)!important;line-height:1.4}
+  button,.admin-nav button{min-height:44px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+  input,select,textarea{font-size:max(14px,.875rem)!important;line-height:1.4}
+  p,small,label,button,th,td,.notice,.status,.admin-content,.home-card,.demo-view{overflow-wrap:anywhere}
+  .admin-table{font-size:12px!important}
+  @media(max-width:380px){body{padding:10px}.panel,.workspace{padding:14px}.admin-content{overflow-x:auto}}
+</style>
 </head>
-<body>
+<body><div id="taskbuddy-splash" aria-label="TaskBuddy loading" role="status"><div class="tb-splash-logo"><img src="./taskbuddy-icon.svg" alt=""></div><div class="tb-splash-name">TaskBuddy</div><div class="tb-splash-tag">Everyday help. Right when you need it.</div></div>
   <main class="shell">
-    <div class="brand"><svg class="brand-logo" viewBox="0 0 120 120" role="img" aria-label="TaskBuddy logo"><circle cx="60" cy="60" r="57" fill="#fff" stroke="#174b91" stroke-width="3"/><path d="M20 78 Q60 105 100 78" fill="none" stroke="#f47700" stroke-width="5" stroke-linecap="round"/><path d="M28 30 H67 V41 H53 V82 H40 V41 H28 Z" fill="#174b91"/><path d="M62 44 H83 Q96 44 96 57 Q96 64 90 68 Q98 72 98 81 Q98 94 83 94 H58 V82 H81 Q86 82 86 77 Q86 72 80 72 H67 V61 H80 Q84 61 84 57 Q84 54 80 54 H62 Z" fill="#f47700"/><circle cx="75" cy="24" r="5" fill="#174b91"/><path d="M78 30 Q87 27 91 18 L94 33 L84 43" fill="#174b91"/><path d="M101 8 L104 16 L113 17 L106 23 L108 32 L101 27 L94 32 L96 23 L89 17 L98 16 Z" fill="#ff8a00"/></svg><div><strong>TaskBuddy</strong><small>Everyday help. Right when you need it.</small></div></div>
+    <div class="brand"><img class="brand-logo" src="./taskbuddy-icon.svg" alt="TaskBuddy app logo"><div><strong>TaskBuddy</strong><small>Everyday help. Right when you need it.</small></div></div>
     <section class="panel" aria-live="polite">
       <div class="eyebrow" id="stage">Customer signup · Step 1 of 4</div>
       <h1 id="heading">Create your customer account</h1>
@@ -55,13 +110,13 @@
         <div class="hint">Use your Indian mobile number. A 6-digit OTP will be sent by SMS. Verify it once during signup.</div>
         <button id="sendOtp" type="submit">Send OTP</button>
         <button id="showLogin" type="button" class="secondary">Already have an account? Login with Google</button>
-        <button id="showDemo" type="button" class="secondary">Demo Login (Preview Only)</button>
       </form>
 
       <form id="otpForm" class="hidden">
         <label for="otp">One-time password (OTP)</label>
         <input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit OTP" required pattern="[0-9]{6}">
         <div class="hint" id="sentTo"></div>
+        <div class="hint">एक बार गलत OTP डालने पर भी OTP रद्द नहीं होगा। SMS में आया सबसे नया OTP दोबारा डालें। अधिकतम 5 गलत कोशिशें मिलेंगी।</div>
         <button id="verifyOtp" type="submit">Verify mobile</button>
         <button id="resendOtp" type="button" class="secondary">Resend OTP</button>
         <button type="button" class="secondary" id="backPhone">Change mobile number</button>
@@ -92,7 +147,7 @@
       </div>
 
       <section id="dashboard" class="hidden dashboard">
-        <div id="demoBanner" class="notice hidden"><strong>DEMO MODE — Preview only</strong><br>No account is signed in. Changes are not saved. Booking and payment are unavailable.<button type="button" class="secondary" id="exitDemo">Exit Demo</button></div>
+        
         <div class="dash-head"><div><div class="eyebrow">Customer home</div><h2 id="dashGreeting">Welcome to TaskBuddy</h2><p>What do you need help with today?</p></div></div>
         <label for="serviceSearch">Find a service</label>
         <input id="serviceSearch" class="dash-search" type="search" placeholder="Search available services">
@@ -106,20 +161,24 @@
           <button type="button" class="service-card" data-service="Senior Citizen Assistance"><span>🤝</span><strong>Senior Citizen Assistance</strong><small>Everyday non-medical support</small></button>
           <button type="button" class="service-card" data-service="Other Personal Tasks"><span>✨</span><strong>Other Personal Tasks</strong><small>Other permitted personal tasks</small></button>
         </div>
-        <div class="dash-note" id="serviceSelection" aria-live="polite"><strong>SAARTHI AI</strong>Your Intelligent Service & Operations Companion. Select a service to begin the next booking step.</div>
+        <div class="dash-note" id="serviceSelection" aria-live="polite"><strong>Choose a service</strong>TaskBuddy checks service availability and Partner eligibility automatically. Select a service to begin.</div>
         <section id="bookingDraft" class="booking-draft hidden">
-          <h3>Tell SAARTHI AI about your task</h3>
+          <h3>Tell TaskBuddy about your task</h3>
           <p>Selected service: <strong id="bookingCategory">—</strong></p>
           <form id="bookingRequestForm">
             <label for="bookingTask">What work do you need done?</label>
             <textarea id="bookingTask" maxlength="2000" required placeholder="Describe the work, quantity, condition and any important requirements"></textarea>
+            <label for="bookingRequiredSkill">Specialist skill needed (optional)</label>
+            <input id="bookingRequiredSkill" list="taskbuddySkillSuggestions" maxlength="120" placeholder="Leave blank for general/basic tasks">
+            <datalist id="taskbuddySkillSuggestions"><option value="Electrician"><option value="Plumber"><option value="Carpenter"><option value="AC Technician"><option value="Appliance Repair"><option value="Computer Support"><option value="Driving"></datalist>
+            <p class="hint">If you enter a specialist skill, TaskBuddy only sends the request to Partners whose matching skill document has been approved by Founder/Admin.</p>
             <label for="bookingAddress">Complete service address</label>
             <input id="bookingAddress" maxlength="300" required autocomplete="street-address" placeholder="House / building, street, area, city, PIN code">
             <div class="location-actions">
               <button type="button" class="secondary" id="useCurrentLocation">Use my current location</button>
               <button type="button" class="secondary" id="openGoogleMap">Select on Google Map</button>
             </div>
-            <div id="mapStatus" class="map-status" aria-live="polite">Choose GPS location or select a pin on the map. Location is used only for this booking request preview.</div>
+            <div id="mapStatus" class="map-status" aria-live="polite">Choose GPS location or select a pin on the map. Location is used only to help identify your service area.</div>
             <div id="googleMapCanvas" class="map-canvas hidden" aria-label="Google Map location picker"></div>
             <label for="bookingDate">Preferred date</label>
             <input id="bookingDate" type="date" required>
@@ -127,22 +186,36 @@
             <input id="bookingTime" type="time" required>
             <label for="bookingNeeds">Additional needs or instructions</label>
             <textarea id="bookingNeeds" maxlength="1000" placeholder="Access instructions, timing preferences or other details (optional)"></textarea>
-            <button type="submit">Review Request Details</button>
+            <button type="submit">Submit Booking Request</button>
           </form>
           <div id="bookingReview" class="booking-review hidden" aria-live="polite"></div>
-          <div class="notice">Preview only: this request is not submitted or saved. Live AI pricing, Partner availability and booking confirmation will be connected after their approved backend workflows are built.</div>
+          <div class="notice">Your request is submitted securely to TaskBuddy only when you press Submit Booking Request. A booking is accepted only after service coverage and availability checks.</div>
         </section>
-        <section id="demoWorkspace" class="hidden">
-          <div class="demo-warning">Interactive Demo: all actions use temporary in-memory sample data only. Nothing is saved to Supabase or a real account. No real partner is contacted and no payment is processed.</div>
-          <nav class="demo-nav" aria-label="Demo customer sections">
-            <button type="button" class="secondary active" data-demo-view="home">Home</button>
-            <button type="button" class="secondary" data-demo-view="bookings">My Bookings</button>
-            <button type="button" class="secondary" data-demo-view="support">Support</button>
-            <button type="button" class="secondary" data-demo-view="notifications">Alerts</button>
-            <button type="button" class="secondary" data-demo-view="profile">Profile</button>
-          </nav>
-          <div id="demoView" class="demo-view" aria-live="polite"></div>
+        <section class="customer-tools">
+          <div class="demo-actions">
+            <button type="button" id="myBookingsButton">My Bookings</button>
+            <button type="button" class="secondary" id="customerSupportButton">Help &amp; Support</button>
+          </div>
+          <section id="myBookingsPanel" class="demo-view hidden">
+            <div class="dash-head"><h3>My Bookings</h3><button type="button" class="secondary" id="refreshBookings" style="width:auto;margin:0">Refresh</button></div>
+            <div id="myBookingsList" aria-live="polite"><p>Open My Bookings to load your requests.</p></div>
+          </section>
+          <section id="customerSupportPanel" class="demo-view hidden">
+            <h3>TaskBuddy Support</h3>
+            <form id="customerSupportForm">
+              <label for="supportSubject">Subject</label>
+              <input id="supportSubject" maxlength="160" required placeholder="How can we help?">
+              <label for="supportDescription">Describe your issue</label>
+              <textarea id="supportDescription" maxlength="3000" required placeholder="Share the details so our support team can help."></textarea>
+              <label for="supportBooking">Related booking (optional)</label>
+              <select id="supportBooking"><option value="">Not related to a booking</option></select>
+              <button type="submit" id="submitSupportTicket">Submit Support Request</button>
+            </form>
+            <h4>Your support requests</h4>
+            <div id="mySupportTickets" aria-live="polite"><p>Submit a request or refresh to see your support history.</p></div>
+          </section>
         </section>
+        <div id="customerWorkspace"></div>
       </section>
       <div id="status" class="status" role="status"></div>
     </section>
@@ -160,26 +233,38 @@
         <button type="button" id="permissionContinue">Continue</button>
       </div>
     </section>
-    <p class="foot">Customer app only · Partner registration is handled in a separate app. · Version 0.1.0 (Preview)</p>
+    <p class="foot">Customer app only · Partner registration is handled in a separate app. · Version 0.1.14</p>
   </main>
 
+  <script>
+  // Native OAuth returns directly through the taskbuddy://auth/callback deep link.
+  </script>
   <script type="module">
     import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm";
     import { mountSaarthi } from "./saarthi-widget.js";
+    import { mountCustomerWorkspace } from "./customer-workspace.js";
 
     const SUPABASE_URL = "https://pmfsdxdtaeoahibvcqnx.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG";
     const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
       auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
     });
-
-    const $ = (id) => document.getElementById(id);
-    function hasCustomerRole(user) {
+    function hasTaskBuddyRole(user, role) {
       const meta = user?.app_metadata || {};
       const roles = Array.isArray(meta.taskbuddy_roles) ? meta.taskbuddy_roles : [meta.taskbuddy_role];
-      return roles.includes("customer") && (user?.user_metadata?.taskbuddy_app === "customer" || meta.taskbuddy_role === "customer");
+      return roles.includes(role);
     }
-    let demoMode = false; // Temporary UI-only preview. Never creates or authenticates an account.
+    function isTaskBuddyAppRole(user, role) {
+      const selected = user?.user_metadata?.taskbuddy_app || user?.app_metadata?.taskbuddy_role;
+      return hasTaskBuddyRole(user, role) && selected === role;
+    }
+
+    const isNativeCustomerApp = !!window.Capacitor?.isNativePlatform?.();
+    const customerOAuthRedirect = isNativeCustomerApp
+      ? "taskbuddy://auth/callback"
+      : window.location.origin + window.location.pathname;
+
+    const $ = (id) => document.getElementById(id);
     // Phone OTP delivery is handled by the Supabase Auth Send SMS Hook (APITxT).
     const steps = ["phoneForm","otpForm","profileForm","googleStep","loginStep","signedIn","complete","dashboard"];
     function status(message, kind="error") {
@@ -187,6 +272,40 @@
       $("status").className = "status show " + kind;
     }
     function clearStatus(){ $("status").className = "status"; $("status").textContent = ""; }
+    function authErrorMessage(err, context = "verify") {
+      const code = String(err?.code || err?.error_code || "").toLowerCase();
+      const message = String(err?.message || err?.msg || "").toLowerCase();
+      const statusCode = Number(err?.status || err?.statusCode || 0);
+
+      if (code.includes("otp_expired") || code.includes("token_expired") || /otp.*expired|expired.*otp|token has expired/.test(message)) {
+        return "आपका OTP expire हो गया है। नया OTP पाने के लिए Resend OTP दबाएँ।";
+      }
+      if (code === "wrong_code") {
+        const remaining = Number(err?.attempts_remaining);
+        return Number.isFinite(remaining)
+          ? "गलत OTP है। आपका OTP अभी active है। SMS में आया सही 6 अंकों का OTP फिर डालें। " + remaining + " कोशिशें बाकी हैं।"
+          : "गलत OTP है। आपका OTP अभी active है। SMS में आया सही 6 अंकों का OTP फिर डालें।";
+      }
+      if (code.includes("invalid_otp") || code.includes("otp_invalid") || code.includes("bad_code") || /invalid.*(otp|token|code)|incorrect.*(otp|code)|token is invalid/.test(message)) {
+        return "गलत OTP है। SMS में आया 6 अंकों का सही OTP डालकर फिर कोशिश करें।";
+      }
+      if (code.includes("over_sms_send_rate_limit") || code.includes("over_request_rate_limit") ||
+          code.includes("over_email_send_rate_limit") || statusCode === 429 ||
+          /rate.?limit|too many requests|too many attempts|request limit|sms.*limit|maximum.*attempt/.test(message)) {
+        return context === "verify"
+          ? "OTP verification की limit पूरी हो गई है। कुछ समय रुककर नया OTP मँगाएँ और फिर कोशिश करें।"
+          : "OTP भेजने की limit पूरी हो गई है। SMS खर्च से बचने के लिए अभी दोबारा न दबाएँ; कुछ समय बाद कोशिश करें।";
+      }
+      if (/edge function returned a non-2xx|functions\.invoke|function.*(failed|error)/.test(message)) {
+        return context === "verify"
+          ? "मोबाइल नंबर verify हो गया, लेकिन account setup पूरा नहीं हो पाया। कृपया थोड़ी देर बाद फिर कोशिश करें।"
+          : "OTP भेजा नहीं जा सका। कृपया थोड़ी देर बाद फिर कोशिश करें।";
+      }
+      if (statusCode === 0 && /network|fetch|timeout|connection/.test(message)) {
+        return "Network connection में समस्या है। Internet जाँचकर फिर कोशिश करें।";
+      }
+      return context === "verify" ? "OTP verify नहीं हो पाया। कृपया सही OTP डालकर फिर कोशिश करें।" : "OTP भेजा नहीं जा सका। कृपया थोड़ी देर बाद फिर कोशिश करें।";
+    }
     function show(step) {
       steps.forEach(id => $(id).classList.toggle("hidden", id !== step));
       const n = ({phoneForm:1,otpForm:2,profileForm:3,googleStep:4,loginStep:0,signedIn:0,complete:4,dashboard:4})[step] ?? 1;
@@ -197,6 +316,30 @@
       clearStatus();
     }
     function busy(button, yes, label) { button.disabled=yes; if(label) button.textContent=yes ? "Please wait…" : label; }
+    let resendCooldownTimer = null;
+    let resendCooldownUntil = 0;
+    function startResendCooldown(seconds = 60) {
+      resendCooldownUntil = Date.now() + seconds * 1000;
+      const button = $("resendOtp");
+      if (resendCooldownTimer) clearInterval(resendCooldownTimer);
+      const tick = () => {
+        const remaining = Math.max(0, Math.ceil((resendCooldownUntil - Date.now()) / 1000));
+        button.disabled = remaining > 0;
+        button.textContent = remaining > 0 ? `Resend OTP (${remaining}s)` : "Resend OTP";
+        if (!remaining && resendCooldownTimer) {
+          clearInterval(resendCooldownTimer);
+          resendCooldownTimer = null;
+        }
+      };
+      tick();
+      resendCooldownTimer = setInterval(tick, 1000);
+    }
+    async function ensureCustomerRole() {
+      const { error: roleError } = await supabase.functions.invoke("taskbuddy-provision-app-role", { body: { role: "customer" } });
+      if (roleError) throw roleError;
+      const { error: refreshError } = await supabase.auth.refreshSession();
+      if (refreshError) throw refreshError;
+    }
     function validDob(value) {
       if(!value) return false;
       const d = new Date(value + "T00:00:00");
@@ -214,6 +357,8 @@
       return null;
     }
     async function finishGoogleLinkAndSave() {
+      const p = restorePendingProfile();
+      if(!p) return false;
       const { data:{session}, error:sessionError } = await supabase.auth.getSession();
       if(sessionError) throw sessionError;
       if(!session) return false;
@@ -221,14 +366,10 @@
       if(userError) throw userError;
       const googleIdentity = (user.identities || []).find(i => i.provider === "google");
       if(!googleIdentity) return false;
-      if (!hasCustomerRole(user)) {
-        throw new Error("This Google account is not linked to a verified TaskBuddy Customer account. Sign up with mobile OTP first, then authorize Google.");
-      }
       const googleEmail = googleIdentity.identity_data?.email || user.email;
       const emailVerified = googleIdentity.identity_data?.email_verified === true || !!user.email_confirmed_at;
       if(!googleEmail || !emailVerified) throw new Error("Google email verification could not be confirmed. Please retry with a verified Google Account.");
-      const p = restorePendingProfile();
-      if(!p) return false;
+      await ensureCustomerRole();
       if(!p.first_name || !p.last_name || !validDob(p.date_of_birth)) {
         status("Customer details are incomplete. Please return to the profile step and enter all required fields.");
         show("profileForm");
@@ -245,73 +386,117 @@
       return true;
     }
 
-    function createCustomerOtpRequestId() {
-      return "TB-CUST-" + crypto.randomUUID();
+    function newOtpRequestId() {
+      return "TB-CUST-" + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2));
     }
+    async function taskBuddyPhoneOtp(action, phone, requestId, extra = {}) {
+      const { data, error } = await supabase.functions.invoke("taskbuddy-phone-otp", {
+        body: { action, phone, app: "customer", request_id: requestId, ...extra }
+      });
+      if (error) {
+        let message = error.message || "OTP service is temporarily unavailable.";
+        try { const payload = await error.context?.json(); if (payload?.error) message = payload.error; } catch {}
+        throw new Error(message);
+      }
+      if (!data?.success) {
+        const failure = new Error(data?.error || "OTP request could not be completed.");
+        failure.code = data?.code || "";
+        failure.attempts_remaining = data?.attempts_remaining;
+        throw failure;
+      }
+      return data;
+    }
+
     $("phoneForm").addEventListener("submit", async (e) => {
       e.preventDefault(); clearStatus();
       const phone = "+91" + $("phone").value.trim();
-      const requestId = createCustomerOtpRequestId();
       const b=$("sendOtp"); busy(b,true);
       try {
-        const { data, error } = await supabase.functions.invoke("taskbuddy-phone-otp", {
-          body:{ action:"send", phone, app:"customer", request_id:requestId }
-        });
-        if(error) throw error;
-        if(!data?.success || !data?.challenge_id) throw new Error(data?.error || "OTP provider did not confirm the request.");
+        const requestId = newOtpRequestId();
         sessionStorage.setItem("taskbuddy_signup_phone", phone);
-        sessionStorage.setItem("taskbuddy_signup_otp_request_id", requestId);
-        sessionStorage.setItem("taskbuddy_signup_otp_challenge_id", data.challenge_id);
-        $("sentTo").textContent = "OTP sent to " + phone + ". It expires in 5 minutes.";
+        sessionStorage.setItem("taskbuddy_customer_otp_request_id", requestId);
+        const result = await taskBuddyPhoneOtp("send", phone, requestId);
+        sessionStorage.setItem("taskbuddy_customer_otp_challenge_id", result.challenge_id);
+        $("sentTo").textContent = "OTP sent to " + phone;
         show("otpForm");
-        status("OTP sent. Enter the 6-digit code received by SMS.", "ok");
-      } catch(err) { status(err.message || "OTP could not be requested."); }
+        startResendCooldown(60);
+        status("OTP successfully sent.", "ok");
+      } catch(err) {
+        // SMS may have been delivered even if the mobile WebView lost the
+        // function response. Recover the same challenge without sending SMS again.
+        try {
+          const requestId = sessionStorage.getItem("taskbuddy_customer_otp_request_id");
+          const recovered = await taskBuddyPhoneOtp("recover", phone, requestId);
+          sessionStorage.setItem("taskbuddy_customer_otp_challenge_id", recovered.challenge_id);
+          $("sentTo").textContent = "OTP sent to " + phone;
+          show("otpForm");
+          startResendCooldown(30);
+          status("OTP SMS मिल गया है। नीचे आया 6 अंकों का OTP डालें।", "ok");
+        } catch {
+          status(err?.message || authErrorMessage(err, "send"));
+        }
+      }
       finally { busy(b,false,"Send OTP"); }
     });
 
     async function requestOtpAgain() {
       const phone=sessionStorage.getItem("taskbuddy_signup_phone");
-      const requestId=sessionStorage.getItem("taskbuddy_signup_otp_request_id");
-      if(!phone || !requestId) return status("Mobile number or OTP request is missing. Please start again.");
+      if(!phone) return status("Mobile number is missing. Please enter it again.");
       const b=$("resendOtp"); busy(b,true);
       try {
-        const { data, error }=await supabase.functions.invoke("taskbuddy-phone-otp", {
-          body:{ action:"send", phone, app:"customer", request_id:requestId }
-        });
-        if(error) throw error;
-        if(!data?.success || !data?.challenge_id) throw new Error(data?.error || "OTP provider did not confirm the resend.");
-        sessionStorage.setItem("taskbuddy_signup_otp_challenge_id", data.challenge_id);
-        status("A new OTP was sent. Use the latest code.", "ok");
-      } catch(err){ status(err.message || "OTP could not be resent."); }
-      finally { busy(b,false,"Resend OTP"); }
+        const requestId = newOtpRequestId();
+        sessionStorage.setItem("taskbuddy_customer_otp_request_id", requestId);
+        const result = await taskBuddyPhoneOtp("send", phone, requestId);
+        sessionStorage.setItem("taskbuddy_customer_otp_challenge_id", result.challenge_id);
+        $("otp").value="";
+        startResendCooldown(60);
+        status("OTP successfully sent.", "ok");
+      } catch(err){
+        try {
+          const requestId = sessionStorage.getItem("taskbuddy_customer_otp_request_id");
+          const recovered = await taskBuddyPhoneOtp("recover", phone, requestId);
+          sessionStorage.setItem("taskbuddy_customer_otp_challenge_id", recovered.challenge_id);
+          $("otp").value="";
+          startResendCooldown(30);
+          status("OTP SMS मिल गया है। नीचे आया 6 अंकों का OTP डालें।", "ok");
+        } catch {
+          status(authErrorMessage(err, "send"));
+        }
+      }
+      finally {
+        const coolingDown = Date.now() < resendCooldownUntil;
+        b.disabled = coolingDown;
+        if (!coolingDown) b.textContent = "Resend OTP";
+      }
     }
     $("resendOtp").addEventListener("click",requestOtpAgain);
 
     $("otpForm").addEventListener("submit", async (e) => {
       e.preventDefault(); clearStatus();
       const phone=sessionStorage.getItem("taskbuddy_signup_phone");
-      const requestId=sessionStorage.getItem("taskbuddy_signup_otp_request_id");
-      const challengeId=sessionStorage.getItem("taskbuddy_signup_otp_challenge_id");
-      if(!phone || !requestId || !challengeId) return status("The OTP request is missing or expired. Please request a new OTP.");
+      if(!phone) return status("Mobile number is missing. Please start again.");
       const b=$("verifyOtp"); busy(b,true);
       try {
-        const { data, error } = await supabase.functions.invoke("taskbuddy-phone-otp", {
-          body:{ action:"verify", phone, app:"customer", request_id:requestId, challenge_id:challengeId, otp:$("otp").value.trim() }
+        const requestId = sessionStorage.getItem("taskbuddy_customer_otp_request_id");
+        const challengeId = sessionStorage.getItem("taskbuddy_customer_otp_challenge_id");
+        if (!requestId || !challengeId) throw new Error("This OTP request is no longer active. Please request a new OTP.");
+        const result = await taskBuddyPhoneOtp("verify", phone, requestId, {
+          challenge_id: challengeId, otp: $("otp").value.trim()
         });
-        if(error) throw error;
-        if(!data?.success || !data?.verified || !data?.session) throw new Error(data?.error || "OTP verification could not be confirmed.");
-        const { data:sessionData, error:sessionError } = await supabase.auth.setSession(data.session);
-        if(sessionError) throw sessionError;
-        if(!sessionData.session?.user?.phone_confirmed_at) throw new Error("The verified mobile session could not be confirmed.");
-        const { error:roleError } = await supabase.functions.invoke("taskbuddy-provision-app-role", { body:{ role:"customer" } });
-        if(roleError) throw roleError;
-        const { error:refreshError } = await supabase.auth.refreshSession();
-        if(refreshError) throw refreshError;
-        sessionStorage.removeItem("taskbuddy_signup_otp_request_id");
-        sessionStorage.removeItem("taskbuddy_signup_otp_challenge_id");
+        if (!result.session?.access_token || !result.session?.refresh_token) throw new Error("Secure sign-in could not be created.");
+        const { error: sessionError } = await supabase.auth.setSession({
+          access_token: result.session.access_token, refresh_token: result.session.refresh_token
+        });
+        if (sessionError) throw sessionError;
+        sessionStorage.removeItem("taskbuddy_customer_otp_challenge_id");
+        // Secure OTP Edge Function already assigns the Customer role server-side.
         show("profileForm");
-        status("Mobile number verified successfully.", "ok");
-      } catch(err){ status(err.message || "OTP verification failed."); }
+        status("Mobile number verified.", "ok");
+      } catch(err){
+        const message = authErrorMessage(err, "verify");
+        if (/expire|गलत OTP|limit पूरी/.test(message)) $("otp").value = "";
+        status(message);
+      }
       finally { busy(b,false,"Verify mobile"); }
     });
 
@@ -322,22 +507,9 @@
         card.classList.toggle("hidden", !card.dataset.service.toLowerCase().includes(q));
       });
     });
-    document.querySelectorAll(".service-card").forEach(card => {
-      card.addEventListener("click", () => {
-        document.querySelectorAll(".service-card").forEach(item => item.classList.remove("selected"));
-        card.classList.add("selected");
-        if (!demoMode) {
-          $("serviceSelection").innerHTML = "<strong>SAARTHI AI · " + card.dataset.service + "</strong>Service selected. The guided booking conversation and live availability connection are the next implementation step.";
-        }
-      });
-    });
-
-    // Customer booking intake draft: collects Rule 1 details but does not submit or persist a booking.
-    const bookingDraft = $("bookingDraft");
-    const bookingReview = $("bookingReview");
-    let selectedBookingService = "";
+    // Customer booking intake: validates active service coverage before saving a requested booking.
     // Add a restricted Google Maps browser key here after enabling Maps JavaScript API + Geocoding API.
-    // Keep HTTP referrer restrictions limited to the TaskBuddy production and preview domains.
+    // Keep HTTP referrer restrictions limited to the TaskBuddy production domain.
     const GOOGLE_MAPS_API_KEY = "";
     let googleMap = null, googleMarker = null, googleGeocoder = null;
     let selectedLocation = null;
@@ -424,165 +596,266 @@
         $("mapStatus").textContent=messages[error.code]||"Could not get your location. Enter the address manually.";
       },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
     });
+    const bookingDraft = $("bookingDraft");
+    const bookingReview = $("bookingReview");
+    let selectedBookingCategory = null;
+    let liveServiceAreas = [];
+    let bookingGlobalEnabled = false;
+    let liveAreaServiceControls = [];
+    async function loadCustomerCatalog() {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const user = sessionData?.session?.user;
+      if (!user || !isTaskBuddyAppRole(user, "customer")) return;
+      const [globalRes,categoriesRes,areasRes,areaControlsRes,serviceControlsRes,featureRes] = await Promise.all([
+        supabase.from("booking_control_settings").select("global_enabled,daily_limit").eq("id",1).maybeSingle(),
+        supabase.from("service_categories").select("id,slug,name,description,pricing_mode,activation_status").eq("activation_status","active").order("name"),
+        supabase.from("service_areas").select("id,name,city,state,postal_codes,daily_booking_limit,activation_status").eq("activation_status","active"),
+        supabase.from("booking_area_controls").select("area_id,enabled,daily_limit").eq("enabled",true),
+        supabase.from("booking_area_service_controls").select("area_id,service_category_id,enabled,daily_limit").eq("enabled",true),
+        supabase.from("taskbuddy_feature_controls").select("feature_key,enabled").in("feature_key",["booking_requests","customer_app"])
+      ]);
+      for (const result of [globalRes,categoriesRes,areasRes,areaControlsRes,serviceControlsRes,featureRes]) if (result.error) throw result.error;
+      const featureMap=Object.fromEntries((featureRes.data||[]).map(x=>[x.feature_key,x.enabled]));
+      bookingGlobalEnabled = globalRes.data?.global_enabled === true && featureMap.booking_requests !== false && featureMap.customer_app !== false && (globalRes.data?.daily_limit == null || Number(globalRes.data.daily_limit) > 0);
+      const areaControlMap = new Map((areaControlsRes.data||[]).map(x=>[x.area_id,x]));
+      liveAreaServiceControls = (serviceControlsRes.data||[]).filter(x=>x.daily_limit == null || Number(x.daily_limit) > 0);
+      liveServiceAreas = (areasRes.data||[]).filter(area=>areaControlMap.has(area.id) && Number(areaControlMap.get(area.id).daily_limit ?? area.daily_booking_limit) > 0).map(area=>({...area,bookingControl:areaControlMap.get(area.id)}));
+      const allowedCategoryIds = new Set(liveAreaServiceControls.filter(x=>liveServiceAreas.some(a=>a.id===x.area_id)).map(x=>x.service_category_id));
+      const activeByName = new Map((categoriesRes.data||[]).filter(item=>allowedCategoryIds.has(item.id)).map(item => [item.name.toLowerCase(), item]));
+      let visible = 0;
+      document.querySelectorAll(".service-card").forEach(card => {
+        const item = activeByName.get(String(card.dataset.service || "").toLowerCase());
+        card.dataset.categoryId = item?.id || "";
+        card.classList.toggle("hidden", !item);
+        if (item) visible++;
+      });
+      if (!bookingGlobalEnabled) {
+        $("serviceSelection").innerHTML = "<strong>Bookings are currently paused</strong>TaskBuddy is not accepting new bookings right now. Your existing bookings remain available in My Bookings.";
+        bookingDraft.classList.add("hidden");
+      } else if (!visible) {
+        $("serviceSelection").innerHTML = "<strong>TaskBuddy launch is being prepared</strong>Services appear here only after Founder activates the category, service area and area-wise service booking controls.";
+        bookingDraft.classList.add("hidden");
+      } else {
+        $("serviceSelection").innerHTML = "<strong>Live services available</strong>Only services enabled by Founder for at least one active area are shown. Final availability is checked again by the secure booking backend.";
+      }
+    }
     document.querySelectorAll(".service-card").forEach(card => {
       card.addEventListener("click", () => {
-        if (demoMode) return;
-        selectedBookingService = card.dataset.service || "";
-        $("bookingCategory").textContent = selectedBookingService;
+        if (!card.dataset.categoryId) return;
+        const selectedServiceName = card.dataset.service || "";
+        selectedBookingCategory = { id: card.dataset.categoryId, name: selectedServiceName };
+        document.querySelectorAll(".service-card").forEach(item => item.classList.toggle("selected", item === card));
+        $("bookingCategory").textContent = selectedServiceName;
         bookingDraft.classList.remove("hidden");
         bookingReview.classList.add("hidden");
         $("bookingReview").textContent = "";
       });
     });
     $("bookingDate").min = new Date().toISOString().slice(0,10);
-    $("bookingRequestForm").addEventListener("submit", event => {
+    $("bookingRequestForm").addEventListener("submit", async event => {
       event.preventDefault();
       const task = $("bookingTask").value.trim();
       const address = $("bookingAddress").value.trim();
       const date = $("bookingDate").value;
       const time = $("bookingTime").value;
       const needs = $("bookingNeeds").value.trim();
-      if (!selectedBookingService || !task || !address || !date || !time) {
-        status("Please complete the required task, address, date and time details.");
+      const button = event.submitter || $("bookingRequestForm").querySelector('button[type="submit"]');
+      if (!bookingGlobalEnabled) return status("TaskBuddy has temporarily paused all new bookings. Your existing bookings are not affected.");
+      if (!selectedBookingCategory || !task || task.length < 10 || !address || !date || !time) {
+        status("Please select an active service and complete the task, address, date and time details.");
         return;
       }
-      const rows = [
-        ["Service", selectedBookingService],
-        ["Work details", task],
-        ["Address", address],
-        ["Map location", selectedLocation ? selectedLocation.lat.toFixed(6) + ", " + selectedLocation.lng.toFixed(6) + " (" + selectedLocation.source + ")" : "Not selected — address entered manually"],
-        ["Preferred date", date],
-        ["Preferred time", time],
-        ["Additional needs", needs || "Not provided"]
-      ];
-      bookingReview.replaceChildren();
-      const heading = document.createElement("strong");
-      heading.textContent = "Review your request";
-      bookingReview.appendChild(heading);
-      rows.forEach(([label, value]) => {
-        const line = document.createElement("p");
-        const key = document.createElement("strong");
-        key.textContent = label + ": ";
-        line.append(key, document.createTextNode(value));
-        bookingReview.appendChild(line);
-      });
-      const edit = document.createElement("button");
-      edit.type = "button";
-      edit.className = "secondary";
-      edit.textContent = "Edit details";
-      edit.addEventListener("click", () => bookingReview.classList.add("hidden"));
-      bookingReview.appendChild(edit);
-      bookingReview.classList.remove("hidden");
-      status("Details reviewed locally only. No booking has been submitted or saved.", "ok");
+      if (date < new Date().toISOString().slice(0,10)) return status("Please choose today or a future date.");
+      const pinMatch = address.match(/(?:^|\D)([1-9][0-9]{5})(?:\D|$)/);
+      if (!pinMatch) return status("Please include the 6-digit PIN code in your complete service address.");
+      const area = liveServiceAreas.find(item => Array.isArray(item.postal_codes) && item.postal_codes.includes(pinMatch[1]));
+      if (!area) return status("TaskBuddy is not active at this PIN code yet. No booking was created.");
+      const areaControl = area.bookingControl;
+      if (!areaControl?.enabled) return status("Bookings are currently OFF in this service area.");
+      const serviceControl = liveAreaServiceControls.find(x=>x.area_id===area.id && x.service_category_id===selectedBookingCategory.id);
+      if (!serviceControl?.enabled) return status("This service is currently OFF in the selected area.");
+      const effectiveAreaLimit = areaControl.daily_limit ?? area.daily_booking_limit;
+      if (Number(effectiveAreaLimit) <= 0) return status("The daily booking limit for this area is zero. No booking was created.");
+      const { count: todayCount, error: countError } = await supabase.from("bookings").select("id",{count:"exact",head:true}).eq("service_area_id",area.id).eq("requested_date",date).neq("booking_status","cancelled");
+      if (countError) return status(countError.message || "Could not verify today's booking capacity.");
+      if (todayCount >= Number(effectiveAreaLimit)) return status("Today's booking limit for this service area has been reached. Please choose another date.");
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      const user = sessionData?.session?.user;
+      if (sessionError || !user || !isTaskBuddyAppRole(user,"customer")) return status("Please sign in again with your Customer account.");
+      busy(button,true,"Submitting…");
+      try {
+        const { data: profile, error: profileError } = await supabase.from("customer_profiles").select("first_name,last_name").eq("user_id",user.id).maybeSingle();
+        if (profileError) throw profileError;
+        const { data: booking, error: bookingError } = await supabase.from("bookings").insert({
+          customer_user_id: user.id,
+          service_category_id: selectedBookingCategory.id,
+          service_area_id: area.id,
+          task_description: task + (needs ? "\nAdditional instructions: " + needs : ""),
+          required_skill_name: $("bookingRequiredSkill").value.trim() || null,
+          requested_date: date,
+          requested_time: time,
+          address_snapshot: {
+            address_text: address,
+            postal_code: pinMatch[1],
+            city: area.city,
+            state: area.state,
+            latitude: selectedLocation?.lat ?? null,
+            longitude: selectedLocation?.lng ?? null,
+            location_source: selectedLocation?.source ?? "manual_address"
+          },
+          scope_snapshot: { service_name: selectedBookingCategory.name, pricing_mode: "scope", required_skill_name: $("bookingRequiredSkill").value.trim() || null, customer_name: [profile?.first_name,profile?.last_name].filter(Boolean).join(" ") },
+          estimated_subtotal: 0,
+          platform_fee: 0,
+          gst_amount: 0,
+          estimated_total: 0,
+          advance_percent: 50,
+          booking_status: "requested",
+          payment_status: "pending"
+        }).select("id,booking_number,booking_status,created_at").single();
+        if (bookingError) throw bookingError;
+        let dispatchMessage="Partner matching is awaiting Founder/Admin review.";
+        try{
+          const {data:dispatch,error:dispatchError}=await supabase.functions.invoke("taskbuddy-booking-dispatch",{body:{booking_id:booking.id}});
+          if(dispatchError)throw dispatchError;
+          dispatchMessage=dispatch?.message||((dispatch?.matched_count||0)+" matching Partners notified.");
+        }catch(dispatchError){console.warn("[TaskBuddy] Booking saved but automatic Partner dispatch did not complete:",dispatchError);dispatchMessage="Your request is saved. Founder/Admin can dispatch it to eligible Partners.";}
+        bookingReview.replaceChildren();
+        const heading=document.createElement("strong");
+        heading.textContent="Request successfully submitted";
+        bookingReview.appendChild(heading);
+        const detail=document.createElement("p");
+        detail.textContent="TaskBuddy request #" + booking.booking_number + " is saved. "+dispatchMessage+" Final scope and price are confirmed by Founder/Admin before payment.";
+        bookingReview.appendChild(detail);
+        bookingReview.classList.remove("hidden");
+        $("bookingRequestForm").reset();
+        selectedLocation=null;
+        status("Your service request is saved in TaskBuddy. "+dispatchMessage, "ok");
+        await syncCustomerNow();
+      } catch(error) {
+        const message=String(error?.message||"");
+        if(message.includes("BOOKING_GLOBAL_DISABLED")) status("TaskBuddy has paused all new bookings. No booking was created.");
+        else if(message.includes("BOOKING_AREA_DISABLED")) status("Bookings are OFF in this service area. No booking was created.");
+        else if(message.includes("BOOKING_SERVICE_AREA_DISABLED")) status("This service is OFF in this area. No booking was created.");
+        else if(message.includes("BOOKING_GLOBAL_LIMIT")) status("TaskBuddy's global daily booking limit has been reached.");
+        else if(message.includes("BOOKING_AREA_LIMIT")) status("This area's daily booking limit has been reached.");
+        else if(message.includes("BOOKING_SERVICE_LIMIT")) status("This service's daily booking limit has been reached in this area.");
+        else status(message || "Booking request could not be saved. Please try again.");
+      } finally { busy(button,false,"Submit Booking Request"); }
     });
 
-    // Demo-only simulator: all state lives in memory and is discarded on reload/exit.
-    const demoState = { service:"", view:"home", bookings:[], tickets:[], notifications:[
-      {id:1,title:"Welcome to TaskBuddy Demo",body:"Explore the customer preview. No real service is booked.",read:false}
-    ], profile:{first:"Demo",last:"Customer",email:"demo@example.test",phone:"Not connected"} };
-    const demoView = $("demoView");
-    const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-    const demoServices = ["Home Services","Hospital Assistance","Government Office Assistance","Document & Form Assistance","Office & Business Assistance","Pickup & Drop","Senior Citizen Assistance","Other Personal Tasks"];
-    function demoSetView(view) {
-      demoState.view=view;
-      document.querySelectorAll("[data-demo-view]").forEach(btn=>btn.classList.toggle("active",btn.dataset.demoView===view));
-      renderDemoView();
+    const myBookingsPanel = $("myBookingsPanel");
+    const customerSupportPanel = $("customerSupportPanel");
+    async function getCustomerSession() {
+      const {data:{session},error}=await supabase.auth.getSession();
+      if(error)throw error;
+      if(!session?.user || !isTaskBuddyAppRole(session.user,"customer"))throw new Error("Please sign in with your TaskBuddy Customer account.");
+      return session.user;
     }
-    function demoPriceNote(){ return '<div class="demo-warning">Sample estimate: ₹499 (illustrative only; not a TaskBuddy tariff or final quote).</div>'; }
-    function renderDemoView() {
-      if(!demoMode) return;
-      if(demoState.view==="home") {
-        demoView.innerHTML = '<h3>Start a demo booking</h3><p>Select a service above, then create a sample request. This will not contact a Partner.</p><label for="demoService">Service category</label><select id="demoService">'+demoServices.map(x=>'<option '+(x===demoState.service?'selected':'')+'>'+escapeHtml(x)+'</option>').join('')+'</select><label for="demoTask">What do you need help with?</label><textarea id="demoTask" placeholder="Describe the task for this demo"></textarea><label for="demoDate">Preferred date</label><input id="demoDate" type="date" min="'+new Date().toISOString().slice(0,10)+'"><label for="demoTime">Preferred time</label><input id="demoTime" type="time"><label for="demoArea">Area / locality (demo only)</label><input id="demoArea" placeholder="Enter a sample locality"><div id="demoPrice">'+demoPriceNote()+'</div><button type="button" id="demoCreateBooking">Create Demo Booking</button>';
-      } else if(demoState.view==="bookings") {
-        demoView.innerHTML = '<h3>My Demo Bookings</h3><p>Try viewing, updating, progressing or cancelling sample bookings.</p>'+(demoState.bookings.length ? demoState.bookings.map(x=>'<div class="demo-item"><strong>'+escapeHtml(x.service)+'</strong><small>'+escapeHtml(x.id)+' · '+escapeHtml(x.date||"Date not selected")+' '+escapeHtml(x.time||"")+' · '+escapeHtml(x.area||"")+'</small><small>'+escapeHtml(x.description)+'</small><p><span class="demo-pill">'+escapeHtml(x.status)+'</span></p><div class="demo-actions"><button type="button" class="secondary" data-booking-action="view" data-id="'+x.id+'">View details</button><button type="button" class="secondary" data-booking-action="edit" data-id="'+x.id+'" '+(x.status==="Cancelled"?"disabled":"")+'>Update</button><button type="button" class="secondary" data-booking-action="advance" data-id="'+x.id+'" '+(["Completed","Cancelled"].includes(x.status)?"disabled":"")+'>Next status</button><button type="button" class="secondary" data-booking-action="cancel" data-id="'+x.id+'" '+(["Completed","Cancelled"].includes(x.status)?"disabled":"")+'>Cancel</button></div></div>').join('') : '<p>No demo bookings yet. Go to Home to create one.</p>');
-      } else if(demoState.view==="support") {
-        demoView.innerHTML = '<h3>Customer Support (Demo)</h3><p>Submit a sample support request and see it listed below. No real support team receives it.</p><label for="demoSupportTopic">Topic</label><select id="demoSupportTopic"><option>Booking help</option><option>Partner concern</option><option>Payment question</option><option>App technical issue</option><option>Other</option></select><label for="demoSupportMessage">Message</label><textarea id="demoSupportMessage" placeholder="Describe the demo issue"></textarea><button type="button" id="demoCreateTicket">Submit Demo Support Request</button><h3 style="margin-top:18px">My demo requests</h3>'+(demoState.tickets.length?demoState.tickets.map(t=>'<div class="demo-item"><strong>'+escapeHtml(t.topic)+'</strong><small>'+escapeHtml(t.id)+' · '+escapeHtml(t.status)+'</small><small>'+escapeHtml(t.message)+'</small></div>').join(''):'<p>No support requests yet.</p>');
-      } else if(demoState.view==="notifications") {
-        demoView.innerHTML = '<h3>Notifications</h3><p>Sample alerts generated during this demo session.</p>'+(demoState.notifications.map(n=>'<div class="demo-item"><strong>'+escapeHtml(n.title)+'</strong> '+(n.read?'<span class="demo-pill">Read</span>':'<span class="demo-pill">New</span>')+'<small>'+escapeHtml(n.body)+'</small><div class="demo-actions"><button type="button" class="secondary" data-notice-read="'+n.id+'" '+(n.read?'disabled':'')+'>Mark as read</button></div></div>').join('')||'<p>No notifications.</p>');
-      } else if(demoState.view==="profile") {
-        demoView.innerHTML = '<h3>Demo Customer Profile</h3><p>These temporary details are not connected to Google or a real customer account.</p><label for="demoFirst">First name</label><input id="demoFirst" value="'+escapeHtml(demoState.profile.first)+'"><label for="demoLast">Last name</label><input id="demoLast" value="'+escapeHtml(demoState.profile.last)+'"><label for="demoEmail">Email</label><input id="demoEmail" type="email" value="'+escapeHtml(demoState.profile.email)+'"><label for="demoPhone">Mobile</label><input id="demoPhone" value="'+escapeHtml(demoState.profile.phone)+'" disabled><button type="button" id="demoSaveProfile">Update Demo Profile</button>';
-      }
+    async function loadMyBookings() {
+      const host=$("myBookingsList"); host.textContent="Loading your bookings…";
+      try {
+        const user=await getCustomerSession();
+        const {data,error}=await supabase.from("bookings").select("id,booking_number,partner_user_id,service_category_id,task_description,required_skill_name,requested_date,requested_time,booking_status,payment_status,estimated_subtotal,platform_fee,gst_amount,estimated_total,advance_percent,quote_approved_at,created_at").eq("customer_user_id",user.id).order("created_at",{ascending:false}).limit(50);
+        if(error)throw error;
+        const rows=data||[];
+        const {data:cashfreeSwitch,error:cashfreeSwitchError}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","cashfree_payments").maybeSingle();if(cashfreeSwitchError)throw cashfreeSwitchError;const cashfreeEnabled=cashfreeSwitch?.enabled===true;
+        const ids=[...new Set(rows.map(x=>x.service_category_id).filter(Boolean))];
+        let categories=[];
+        if(ids.length){const r=await supabase.from("service_categories").select("id,name").in("id",ids);if(r.error)throw r.error;categories=r.data||[];}
+        const names=new Map(categories.map(x=>[x.id,x.name]));
+        const partnerIds=[...new Set(rows.map(x=>x.partner_user_id).filter(Boolean))];
+        let partnerProfiles=[];
+        if(partnerIds.length){const pr=await supabase.from("partner_profiles").select("user_id,display_name,city,state").in("user_id",partnerIds);if(pr.error)throw pr.error;partnerProfiles=pr.data||[];}
+        const partnerNames=new Map(partnerProfiles.map(x=>[x.user_id,x.display_name]));
+        const bookingSelect=$("supportBooking"); bookingSelect.replaceChildren(new Option("Not related to a booking",""));
+        for(const row of rows)bookingSelect.add(new Option("#"+row.booking_number+" · "+(names.get(row.service_category_id)||"Task request"),row.id));
+        host.replaceChildren();
+        if(!rows.length){host.textContent="You have not submitted any booking requests yet.";return;}
+        for(const row of rows){
+          const item=document.createElement("article");item.className="demo-item";
+          const title=document.createElement("strong");title.textContent="#"+row.booking_number+" · "+(names.get(row.service_category_id)||"TaskBuddy service");
+          const detail=document.createElement("small");detail.textContent=new Date(row.created_at).toLocaleString()+" · "+row.requested_date+" "+String(row.requested_time||"").slice(0,5);
+          const desc=document.createElement("p");desc.textContent=row.task_description||"";
+          if(row.required_skill_name){const skill=document.createElement("small");skill.textContent="Specialist skill requested: "+row.required_skill_name+" · Admin-approved Partner document required";item.appendChild(skill);}
+          const state=document.createElement("span");state.className="demo-pill";state.textContent=String(row.booking_status||"requested").replaceAll("_"," ").toUpperCase();
+          const pay=document.createElement("small");pay.textContent="Payment: "+String(row.payment_status||"pending").replaceAll("_"," ")+" · Total: ₹"+Number(row.estimated_total||0).toFixed(2)+" (Base ₹"+Number(row.estimated_subtotal||0).toFixed(2)+" + Platform Fee ₹"+Number(row.platform_fee||0).toFixed(2)+" + GST ₹"+Number(row.gst_amount||0).toFixed(2)+")";
+          item.append(title,detail,desc,state,pay);
+          if(row.partner_user_id){const assigned=document.createElement("small");assigned.textContent="Assigned Partner: "+(partnerNames.get(row.partner_user_id)||"TaskBuddy Partner");item.appendChild(assigned);}
+          const progress=document.createElement("div");progress.className="tb-booking-progress";
+          const stages=["requested","matching","assigned","partner_en_route","in_progress","awaiting_customer_approval","completed"],stageIndex=stages.indexOf(row.booking_status);
+          for(let i=0;i<stages.length;i++){const step=document.createElement("span");if(stageIndex>=i)step.className="done";progress.appendChild(step);}
+          item.appendChild(progress);
+          if(["partner_en_route","in_progress","awaiting_customer_approval"].includes(row.booking_status)){
+            const live=document.createElement("div");live.className="tb-live-route";live.innerHTML='<span class="tb-route-node">⌂</span><span class="tb-route-label">You</span><span class="tb-route-node">●</span><span class="tb-route-label">Partner status: '+String(row.booking_status).replaceAll("_"," ")+'</span>';
+            const mapNote=document.createElement("small");mapNote.className="hint";mapNote.textContent="Live booking status is connected. Live map, route and moving Partner marker will activate after Maps API setup.";item.append(live,mapNote);
+          }
+          if(row.booking_status==="awaiting_customer_approval"){
+            const codeButton=document.createElement("button");codeButton.type="button";codeButton.textContent="Generate completion OTP";codeButton.style.marginTop="8px";
+            codeButton.addEventListener("click",async()=>{codeButton.disabled=true;codeButton.textContent="Generating secure code…";try{const {data,error}=await supabase.functions.invoke("taskbuddy-booking-completion",{body:{booking_id:row.id}});if(error)throw error;if(!data?.success||!data.code)throw new Error(data?.error||"Completion code could not be generated.");let box=item.querySelector("[data-completion-code]");if(!box){box=document.createElement("div");box.dataset.completionCode="1";box.className="notice";item.appendChild(box);}box.textContent="Your one-time completion code: "+data.code+". Share it with your assigned Partner only after checking the work. It expires in 10 minutes.";codeButton.textContent="Generate a new code";}catch(e){status(e.message||"Completion code unavailable.");codeButton.textContent="Generate completion OTP";}finally{codeButton.disabled=false;}});
+            item.appendChild(codeButton);
+            const tip=document.createElement("small");tip.className="hint";tip.textContent="Partner has submitted the work for approval. Verify the work, then share the one-time code with your Partner.";item.appendChild(tip);
+          }
+          if(["requested","matching","assigned"].includes(row.booking_status)){
+            const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Cancel request";
+            cancel.addEventListener("click",async()=>{if(!window.confirm("Cancel this TaskBuddy booking request?"))return;cancel.disabled=true;try{const {error}=await supabase.from("bookings").update({booking_status:"cancelled",cancellation_reason:"Cancelled by Customer in the app.",updated_at:new Date().toISOString()}).eq("id",row.id);if(error)throw error;status("Booking cancelled. Admin and Partner receive the update.","ok");await loadMyBookings();}catch(e){status(e.message||"Booking could not be cancelled.");cancel.disabled=false;}});
+            item.appendChild(cancel);
+          }
+          if(Number(row.estimated_total||0)>0 && row.booking_status!=="cancelled"){
+            const quote=document.createElement("div");quote.className="notice";quote.style.marginTop="8px";
+            quote.textContent="Founder quote: Base ₹"+Number(row.estimated_subtotal||0).toFixed(2)+" + Platform fee ₹"+Number(row.platform_fee||0).toFixed(2)+" + GST ₹"+Number(row.gst_amount||0).toFixed(2)+" = Total ₹"+Number(row.estimated_total||0).toFixed(2)+". Advance: "+Number(row.advance_percent||50)+"%.";
+            item.appendChild(quote);
+            if(!row.quote_approved_at){
+              const approve=document.createElement("button");approve.type="button";approve.textContent="Review & approve final quote";approve.style.marginTop="8px";
+              approve.addEventListener("click",async()=>{if(!window.confirm("I have reviewed and approve the final TaskBuddy scope and price of ₹"+Number(row.estimated_total||0).toFixed(2)+". Continue?"))return;approve.disabled=true;try{const {error}=await supabase.from("bookings").update({quote_approved_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",row.id).is("quote_approved_at",null);if(error)throw error;status("Final quote approved. Payment remains disabled until Founder enables the gateway.","ok");await loadMyBookings();}catch(e){status(e.message||"Quote approval could not be saved.");approve.disabled=false;}});
+              item.appendChild(approve);
+            }else{const approved=document.createElement("small");approved.textContent="Quote approved by you on "+new Date(row.quote_approved_at).toLocaleString()+".";item.appendChild(approved);}
+          }
+          if(Number(row.estimated_total||0)>0 && row.quote_approved_at && cashfreeEnabled && row.payment_status!=="paid" && row.booking_status!=="cancelled"){
+            const paymentButton=document.createElement("button");paymentButton.type="button";paymentButton.textContent=row.payment_status==="advance_paid"||row.payment_status==="partially_paid"?"Pay remaining balance (Sandbox)":"Pay advance (Sandbox)";paymentButton.style.marginTop="8px";
+            paymentButton.addEventListener("click",async()=>{
+              paymentButton.disabled=true;paymentButton.textContent="Preparing secure checkout…";
+              try{
+                const {data:order,error:orderError}=await supabase.functions.invoke("taskbuddy-cashfree-payments",{body:{action:"create_order",purpose:"booking",booking_id:row.id}});
+                if(orderError)throw orderError;if(!order?.payment_session_id)throw new Error(order?.error||"Payment order could not be created.");
+                if(!window.taskbuddyCustomerPayment?.checkout)throw new Error("Customer payment screen is not ready. Reopen Payments and try again.");
+                await window.taskbuddyCustomerPayment.checkout(order.payment_session_id,order.order_id);
+              }catch(err){paymentButton.disabled=false;paymentButton.textContent="Retry payment";status(err.message||"Cashfree payment could not start.");}
+            });
+            item.append(paymentButton);
+          }
+          host.append(item);
+        }
+      }catch(error){host.textContent=error.message||"Bookings could not be loaded.";}
     }
-    function demoNotice(title,body) {
-      demoState.notifications.unshift({id:Date.now(),title,body,read:false});
+    async function loadMySupportTickets(){
+      const host=$("mySupportTickets");host.textContent="Loading support history…";
+      try{
+        const user=await getCustomerSession();
+        const {data,error}=await supabase.from("support_tickets").select("id,subject,description,status,priority,booking_id,created_at").eq("requester_user_id",user.id).eq("requester_role","customer").order("created_at",{ascending:false}).limit(30);
+        if(error)throw error;
+        host.replaceChildren();
+        if(!(data||[]).length){host.textContent="No support requests yet.";return;}
+        for(const row of data){const item=document.createElement("article");item.className="demo-item";const title=document.createElement("strong");title.textContent=row.subject;const detail=document.createElement("small");detail.textContent=new Date(row.created_at).toLocaleString()+" · "+String(row.status).toUpperCase()+" · "+String(row.priority).toUpperCase();const desc=document.createElement("p");desc.textContent=row.description;item.append(title,detail,desc);host.append(item);}
+      }catch(error){host.textContent=error.message||"Support history could not be loaded.";}
     }
-    function demoBookingById(id){ return demoState.bookings.find(x=>x.id===id); }
-    $("demoWorkspace").addEventListener("click", e=>{
-      const nav=e.target.closest("[data-demo-view]");
-      if(nav){demoSetView(nav.dataset.demoView);return;}
-      const read=e.target.closest("[data-notice-read]");
-      if(read){const n=demoState.notifications.find(x=>x.id===Number(read.dataset.noticeRead));if(n)n.read=true;renderDemoView();return;}
-      const action=e.target.closest("[data-booking-action]");
-      if(!action)return;
-      const booking=demoBookingById(action.dataset.id); if(!booking)return;
-      if(action.dataset.bookingAction==="view") {
-        demoView.innerHTML='<h3>Booking details</h3><p><strong>'+escapeHtml(booking.id)+'</strong></p><p>Service: '+escapeHtml(booking.service)+'</p><p>Task: '+escapeHtml(booking.description)+'</p><p>Preferred: '+escapeHtml(booking.date)+' '+escapeHtml(booking.time)+'</p><p>Area: '+escapeHtml(booking.area)+'</p><p>Status: <span class="demo-pill">'+escapeHtml(booking.status)+'</span></p>'+demoPriceNote()+'<p>Payment: '+escapeHtml(booking.payment)+'</p><button type="button" id="demoPay" data-id="'+booking.id+'">Simulate payment (no charge)</button><button type="button" class="secondary" id="demoBackBookings">Back to bookings</button>';
-        $("demoBackBookings").onclick=()=>demoSetView("bookings");
-      } else if(action.dataset.bookingAction==="edit") {
-        demoView.innerHTML='<h3>Update demo booking</h3><label for="editTask">Task description</label><textarea id="editTask">'+escapeHtml(booking.description)+'</textarea><label for="editDate">Preferred date</label><input id="editDate" type="date" value="'+escapeHtml(booking.date)+'"><label for="editTime">Preferred time</label><input id="editTime" type="time" value="'+escapeHtml(booking.time)+'"><label for="editArea">Area</label><input id="editArea" value="'+escapeHtml(booking.area)+'"><button type="button" id="demoSaveBooking">Save demo changes</button><button type="button" class="secondary" id="demoBackBookings">Back</button>';
-        $("demoSaveBooking").onclick=()=>{booking.description=$("editTask").value.trim();booking.date=$("editDate").value;booking.time=$("editTime").value;booking.area=$("editArea").value.trim();demoNotice("Demo booking updated",booking.id+" was updated in temporary demo memory.");demoSetView("bookings");};
-        $("demoBackBookings").onclick=()=>demoSetView("bookings");
-      } else if(action.dataset.bookingAction==="advance") {
-        const flow=["Requested","Partner assigned (sample)","In progress (sample)","Completed (sample)"];
-        const index=flow.indexOf(booking.status);booking.status=flow[Math.min(index+1,flow.length-1)];
-        demoNotice("Booking status updated",booking.id+" is now "+booking.status+".");
-        renderDemoView();
-      } else if(action.dataset.bookingAction==="cancel") {
-        booking.status="Cancelled";demoNotice("Demo booking cancelled",booking.id+" was cancelled in this preview.");renderDemoView();
-      }
-    });
-    $("demoWorkspace").addEventListener("change",e=>{
-      if(e.target.id==="demoService") demoState.service=e.target.value;
-    });
-    $("serviceGrid").addEventListener("click",e=>{
-      const card=e.target.closest(".service-card");
-      if(!card||!demoMode)return;
-      demoState.service=card.dataset.service;
-      document.querySelectorAll(".service-card").forEach(item=>item.classList.toggle("selected",item===card));
-      $("serviceSelection").innerHTML="<strong>SAARTHI AI · "+escapeHtml(demoState.service)+"</strong>Service selected. Continue with the demo booking form below.";
-      demoSetView("home");
-    });
-    $("demoWorkspace").addEventListener("click",e=>{
-      if(e.target.id==="demoCreateBooking") {
-        const service=$("demoService").value, description=$("demoTask").value.trim(), date=$("demoDate").value, time=$("demoTime").value, area=$("demoArea").value.trim();
-        if(!description||!date||!time||!area){status("Demo booking ke liye task, date, time aur area fill karein.");return;}
-        const booking={id:"DEMO-"+String(demoState.bookings.length+1).padStart(4,"0"),service,description,date,time,area,status:"Requested",payment:"Not paid — demo only"};
-        demoState.bookings.unshift(booking);demoNotice("Demo booking created",booking.id+" was created in temporary demo memory.");status("Demo booking created. No Partner was contacted and no real booking was made.","ok");demoSetView("bookings");
-      } else if(e.target.id==="demoCreateTicket") {
-        const message=$("demoSupportMessage").value.trim();if(!message){status("Please enter a demo support message.");return;}
-        const ticket={id:"DEMO-TKT-"+String(demoState.tickets.length+1).padStart(3,"0"),topic:$("demoSupportTopic").value,message,status:"Submitted (sample)"};
-        demoState.tickets.unshift(ticket);demoNotice("Demo support request created",ticket.id+" is only a sample request.");status("Demo support request created locally only.","ok");renderDemoView();
-      } else if(e.target.id==="demoSaveProfile") {
-        demoState.profile.first=$("demoFirst").value.trim()||"Demo";demoState.profile.last=$("demoLast").value.trim()||"Customer";demoState.profile.email=$("demoEmail").value.trim()||"demo@example.test";demoNotice("Demo profile updated","Temporary preview details were updated.");status("Demo profile updated in memory only.","ok");renderDemoView();
-      }
-    });
-    $("demoWorkspace").addEventListener("click",e=>{
-      if(e.target.id==="demoPay") {const booking=demoBookingById(e.target.dataset.id);if(booking){booking.payment="Simulated payment complete — no money charged";demoNotice("Demo payment simulated","No real payment or transaction occurred.");status("Payment simulation successful. No money was charged.","ok");renderDemoView();}}
+    $("myBookingsButton").addEventListener("click",async()=>{myBookingsPanel.classList.toggle("hidden");customerSupportPanel.classList.add("hidden");if(!myBookingsPanel.classList.contains("hidden"))await loadMyBookings();});
+    $("refreshBookings").addEventListener("click",loadMyBookings);
+    $("customerSupportButton").addEventListener("click",async()=>{customerSupportPanel.classList.toggle("hidden");myBookingsPanel.classList.add("hidden");if(!customerSupportPanel.classList.contains("hidden"))await loadMySupportTickets();});
+    $("customerSupportForm").addEventListener("submit",async event=>{
+      event.preventDefault();const button=$("submitSupportTicket");busy(button,true,"Submitting…");
+      try{
+        const user=await getCustomerSession();
+        const subject=$("supportSubject").value.trim(),description=$("supportDescription").value.trim();
+        if(subject.length<3||description.length<10)throw new Error("Please enter a clear subject and at least 10 characters describing the issue.");
+        const bookingId=$("supportBooking").value||null;
+        if(bookingId){const {data:owned,error:ownedError}=await supabase.from("bookings").select("id").eq("id",bookingId).eq("customer_user_id",user.id).maybeSingle();if(ownedError)throw ownedError;if(!owned)throw new Error("Selected booking does not belong to your account.");}
+        const {error}=await supabase.from("support_tickets").insert({requester_user_id:user.id,requester_role:"customer",subject,description,booking_id:bookingId});
+        if(error)throw error;
+        $("customerSupportForm").reset();status("Support request submitted successfully.","ok");await loadMySupportTickets();
+      }catch(error){status(error.message||"Support request could not be submitted.");}
+      finally{busy(button,false,"Submit Support Request");}
     });
 
-
-    $("showDemo").addEventListener("click", () => {
-      demoMode = true;
-      $("demoBanner").classList.remove("hidden");
-      $("demoWorkspace").classList.remove("hidden");
-      $("dashGreeting").textContent = "Welcome, Demo Customer";
-      $("serviceSelection").innerHTML = "<strong>SAARTHI AI · Demo Assistant</strong>Choose any service category above, then explore the interactive booking preview below.";
-      demoSetView("home");
-      show("dashboard");
-      status("Interactive Demo Mode active. All sample actions are temporary and isolated from real accounts and Supabase data.", "ok");
-    });
-    $("exitDemo").addEventListener("click", () => {
-      demoMode = false;
-      $("demoBanner").classList.add("hidden");
-      $("demoWorkspace").classList.add("hidden");
-      $("serviceSelection").innerHTML = "<strong>SAARTHI AI</strong>Your Intelligent Service & Operations Companion. Select a service to begin the next booking step.";
-      document.querySelectorAll(".service-card").forEach(item => item.classList.remove("selected","hidden"));
-      $("serviceSearch").value = "";
-      demoState.bookings=[];demoState.tickets=[];demoState.notifications=[{id:1,title:"Welcome to TaskBuddy Demo",body:"Explore the customer preview. No real service is booked.",read:false}];
-      demoState.profile={first:"Demo",last:"Customer",email:"demo@example.test",phone:"Not connected"};
-      demoState.service="";demoSetView("home");
-      show("phoneForm");
-    });
     $("backPhone").addEventListener("click",()=>show("phoneForm"));
     $("showLogin").addEventListener("click",()=>show("loginStep"));
     $("backToSignup").addEventListener("click",()=>show("phoneForm"));
@@ -594,30 +867,127 @@
       show("googleStep");
     });
 
+    async function getNativeCustomerGoogleCredential() {
+      const nativeAuth = await import("./native-google-auth.bundle.js");
+      return nativeAuth.getTaskBuddyGoogleCredential();
+    }
+
+    async function finishNativeCustomerGoogleLogin(credential) {
+      const { data, error } = await supabase.auth.signInWithIdToken({
+        provider: "google",
+        token: credential.idToken,
+        access_token: credential.accessToken,
+        nonce: credential.nonce
+      });
+      if (error) throw error;
+      const user = data?.user;
+      if (!user || !hasTaskBuddyRole(user, "customer")) {
+        await supabase.auth.signOut();
+        show("loginStep");
+        throw new Error("यह Google account TaskBuddy Customer में registered नहीं है। पहले Customer signup पूरा करें।");
+      }
+      await ensureCustomerRole();
+      const { data: profile, error: profileError } = await supabase
+        .from("customer_profiles").select("user_id, first_name")
+        .eq("user_id", user.id).maybeSingle();
+      if (profileError) throw profileError;
+      if (!profile) {
+        await supabase.auth.signOut();
+        show("phoneForm");
+        throw new Error("इस Google account की Customer profile पूरी नहीं है। कृपया mobile OTP से signup पूरा करें।");
+      }
+      $("dashGreeting").textContent = "Welcome back" + (profile.first_name ? ", " + profile.first_name : "") + "!";
+      show("dashboard");
+      status("Google login successful. Welcome back to TaskBuddy!", "ok");
+    }
+
     $("googleButton").addEventListener("click",async()=>{
       clearStatus(); const b=$("googleButton"); busy(b,true);
       try {
         const { data:{user}, error:userError }=await supabase.auth.getUser();
         if(userError) throw userError;
         if(!user) throw new Error("Your verified mobile session has expired. Please verify your mobile number again.");
-        const { error }=await supabase.auth.linkIdentity({
-          provider:"google",
-          options:{ redirectTo:window.location.origin + window.location.pathname, queryParams:{ access_type:"offline", prompt:"select_account" } }
-        });
-        if(error) throw error;
+        if (isNativeCustomerApp) {
+          const credential = await getNativeCustomerGoogleCredential();
+          const { error } = await supabase.auth.linkIdentity({
+            provider: "google",
+            token: credential.idToken,
+            access_token: credential.accessToken,
+            nonce: credential.nonce
+          });
+          if (error) throw error;
+          const completed = await finishGoogleLinkAndSave();
+          if (!completed) throw new Error("Google account was linked, but Customer profile completion did not finish. Please retry.");
+        } else {
+          const { error }=await supabase.auth.linkIdentity({
+            provider:"google",
+            options:{ redirectTo:customerOAuthRedirect, queryParams:{ access_type:"offline", prompt:"select_account" } }
+          });
+          if(error) throw error;
+        }
       } catch(err){ status(err.message || "Google authorization could not start."); busy(b,false,"Authorize with Google"); }
     });
 
     $("loginGoogle").addEventListener("click",async()=>{
       const b=$("loginGoogle"); busy(b,true);
       try {
-        const { error }=await supabase.auth.signInWithOAuth({
-          provider:"google",
-          options:{ redirectTo:window.location.origin + window.location.pathname, queryParams:{ prompt:"select_account" } }
-        });
-        if(error) throw error;
+        if (isNativeCustomerApp) {
+          const credential = await getNativeCustomerGoogleCredential();
+          await finishNativeCustomerGoogleLogin(credential);
+        } else {
+          const { error }=await supabase.auth.signInWithOAuth({
+            provider:"google",
+            options:{ redirectTo:customerOAuthRedirect, queryParams:{ prompt:"select_account" } }
+          });
+          if(error) throw error;
+        }
       } catch(err){ status(err.message || "Google sign-in could not start."); busy(b,false,"Continue with Google"); }
     });
+
+    // Native Android receives the browser OAuth callback through the TaskBuddy app link.
+    if (isNativeCustomerApp) {
+      try {
+        const { App } = await import("https://cdn.jsdelivr.net/npm/@capacitor/app@9.0.0/+esm");
+        const completeNativeOAuth = async (url) => {
+          if (!url || !url.startsWith("taskbuddy://auth/callback")) return;
+          try {
+            const { error } = await supabase.auth.exchangeCodeForSession(url);
+            if (error) throw error;
+            const linked = await finishGoogleLinkAndSave();
+            if (linked) return;
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session) throw new Error("Google login session could not be restored. Please try again.");
+            const { data: { user }, error: userError } = await supabase.auth.getUser();
+            if (userError) throw userError;
+            const hasGoogle = (user?.identities || []).some(identity => identity.provider === "google");
+            if (!hasGoogle) throw new Error("Google account could not be confirmed.");
+            if (!hasTaskBuddyRole(user, "customer")) throw new Error("This Google account is not registered in the TaskBuddy Customer app. Please complete Customer signup first.");
+            await ensureCustomerRole();
+            const { data: profile, error: profileError } = await supabase
+              .from("customer_profiles").select("user_id, first_name")
+              .eq("user_id", user.id).maybeSingle();
+            if (profileError) throw profileError;
+            if (!profile) {
+              await supabase.auth.signOut();
+              show("phoneForm");
+              status("This Google Account has no completed TaskBuddy Customer profile. Please complete signup first.");
+              return;
+            }
+            $("dashGreeting").textContent = "Welcome back" + (profile.first_name ? ", " + profile.first_name : "") + "!";
+            show("dashboard");
+            status("Google login successful. Welcome back to TaskBuddy!", "ok");
+          } catch (error) {
+            show("loginStep");
+            status(error?.message || "Google login could not return to TaskBuddy. Please try again.");
+          }
+        };
+        await App.addListener("appUrlOpen", ({ url }) => completeNativeOAuth(url));
+        const launch = await App.getLaunchUrl();
+        if (launch?.url) await completeNativeOAuth(launch.url);
+      } catch (error) {
+        console.error("[TaskBuddy Google OAuth] Native callback listener unavailable:", error);
+      }
+    }
 
 
     (async()=>{
@@ -628,27 +998,32 @@
         if(session) {
           const { data:{user} }=await supabase.auth.getUser();
           const hasGoogle=(user?.identities||[]).some(i=>i.provider==="google");
-          if(hasGoogle && hasCustomerRole(user)) {
+          if(hasGoogle) {
+            if(!hasTaskBuddyRole(user,"customer")) throw new Error("This Google account is not registered in the TaskBuddy Customer app. Please complete Customer signup first.");
+            await ensureCustomerRole();
             const { data:profile, error:profileError } = await supabase.from("customer_profiles").select("user_id, first_name").eq("user_id", user.id).maybeSingle();
             if(profileError) throw profileError;
             if(profile) { $("dashGreeting").textContent = "Welcome back" + (profile.first_name ? ", " + profile.first_name : "") + "!"; show("dashboard"); status("Google login successful.", "ok"); }
             else { await supabase.auth.signOut(); show("phoneForm"); status("This Google Account has no completed TaskBuddy Customer profile. Please complete the approved mobile-verification signup first."); }
           }
-          else if(session.user.phone && session.user.phone_confirmed_at) show("profileForm");
-          else {
-            await supabase.auth.signOut();
-            show("loginStep");
-            status("This Google identity is not linked to an approved Customer account. Complete mobile OTP signup first, or use the Google account already linked to your Customer profile.");
+          else if(session.user.phone && session.user.phone_confirmed_at) {
+            // Secure OTP Edge Function already assigns the Customer role server-side.
+            show("profileForm");
+            status("Mobile number already verified. Continue your Customer signup.", "ok");
           }
+          else show("loginStep");
         } else show("phoneForm");
       } catch(err) { show("phoneForm"); status(err.message || "Could not restore the signup session."); }
     })();
     // Show chat only after Supabase confirms a real Customer session with a trusted role claim.
     let customerSaarthi = null;
+    let customerWorkspace = null;
     supabase.auth.onAuthStateChange((_event, session) => {
-      const allowed = hasCustomerRole(session?.user);
+      const allowed = isTaskBuddyAppRole(session?.user, "customer");
       if (allowed && !customerSaarthi) customerSaarthi = mountSaarthi({ supabase, expectedRole: "customer" });
       if (!allowed && customerSaarthi) { customerSaarthi.destroy(); customerSaarthi = null; }
+      if (allowed && !customerWorkspace) customerWorkspace = mountCustomerWorkspace({ supabase, expectedRole: "customer" });
+      if (!allowed && customerWorkspace) { customerWorkspace.destroy(); customerWorkspace = null; }
     });
 
     // Live profile + booking synchronization: Realtime first, foreground refresh and 30s safety refresh.
@@ -664,7 +1039,7 @@
       try {
         const { data: { session } } = await supabase.auth.getSession();
         const user = session?.user;
-        if (!user || !hasCustomerRole(user)) return;
+        if (!user || !isTaskBuddyAppRole(user, "customer")) return;
         const [{ data: profile, error: profileError }, { count: bookingCount, error: bookingError }] = await Promise.all([
           supabase.from("customer_profiles").select("first_name,last_name,updated_at").eq("user_id", user.id).maybeSingle(),
           supabase.from("bookings").select("id", { count: "exact", head: true }).eq("customer_user_id", user.id)
@@ -672,6 +1047,7 @@
         if (profileError) throw profileError;
         if (bookingError) throw bookingError;
         if (profile) $("dashGreeting").textContent = "Welcome, " + (profile.first_name || "Customer");
+        await loadCustomerCatalog();
         customerSyncBadge.textContent = "Live sync connected · " + (bookingCount ?? 0) + " bookings · Updated " + new Date().toLocaleTimeString();
         customerSyncBadge.dataset.sync = "ok";
       } catch (error) {
@@ -687,6 +1063,9 @@
         .on("postgres_changes", { event: "*", schema: "public", table: "bookings", filter: "customer_user_id=eq." + user.id }, syncCustomerNow)
         .on("postgres_changes", { event: "*", schema: "public", table: "service_categories" }, syncCustomerNow)
         .on("postgres_changes", { event: "*", schema: "public", table: "service_areas" }, syncCustomerNow)
+        .on("postgres_changes", { event: "*", schema: "public", table: "booking_control_settings" }, syncCustomerNow)
+        .on("postgres_changes", { event: "*", schema: "public", table: "booking_area_controls" }, syncCustomerNow)
+        .on("postgres_changes", { event: "*", schema: "public", table: "booking_area_service_controls" }, syncCustomerNow)
         .subscribe((state) => { if (state === "SUBSCRIBED") syncCustomerNow(); });
     }
     supabase.auth.onAuthStateChange((_event, session) => {
@@ -700,57 +1079,22 @@
 
   </script>
 
-<script>
-(() => {
-  const role = location.pathname.includes('/partner') || document.title.toLowerCase().includes('partner') ? 'Partner' : 'Customer';
-  const notice = document.createElement('aside');
-  notice.id = 'taskbuddy-location-permission-status';
-  notice.setAttribute('role', 'status');
-  notice.setAttribute('aria-live', 'polite');
-  notice.style.cssText = 'max-width:560px;margin:12px auto;padding:11px 13px;border:1px solid #d5e0eb;border-radius:12px;background:#f5f8fc;color:#28445d;font:12px/1.5 system-ui,sans-serif';
-  notice.textContent = 'Checking location permission…';
-  const host = document.querySelector('.panel') || document.querySelector('main') || document.body;
-  host.append(notice);
-  const show = (state) => {
-    if (state === 'granted') {
-      notice.textContent = 'Location permission is enabled. TaskBuddy will not ask again unless you choose a location-based feature.';
-      return;
-    }
-    if (state === 'denied') {
-      notice.textContent = 'Location permission is currently blocked. You can still use manual address entry. To enable it, open Android Settings → Apps → TaskBuddy → Permissions → Location.';
-      return;
-    }
-    notice.textContent = 'Location permission is not enabled yet. You can continue with manual address entry; TaskBuddy will request location only when you choose a location-based feature.';
-  };
-  if (!navigator.permissions || typeof navigator.permissions.query !== 'function') {
-    notice.textContent = 'Automatic location-permission status is not supported on this device. Manual address entry remains available; location will be requested only when you use a location feature.';
-    return;
-  }
-  navigator.permissions.query({ name: 'geolocation' }).then((permission) => {
-    show(permission.state);
-    permission.addEventListener('change', () => show(permission.state));
-  }).catch(() => {
-    notice.textContent = 'Location permission status could not be checked automatically. Manual address entry remains available; location will be requested only when you use a location feature.';
-  });
-})();
-</script>
 
 <!-- TaskBuddy OTA updater readiness handshake -->
 <script>
 (function () {
   if (!window.Capacitor || !window.Capacitor.isNativePlatform?.()) return;
-  const updater = window.Capacitor?.Plugins?.CapacitorUpdater;
-  if (!updater || typeof updater.notifyAppReady !== "function") {
+  const CapacitorUpdater = window.Capacitor?.Plugins?.CapacitorUpdater;
+  if (!CapacitorUpdater || typeof CapacitorUpdater.notifyAppReady !== "function") {
     console.warn("[TaskBuddy OTA] Native updater plugin is not installed in this build.");
     return;
   }
   const ready = () => setTimeout(() => {
-    updater.notifyAppReady().catch((error) => console.warn("[TaskBuddy OTA] Ready confirmation failed:", error));
+    CapacitorUpdater.notifyAppReady().catch((error) => console.warn("[TaskBuddy OTA] Ready confirmation failed:", error));
   }, 5000);
   if (document.readyState === "complete") ready();
   else window.addEventListener("load", ready, { once: true });
 })();
 </script>
-<script src="./taskbuddy-web-updater.js" defer></script>
-</body>
+<script>(function(){const s=document.getElementById('taskbuddy-splash');if(!s)return;const hide=()=>setTimeout(()=>s.classList.add('tb-hidden'),650);if(document.readyState==='complete')hide();else window.addEventListener('load',hide,{once:true});setTimeout(hide,2800);})();</script></body>
 </html>
