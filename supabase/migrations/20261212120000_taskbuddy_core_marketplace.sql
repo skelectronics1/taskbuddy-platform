@@ -189,6 +189,7 @@ grant select, insert on public.support_tickets, public.app_feedback to authentic
 grant update (status, priority, updated_at) on public.support_tickets to authenticated;
 grant update (status, updated_at) on public.app_feedback to authenticated;
 grant select on public.admin_audit_log to authenticated;
+grant usage, select on sequence public.bookings_booking_number_seq to authenticated;
 grant all on public.service_categories, public.service_areas, public.partner_profiles,
   public.partner_service_categories, public.partner_service_areas, public.customer_addresses,
   public.bookings, public.booking_events, public.support_tickets, public.app_feedback,
@@ -290,6 +291,8 @@ with check (
   and partner_user_id is null
   and booking_status = 'requested'
   and payment_status = 'pending'
+  and advance_percent = 50
+  and estimated_subtotal = 0 and platform_fee = 0 and gst_amount = 0 and estimated_total = 0
   and (select public.taskbuddy_app_role()) = 'customer'
   and exists (select 1 from public.service_categories c where c.id = service_category_id and c.activation_status = 'active')
   and exists (select 1 from public.service_areas a where a.id = service_area_id and a.activation_status = 'active')
