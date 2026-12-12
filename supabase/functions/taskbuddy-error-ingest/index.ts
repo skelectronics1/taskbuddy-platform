@@ -22,8 +22,8 @@ const clean = (value: unknown, max = 2000) => String(value ?? "")
   .replace(/Bearer\s+[A-Za-z0-9._~+/-]+=*/gi, "[REDACTED_TOKEN]")
   .replace(/eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, "[REDACTED_JWT]")
   .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[REDACTED_EMAIL]")
-  .replace(/\b[6-9]\d{9}\b/g, "[REDACTED_PHONE]")
-  .replace(/\b\d{12}\b/g, "[REDACTED_IDENTIFIER]")
+  .replace(/(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}\b/g, "[REDACTED_PHONE]")
+  .replace(/\b\d{4}[\s-]?\d{4}[\s-]?\d{4}\b/g, "[REDACTED_IDENTIFIER]")
   .slice(0, max);
 
 Deno.serve(async (req: Request) => {
