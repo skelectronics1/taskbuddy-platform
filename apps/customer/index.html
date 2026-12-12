@@ -354,7 +354,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         show("otpForm");
         startResendCooldown(60);
         status("OTP successfully sent.", "ok");
-      } catch(err) { status(authErrorMessage(err, "send")); }
+      } catch(err) { status(err?.message || authErrorMessage(err, "send")); }
       finally { busy(b,false,"Send OTP"); }
     });
 
