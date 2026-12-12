@@ -230,13 +230,28 @@ Deno.serve(async (req: Request) => {
         token_type: login.session.token_type,
       } }, 200, origin);
     }
+    if (result === "wrong_code") {
+      // A typo must not consume or invalidate the active challenge. Return a
+      // normal verification result (HTTP 200) so clients can safely retry.
+      const { data: challenge } = await supabase
+        .from("taskbuddy_phone_otp_challenges")
+        .select("attempts")
+        .eq("id", challengeId)
+        .maybeSingle();
+      const attemptsRemaining = Math.max(0, 5 - Number(challenge?.attempts ?? 1));
+      return json({
+        success: false,
+        code: "wrong_code",
+        attempts_remaining: attemptsRemaining,
+        error: "Incorrect OTP. The current OTP is still active.",
+      }, 200, origin);
+    }
     const messages: Record<string, string> = {
       not_found: "This OTP belongs to a different mobile number, app or request.",
       already_used: "This OTP has already been used. Request a new OTP.",
       not_active: "This OTP is no longer valid. Request a new OTP.",
       expired: "OTP expired. Request a new one.",
       locked: "Too many incorrect attempts. Request a new OTP later.",
-      wrong_code: "Incorrect OTP.",
     };
     const status = result === "locked" ? 429 : result === "expired" ? 410 : result === "not_found" ? 404 : 400;
     return json({ error: messages[String(result)] ?? "OTP verification failed." }, status, origin);
