@@ -15,7 +15,7 @@
 - Access is limited to the Founder and explicitly authorized Admin staff.
 - Admin access requires server-validated roles and resource-level permissions, secure authentication/session handling, audit logging and least-privilege access.
 - Admin app distribution must remain private/restricted; do not publish it as a publicly discoverable consumer app. Evaluate a suitable private Play distribution route and a controlled direct APK route before release.
-- The Admin website is not a public marketing/customer/partner website.
+- No browser-based Admin interface exists; Admin access is through the private Android app only.
 
 ## 3. Unified Admin capabilities
 The same Admin backend and authorization model powers the private Android app. The system includes Customer/Partner management, services, bookings, operations, Finance, Support, Safety, Technology, notifications, reports, audit records and the proactive SAARTHI AI Business Manager as those modules become implemented and connected to authoritative data.
