@@ -22,7 +22,6 @@ await writeFile(
 </head>
 <body>
   <p>Opening the private TaskBuddy Admin workspace…</p>
-  <script>window.location.replace("/admin/");</script>
 </body>
 </html>
 `,
@@ -40,6 +39,21 @@ await writeFile(
   <p><a href="/admin/">Open Admin sign-in</a></p>
 </body>
 </html>
+`,
+  "utf8"
+);
+
+await writeFile(
+  resolve(output, "_headers"),
+  `/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Strict-Transport-Security: max-age=63072000; includeSubDomains
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Permissions-Policy: camera=(), microphone=(self), geolocation=()
+  Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: https://cdn.jsdelivr.net; connect-src 'self' https://pmfsdxdtaeoahibvcqnx.supabase.co wss://pmfsdxdtaeoahibvcqnx.supabase.co; upgrade-insecure-requests
 `,
   "utf8"
 );
