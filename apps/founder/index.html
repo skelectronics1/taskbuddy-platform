@@ -42,7 +42,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 </style>
-<link rel="icon" type="image/svg+xml" href="./taskbuddy-icon.svg"><link rel="manifest" href="./manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TaskBuddy Admin"></head>
+<link rel="icon" type="image/svg+xml" href="./taskbuddy-icon.svg"><link rel="manifest" href="./manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TaskBuddy Admin">
+<style id="taskbuddy-readable-text">
+  :root{font-size:16px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  small,.hint,.foot,.tag,.eyebrow,.notice,.status,.admin-muted,.admin-kpi span,.admin-table,.demo-pill,.demo-warning,.map-status,.service-card small,.demo-item small,.tb-route-label,.tbw-muted,.tbw-pill,.tb-saarthi-filelist{font-size:max(12px,.75rem)!important;line-height:1.45}
+  label,.admin-form label{font-size:max(13px,.8125rem)!important;line-height:1.4}
+  button,.admin-nav button{min-height:44px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+  input,select,textarea{font-size:max(14px,.875rem)!important;line-height:1.4}
+  p,small,label,button,th,td,.notice,.status,.admin-content,.home-card,.demo-view{overflow-wrap:anywhere}
+  .admin-table{font-size:12px!important}
+  @media(max-width:380px){body{padding:10px}.panel,.workspace{padding:14px}.admin-content{overflow-x:auto}}
+</style>
+</head>
 <body><div id="taskbuddy-splash" aria-label="TaskBuddy loading" role="status"><div class="tb-splash-logo"><img src="./taskbuddy-icon.svg" alt=""></div><div class="tb-splash-name">TaskBuddy Admin</div><div class="tb-splash-tag">Founder control. One trusted platform.</div></div><main class="shell"><div class="brand"><img class="brand-logo" src="./taskbuddy-icon.svg" alt="TaskBuddy app logo"><div><strong>TaskBuddy</strong><small>Everyday help. Trusted local partners.</small></div></div><section class="panel"><div class="tag">Private Founder/Admin App</div><h1>Unified Admin Workspace</h1><p>The private TaskBuddy Admin Android app provides the Founder with centralized feature switches, booking and Partner controls, reports, security and operational modules. Partner preferences, live offers, availability, booking workflow, completion OTP, support, feedback and earnings each have independent Founder switches. AI, Cashfree, Partner KYC and Maps remain independently switchable while their provider setup is pending.</p><div class="notice">Private Founder access. Sign in only with the authorized Founder email ID and password. Google sign-in is not offered here.</div>
  <div class="status" id="admin-status" aria-live="polite">Founder Admin ID aur password se sign in karein.</div>
  <div id="admin-login-fields" style="display:grid;gap:10px;margin-top:16px">
