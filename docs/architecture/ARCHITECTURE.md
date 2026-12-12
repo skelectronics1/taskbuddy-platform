@@ -4,11 +4,11 @@
 
 ## 1. System shape
 
-One Git monorepo hosts separate Customer and Partner Android apps, a private Founder/Admin Android app, a private Admin-only website and shared domain packages. Customer and Partner have no separate public websites. The Admin app and website are two interfaces to one unified private Admin system, backed by one TaskBuddy Supabase project with strict role- and resource-level authorization. Customer and Partner distribution is Google Play Store + direct APK; Admin app distribution must remain private/restricted and not publicly discoverable.
+One Git monorepo hosts three distinct Android apps—Customer, Partner, and private Founder/Admin—plus shared domain packages. No website or browser dashboard is part of the product. All apps use one TaskBuddy Supabase project with strict role- and resource-level authorization. Customer and Partner distribution is Google Play Store + direct APK; Admin app distribution remains private/restricted.
 
 ```
-Customer Android   Partner Android   Private Admin App + Website
-      App               App              (same Admin system)
+Customer Android   Partner Android   Private Founder/Admin Android
+      App               App                    App
        |                 |                    |
        +-----------------+--------------------+
                        |
@@ -61,7 +61,7 @@ Critical business transitions must be validated server-side. Client-side checks 
 
 Notifications are event-driven and role-aware:
 - in-app notification records;
-- web push subscriptions and delivery;
+- push notification subscriptions and delivery;
 - email/SMS/WhatsApp integrations only after provider selection and consent/compliance review.
 
 Notification delivery is not the source of truth. The underlying booking/payment/verification state remains authoritative. Use idempotency, retry limits, delivery status and audit-safe event identifiers. Avoid putting sensitive personal/payment details in push payloads.
@@ -88,11 +88,9 @@ The Founder/Admin SAARTHI AI is a proactive business manager. It consumes author
 Every release must pass type/lint/build checks, automated unit/integration tests, RLS negative tests, critical workflow tests, dependency/security review and real Android app/device checks for the selected packaging and distribution target. Production deployment requires an explicit release checklist and rollback plan.
 
 
-## 11. Unified private Admin delivery
+## 11. Private Founder/Admin Android delivery
 
-- The private Admin Android app and private Admin-only website share the same backend APIs, data model, role/permission checks, audit trail, reports and SAARTHI AI Business Manager.
-- Both interfaces must enforce authorization server-side for every protected resource and action. Client-side route hiding is not an access-control mechanism.
+- The private Founder/Admin Android app is the only Admin interface; no web interface is permitted.
+- Every protected resource and action must be authorized server-side. Client-side screen hiding is not an access-control mechanism.
 - Admin staff receive only explicitly granted role/resource permissions; Founder/Super Admin privileges are separately protected and auditable.
-- Admin distribution is restricted. Do not publish the Admin app as a publicly discoverable consumer app; validate private Play distribution and controlled APK release options before choosing the release mechanism.
-- Admin website must require authentication and authorization at both the hosting/access layer where available and the application/backend layer. No sensitive data may be shipped in static client bundles.
-- Responsive UX may differ, but authorized capabilities and authoritative records must remain consistent between Admin app and website.
+- Admin distribution is restricted. Do not publish the Admin app as a publicly discoverable consumer app; validate private Play distribution and controlled APK release options before release.
