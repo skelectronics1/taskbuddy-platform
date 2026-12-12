@@ -11,7 +11,7 @@
 | Founder/Admin Android app | `admin` | Founder shell listens for an authenticated session; widget appears only for trusted Admin role. |
 | Admin-only website | `admin` | Admin website shell listens for an authenticated session; same Admin role and backend as Founder app. |
 
-The reusable module is `packages/saarthi-widget/saarthi-widget.js`. Android web assets include local copies under each app's `www/` directory. The app shells also contain local copies for web preview paths.
+The reusable module is `packages/saarthi-widget/saarthi-widget.js`. The full widget is synchronized into both each app's source path and Capacitor `www/` assets so Android builds receive the same capabilities. The widget includes Hindi welcome messaging on first open, voice-to-text input where supported by the device/browser, spoken replies, and private JPG/PNG/WEBP/PDF attachment upload (maximum 3 files, 12 MB each). The Edge Function accepts image/PDF attachment references and prepares them for model input.
 
 ## Security behavior
 
@@ -39,4 +39,4 @@ This change does not create Customer/Partner/Admin accounts, trusted roles, busi
 
 ## Current state
 
-The four surfaces contain the SAARTHI widget integration and role-gated mount behavior. Until backend activation prerequisites are complete, users will see an unavailable/not-provisioned state rather than a simulated AI response.
+The four surfaces contain the full SAARTHI widget and role-gated mount behavior. Android source and `www/` widget copies are CI-checked for parity. Customer/Partner app-open location-permission status guidance is also present, without prompting until a location feature is invoked. Until the required backend/provider prerequisites are complete, users will see an unavailable/not-provisioned state rather than a simulated AI response.
