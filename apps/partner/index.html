@@ -104,8 +104,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </div>
 <div class="home-card hidden" id="essentialSkillsSection">
  <strong>2. Essential Skills</strong>
- <p>These basic tasks are mandatory for every Partner: cleaning support, parcel pickup/drop, delivery, carrying items, and ordinary household/basic tasks.</p>
- <div class="notice">After submitting Personal KYC, you can add optional skilled services below. Skill documents are reviewed by Admin. A skill must be approved before it can be enabled for matching skilled jobs; live job access remains locked until Partner activation.</div>
+ <p>All Partners must declare which core tasks they can safely perform. This declaration is separate from Personal KYC and is reviewed by Founder/Admin before activation.</p>
+ <form id="basicSkillsForm" class="notice">
+  <strong>Mandatory basic skill declaration</strong>
+  <label class="check"><input type="checkbox" data-basic-skill="cleaning_support"> Cleaning support (Customer supplies all cleaning materials/tools)</label>
+  <label class="check"><input type="checkbox" data-basic-skill="parcel_pickup_drop"> Parcel pickup/drop (cycle or eligible 2-wheeler only)</label>
+  <label class="check"><input type="checkbox" data-basic-skill="delivery"> Local delivery and permitted errands (no banks, utility bills or materials-purchase errands)</label>
+  <label class="check"><input type="checkbox" data-basic-skill="carrying_items"> Carrying, loading and unloading items</label>
+  <label class="check"><input type="checkbox" data-basic-skill="basic_household_tasks"> Ordinary household and basic assistance tasks</label>
+  <button type="submit" id="saveBasicSkills">Save basic skill declaration</button>
+  <div class="hint">Only declare tasks you can safely perform. All five are required for standard Partner activation.</div>
+ </form>
+ <div class="notice">Optional skilled services (such as electrician, plumber or licensed driving) need supporting documents and separate Admin approval. Personal KYC provider is currently paused; skill review works independently.</div>
  <form id="skillDocumentForm">
   <label for="skillName">Additional skilled service</label><input id="skillName" maxlength="120" placeholder="e.g. Electrician, Plumber, Driving" required>
   <label for="skillDocType">Document type</label><select id="skillDocType" required><option value="certificate">Certificate</option><option value="license">Licence</option><option value="qualification">Qualification</option><option value="experience">Experience proof</option><option value="other">Other</option></select>
@@ -129,13 +139,23 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <strong style="font-size:18px">Partner Live Workstation</strong>
  <p>Live job requests, accepted bookings, availability, service coverage and your TaskBuddy rules.</p>
  <div id="partner-work-status" class="notice">Connecting secure Partner workspace…</div>
+ <div class="home-card" id="partner-profile-card"><strong>My Partner Profile</strong><p class="hint">Keep your service city, vehicle and opt-in details current. Founder controls activation separately.</p>
+  <form id="partner-profile-edit-form">
+   <label for="partnerProfileName">Full name</label><input id="partnerProfileName" maxlength="120" required>
+   <label for="partnerProfileCity">City</label><input id="partnerProfileCity" maxlength="100" required>
+   <label for="partnerProfileState">State</label><input id="partnerProfileState" maxlength="100" required>
+   <label for="partnerProfileVehicle">Vehicle available for eligible tasks</label><select id="partnerProfileVehicle"><option value="none">No vehicle</option><option value="cycle">Cycle</option><option value="two_wheeler">Two-wheeler</option></select>
+   <label class="check"><input id="partnerProfilePet" type="checkbox"> Opt in to eligible pet-care tasks</label>
+   <button type="submit" id="savePartnerProfile">Save profile</button>
+  </form>
+ </div>
  <div class="home-card"><strong>Availability</strong><p id="partner-availability-label">Availability is controlled by verified onboarding and Founder policy.</p><button id="partner-availability-toggle" type="button" class="secondary" disabled>Go Online</button></div>
  <div class="home-card"><strong>New job requests</strong><p class="hint">Only bookings matching your approved service, active area and eligibility are shown. First eligible acceptance wins.</p><div id="partner-offers-list" class="hint">Loading requests…</div></div>
- <div class="home-card"><strong>My assigned bookings</strong><div id="partner-assigned-list" class="hint">Loading bookings…</div></div>
- <div class="home-card"><strong>Work preferences</strong><p class="hint">Select only services you can safely perform and areas you can serve. Founder activates the public coverage.</p><div id="partner-preferences" class="hint">Loading active services and areas…</div></div>
- <div class="home-card"><strong>My earnings ledger</strong><div id="partner-earnings" class="hint">No verified payout data loaded.</div></div>
- <div class="home-card"><strong>Partner rules & safety</strong><ul class="hint" style="padding-left:20px;line-height:1.7"><li>Accept only tasks you can complete safely and honestly.</li><li>Customer must approve scope, time, price or Partner changes before work changes.</li><li>Cleaning materials are supplied by Customer; shifting truck/tempo is arranged by Customer.</li><li>Pickup/drop launch eligibility is cycle or 2-wheeler only; no 3/4-wheeler.</li><li>Driving is only in the Customer-owned vehicle with matching valid licence.</li><li>Pet care is opt-in only. Bank tasks, utility bills and materials-purchase errands are excluded.</li><li>Never ask Customer for off-platform payment; record every approved cash transaction.</li><li>Do not mark work complete before Customer completion confirmation/OTP.</li></ul></div>
- <div class="home-card"><strong>Partner Help & Feedback</strong><form id="partner-support-form"><label>Support subject</label><input name="subject" maxlength="160" required><label>Details</label><input name="description" maxlength="2000" required><button type="submit">Send support request</button></form><form id="partner-feedback-form"><label>Feedback</label><input name="details" maxlength="2000" required><button type="submit" class="secondary">Submit feedback</button></form></div>
+ <div class="home-card" id="partner-job-history-card"><strong>My assigned bookings</strong><div id="partner-assigned-list" class="hint">Loading bookings…</div></div>
+ <div class="home-card" id="partner-preferences-card"><strong>Work preferences</strong><p class="hint">Select only services you can safely perform and areas you can serve. Founder activates the public coverage.</p><div id="partner-preferences" class="hint">Loading active services and areas…</div></div>
+ <div class="home-card" id="partner-earnings-card"><strong>My earnings ledger</strong><div id="partner-earnings" class="hint">No verified payout data loaded.</div></div>
+ <div class="home-card" id="partner-rules-card"><strong>Partner rules & safety</strong><ul class="hint" style="padding-left:20px;line-height:1.7"><li>Accept only tasks you can complete safely and honestly.</li><li>Customer must approve scope, time, price or Partner changes before work changes.</li><li>Cleaning materials are supplied by Customer; shifting truck/tempo is arranged by Customer.</li><li>Pickup/drop launch eligibility is cycle or 2-wheeler only; no 3/4-wheeler.</li><li>Driving is only in the Customer-owned vehicle with matching valid licence.</li><li>Pet care is opt-in only. Bank tasks, utility bills and materials-purchase errands are excluded.</li><li>Never ask Customer for off-platform payment; record every approved cash transaction.</li><li>Do not mark work complete before Customer completion confirmation/OTP.</li></ul></div>
+ <div class="home-card" id="partner-support-card"><strong>Partner Help & Feedback</strong><form id="partner-support-form"><label>Support subject</label><input name="subject" maxlength="160" required><label>Details</label><input name="description" maxlength="2000" required><button type="submit">Send support request</button></form><form id="partner-feedback-form"><label>Feedback</label><input name="details" maxlength="2000" required><button type="submit" class="secondary">Submit feedback</button></form></div>
 </div>
 
 <button id="signOut" type="button" class="secondary">Sign out</button>
@@ -471,17 +491,22 @@ async function uploadPrivatePartnerFile(bucket,file,maxBytes,userId){
 }
 async function loadPartnerOnboarding(){
  const user=await currentPartnerUser(),flags=await loadPartnerFeatureFlags();
- const [{data:identity,error:identityError},{data:docs,error:docsError},{data:profile,error:profileError}]=await Promise.all([
+ const [{data:identity,error:identityError},{data:docs,error:docsError},{data:profile,error:profileError},{data:basicSkills,error:basicSkillsError}]=await Promise.all([
   supabase.from("partner_identity_verifications").select("id,identity_type,status,masked_identifier,provider_message,provider_reference,verified_at,admin_note,created_at").eq("partner_user_id",user.id).order("created_at",{ascending:false}).limit(30),
   supabase.from("partner_skill_documents").select("id,skill_name,document_type,status,admin_note,created_at").eq("partner_user_id",user.id).order("created_at",{ascending:false}).limit(30),
-  supabase.from("partner_profiles").select("vehicle_type").eq("user_id",user.id).maybeSingle()
+  supabase.from("partner_profiles").select("vehicle_type").eq("user_id",user.id).maybeSingle(),
+  supabase.from("partner_basic_skill_declarations").select("skill_key,can_perform").eq("partner_user_id",user.id)
  ]);
- if(identityError)throw identityError;if(docsError)throw docsError;if(profileError)throw profileError;
+ if(identityError)throw identityError;if(docsError)throw docsError;if(profileError)throw profileError;if(basicSkillsError)throw basicSkillsError;
  const rows=identity||[];
- const form=$("personalKycForm"),skills=$("essentialSkillsSection"),vehicleRcCard=$("vehicleRcCard");
+ const basicSkillMap=new Map((basicSkills||[]).map(x=>[x.skill_key,!!x.can_perform]));
+ document.querySelectorAll("[data-basic-skill]").forEach(el=>{el.checked=basicSkillMap.get(el.dataset.basicSkill)===true;});
+ const form=$("personalKycForm"),skills=$("essentialSkillsSection"),vehicleRcCard=$("vehicleRcCard"),basicSkillsForm=$("basicSkillsForm"),skillDocumentForm=$("skillDocumentForm");
  // KYC provider remains paused. Profile and skills must work without it.
  form.classList.toggle("hidden",!flags.partner_kyc_provider);
- skills.classList.remove("hidden");
+ skills.classList.toggle("hidden",!flags.partner_skills);
+ basicSkillsForm.hidden=!flags.partner_skills;
+ skillDocumentForm.hidden=!flags.partner_skills||!flags.partner_skill_documents;
  vehicleRcCard.hidden=!flags.partner_kyc_provider;
  $("personalKycStatus").textContent=flags.partner_kyc_provider
   ? "Partner KYC provider is enabled. Complete its configured verification flow when available; Admin activation remains separate."
@@ -497,6 +522,19 @@ async function loadPartnerOnboarding(){
   ? docs.map(d=>"<div class='notice'><b>"+String(d.skill_name).replace(/[&<>"]/g,"")+"</b> · "+String(d.document_type).replace(/[&<>"]/g,"")+" · Status: "+String(d.status).replace(/[&<>"]/g,"")+(d.admin_note?" · Admin note: "+String(d.admin_note).replace(/[&<>"]/g,""):"")+"</div>").join("")
   : "No optional skill documents uploaded yet.";
 }
+$("basicSkillsForm").addEventListener("submit",async e=>{
+ e.preventDefault();clearStatus();busy($("saveBasicSkills"),true);
+ try{
+  const user=await currentPartnerUser(),flags=await loadPartnerFeatureFlags();
+  if(!flags.partner_app||!flags.partner_skills)throw new Error("Partner skills are paused by Founder Admin.");
+  const declarations=[...document.querySelectorAll("[data-basic-skill]")].map(el=>({partner_user_id:user.id,skill_key:el.dataset.basicSkill,can_perform:el.checked,acknowledged_at:new Date().toISOString(),updated_at:new Date().toISOString()}));
+  const {error}=await supabase.from("partner_basic_skill_declarations").upsert(declarations,{onConflict:"partner_user_id,skill_key"});
+  if(error)throw error;
+  setStatus("Basic skill declarations saved. Founder/Admin can review them before activation.", "ok");
+ }catch(err){setStatus(err.message||"Basic skill declaration could not be saved.");}
+ finally{busy($("saveBasicSkills"),false,"Save basic skill declaration");}
+});
+
 $("skillDocumentForm").addEventListener("submit",async e=>{
  e.preventDefault();clearStatus();busy($("submitSkillDocument"),true);
  try{
@@ -593,7 +631,33 @@ async function loadPartnerSupportForms(){
  supportForm.hidden=!flags.partner_app||!flags.partner_support;
  feedbackForm.hidden=!flags.partner_app||!flags.partner_feedback;
  if(!supportForm.dataset.bound){supportForm.dataset.bound="1";supportForm.addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(e.currentTarget);const {error}=await supabase.from("support_tickets").insert({requester_user_id:user.id,requester_role:"partner",subject:String(fd.get("subject")).trim(),description:String(fd.get("description")).trim()});if(error){setStatus(error.message);return;}e.currentTarget.reset();setStatus("Support request sent to Founder/Admin.","ok");});}
- if(!feedbackForm.dataset.bound){feedbackForm.dataset.bound="1";feedbackForm.addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(e.currentTarget);const {error}=await supabase.from("app_feedback").insert({reporter_user_id:user.id,reporter_role:"partner",app_version:"0.1.8",feature_area:"partner_app",feedback_type:"usability",details:String(fd.get("details")).trim()});if(error){setStatus(error.message);return;}e.currentTarget.reset();setStatus("Feedback submitted.","ok");});}
+ if(!feedbackForm.dataset.bound){feedbackForm.dataset.bound="1";feedbackForm.addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(e.currentTarget);const {error}=await supabase.from("app_feedback").insert({reporter_user_id:user.id,reporter_role:"partner",app_version:"0.1.10",feature_area:"partner_app",feedback_type:"usability",details:String(fd.get("details")).trim()});if(error){setStatus(error.message);return;}e.currentTarget.reset();setStatus("Feedback submitted.","ok");});}
+}
+
+$("partner-profile-edit-form").addEventListener("submit",async e=>{
+ e.preventDefault();clearStatus();busy($("savePartnerProfile"),true);
+ try{
+  const user=await currentPartnerUser(),flags=await loadPartnerFeatureFlags();
+  if(!flags.partner_app||!flags.partner_profile_setup)throw new Error("Partner profile editing is paused by Founder Admin.");
+  const payload={display_name:$("partnerProfileName").value.trim(),city:$("partnerProfileCity").value.trim(),state:$("partnerProfileState").value.trim(),vehicle_type:$("partnerProfileVehicle").value,pet_care_opt_in:$("partnerProfilePet").checked,updated_at:new Date().toISOString()};
+  if(!payload.display_name||!payload.city||!payload.state)throw new Error("Name, city and state are required.");
+  const {error}=await supabase.from("partner_profiles").update(payload).eq("user_id",user.id);
+  if(error)throw error;
+  setStatus("Partner profile saved to Supabase.", "ok");
+  await syncPartnerNow();
+ }catch(err){setStatus(err.message||"Partner profile could not be saved.");}
+ finally{busy($("savePartnerProfile"),false,"Save profile");}
+});
+function renderPartnerProfileEditor(profile,flags){
+ const card=$("partner-profile-card"),form=$("partner-profile-edit-form");
+ card.hidden=!flags.partner_app||!flags.partner_profile_setup;
+ if(!profile||card.hidden)return;
+ $("partnerProfileName").value=profile.display_name||"";
+ $("partnerProfileCity").value=profile.city||"";
+ $("partnerProfileState").value=profile.state||"";
+ $("partnerProfileVehicle").value=profile.vehicle_type||"none";
+ $("partnerProfilePet").checked=!!profile.pet_care_opt_in;
+ [...form.elements].forEach(el=>{el.disabled=!flags.partner_profile_setup;});
 }
 
 async function syncPartnerNow(){
@@ -610,8 +674,13 @@ async function syncPartnerNow(){
    supabase.from("bookings").select("id",{count:"exact",head:true}).eq("partner_user_id",user.id)
   ]);
   if(profileError)throw profileError;if(bookingError)throw bookingError;
-  if(profile){$("welcome").textContent="Welcome"+(profile.display_name?", "+profile.display_name:"")+"!";$("registrationStatus").textContent="Current status: "+profile.onboarding_status+". Availability: "+profile.availability_status+". Founder activation and provider verification are required before live jobs.";}
+  if(profile){$("welcome").textContent="Welcome"+(profile.display_name?", "+profile.display_name:"")+"!";$("registrationStatus").textContent="Current status: "+profile.onboarding_status+". Availability: "+profile.availability_status+". KYC provider: "+(flags.partner_kyc_provider?"enabled":"paused")+". Founder activation is separate.";renderPartnerProfileEditor(profile,flags);}
   await loadPartnerOnboarding();
+  $("partner-job-history-card").hidden=!flags.partner_app||!flags.partner_job_history;
+  $("partner-preferences-card").hidden=!flags.partner_app||!flags.partner_preferences;
+  $("partner-rules-card").hidden=!flags.partner_app||!flags.partner_rules_view;
+  $("partner-earnings-card").hidden=!flags.partner_app||!flags.partner_earnings_view;
+  $("partner-support-card").hidden=!flags.partner_app||(!flags.partner_support&&!flags.partner_feedback);
   await Promise.all([loadPartnerOffers(),loadPartnerAssignedBookings(),loadPartnerPreferences(),loadPartnerEarnings(),setPartnerAvailability(),loadPartnerSupportForms()]);
   partnerSyncBadge.textContent="Live sync connected · "+(bookingCount??0)+" assigned bookings · Updated "+new Date().toLocaleTimeString();
  }catch(error){partnerSyncBadge.textContent="Sync failed: "+(error.message||"Could not refresh Partner data")+". Showing last confirmed data.";}
