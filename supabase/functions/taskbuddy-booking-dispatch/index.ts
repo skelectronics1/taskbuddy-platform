@@ -36,7 +36,7 @@ Deno.serve(async (req: Request) => {
     if(bookingError||!booking)return json({success:false,error:"Booking was not found."},404);
     if(!isAdmin&&booking.customer_user_id!==user.id)return json({success:false,error:"This booking does not belong to the signed-in Customer."},403);
     if(booking.partner_user_id||!["requested","matching"].includes(booking.booking_status))return json({success:false,error:"This booking is not available for Partner matching."},409);
-    const {data:switches,error:switchError}=await admin.from("taskbuddy_feature_controls").select("feature_key,enabled").in("feature_key",["customer_app","partner_app","booking_requests","partner_matching","automatic_partner_dispatch"]);
+    const {data:switches,error:switchError}=await admin.from("taskbuddy_feature_controls").select("feature_key,enabled").in("feature_key",["customer_app","partner_app","booking_requests","partner_matching","automatic_partner_dispatch","partner_skills","partner_skill_documents"]);
     if(switchError)throw switchError;
     const enabled=Object.fromEntries((switches??[]).map((x:any)=>[x.feature_key,x.enabled]));
     if(!enabled.customer_app||!enabled.partner_app||!enabled.booking_requests||!enabled.partner_matching)return json({success:true,matched_count:0,message:"Booking or Partner matching is paused by Founder Admin."});
@@ -60,6 +60,9 @@ Deno.serve(async (req: Request) => {
     let candidateIds = [...new Set((categoryPartners.data ?? []).map((x: any) => x.partner_user_id).filter((id: string) => areaIds.has(id)))];
     if (!candidateIds.length) return json({ success: true, matched_count: 0, message: "Booking saved. No Partner has selected this service and area yet." });
     const requiredSkill = normalizeSkill(booking.required_skill_name);
+    if (requiredSkill && (enabled.partner_skills !== true || enabled.partner_skill_documents !== true)) {
+      return json({ success: true, matched_count: 0, message: "Specialist skill matching is paused by Founder Admin." });
+    }
     if (requiredSkill) {
       const { data: approvedSkills, error: skillError } = await admin.from("partner_skill_documents")
         .select("partner_user_id,skill_name").in("partner_user_id", candidateIds).eq("status", "approved");
