@@ -1,0 +1,89 @@
+name: TaskBuddy OTA Releases
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/customer/**'
+      - 'apps/partner/**'
+      - 'apps/founder/**'
+      - 'apps/app-versions.json'
+      - '.github/workflows/taskbuddy-ota-release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: taskbuddy-ota-release
+  cancel-in-progress: false
+
+jobs:
+  publish-ota:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Prepare all three web bundles
+        run: |
+          mkdir -p apps/customer/www apps/partner/www apps/founder/www
+          cp apps/customer/index.html apps/customer/www/index.html
+          cp apps/customer/saarthi-widget.js apps/customer/www/saarthi-widget.js
+          cp apps/partner/index.html apps/partner/www/index.html
+          cp apps/partner/saarthi-widget.js apps/partner/www/saarthi-widget.js
+          cp apps/founder/index.html apps/founder/www/index.html
+          cp apps/founder/admin.js apps/founder/www/admin.js
+          cp apps/founder/saarthi-widget.js apps/founder/www/saarthi-widget.js
+
+      - name: Create Capgo-compatible OTA archives and checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          OTA_VERSION="0.1.${GITHUB_RUN_NUMBER}"
+          echo "OTA_VERSION=$OTA_VERSION" >> "$GITHUB_ENV"
+          for APP in customer partner founder; do
+            case "$APP" in
+              customer) APP_ID="com.taskbuddy.customer" ;;
+              partner) APP_ID="com.taskbuddy.partner" ;;
+              founder) APP_ID="com.taskbuddy.admin" ;;
+            esac
+            npx --yes @capgo/cli@latest bundle zip "$APP_ID" --path "apps/$APP/www" --bundle "$OTA_VERSION" --name "$APP-ota" --json > "$APP-ota-meta.json"
+            ZIP_PATH="$(find . -type f -name "$APP-ota*.zip" -not -path './node_modules/*' -print -quit)"
+            test -n "$ZIP_PATH"
+            node - "$APP" "$ZIP_PATH" "$APP-ota-meta.json" "$OTA_VERSION" "$GITHUB_REPOSITORY" "$GITHUB_RUN_NUMBER" <<'NODE'
+          const fs = require('node:fs');
+          const [app, zipPath, metaPath, version, repository, runNumber] = process.argv.slice(2);
+          const raw = fs.readFileSync(metaPath, 'utf8').trim();
+          const meta = JSON.parse(raw);
+          if (!/^[a-f0-9]{64}$/i.test(String(meta.checksum || ''))) throw new Error('Capgo CLI did not return a SHA-256 checksum');
+          const appId = app === 'founder' ? 'com.taskbuddy.admin' : 'com.taskbuddy.' + app;
+          const url = 'https://github.com/' + repository + '/releases/download/ota-' + runNumber + '/' + app + '-ota.zip';
+          fs.writeFileSync(app + '-ota-manifest.json', JSON.stringify({
+            appId, version, url, checksum: meta.checksum,
+            minNativeVersionCode: 1,
+            generatedAt: new Date().toISOString()
+          }, null, 2) + '\n');
+          fs.renameSync(zipPath, app + '-ota.zip');
+          NODE
+          done
+
+      - name: Publish immutable OTA release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ota-${{ github.run_number }}
+          name: TaskBuddy OTA ${{ env.OTA_VERSION }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          files: |
+            customer-ota.zip
+            customer-ota-manifest.json
+            partner-ota.zip
+            partner-ota-manifest.json
+            founder-ota.zip
+            founder-ota-manifest.json
