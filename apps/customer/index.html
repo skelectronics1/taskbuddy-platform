@@ -167,7 +167,30 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           <div id="bookingReview" class="booking-review hidden" aria-live="polite"></div>
           <div class="notice">Your request is submitted securely to TaskBuddy only when you press Submit Booking Request. A booking is accepted only after service coverage and availability checks.</div>
         </section>
-        
+        <section class="customer-tools">
+          <div class="demo-actions">
+            <button type="button" id="myBookingsButton">My Bookings</button>
+            <button type="button" class="secondary" id="customerSupportButton">Help &amp; Support</button>
+          </div>
+          <section id="myBookingsPanel" class="demo-view hidden">
+            <div class="dash-head"><h3>My Bookings</h3><button type="button" class="secondary" id="refreshBookings" style="width:auto;margin:0">Refresh</button></div>
+            <div id="myBookingsList" aria-live="polite"><p>Open My Bookings to load your requests.</p></div>
+          </section>
+          <section id="customerSupportPanel" class="demo-view hidden">
+            <h3>TaskBuddy Support</h3>
+            <form id="customerSupportForm">
+              <label for="supportSubject">Subject</label>
+              <input id="supportSubject" maxlength="160" required placeholder="How can we help?">
+              <label for="supportDescription">Describe your issue</label>
+              <textarea id="supportDescription" maxlength="3000" required placeholder="Share the details so our support team can help."></textarea>
+              <label for="supportBooking">Related booking (optional)</label>
+              <select id="supportBooking"><option value="">Not related to a booking</option></select>
+              <button type="submit" id="submitSupportTicket">Submit Support Request</button>
+            </form>
+            <h4>Your support requests</h4>
+            <div id="mySupportTickets" aria-live="polite"><p>Submit a request or refresh to see your support history.</p></div>
+          </section>
+        </section>
       </section>
       <div id="status" class="status" role="status"></div>
     </section>
@@ -465,16 +488,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         card.classList.toggle("hidden", !card.dataset.service.toLowerCase().includes(q));
       });
     });
-    document.querySelectorAll(".service-card").forEach(card => {
-      card.addEventListener("click", () => {
-        document.querySelectorAll(".service-card").forEach(item => item.classList.remove("selected"));
-        card.classList.add("selected");
-        $("serviceSelection").innerHTML = "<strong>SAARTHI AI · " + card.dataset.service + "</strong>Service selected. Complete the details below to submit a real service request.";
-      });
-    });
-
-    // Customer booking intake draft: collects Rule 1 details but does not submit or persist a booking.
-    let selectedBookingService = "";
+    // Customer booking intake: validates active service coverage before saving a requested booking.
     // Add a restricted Google Maps browser key here after enabling Maps JavaScript API + Geocoding API.
     // Keep HTTP referrer restrictions limited to the TaskBuddy production domain.
     const GOOGLE_MAPS_API_KEY = "";
@@ -565,7 +579,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     });
     const bookingDraft = $("bookingDraft");
     const bookingReview = $("bookingReview");
-    let selectedBookingService = "";
     let selectedBookingCategory = null;
     let liveServiceAreas = [];
     async function loadCustomerCatalog() {
@@ -597,10 +610,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     document.querySelectorAll(".service-card").forEach(card => {
       card.addEventListener("click", () => {
         if (!card.dataset.categoryId) return;
-        selectedBookingService = card.dataset.service || "";
-        selectedBookingCategory = { id: card.dataset.categoryId, name: selectedBookingService };
+        const selectedServiceName = card.dataset.service || "";
+        selectedBookingCategory = { id: card.dataset.categoryId, name: selectedServiceName };
         document.querySelectorAll(".service-card").forEach(item => item.classList.toggle("selected", item === card));
-        $("bookingCategory").textContent = selectedBookingService;
+        $("bookingCategory").textContent = selectedServiceName;
         bookingDraft.classList.remove("hidden");
         bookingReview.classList.add("hidden");
         $("bookingReview").textContent = "";
@@ -676,6 +689,69 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       } catch(error) {
         status(error?.message || "Booking request could not be saved. Please try again.");
       } finally { busy(button,false,"Submit Booking Request"); }
+    });
+
+    const myBookingsPanel = $("myBookingsPanel");
+    const customerSupportPanel = $("customerSupportPanel");
+    async function getCustomerSession() {
+      const {data:{session},error}=await supabase.auth.getSession();
+      if(error)throw error;
+      if(!session?.user || !isTaskBuddyAppRole(session.user,"customer"))throw new Error("Please sign in with your TaskBuddy Customer account.");
+      return session.user;
+    }
+    async function loadMyBookings() {
+      const host=$("myBookingsList"); host.textContent="Loading your bookings…";
+      try {
+        const user=await getCustomerSession();
+        const {data,error}=await supabase.from("bookings").select("id,booking_number,service_category_id,task_description,requested_date,requested_time,booking_status,payment_status,estimated_total,created_at").eq("customer_user_id",user.id).order("created_at",{ascending:false}).limit(50);
+        if(error)throw error;
+        const rows=data||[];
+        const ids=[...new Set(rows.map(x=>x.service_category_id).filter(Boolean))];
+        let categories=[];
+        if(ids.length){const r=await supabase.from("service_categories").select("id,name").in("id",ids);if(r.error)throw r.error;categories=r.data||[];}
+        const names=new Map(categories.map(x=>[x.id,x.name]));
+        const bookingSelect=$("supportBooking"); bookingSelect.replaceChildren(new Option("Not related to a booking",""));
+        for(const row of rows)bookingSelect.add(new Option("#"+row.booking_number+" · "+(names.get(row.service_category_id)||"Task request"),row.id));
+        host.replaceChildren();
+        if(!rows.length){host.textContent="You have not submitted any booking requests yet.";return;}
+        for(const row of rows){
+          const item=document.createElement("article");item.className="demo-item";
+          const title=document.createElement("strong");title.textContent="#"+row.booking_number+" · "+(names.get(row.service_category_id)||"TaskBuddy service");
+          const detail=document.createElement("small");detail.textContent=new Date(row.created_at).toLocaleString()+" · "+row.requested_date+" "+String(row.requested_time||"").slice(0,5);
+          const desc=document.createElement("p");desc.textContent=row.task_description||"";
+          const state=document.createElement("span");state.className="demo-pill";state.textContent=String(row.booking_status||"requested").replaceAll("_"," ").toUpperCase();
+          const pay=document.createElement("small");pay.textContent="Payment: "+String(row.payment_status||"pending").replaceAll("_"," ")+" · Amount: ₹"+Number(row.estimated_total||0).toFixed(2);
+          item.append(title,detail,desc,state,pay);host.append(item);
+        }
+      }catch(error){host.textContent=error.message||"Bookings could not be loaded.";}
+    }
+    async function loadMySupportTickets(){
+      const host=$("mySupportTickets");host.textContent="Loading support history…";
+      try{
+        const user=await getCustomerSession();
+        const {data,error}=await supabase.from("support_tickets").select("id,subject,description,status,priority,booking_id,created_at").eq("requester_user_id",user.id).eq("requester_role","customer").order("created_at",{ascending:false}).limit(30);
+        if(error)throw error;
+        host.replaceChildren();
+        if(!(data||[]).length){host.textContent="No support requests yet.";return;}
+        for(const row of data){const item=document.createElement("article");item.className="demo-item";const title=document.createElement("strong");title.textContent=row.subject;const detail=document.createElement("small");detail.textContent=new Date(row.created_at).toLocaleString()+" · "+String(row.status).toUpperCase()+" · "+String(row.priority).toUpperCase();const desc=document.createElement("p");desc.textContent=row.description;item.append(title,detail,desc);host.append(item);}
+      }catch(error){host.textContent=error.message||"Support history could not be loaded.";}
+    }
+    $("myBookingsButton").addEventListener("click",async()=>{myBookingsPanel.classList.toggle("hidden");customerSupportPanel.classList.add("hidden");if(!myBookingsPanel.classList.contains("hidden"))await loadMyBookings();});
+    $("refreshBookings").addEventListener("click",loadMyBookings);
+    $("customerSupportButton").addEventListener("click",async()=>{customerSupportPanel.classList.toggle("hidden");myBookingsPanel.classList.add("hidden");if(!customerSupportPanel.classList.contains("hidden"))await loadMySupportTickets();});
+    $("customerSupportForm").addEventListener("submit",async event=>{
+      event.preventDefault();const button=$("submitSupportTicket");busy(button,true,"Submitting…");
+      try{
+        const user=await getCustomerSession();
+        const subject=$("supportSubject").value.trim(),description=$("supportDescription").value.trim();
+        if(subject.length<3||description.length<10)throw new Error("Please enter a clear subject and at least 10 characters describing the issue.");
+        const bookingId=$("supportBooking").value||null;
+        if(bookingId){const {data:owned,error:ownedError}=await supabase.from("bookings").select("id").eq("id",bookingId).eq("customer_user_id",user.id).maybeSingle();if(ownedError)throw ownedError;if(!owned)throw new Error("Selected booking does not belong to your account.");}
+        const {error}=await supabase.from("support_tickets").insert({requester_user_id:user.id,requester_role:"customer",subject,description,booking_id:bookingId});
+        if(error)throw error;
+        $("customerSupportForm").reset();status("Support request submitted successfully.","ok");await loadMySupportTickets();
+      }catch(error){status(error.message||"Support request could not be submitted.");}
+      finally{busy(button,false,"Submit Support Request");}
     });
 
     $("backPhone").addEventListener("click",()=>show("phoneForm"));
