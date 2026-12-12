@@ -1,0 +1,20 @@
+import { readFile, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+const apps = {
+  customer: { directory: "apps/customer/www", appId: "com.taskbuddy.customer" },
+  partner: { directory: "apps/partner/www", appId: "com.taskbuddy.partner" },
+  founder: { directory: "apps/founder/www", appId: "com.taskbuddy.admin" }
+};
+const name = process.argv[2], app = apps[name];
+if (!app) throw new Error("Usage: node scripts/write-web-version.mjs <customer|partner|founder>");
+const commitSha = process.env.CF_PAGES_COMMIT_SHA || process.env.GITHUB_SHA;
+if (!commitSha || !/^[a-f0-9]{7,40}$/i.test(commitSha)) throw new Error("Cloudflare Pages commit SHA missing; refusing an unversioned deploy.");
+const root = resolve(app.directory), indexPath = resolve(root, "index.html");
+let html = await readFile(indexPath, "utf8");
+const marker = '<meta name="taskbuddy-build" content="source">';
+if (html.includes(marker)) html = html.replace(marker, '<meta name="taskbuddy-build" content="' + commitSha + '">');
+else if (!html.includes('name="taskbuddy-build"')) html = html.replace("</head>", '  <meta name="taskbuddy-build" content="' + commitSha + '">\n</head>');
+await writeFile(indexPath, html, "utf8");
+const manifest = { app: name, appId: app.appId, commitSha, branch: process.env.CF_PAGES_BRANCH || "unknown", deploymentUrl: process.env.CF_PAGES_URL || "", builtAt: new Date().toISOString() };
+await writeFile(resolve(root, "version.json"), JSON.stringify(manifest, null, 2) + "\n", "utf8");
+console.log("Generated " + name + " web version " + commitSha.slice(0, 12));
