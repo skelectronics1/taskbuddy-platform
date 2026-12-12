@@ -53,6 +53,7 @@ jobs:
           ! grep -q '^main =' wrangler.toml
           ! grep -q '^\[assets\]' wrangler.toml
           grep -q 'binding = "STATIC_ASSETS"' wrangler.worker.toml
+          grep -q '^\[previews\]' wrangler.worker.toml
           ! grep -q 'binding = "ASSETS"' wrangler.worker.toml
       - name: Validate Wrangler deployment bundle without publishing
         run: npx --yes wrangler@4 deploy --dry-run --config wrangler.worker.toml
