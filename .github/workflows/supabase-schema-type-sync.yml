@@ -1,0 +1,52 @@
+name: Supabase schema type sync
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 2 * * *"
+  push:
+    branches: [main]
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/config.toml"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: supabase-schema-type-sync
+  cancel-in-progress: false
+
+jobs:
+  generate-types:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Generate types from the live Supabase project
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+        run: |
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::Add the SUPABASE_ACCESS_TOKEN GitHub Actions secret."; exit 1; }
+          test -n "$SUPABASE_PROJECT_ID" || { echo "::error::Add the SUPABASE_PROJECT_ID GitHub Actions secret."; exit 1; }
+          supabase gen types typescript --project-id "$SUPABASE_PROJECT_ID" --schema public > packages/supabase-types/database.types.ts
+      - name: Create a reviewable schema-types update PR
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: automation/supabase-schema-types
+          delete-branch: true
+          commit-message: "chore: sync generated Supabase database types"
+          title: "chore: sync generated Supabase database types"
+          body: |
+            Automatically generated TypeScript database types from the live TaskBuddy Supabase project.
+            Review the schema/type diff before merging. This workflow does not apply database migrations or deploy Edge Functions.
+          add-paths: packages/supabase-types/database.types.ts
