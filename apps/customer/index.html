@@ -614,6 +614,54 @@
       if (allowed && !customerSaarthi) customerSaarthi = mountSaarthi({ supabase, expectedRole: "customer" });
       if (!allowed && customerSaarthi) { customerSaarthi.destroy(); customerSaarthi = null; }
     });
+
+    // Live profile + booking synchronization: Realtime first, foreground refresh and 30s safety refresh.
+    let customerSyncChannel = null, customerSyncBusy = false;
+    let customerSyncBadge = document.createElement("div");
+    customerSyncBadge.id = "customer-live-sync";
+    customerSyncBadge.className = "notice";
+    customerSyncBadge.textContent = "Live sync starting…";
+    $("dashboard").prepend(customerSyncBadge);
+    async function syncCustomerNow() {
+      if (customerSyncBusy || !navigator.onLine) return;
+      customerSyncBusy = true;
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        const user = session?.user;
+        if (!user || user.app_metadata?.taskbuddy_role !== "customer") return;
+        const [{ data: profile, error: profileError }, { count: bookingCount, error: bookingError }] = await Promise.all([
+          supabase.from("customer_profiles").select("first_name,last_name,updated_at").eq("user_id", user.id).maybeSingle(),
+          supabase.from("bookings").select("id", { count: "exact", head: true }).eq("customer_user_id", user.id)
+        ]);
+        if (profileError) throw profileError;
+        if (bookingError) throw bookingError;
+        if (profile) $("dashGreeting").textContent = "Welcome, " + (profile.first_name || "Customer");
+        customerSyncBadge.textContent = "Live sync connected · " + (bookingCount ?? 0) + " bookings · Updated " + new Date().toLocaleTimeString();
+        customerSyncBadge.dataset.sync = "ok";
+      } catch (error) {
+        customerSyncBadge.textContent = "Sync failed: " + (error.message || "Could not refresh data") + ". Showing last confirmed data.";
+        customerSyncBadge.dataset.sync = "error";
+      } finally { customerSyncBusy = false; }
+    }
+    function startCustomerLiveSync(user) {
+      if (customerSyncChannel) supabase.removeChannel(customerSyncChannel);
+      if (!user) { customerSyncChannel = null; return; }
+      customerSyncChannel = supabase.channel("customer-live-" + user.id)
+        .on("postgres_changes", { event: "*", schema: "public", table: "customer_profiles", filter: "user_id=eq." + user.id }, syncCustomerNow)
+        .on("postgres_changes", { event: "*", schema: "public", table: "bookings", filter: "customer_user_id=eq." + user.id }, syncCustomerNow)
+        .on("postgres_changes", { event: "*", schema: "public", table: "service_categories" }, syncCustomerNow)
+        .on("postgres_changes", { event: "*", schema: "public", table: "service_areas" }, syncCustomerNow)
+        .subscribe((state) => { if (state === "SUBSCRIBED") syncCustomerNow(); });
+    }
+    supabase.auth.onAuthStateChange((_event, session) => {
+      queueMicrotask(() => startCustomerLiveSync(session?.user || null));
+    });
+    window.addEventListener("focus", syncCustomerNow);
+    window.addEventListener("online", syncCustomerNow);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) syncCustomerNow(); });
+    setInterval(syncCustomerNow, 30000);
+    supabase.auth.getSession().then(({ data }) => startCustomerLiveSync(data.session?.user || null));
+
   </script>
 
 <script>
