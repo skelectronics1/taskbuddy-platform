@@ -89,6 +89,13 @@ jobs:
       - name: Sync web assets and Capacitor plugins
         run: npm run android:sync:${{ matrix.app }}
 
+      - name: Apply registered app version
+        run: node scripts/set-android-version.mjs ${{ matrix.app }}
+
+      - name: Read app version
+        id: app-version
+        run: echo "version=$(node -p "require('./apps/${{ matrix.app }}/package.json').version")" >> "$GITHUB_OUTPUT"
+
       - name: Build unsigned debug APK
         working-directory: apps/${{ matrix.app }}/android
         run: |
@@ -101,7 +108,7 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: taskbuddy-${{ matrix.app }}-debug-apk
+          name: taskbuddy-${{ matrix.app }}-v${{ steps.app-version.outputs.version }}-debug-apk
           path: apps/${{ matrix.app }}/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
