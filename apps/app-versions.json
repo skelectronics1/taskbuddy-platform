@@ -14,7 +14,8 @@
     "partner": {
       "version": "0.1.10",
       "versionCode": 11,
-      "platform": "Android"
+      "platform": "Android",
+      "releaseNotes": "Partner KYC provider remains optional/off; skills onboarding and live booking progress UI are available."
     },
     "founderAdmin": {
       "version": "0.2.13",
