@@ -122,15 +122,16 @@ See [Platform Delivery Decision](product/PLATFORM_DELIVERY_DECISION.md). Custome
 
 ## Capacitor foundation checkpoint — 2026-12-10
 
-**Started in GitHub; not yet built or device-tested.**
+**Android CI build milestone reached; physical-device and release gates remain.**
 - [x] Add separate Capacitor workspace packages and initial Android app configurations for Customer, Partner and Founder/Admin.
 - [x] Preserve the existing Customer HTML unchanged and copy it into the Customer Capacitor web-assets directory.
 - [x] Create initial Partner and private Admin Android app shells.
 - [x] Create initial private Admin website shell.
 - [x] Add setup documentation and clean Capacitor web asset directories.
 - [ ] Install and resolve workspace dependencies; generate lockfile.
-- [ ] Generate the three native Android projects.
-- [ ] Build APK/AAB and run physical-device tests.
+- [x] Generate the three native Android projects in CI on demand.
+- [x] Build unsigned debug APKs for Customer, Partner and Founder/Admin in CI.
+- [ ] Run physical-device acceptance tests and prepare signed release APK/AAB.
 - [ ] Implement real Customer/Partner/Admin authentication and server-enforced role permissions.
 - [ ] Implement Partner workflows and the unified private Admin backend.
 - [ ] Implement SAARTHI assistants and evidence-backed telemetry after data contracts and retention are approved.
