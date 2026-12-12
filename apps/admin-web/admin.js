@@ -3,7 +3,7 @@ import { mountSaarthi } from "./saarthi-widget.js";
 const supabase=createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG",{auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id);
 const statusEl=$("admin-status"),loginBtn=$("admin-login"),logoutBtn=$("admin-logout"),resetBtn=$("admin-reset"),emailEl=$("admin-email"),passwordEl=$("admin-password"),newPasswordEl=$("admin-new-password"),loginFields=$("admin-login-fields"),recoveryFields=$("admin-recovery-fields"),workspace=$("admin-workspace"),content=$("admin-content"),moduleStatus=$("admin-module-status");
-let widget=null,recoveryMode=false,activeModule="overview",adminUserId=null;
+let widget=null,recoveryMode=false,activeModule="overview",verifyInFlight=false;
 const say=m=>statusEl.textContent=m;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function showRecovery(show){recoveryMode=show;loginFields.hidden=show;recoveryFields.hidden=!show;loginBtn.hidden=show;resetBtn.hidden=show;logoutBtn.hidden=!show;}
@@ -63,24 +63,27 @@ async function loadModule(name){
  }catch(e){content.innerHTML='<p class="admin-error">Could not load this module: '+esc(e.message||"Unknown error")+'</p>';moduleStatus.textContent="Module load failed. Check the authorized role and RLS permissions.";}
 }
 async function verifyAdmin(session){
- const user=session?.user;
- if(!user){if(widget){widget.destroy();widget=null;}workspace.hidden=true;loginBtn.hidden=false;logoutBtn.hidden=true;showRecovery(false);say("Founder Admin ID aur password se sign in karein.");return;}
- loginBtn.hidden=true;resetBtn.hidden=true;logoutBtn.hidden=false;
- if(user.app_metadata?.taskbuddy_role!=="admin"){
-  say("Founder account ki permission verify ho rahi hai…");
-  const {data,error}=await supabase.functions.invoke("bootstrap-founder-admin",{body:{}});
-  if(error||!data?.success){say(data?.error||error?.message||"Is account ko Admin permission nahi hai.");await supabase.auth.signOut();return;}
-  const {error:refreshError}=await supabase.auth.refreshSession();
-  if(refreshError){say("Permission set ho gayi. Sign out karke dobara sign in karein.");return;}
- }
- const {data:{user:verified},error}=await supabase.auth.getUser();
- if(error||verified?.app_metadata?.taskbuddy_role!=="admin"){say("Founder/Admin permission verify nahi hui. Dobara sign in karein.");return;}
- adminUserId=verified.id;
- if(!widget)widget=mountSaarthi({supabase,expectedRole:"admin"});
- recoveryMode=false;loginFields.hidden=true;recoveryFields.hidden=true;loginBtn.hidden=true;resetBtn.hidden=true;logoutBtn.hidden=false;
- workspace.hidden=false;
- say("Founder/Admin session verified. Secure live modules are loading.");
- await loadModule(activeModule);
+ if(verifyInFlight)return;
+ verifyInFlight=true;
+ try{
+  const user=session?.user;
+  if(!user){if(widget){widget.destroy();widget=null;}workspace.hidden=true;loginBtn.hidden=false;logoutBtn.hidden=true;showRecovery(false);say("Founder Admin ID aur password se sign in karein.");return;}
+  loginBtn.hidden=true;resetBtn.hidden=true;logoutBtn.hidden=false;
+  if(user.app_metadata?.taskbuddy_role!=="admin"){
+   say("Founder account ki permission verify ho rahi hai…");
+   const {data,error}=await supabase.functions.invoke("bootstrap-founder-admin",{body:{}});
+   if(error||!data?.success){say(data?.error||error?.message||"Is account ko Admin permission nahi hai.");await supabase.auth.signOut();return;}
+   const {error:refreshError}=await supabase.auth.refreshSession();
+   if(refreshError){say("Permission set ho gayi. Sign out karke dobara sign in karein.");return;}
+  }
+  const {data:{user:verified},error}=await supabase.auth.getUser();
+  if(error||verified?.app_metadata?.taskbuddy_role!=="admin"){say("Founder/Admin permission verify nahi hui. Dobara sign in karein.");return;}
+  if(!widget)widget=mountSaarthi({supabase,expectedRole:"admin"});
+  recoveryMode=false;loginFields.hidden=true;recoveryFields.hidden=true;loginBtn.hidden=true;resetBtn.hidden=true;logoutBtn.hidden=false;
+  workspace.hidden=false;
+  say("Founder/Admin session verified. Secure live modules are loading.");
+  await loadModule(activeModule);
+ }finally{verifyInFlight=false;}
 }
 loginBtn.addEventListener("click",async()=>{
  const email=emailEl.value.trim(),password=passwordEl.value;
