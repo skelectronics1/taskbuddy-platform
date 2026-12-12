@@ -7,16 +7,16 @@
   },
   "apps": {
     "customer": {
-      "version": "0.1.12",
-      "versionCode": 13,
+      "version": "0.1.13",
+      "versionCode": 14,
       "platform": "Android",
-      "releaseNotes": "Optional specialist skill selection; specialist bookings require an Admin-approved Partner skill document. SAARTHI remains Admin-gated."
+      "releaseNotes": "Udyam certificate details added to About for testing; private contact/address omitted."
     },
     "partner": {
-      "version": "0.1.16",
-      "versionCode": 17,
+      "version": "0.1.17",
+      "versionCode": 18,
       "platform": "Android",
-      "releaseNotes": "KYC-independent skill declarations, Partner profile editing, Admin-controlled workstation, live progress, support and feedback history."
+      "releaseNotes": "Udyam certificate details added to About for testing; private contact/address omitted."
     },
     "founderAdmin": {
       "version": "0.2.17",
