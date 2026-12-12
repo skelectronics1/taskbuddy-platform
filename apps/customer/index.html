@@ -1012,8 +1012,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             status("Mobile number already verified. Continue your Customer signup.", "ok");
           }
           else show("loginStep");
-        } else show("phoneForm");
-      } catch(err) { show("phoneForm"); status(err.message || "Could not restore the signup session."); }
+        } else show("loginStep");
+      } catch(err) { show("loginStep"); status(err.message || "Could not restore the sign-in session."); }
     })();
     // Show chat only after Supabase confirms a real Customer session with a trusted role claim.
     let customerSaarthi = null;
