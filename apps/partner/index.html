@@ -471,7 +471,7 @@ $("loginGoogle").addEventListener("click",async()=>{
       const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:partnerOAuthRedirect,queryParams:{prompt:"select_account"}}});
       if(error)throw error;
     }
-  catch(err){setStatus(err.message||"Google sign-in could not start.");busy($("loginGoogle"),false,"Continue with Google (existing Partner)");}
+  }catch(err){setStatus(err.message||"Google sign-in could not start.");busy($("loginGoogle"),false,"Continue with Google (existing Partner)");}
 });
 // Android OAuth callback: exchange the PKCE code inside the Partner app, then route to Partner home.
 if(isNativePartnerApp){
