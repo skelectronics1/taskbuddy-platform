@@ -13,6 +13,8 @@ const cors = {
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: cors });
 const clean = (value: unknown, max = 2000) => String(value ?? "")
+  .replace(/(https?:\/\/[^\s?#]+)\?[^\s)#]*/g, "$1")
+  .replace(/\b\d{6}\b/g, "[REDACTED_CODE]")
   .replace(/Bearer\s+[A-Za-z0-9._~+/-]+=*/gi, "[REDACTED_TOKEN]")
   .replace(/eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, "[REDACTED_JWT]")
   .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[REDACTED_EMAIL]")
