@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const allowedOrigins = new Set([
   "https://taskbuddy-platform.pages.dev",
+  "https://feature-saarthi-chat-ui-2026.taskbuddy-platform.pages.dev",
   "capacitor://localhost",
   "http://localhost",
 ]);
