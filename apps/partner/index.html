@@ -94,12 +94,26 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <div class="foot">Partner Android App · Secure OTP + Google identity · Version 0.1.0</div>
 </main>
 
+<script>
+  // Return the Partner OAuth callback to the installed Partner Android app.
+  (function () {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("tb_partner_native_oauth") === "1") {
+      const callback = "taskbuddypartner://auth/callback" + window.location.search + window.location.hash;
+      window.location.replace(callback);
+    }
+  })();
+  </script>
 <script type="module">
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm";
 import { mountSaarthi } from "./saarthi-widget.js";
 const supabase = createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG",{
   auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
 });
+const isNativePartnerApp = !!window.Capacitor?.isNativePlatform?.();
+const partnerOAuthRedirect = isNativePartnerApp
+  ? "https://taskbuddy-platform.pages.dev/?tb_partner_native_oauth=1"
+  : window.location.origin + window.location.pathname;
 const $=id=>document.getElementById(id);
 const steps=["phoneForm","otpForm","profileForm","googleStep","home"];
 let partnerSaarthi=null;
@@ -149,10 +163,14 @@ async function finishGoogleLinkOrLogin(){
   const {data:{user},error:userError}=await supabase.auth.getUser();
   if(userError)throw userError;
   const hasGoogle=(user.identities||[]).some(i=>i.provider==="google");
+  if(!hasGoogle)return false;
+  if(!user.phone_confirmed_at)throw new Error("Partner mobile verification is required. Please verify your mobile number first.");
   const pending=restorePending();
-  if(pending&&hasGoogle){
-    const email=(user.identities||[]).find(i=>i.provider==="google")?.identity_data?.email||user.email;
-    if(!email)throw new Error("Google email could not be verified.");
+  if(pending){
+    const identity=(user.identities||[]).find(i=>i.provider==="google");
+    const email=identity?.identity_data?.email||user.email;
+    const emailVerified=identity?.identity_data?.email_verified===true||!!user.email_confirmed_at;
+    if(!email||!emailVerified)throw new Error("Google email verification could not be confirmed.");
     await savePartnerProfile(user,pending);
     return true;
   }
@@ -196,8 +214,25 @@ async function taskBuddyPhoneOtp(action,phone,requestId,extra={}){
     try{const payload=await error.context?.json();if(payload?.error)message=payload.error;}catch{}
     throw new Error(message);
   }
-  if(!data?.success)throw new Error(data?.error||"OTP request could not be completed.");
+  if(!data?.success){
+    const failure=new Error(data?.error||"OTP request could not be completed.");
+    failure.code=data?.code||"";
+    failure.attempts_remaining=data?.attempts_remaining;
+    throw failure;
+  }
   return data;
+}
+function partnerOtpErrorMessage(err,context="verify"){
+  const code=String(err?.code||"").toLowerCase();
+  const message=String(err?.message||"").toLowerCase();
+  if(code.includes("otp_expired")||code.includes("token_expired")||/otp.*expired|expired.*otp/.test(message))return "OTP expire ho gaya hai. Naya OTP mangayein.";
+  if(code==="wrong_code"){
+    const remaining=Number(err?.attempts_remaining);
+    return Number.isFinite(remaining)?"Galat OTP hai. Sahi 6-digit OTP dobara dalein. "+remaining+" attempts baaki hain.":"Galat OTP hai. SMS mein aaya sahi 6-digit OTP dobara dalein.";
+  }
+  if(code.includes("invalid_otp")||code.includes("otp_invalid")||/invalid.*(otp|token|code)|incorrect.*(otp|code)/.test(message))return "Galat OTP hai. SMS mein aaya sahi 6-digit OTP dalein.";
+  if(code.includes("rate_limit")||/rate.?limit|too many requests|too many attempts/.test(message))return context==="verify"?"OTP verification limit poori ho gayi. Thodi der baad naya OTP mangayein.":"OTP bhejne ki limit poori ho gayi. Kuch der baad try karein.";
+  return err?.message|| (context==="verify"?"OTP verify nahi ho paya. Dobara try karein.":"OTP bheja nahi ja saka. Thodi der baad try karein.");
 }
 $("phoneForm").addEventListener("submit",async e=>{
   e.preventDefault();clearStatus();
@@ -205,16 +240,26 @@ $("phoneForm").addEventListener("submit",async e=>{
   busy($("sendOtp"),true);
   try{
     const requestId=newOtpRequestId();
-    const result=await taskBuddyPhoneOtp("send",phone,requestId);
     sessionStorage.setItem("taskbuddy_partner_signup_phone",phone);
     sessionStorage.setItem("taskbuddy_partner_otp_request_id",requestId);
+    const result=await taskBuddyPhoneOtp("send",phone,requestId);
     sessionStorage.setItem("taskbuddy_partner_otp_challenge_id",result.challenge_id);
     $("otp").value="";
     $("sentTo").textContent="OTP sent to "+phone;
     show("otpForm");
     startPartnerResendCooldown(60);
     setStatus("OTP successfully sent.", "ok");
-  }catch(err){setStatus(err.message||"OTP could not be requested.");}
+  }catch(err){
+    try{
+      const requestId=sessionStorage.getItem("taskbuddy_partner_otp_request_id");
+      const recovered=await taskBuddyPhoneOtp("recover",phone,requestId);
+      sessionStorage.setItem("taskbuddy_partner_otp_challenge_id",recovered.challenge_id);
+      $("sentTo").textContent="OTP sent to "+phone;
+      show("otpForm");
+      startPartnerResendCooldown(30);
+      setStatus("OTP SMS mil gaya hai. Neeche aaya 6-digit OTP dalein.","ok");
+    }catch{setStatus(partnerOtpErrorMessage(err,"send"));}
+  }
   finally{busy($("sendOtp"),false,"Send OTP");}
 });
 $("resendOtp").addEventListener("click",async()=>{
@@ -223,13 +268,22 @@ $("resendOtp").addEventListener("click",async()=>{
   busy($("resendOtp"),true);
   try{
     const requestId=newOtpRequestId();
-    const result=await taskBuddyPhoneOtp("send",phone,requestId);
     sessionStorage.setItem("taskbuddy_partner_otp_request_id",requestId);
+    const result=await taskBuddyPhoneOtp("send",phone,requestId);
     sessionStorage.setItem("taskbuddy_partner_otp_challenge_id",result.challenge_id);
     $("otp").value="";
     startPartnerResendCooldown(60);
     setStatus("OTP successfully sent.","ok");
-  }catch(err){setStatus(err.message||"OTP could not be resent.");}
+  }catch(err){
+    try{
+      const requestId=sessionStorage.getItem("taskbuddy_partner_otp_request_id");
+      const recovered=await taskBuddyPhoneOtp("recover",phone,requestId);
+      sessionStorage.setItem("taskbuddy_partner_otp_challenge_id",recovered.challenge_id);
+      $("otp").value="";
+      startPartnerResendCooldown(30);
+      setStatus("OTP SMS mil gaya hai. Neeche aaya 6-digit OTP dalein.","ok");
+    }catch{setStatus(partnerOtpErrorMessage(err,"send"));}
+  }
   finally{
     const cooling=Date.now()<partnerResendUntil;
     $("resendOtp").disabled=cooling;
@@ -254,7 +308,11 @@ $("otpForm").addEventListener("submit",async e=>{
     await provisionPartnerRole();
     show("profileForm");
     setStatus("Mobile verified. Complete your Partner profile.","ok");
-  }catch(err){setStatus(err.message||"OTP verification failed.");}
+  }catch(err){
+    const message=partnerOtpErrorMessage(err,"verify");
+    if(/expire|galat otp|limit poori/i.test(message))$("otp").value="";
+    setStatus(message);
+  }
   finally{busy($("verifyOtp"),false,"Verify mobile number");}
 });
 $("profileForm").addEventListener("submit",e=>{
@@ -268,15 +326,36 @@ $("googleLink").addEventListener("click",async()=>{
     const {data:{user},error:userError}=await supabase.auth.getUser();
     if(userError)throw userError;
     if(!user?.phone_confirmed_at)throw new Error("Verified mobile session expired. Please verify your mobile again.");
-    const {error}=await supabase.auth.linkIdentity({provider:"google",options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:"select_account"}}});
+    const {error}=await supabase.auth.linkIdentity({provider:"google",options:{redirectTo:partnerOAuthRedirect,queryParams:{prompt:"select_account"}}});
     if(error)throw error;
   }catch(err){setStatus(err.message||"Google linking could not start.");busy($("googleLink"),false,"Authorize with Google");}
 });
 $("loginGoogle").addEventListener("click",async()=>{
   busy($("loginGoogle"),true);
-  try{const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:"select_account"}}});if(error)throw error;}
+  try{const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:partnerOAuthRedirect,queryParams:{prompt:"select_account"}}});if(error)throw error;}
   catch(err){setStatus(err.message||"Google sign-in could not start.");busy($("loginGoogle"),false,"Continue with Google (existing Partner)");}
 });
+// Android OAuth callback: exchange the PKCE code inside the Partner app, then route to Partner home.
+if(isNativePartnerApp){
+  try{
+    const {App}=await import("https://cdn.jsdelivr.net/npm/@capacitor/app@9.0.0/+esm");
+    const completeNativePartnerOAuth=async(url)=>{
+      if(!url||!url.startsWith("taskbuddypartner://auth/callback"))return;
+      try{
+        const {error}=await supabase.auth.exchangeCodeForSession(url);
+        if(error)throw error;
+        const completed=await finishGoogleLinkOrLogin();
+        if(!completed)throw new Error("This Google account is not linked to a verified TaskBuddy Partner account. Please complete Partner signup first.");
+      }catch(error){
+        show("phoneForm");
+        setStatus(error?.message||"Google login could not return to the Partner app. Please try again.");
+      }
+    };
+    await App.addListener("appUrlOpen",({url})=>completeNativePartnerOAuth(url));
+    const launch=await App.getLaunchUrl();
+    if(launch?.url)await completeNativePartnerOAuth(launch.url);
+  }catch(error){console.error("[TaskBuddy Partner OAuth] Native callback listener unavailable:",error);}
+}
 $("signOut").addEventListener("click",async()=>{await supabase.auth.signOut();sessionStorage.removeItem("taskbuddy_partner_signup_phone");sessionStorage.removeItem("taskbuddy_pending_partner_profile");show("phoneForm");});
 (async()=>{
   try{const completed=await finishGoogleLinkOrLogin();if(completed)return;show("phoneForm");}
