@@ -90,7 +90,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         <div class="hint">Use your Indian mobile number. A 6-digit OTP will be sent by SMS. Verify it once during signup.</div>
         <button id="sendOtp" type="submit">Send OTP</button>
         <button id="showLogin" type="button" class="secondary">Already have an account? Login with Google</button>
-        <button id="showDemo" type="button" class="secondary">Demo Login (Preview Only)</button>
       </form>
 
       <form id="otpForm" class="hidden">
@@ -128,7 +127,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       </div>
 
       <section id="dashboard" class="hidden dashboard">
-        <div id="demoBanner" class="notice hidden"><strong>DEMO MODE — Preview only</strong><br>No account is signed in. Changes are not saved. Booking and payment are unavailable.<button type="button" class="secondary" id="exitDemo">Exit Demo</button></div>
+        <div id="demoBanner" class="notice hidden"><strong>Demo access is disabled.</strong> Please sign in with your verified Customer account.<button type="button" class="secondary" id="exitDemo">Exit Demo</button></div>
         <div class="dash-head"><div><div class="eyebrow">Customer home</div><h2 id="dashGreeting">Welcome to TaskBuddy</h2><p>What do you need help with today?</p></div></div>
         <label for="serviceSearch">Find a service</label>
         <input id="serviceSearch" class="dash-search" type="search" placeholder="Search available services">
@@ -155,7 +154,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
               <button type="button" class="secondary" id="useCurrentLocation">Use my current location</button>
               <button type="button" class="secondary" id="openGoogleMap">Select on Google Map</button>
             </div>
-            <div id="mapStatus" class="map-status" aria-live="polite">Choose GPS location or select a pin on the map. Location is used only for this booking request preview.</div>
+            <div id="mapStatus" class="map-status" aria-live="polite">Choose GPS location or select a pin on the map. Location is used only to help identify your service area.</div>
             <div id="googleMapCanvas" class="map-canvas hidden" aria-label="Google Map location picker"></div>
             <label for="bookingDate">Preferred date</label>
             <input id="bookingDate" type="date" required>
@@ -163,10 +162,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             <input id="bookingTime" type="time" required>
             <label for="bookingNeeds">Additional needs or instructions</label>
             <textarea id="bookingNeeds" maxlength="1000" placeholder="Access instructions, timing preferences or other details (optional)"></textarea>
-            <button type="submit">Review Request Details</button>
+            <button type="submit">Submit Booking Request</button>
           </form>
           <div id="bookingReview" class="booking-review hidden" aria-live="polite"></div>
-          <div class="notice">Preview only: this request is not submitted or saved. Live AI pricing, Partner availability and booking confirmation will be connected after their approved backend workflows are built.</div>
+          <div class="notice">Your request is submitted securely to TaskBuddy only when you press Submit Booking Request. A booking is accepted only after service coverage and availability checks.</div>
         </section>
         <section id="demoWorkspace" class="hidden">
           <div class="demo-warning">Interactive Demo: all actions use temporary in-memory sample data only. Nothing is saved to Supabase or a real account. No real partner is contacted and no payment is processed.</div>
@@ -196,7 +195,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         <button type="button" id="permissionContinue">Continue</button>
       </div>
     </section>
-    <p class="foot">Customer app only · Partner registration is handled in a separate app. · Version 0.1.0 (Preview)</p>
+    <p class="foot">Customer app only · Partner registration is handled in a separate app. · Version 0.1.0</p>
   </main>
 
   <script>
@@ -482,7 +481,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         document.querySelectorAll(".service-card").forEach(item => item.classList.remove("selected"));
         card.classList.add("selected");
         if (!demoMode) {
-          $("serviceSelection").innerHTML = "<strong>SAARTHI AI · " + card.dataset.service + "</strong>Service selected. The guided booking conversation and live availability connection are the next implementation step.";
+          $("serviceSelection").innerHTML = "<strong>SAARTHI AI · " + card.dataset.service + "</strong>Service selected. Complete the details below to submit a real service request.";
         }
       });
     });
@@ -579,10 +578,45 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         $("mapStatus").textContent=messages[error.code]||"Could not get your location. Enter the address manually.";
       },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
     });
+    const bookingDraft = $("bookingDraft");
+    const bookingReview = $("bookingReview");
+    let selectedBookingService = "";
+    let selectedBookingCategory = null;
+    let liveServiceAreas = [];
+    let customerCatalogLoaded = false;
+    async function loadCustomerCatalog() {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const user = sessionData?.session?.user;
+      if (!user || !isTaskBuddyAppRole(user, "customer")) return;
+      const [{ data: categories, error: categoryError }, { data: areas, error: areaError }] = await Promise.all([
+        supabase.from("service_categories").select("id,slug,name,description,pricing_mode").eq("activation_status","active").order("name"),
+        supabase.from("service_areas").select("id,name,city,state,postal_codes,daily_booking_limit").eq("activation_status","active")
+      ]);
+      if (categoryError) throw categoryError;
+      if (areaError) throw areaError;
+      liveServiceAreas = areas || [];
+      const activeByName = new Map((categories || []).map(item => [item.name.toLowerCase(), item]));
+      let visible = 0;
+      document.querySelectorAll(".service-card").forEach(card => {
+        const item = activeByName.get(String(card.dataset.service || "").toLowerCase());
+        card.dataset.categoryId = item?.id || "";
+        card.classList.toggle("hidden", !item);
+        if (item) visible++;
+      });
+      customerCatalogLoaded = true;
+      if (!visible) {
+        $("serviceSelection").innerHTML = "<strong>TaskBuddy launch is being prepared</strong>Services will appear here after Founder activates the service categories and verified service coverage. Your account is live; booking is not open in this area yet.";
+        bookingDraft.classList.add("hidden");
+      } else {
+        $("serviceSelection").innerHTML = "<strong>Live services available</strong>Select an active service and submit your request. Only confirmed coverage is shown.";
+      }
+    }
     document.querySelectorAll(".service-card").forEach(card => {
       card.addEventListener("click", () => {
-        if (demoMode) return;
+        if (demoMode || !card.dataset.categoryId) return;
         selectedBookingService = card.dataset.service || "";
+        selectedBookingCategory = { id: card.dataset.categoryId, name: selectedBookingService };
+        document.querySelectorAll(".service-card").forEach(item => item.classList.toggle("selected", item === card));
         $("bookingCategory").textContent = selectedBookingService;
         bookingDraft.classList.remove("hidden");
         bookingReview.classList.add("hidden");
@@ -590,45 +624,72 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       });
     });
     $("bookingDate").min = new Date().toISOString().slice(0,10);
-    $("bookingRequestForm").addEventListener("submit", event => {
+    $("bookingRequestForm").addEventListener("submit", async event => {
       event.preventDefault();
       const task = $("bookingTask").value.trim();
       const address = $("bookingAddress").value.trim();
       const date = $("bookingDate").value;
       const time = $("bookingTime").value;
       const needs = $("bookingNeeds").value.trim();
-      if (!selectedBookingService || !task || !address || !date || !time) {
-        status("Please complete the required task, address, date and time details.");
+      const button = event.submitter || $("bookingRequestForm").querySelector('button[type="submit"]');
+      if (!selectedBookingCategory || !task || task.length < 10 || !address || !date || !time) {
+        status("Please select an active service and complete the task, address, date and time details.");
         return;
       }
-      const rows = [
-        ["Service", selectedBookingService],
-        ["Work details", task],
-        ["Address", address],
-        ["Map location", selectedLocation ? selectedLocation.lat.toFixed(6) + ", " + selectedLocation.lng.toFixed(6) + " (" + selectedLocation.source + ")" : "Not selected — address entered manually"],
-        ["Preferred date", date],
-        ["Preferred time", time],
-        ["Additional needs", needs || "Not provided"]
-      ];
-      bookingReview.replaceChildren();
-      const heading = document.createElement("strong");
-      heading.textContent = "Review your request";
-      bookingReview.appendChild(heading);
-      rows.forEach(([label, value]) => {
-        const line = document.createElement("p");
-        const key = document.createElement("strong");
-        key.textContent = label + ": ";
-        line.append(key, document.createTextNode(value));
-        bookingReview.appendChild(line);
-      });
-      const edit = document.createElement("button");
-      edit.type = "button";
-      edit.className = "secondary";
-      edit.textContent = "Edit details";
-      edit.addEventListener("click", () => bookingReview.classList.add("hidden"));
-      bookingReview.appendChild(edit);
-      bookingReview.classList.remove("hidden");
-      status("Details reviewed locally only. No booking has been submitted or saved.", "ok");
+      if (date < new Date().toISOString().slice(0,10)) return status("Please choose today or a future date.");
+      const pinMatch = address.match(/(?:^|\D)([1-9][0-9]{5})(?:\D|$)/);
+      if (!pinMatch) return status("Please include the 6-digit PIN code in your complete service address.");
+      const area = liveServiceAreas.find(item => Array.isArray(item.postal_codes) && item.postal_codes.includes(pinMatch[1]));
+      if (!area) return status("TaskBuddy is not active at this PIN code yet. No booking was created.");
+      if (Number(area.daily_booking_limit) <= 0) return status("Bookings are temporarily closed in this service area. No booking was created.");
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      const user = sessionData?.session?.user;
+      if (sessionError || !user || !isTaskBuddyAppRole(user,"customer")) return status("Please sign in again with your Customer account.");
+      busy(button,true,"Submitting…");
+      try {
+        const { data: profile, error: profileError } = await supabase.from("customer_profiles").select("first_name,last_name").eq("user_id",user.id).maybeSingle();
+        if (profileError) throw profileError;
+        const { data: booking, error: bookingError } = await supabase.from("bookings").insert({
+          customer_user_id: user.id,
+          service_category_id: selectedBookingCategory.id,
+          service_area_id: area.id,
+          task_description: task + (needs ? "\nAdditional instructions: " + needs : ""),
+          requested_date: date,
+          requested_time: time,
+          address_snapshot: {
+            address_text: address,
+            postal_code: pinMatch[1],
+            city: area.city,
+            state: area.state,
+            latitude: selectedLocation?.lat ?? null,
+            longitude: selectedLocation?.lng ?? null,
+            location_source: selectedLocation?.source ?? "manual_address"
+          },
+          scope_snapshot: { service_name: selectedBookingCategory.name, pricing_mode: "scope", customer_name: [profile?.first_name,profile?.last_name].filter(Boolean).join(" ") },
+          estimated_subtotal: 0,
+          platform_fee: 0,
+          gst_amount: 0,
+          estimated_total: 0,
+          advance_percent: 50,
+          booking_status: "requested",
+          payment_status: "pending"
+        }).select("id,booking_number,booking_status,created_at").single();
+        if (bookingError) throw bookingError;
+        bookingReview.replaceChildren();
+        const heading=document.createElement("strong");
+        heading.textContent="Request successfully submitted";
+        bookingReview.appendChild(heading);
+        const detail=document.createElement("p");
+        detail.textContent="TaskBuddy request #" + booking.booking_number + " is saved. Final scope, price and Partner assignment will be confirmed before any payment is requested.";
+        bookingReview.appendChild(detail);
+        bookingReview.classList.remove("hidden");
+        $("bookingRequestForm").reset();
+        selectedLocation=null;
+        status("Your service request is saved in TaskBuddy.", "ok");
+        await syncCustomerNow();
+      } catch(error) {
+        status(error?.message || "Booking request could not be saved. Please try again.");
+      } finally { busy(button,false,"Submit Booking Request"); }
     });
 
     // Demo-only simulator: all state lives in memory and is discarded on reload/exit.
@@ -872,6 +933,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         if (profileError) throw profileError;
         if (bookingError) throw bookingError;
         if (profile) $("dashGreeting").textContent = "Welcome, " + (profile.first_name || "Customer");
+        if (!customerCatalogLoaded) await loadCustomerCatalog();
         customerSyncBadge.textContent = "Live sync connected · " + (bookingCount ?? 0) + " bookings · Updated " + new Date().toLocaleTimeString();
         customerSyncBadge.dataset.sync = "ok";
       } catch (error) {
