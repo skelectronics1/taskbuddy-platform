@@ -12,6 +12,12 @@ Create three separate Cloudflare Pages projects from the GitHub repository `skel
 
 Keep the repository root as the project root unless Cloudflare Pages requires a different monorepo setting. The output directories contain the respective `index.html` and local JavaScript assets. No npm build is currently defined for these static roots.
 
+## Founder-controlled Customer / Partner website availability
+
+A root-level Cloudflare Pages Function at `functions/_middleware.ts` checks the public availability row in the shared Supabase project before serving the static site. The Customer and Partner switches are changed only through the existing Founder/Admin audited feature-control RPC. When a site is OFF, Pages returns a no-cache maintenance response with HTTP 503; the Android app and shared Supabase backend remain available. If the availability lookup fails, the middleware fails closed.
+
+For each Pages project, set the Pages environment variable `TASKBUDDY_SITE_KEY` to exactly `customer` or `partner` (Production and Preview environments). The default production hostnames are also detected automatically. For custom domains, the explicit environment variable is required. Keep the project root at the repository root so the shared `functions/` directory is discovered. Verify both the production and preview hostnames before enabling the feature.
+
 ## Private Admin protection — mandatory before publishing
 
 1. Create the Admin Pages project but do not share its hostname publicly before protection is active.
@@ -52,5 +58,5 @@ The current `bootstrap-founder-admin`, `taskbuddy-provision-app-role`, `saarthi-
 
 - The existing `taskbuddy-platform` Cloudflare Worker showed a failed build and no enabled public URL in the Cloudflare dashboard. It is not the same thing as the three Pages projects described here.
 - The repository has no root Wrangler deployment configuration or web deployment script.
-- No Cloudflare Pages deployment for these three output directories has yet been verified.
+- No Cloudflare Pages deployment for all output directories has yet been verified; verify the Customer and Partner projects and set their `TASKBUDDY_SITE_KEY` environment variables before relying on the website switches.
 - Cloudflare account settings, Pages project creation, Access policies, and production hostnames must be configured in the Cloudflare dashboard; they cannot be asserted from a GitHub commit alone.
