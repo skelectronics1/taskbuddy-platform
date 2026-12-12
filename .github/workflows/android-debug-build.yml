@@ -166,6 +166,19 @@ jobs:
         id: app-version
         run: echo "version=$(node -p "require('./apps/${{ matrix.app }}/package.json').version")" >> "$GITHUB_OUTPUT"
 
+      - name: Restore stable Android debug signing key
+        env:
+          TASKBUDDY_ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.TASKBUDDY_ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$TASKBUDDY_ANDROID_DEBUG_KEYSTORE_BASE64" ]; then
+            echo "::error::Missing repository secret TASKBUDDY_ANDROID_DEBUG_KEYSTORE_BASE64"
+            exit 1
+          fi
+          mkdir -p "$HOME/.android"
+          printf '%s' "$TASKBUDDY_ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
+          test -s "$HOME/.android/debug.keystore"
+          keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | grep -E "SHA1:|SHA256:"
+
       - name: Build unsigned debug APK
         working-directory: apps/${{ matrix.app }}/android
         run: |
