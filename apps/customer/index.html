@@ -325,9 +325,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     }
 
     function newOtpRequestId() {
-      const id = "TB-CUST-" + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2));
-      sessionStorage.setItem("taskbuddy_otp_request_id", id);
-      return id;
+      return "TB-CUST-" + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2));
+    }
+    async function taskBuddyPhoneOtp(action, phone, requestId, extra = {}) {
+      const { data, error } = await supabase.functions.invoke("taskbuddy-phone-otp", {
+        body: { action, phone, app: "customer", request_id: requestId, ...extra }
+      });
+      if (error) {
+        let message = error.message || "OTP service is temporarily unavailable.";
+        try { const payload = await error.context?.json(); if (payload?.error) message = payload.error; } catch {}
+        throw new Error(message);
+      }
+      if (!data?.success) throw new Error(data?.error || "OTP request could not be completed.");
+      return data;
     }
 
     $("phoneForm").addEventListener("submit", async (e) => {
@@ -336,9 +346,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       const b=$("sendOtp"); busy(b,true);
       try {
         const requestId = newOtpRequestId();
-        const { error } = await supabase.auth.signInWithOtp({ phone, options:{ shouldCreateUser:true, data:{ taskbuddy_otp_request_id:requestId, taskbuddy_app:"customer" } } });
-        if(error) throw error;
+        const result = await taskBuddyPhoneOtp("send", phone, requestId);
         sessionStorage.setItem("taskbuddy_signup_phone", phone);
+        sessionStorage.setItem("taskbuddy_customer_otp_request_id", requestId);
+        sessionStorage.setItem("taskbuddy_customer_otp_challenge_id", result.challenge_id);
         $("sentTo").textContent = "OTP sent to " + phone;
         show("otpForm");
         startResendCooldown(60);
@@ -353,8 +364,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       const b=$("resendOtp"); busy(b,true);
       try {
         const requestId = newOtpRequestId();
-        const { error }=await supabase.auth.signInWithOtp({phone,options:{shouldCreateUser:true,data:{taskbuddy_otp_request_id:requestId,taskbuddy_app:"customer"}}});
-        if(error) throw error;
+        const result = await taskBuddyPhoneOtp("send", phone, requestId);
+        sessionStorage.setItem("taskbuddy_customer_otp_request_id", requestId);
+        sessionStorage.setItem("taskbuddy_customer_otp_challenge_id", result.challenge_id);
         $("otp").value="";
         startResendCooldown(60);
         status("OTP successfully sent.", "ok");
@@ -373,9 +385,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       if(!phone) return status("Mobile number is missing. Please start again.");
       const b=$("verifyOtp"); busy(b,true);
       try {
-        const { data,error }=await supabase.auth.verifyOtp({phone,token:$("otp").value.trim(),type:"sms"});
-        if(error) throw error;
-        if(!data.session) throw new Error("OTP verification did not return an active session.");
+        const requestId = sessionStorage.getItem("taskbuddy_customer_otp_request_id");
+        const challengeId = sessionStorage.getItem("taskbuddy_customer_otp_challenge_id");
+        if (!requestId || !challengeId) throw new Error("This OTP request is no longer active. Please request a new OTP.");
+        const result = await taskBuddyPhoneOtp("verify", phone, requestId, {
+          challenge_id: challengeId, otp: $("otp").value.trim()
+        });
+        if (!result.session?.access_token || !result.session?.refresh_token) throw new Error("Secure sign-in could not be created.");
+        const { error: sessionError } = await supabase.auth.setSession({
+          access_token: result.session.access_token, refresh_token: result.session.refresh_token
+        });
+        if (sessionError) throw sessionError;
+        sessionStorage.removeItem("taskbuddy_customer_otp_challenge_id");
         await ensureCustomerRole();
         show("profileForm");
         status("Mobile number verified.", "ok");
