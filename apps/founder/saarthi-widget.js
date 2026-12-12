@@ -57,6 +57,28 @@ export function mountSaarthi({ supabase, expectedRole, mount = document.body } =
   attach.addEventListener("click", () => filePicker.click());
   tools.append(mic, voice, attach);
   panel.append(head, log, status, tools, filePicker, fileList, form); root.append(launch, panel); mount.append(root);
+  const roleFeatureKey = ({ customer: "saarthi_customer_assistant", partner: "saarthi_partner_assistant", admin: "saarthi_admin_manager" })[expectedRole];
+  let aiEnabled = false;
+  const refreshAiAvailability = async () => {
+    try {
+      const { data, error } = await supabase.from("taskbuddy_feature_controls")
+        .select("feature_key,enabled").in("feature_key", ["saarthi_ai", roleFeatureKey]);
+      if (error) throw error;
+      const flags = Object.fromEntries((data || []).map(row => [row.feature_key, row.enabled]));
+      aiEnabled = flags.saarthi_ai === true && flags[roleFeatureKey] === true;
+    } catch (_) { aiEnabled = false; }
+    launch.hidden = !aiEnabled;
+    if (!aiEnabled) {
+      panel.classList.remove("open");
+      status.textContent = "SAARTHI is paused by Founder Admin. The app continues without AI.";
+    } else {
+      status.textContent = "SAARTHI is enabled · Role-secure assistance.";
+    }
+  };
+  refreshAiAvailability();
+  const aiControlChannel = supabase.channel("saarthi-controls-" + expectedRole)
+    .on("postgres_changes", { event: "*", schema: "public", table: "taskbuddy_feature_controls" }, refreshAiAvailability)
+    .subscribe();
   let conversationId = null, busy = false, lastReply = "";
   let pendingFiles = [];
   filePicker.addEventListener("change", () => {
@@ -83,6 +105,7 @@ export function mountSaarthi({ supabase, expectedRole, mount = document.body } =
   voice.addEventListener("click", () => { if (lastReply) speak(lastReply); else status.textContent = "अभी सुनाने के लिए कोई जवाब नहीं है।"; });
   const add = (text, who) => { const item = document.createElement("div"); item.className = "tb-saarthi-msg " + who; item.textContent = esc(text); log.append(item); log.scrollTop = log.scrollHeight; };
   launch.addEventListener("click", async () => {
+    if (!aiEnabled) { status.textContent = "SAARTHI is paused by Founder Admin."; return; }
     panel.classList.toggle("open");
     if (!panel.classList.contains("open")) return;
     input.focus();
@@ -106,6 +129,7 @@ export function mountSaarthi({ supabase, expectedRole, mount = document.body } =
     } catch (_) {}
   });
   form.addEventListener("submit", async (event) => {
+    if (!aiEnabled) { event.preventDefault(); status.textContent = "SAARTHI is paused by Founder Admin."; return; }
     event.preventDefault(); const message = input.value.trim(); if ((!message && !pendingFiles.length) || busy) return;
     busy = true; send.disabled = true; attach.disabled = true; status.textContent = "Checking secure session…"; add(message || "फ़ाइल भेजी गई", "user"); input.value = "";
     const uploadedPaths = [];
@@ -138,5 +162,5 @@ export function mountSaarthi({ supabase, expectedRole, mount = document.body } =
       add(message, "bot"); status.textContent = "Not connected";
     } finally { busy = false; send.disabled = false; attach.disabled = false; input.focus(); }
   });
-  return { destroy() { root.remove(); }, open() { if (!panel.classList.contains("open")) launch.click(); input.focus(); } };
+  return { destroy() { supabase.removeChannel(aiControlChannel); root.remove(); }, open() { if (aiEnabled) { if (!panel.classList.contains("open")) launch.click(); input.focus(); } } };
 }
