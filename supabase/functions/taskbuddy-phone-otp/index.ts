@@ -169,7 +169,60 @@ Deno.serve(async (req: Request) => {
     });
     if (verifyError) return json({ error: "OTP verification service is temporarily unavailable." }, 503, origin);
 
-    if (result === "verified") return json({ success: true, verified: true, app: appName }, 200, origin);
+    if (result === "verified") {
+      const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+      if (!anonKey) return json({ error: "Secure sign-in is temporarily unavailable." }, 503, origin);
+      const { data: existingRows, error: lookupError } = await supabase.rpc("taskbuddy_lookup_auth_user_by_phone", { p_phone: phone });
+      if (lookupError) return json({ error: "Account verification is temporarily unavailable." }, 503, origin);
+      const existing = Array.isArray(existingRows) ? existingRows[0] : null;
+      const role = appName;
+      const passwordBytes = new Uint8Array(48);
+      crypto.getRandomValues(passwordBytes);
+      const temporaryPassword = "TbOtp-" + [...passwordBytes].map((b) => b.toString(16).padStart(2, "0")).join("") + "!a9";
+      let userId: string;
+      if (existing) {
+        const existingRole = String(existing.app_metadata?.taskbuddy_role ?? "");
+        if (existing.phone_confirmed_at || (existingRole && existingRole !== role)) {
+          return json({ error: "This mobile number already has a TaskBuddy account. Please use Google login for that account." }, 409, origin);
+        }
+        const { data: updated, error: updateError } = await supabase.auth.admin.updateUserById(existing.user_id, {
+          password: temporaryPassword,
+          phone_confirm: true,
+          app_metadata: { ...(existing.app_metadata || {}), taskbuddy_role: role, taskbuddy_otp_verified: true, taskbuddy_otp_app: appName },
+          user_metadata: { taskbuddy_app: appName, taskbuddy_otp_request_id: requestId },
+        });
+        if (updateError || !updated.user) {
+          console.error("OTP account activation failed", updateError?.message ?? "unknown");
+          return json({ error: "Your verified account could not be activated. Please retry." }, 503, origin);
+        }
+        userId = updated.user.id;
+      } else {
+        const { data: created, error: createUserError } = await supabase.auth.admin.createUser({
+          phone, password: temporaryPassword, phone_confirm: true,
+          app_metadata: { taskbuddy_role: role, taskbuddy_otp_verified: true, taskbuddy_otp_app: appName },
+          user_metadata: { taskbuddy_app: appName, taskbuddy_otp_request_id: requestId },
+        });
+        if (createUserError || !created.user) {
+          console.error("OTP account creation failed", createUserError?.message ?? "unknown");
+          return json({ error: "This mobile number could not be registered. If you already have an account, use Google login." }, 409, origin);
+        }
+        userId = created.user.id;
+      }
+      const loginClient = createClient(Deno.env.get("SUPABASE_URL")!, anonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: login, error: loginError } = await loginClient.auth.signInWithPassword({ phone, password: temporaryPassword });
+      if (loginError || !login.session || login.user?.id !== userId) {
+        console.error("OTP session issue", loginError?.message ?? "session_missing");
+        return json({ error: "Mobile verified, but secure sign-in could not finish. Please use Google login or contact support." }, 503, origin);
+      }
+      return json({ success: true, verified: true, app: appName, session: {
+        access_token: login.session.access_token,
+        refresh_token: login.session.refresh_token,
+        expires_in: login.session.expires_in,
+        token_type: login.session.token_type,
+      } }, 200, origin);
+    }
     const messages: Record<string, string> = {
       not_found: "This OTP belongs to a different mobile number, app or request.",
       already_used: "This OTP has already been used. Request a new OTP.",
