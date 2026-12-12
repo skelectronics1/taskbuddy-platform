@@ -24,16 +24,23 @@ Deno.serve(async(req:Request)=>{
   const body=await req.json().catch(()=>({}));
   const bookingId=String(body.booking_id??"");
   if(!/^[0-9a-f-]{36}$/i.test(bookingId))return json({success:false,error:"A valid booking ID is required."},400);
-  const {data:flag,error:flagError}=await admin.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","booking_completion_otp").maybeSingle();
-  if(flagError||!flag?.enabled)return json({success:false,error:"Customer completion OTP is disabled by Founder Admin."},503);
   const {data:booking,error:bookingError}=await admin.from("bookings").select("id,customer_user_id,partner_user_id,booking_status").eq("id",bookingId).maybeSingle();
   if(bookingError||!booking)return json({success:false,error:"Booking not found."},404);
   if(booking.booking_status!=="awaiting_customer_approval"||!booking.partner_user_id)return json({success:false,error:"Booking is not awaiting Customer completion approval."},409);
   if(booking.customer_user_id===user.id && roles.includes("customer")) role="customer";
   else if(booking.partner_user_id===user.id && roles.includes("partner")) role="partner";
   else return json({success:false,error:"This account is not a participant in this booking."},403);
+  const requiredFlags=role==="partner"?["booking_completion_otp","partner_app","partner_completion_verification"]:["booking_completion_otp","customer_app"];
+  const {data:flags,error:flagsError}=await admin.from("taskbuddy_feature_controls").select("feature_key,enabled").in("feature_key",requiredFlags);
+  if(flagsError)throw flagsError;
+  const enabledFlags=Object.fromEntries((flags??[]).map((x:any)=>[x.feature_key,x.enabled]));
+  if(requiredFlags.some(key=>enabledFlags[key]!==true))return json({success:false,error:"Customer completion verification is currently disabled by Founder Admin."},503);
   if(role==="customer"){
    if(booking.customer_user_id!==user.id)return json({success:false,error:"This booking does not belong to your Customer account."},403);
+   const {data:recent,error:recentError}=await admin.from("booking_completion_challenges").select("id,created_at",{count:"exact"}).eq("customer_user_id",user.id).gt("created_at",new Date(Date.now()-60*60*1000).toISOString()).order("created_at",{ascending:false}).limit(6);
+   if(recentError)throw recentError;
+   if((recent?.length??0)>=5)return json({success:false,error:"Completion OTP limit reached. Try again after one hour."},429);
+   if(recent?.[0]&&Date.now()-new Date(recent[0].created_at).getTime()<30_000)return json({success:false,error:"Please wait 30 seconds before requesting another completion code."},429);
    const {error:expireError}=await admin.from("booking_completion_challenges").update({consumed_at:new Date().toISOString()}).eq("booking_id",bookingId).is("consumed_at",null);
    if(expireError)throw expireError;
    const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,"0");
