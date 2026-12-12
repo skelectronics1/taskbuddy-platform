@@ -19,8 +19,8 @@
       "releaseNotes": "KYC-independent skill declarations, Partner profile editing, Admin-controlled workstation, live progress, support and feedback history."
     },
     "founderAdmin": {
-      "version": "0.2.16",
-      "versionCode": 17,
+      "version": "0.2.17",
+      "versionCode": 18,
       "platform": "Android"
     },
     "adminWebsite": {
