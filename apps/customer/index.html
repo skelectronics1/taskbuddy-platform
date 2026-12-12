@@ -746,9 +746,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       const host=$("myBookingsList"); host.textContent="Loading your bookings…";
       try {
         const user=await getCustomerSession();
-        const {data,error}=await supabase.from("bookings").select("id,booking_number,partner_user_id,service_category_id,task_description,requested_date,requested_time,booking_status,payment_status,estimated_subtotal,platform_fee,gst_amount,estimated_total,advance_percent,created_at").eq("customer_user_id",user.id).order("created_at",{ascending:false}).limit(50);
+        const {data,error}=await supabase.from("bookings").select("id,booking_number,partner_user_id,service_category_id,task_description,requested_date,requested_time,booking_status,payment_status,estimated_subtotal,platform_fee,gst_amount,estimated_total,advance_percent,quote_approved_at,created_at").eq("customer_user_id",user.id).order("created_at",{ascending:false}).limit(50);
         if(error)throw error;
-        const rows=data||[];
+        const rows=data||[];\n        const {data:cashfreeSwitch,error:cashfreeSwitchError}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","cashfree_payments").maybeSingle();if(cashfreeSwitchError)throw cashfreeSwitchError;const cashfreeEnabled=cashfreeSwitch?.enabled===true;
         const ids=[...new Set(rows.map(x=>x.service_category_id).filter(Boolean))];
         let categories=[];
         if(ids.length){const r=await supabase.from("service_categories").select("id,name").in("id",ids);if(r.error)throw r.error;categories=r.data||[];}
@@ -789,7 +789,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             cancel.addEventListener("click",async()=>{if(!window.confirm("Cancel this TaskBuddy booking request?"))return;cancel.disabled=true;try{const {error}=await supabase.from("bookings").update({booking_status:"cancelled",cancellation_reason:"Cancelled by Customer in the app.",updated_at:new Date().toISOString()}).eq("id",row.id);if(error)throw error;status("Booking cancelled. Admin and Partner receive the update.","ok");await loadMyBookings();}catch(e){status(e.message||"Booking could not be cancelled.");cancel.disabled=false;}});
             item.appendChild(cancel);
           }
-          if(Number(row.estimated_total||0)>0 && row.payment_status!=="paid" && row.booking_status!=="cancelled"){
+          if(Number(row.estimated_total||0)>0 && row.booking_status!=="cancelled"){
+            const quote=document.createElement("div");quote.className="notice";quote.style.marginTop="8px";
+            quote.textContent="Founder quote: Base ₹"+Number(row.estimated_subtotal||0).toFixed(2)+" + Platform fee ₹"+Number(row.platform_fee||0).toFixed(2)+" + GST ₹"+Number(row.gst_amount||0).toFixed(2)+" = Total ₹"+Number(row.estimated_total||0).toFixed(2)+". Advance: "+Number(row.advance_percent||50)+"%.";
+            item.appendChild(quote);
+            if(!row.quote_approved_at){
+              const approve=document.createElement("button");approve.type="button";approve.textContent="Review & approve final quote";approve.style.marginTop="8px";
+              approve.addEventListener("click",async()=>{if(!window.confirm("I have reviewed and approve the final TaskBuddy scope and price of ₹"+Number(row.estimated_total||0).toFixed(2)+". Continue?"))return;approve.disabled=true;try{const {error}=await supabase.from("bookings").update({quote_approved_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",row.id).is("quote_approved_at",null);if(error)throw error;status("Final quote approved. Payment remains disabled until Founder enables the gateway.","ok");await loadMyBookings();}catch(e){status(e.message||"Quote approval could not be saved.");approve.disabled=false;}});
+              item.appendChild(approve);
+            }else{const approved=document.createElement("small");approved.textContent="Quote approved by you on "+new Date(row.quote_approved_at).toLocaleString()+".";item.appendChild(approved);}
+          }
+          if(Number(row.estimated_total||0)>0 && row.quote_approved_at && cashfreeEnabled && row.payment_status!=="paid" && row.booking_status!=="cancelled"){
             const paymentButton=document.createElement("button");paymentButton.type="button";paymentButton.textContent=row.payment_status==="advance_paid"||row.payment_status==="partially_paid"?"Pay remaining balance (Sandbox)":"Pay advance (Sandbox)";paymentButton.style.marginTop="8px";
             paymentButton.addEventListener("click",async()=>{
               paymentButton.disabled=true;paymentButton.textContent="Preparing secure checkout…";
