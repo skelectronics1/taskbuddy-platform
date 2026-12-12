@@ -77,6 +77,10 @@ jobs:
           if [ -f apps/${{ matrix.app }}/saarthi-widget.js ]; then cp apps/${{ matrix.app }}/saarthi-widget.js apps/${{ matrix.app }}/www/saarthi-widget.js; fi
           if [ "${{ matrix.app }}" = "founder" ]; then cp apps/founder/admin.js apps/founder/www/admin.js; cp apps/founder/booking-controls.js apps/founder/www/booking-controls.js; fi
 
+      - name: Bundle Customer native Google authentication
+        if: matrix.app == 'customer'
+        run: npx --yes esbuild@0.25.12 apps/customer/native-google-auth.js --bundle --format=esm --platform=browser --target=es2020 --outfile=apps/customer/www/native-google-auth.bundle.js
+
       - name: Generate Android project
         run: npm run android:add:${{ matrix.app }}
 
@@ -166,6 +170,12 @@ jobs:
             if [ "$attempt" -lt 3 ]; then sleep $((attempt * 60)); fi
           done
           exit 1
+
+      - name: Print Customer debug signing SHA-1 for Google Cloud
+        if: matrix.app == 'customer'
+        run: |
+          echo "Customer Android package: com.taskbuddy.customer"
+          keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey | grep -E "SHA1:|SHA256:"
 
       - name: Name APK for public release
         run: |
