@@ -49,7 +49,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .tb-route-label{position:relative;z-index:1;flex:1;min-width:0;text-align:center;color:#e8f6ff;font-size:10px;font-weight:750;text-shadow:0 1px 8px #001a2b}
 @media(prefers-reduced-motion:no-preference){.tb-route-node{animation:tbRoutePulse 2.8s ease-in-out infinite}.tb-route-node:nth-of-type(3){animation-delay:.45s}.tb-route-node:nth-of-type(5){animation-delay:.9s}@keyframes tbRoutePulse{0%,100%{box-shadow:0 0 8px rgba(85,199,255,.2)}50%{box-shadow:0 0 18px rgba(85,199,255,.5)}}}
 </style>
-<link rel="icon" type="image/svg+xml" href="./taskbuddy-icon.svg"><link rel="manifest" href="./manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TaskBuddy Partner"></head>
+<link rel="icon" type="image/svg+xml" href="./taskbuddy-icon.svg"><link rel="manifest" href="./manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TaskBuddy Partner">
+<style id="taskbuddy-readable-text">
+  :root{font-size:16px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  small,.hint,.foot,.tag,.eyebrow,.notice,.status,.admin-muted,.admin-kpi span,.admin-table,.demo-pill,.demo-warning,.map-status,.service-card small,.demo-item small,.tb-route-label,.tbw-muted,.tbw-pill,.tb-saarthi-filelist{font-size:max(12px,.75rem)!important;line-height:1.45}
+  label,.admin-form label{font-size:max(13px,.8125rem)!important;line-height:1.4}
+  button,.admin-nav button{min-height:44px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+  input,select,textarea{font-size:max(14px,.875rem)!important;line-height:1.4}
+  p,small,label,button,th,td,.notice,.status,.admin-content,.home-card,.demo-view{overflow-wrap:anywhere}
+  .admin-table{font-size:12px!important}
+  @media(max-width:380px){body{padding:10px}.panel,.workspace{padding:14px}.admin-content{overflow-x:auto}}
+</style>
+</head>
 <body><div id="taskbuddy-splash" aria-label="TaskBuddy loading" role="status"><div class="tb-splash-logo"><img src="./taskbuddy-icon.svg" alt=""></div><div class="tb-splash-name">TaskBuddy Partner</div><div class="tb-splash-tag">Your skills. Your work. Your earnings.</div></div>
 <main class="shell">
 <div class="brand"><img class="brand-logo" src="./taskbuddy-icon.svg" alt="TaskBuddy app logo"><div><strong>TaskBuddy Partner</strong><small>Your skills. Your work. Your earnings.</small></div></div>
