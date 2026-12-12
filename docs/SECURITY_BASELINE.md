@@ -9,7 +9,7 @@
 - RLS is enabled on all six current public tables, including `customer_profiles`. Customer profile read/create/update policies are owner-scoped; verified-phone checks use a private-schema function that checks only the caller's own Auth record. Customer/Partner conversation and message rows are owner-scoped; Admin alerts are assigned-Admin scoped; Partner KYC reads are own-case scoped; final KYC decisions require an Admin identity.
 - The one-time Admin allowlist has RLS enabled, no client policies, and service-role-only table grants.
 - SAARTHI attachments use a private Storage bucket with authenticated per-user folder policies, allowed MIME types and a 12 MiB object limit.
-- The Admin website is the only web output. Customer and Partner are Android-only app surfaces.
+- All three roles are Android-only app surfaces. No website output is maintained.
 - Admin Worker responses add CSP, HSTS, clickjacking, MIME-sniffing, referrer, cross-origin and permissions headers. Admin authentication JavaScript is externalized so the CSP does not need inline script execution.
 - Pull requests run CodeQL security-extended analysis, Gitleaks secret scanning and npm dependency audit.
 
@@ -22,7 +22,7 @@
 
 ## Required before production release
 
-1. Wait for CodeQL, Gitleaks, dependency audit, Cloudflare Worker/Pages build and all three Android CI builds to pass on the same commit.
+1. Wait for CodeQL, Gitleaks, dependency audit and all three Android CI builds to pass on the same commit.
 2. Enable GitHub branch protection/ruleset for `main`: require pull requests, require the Security checks and build checks, require conversation resolution, block force pushes and deletion. Require at least one independent approval where a second maintainer is available.
 3. Enable Supabase Auth leaked-password protection in the Auth password security settings.
 4. Run cross-role tests with separate Customer, Partner and Founder accounts, including attempts to read each other's conversations, messages, attachments, KYC records and alerts.
