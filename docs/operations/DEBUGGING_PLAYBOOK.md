@@ -97,3 +97,21 @@ Do not invent an error code if the application has not emitted one. Preserve the
 ## Known boundary
 
 Current diagnostics are static/read-only. Live booking, payment, OTP, Maps, push, KYC and real AI flows need their respective provider credentials, deployed functions and test accounts before they can be reported as verified.
+
+## Central Diagnostics Centre
+
+After the diagnostics release is merged and deployed, open the private Founder/Admin workspace and select **Diagnostics**.
+
+Each event includes:
+- app surface and version (Customer, Partner or Admin)
+- severity and stable error code
+- sanitized error message and stack trace
+- request/correlation ID, timestamp, screen, feature, route and HTTP status
+- lifecycle status: Open, Investigating, Fixed, Verified or Ignored
+- Admin note and resolution timestamp
+
+Use the request ID to correlate a client event with Supabase Edge Function logs. Never paste raw access tokens, OTPs, passwords, full phone numbers, emails, Aadhaar/PAN values, signed URLs or request bodies into Admin notes.
+
+Client telemetry is session-authenticated. Errors before login/signup completion may not be written to the central table; inspect the relevant Supabase function logs for those events. A missing event is not proof that no error occurred.
+
+**Current rollout:** The Supabase diagnostics table and authenticated ingestion function are deployed. App capture and Admin UI are on PR #10 and are not production-live until CI passes and the PR is merged.
