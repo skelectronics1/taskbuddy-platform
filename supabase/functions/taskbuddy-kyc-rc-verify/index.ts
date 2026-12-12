@@ -58,7 +58,7 @@ Deno.serve(async (req: Request) => {
   const vehicleNumber = input.vehicle_number.toUpperCase().replace(/[\s-]/g, "");
   const standardPlate = /^[A-Z]{2}[0-9]{1,2}[A-Z]{0,3}[0-9]{1,4}$/.test(vehicleNumber);
   const bharatPlate = /^[0-9]{2}BH[0-9]{4}[A-Z]{1,2}$/.test(vehicleNumber);
-  if (!standardPlate && !bharatPlate) return json({ error: "Enter a valid Indian vehicle registration number." }, 400, origin);
+  if (vehicleNumber.length < 6 || vehicleNumber.length > 10 || (!standardPlate && !bharatPlate)) return json({ error: "Enter a valid Indian vehicle registration number (6–10 characters)." }, 400, origin);
 
   const service = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false }
