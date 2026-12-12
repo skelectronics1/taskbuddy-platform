@@ -2,6 +2,12 @@ name: Android Debug APKs
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/android-debug-build.yml'
+      - 'package.json'
+      - 'apps/**'
+      - 'packages/**'
   push:
     paths:
       - '.github/workflows/android-debug-build.yml'
@@ -13,6 +19,24 @@ permissions:
   contents: read
 
 jobs:
+  validate-admin-web:
+    name: Validate private Admin website assets
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check Admin website scripts and assets
+        run: |
+          test -f apps/admin-web/index.html
+          test -f apps/admin-web/saarthi-widget.js
+          node --check apps/admin-web/saarthi-widget.js
+          grep -q 'bootstrap-founder-admin' apps/admin-web/index.html
+          grep -q 'bootstrap-founder-admin' apps/founder/www/index.html
+
   build-debug-apk:
     name: Build ${{ matrix.app }} debug APK
     runs-on: ubuntu-latest
