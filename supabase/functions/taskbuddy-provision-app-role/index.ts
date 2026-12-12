@@ -59,6 +59,9 @@ Deno.serve(async (req: Request) => {
       return json(origin, 403, { error: "This account is not registered for the requested TaskBuddy app. Verify your mobile number in that app first." });
     }
     const admin = adminClient();
+    const featureKey = role === "partner" ? "partner_app" : "customer_app";
+    const { data: appFeature, error: appFeatureError } = await admin.from("taskbuddy_feature_controls").select("enabled").eq("feature_key",featureKey).maybeSingle();
+    if (appFeatureError || !appFeature?.enabled) return json(origin, 503, { error: "This TaskBuddy app is temporarily disabled by Founder Admin." });
     const { error: updateError } = await admin.auth.admin.updateUserById(user.id, {
       app_metadata: {
         ...(user.app_metadata || {}),
