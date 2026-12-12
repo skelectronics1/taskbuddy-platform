@@ -106,6 +106,30 @@ jobs:
               path.write_text(manifest)
           PY
 
+      - name: Register Partner Google OAuth app return link
+        if: matrix.app == 'partner'
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("apps/partner/android/app/src/main/AndroidManifest.xml")
+          manifest = path.read_text()
+          if 'android:scheme="taskbuddypartner"' not in manifest:
+              pattern = r'(<activity\b[^>]*android:name="\.MainActivity"[^>]*>)'
+              match = re.search(pattern, manifest)
+              if not match:
+                  raise SystemExit("Partner MainActivity not found in AndroidManifest.xml")
+              intent_filter = """
+                      <intent-filter>
+                          <action android:name="android.intent.action.VIEW" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.BROWSABLE" />
+                          <data android:scheme="taskbuddypartner" android:host="auth" android:path="/callback" />
+                      </intent-filter>"""
+              manifest = manifest[:match.end()] + intent_filter + manifest[match.end():]
+              path.write_text(manifest)
+          PY
+
       - name: Set up Python for Android icon generation
         uses: actions/setup-python@v5
         with:
