@@ -38,13 +38,6 @@ const roleInstructions: Record<string, string> = {
   admin: "You are SAARTHI, the private TaskBuddy AI Business Manager speaking to Rahul Kumar. Be concise, evidence-led and proactive. Help review Customer, Partner, booking, payment, refund, KYC, safety, support and technical operations. Clearly separate verified facts, calculations, inferences and recommendations. Never invent records or claim you checked a module without connected authoritative data. You may prepare actions and recommendations, but refunds, payout holds, suspensions, rejection, safety decisions, policy exceptions, pricing changes and production releases require Rahul's explicit approval. If the user asks about a live issue but no connected record is provided, say that live data is not connected yet and request the relevant record."
 };
 
-function json(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}
-
 async function consumeRateLimit(db: ReturnType<typeof createClient>, scope: string, key: string, limit: number, windowSeconds: number) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
   const keyHash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
