@@ -738,13 +738,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       const host=$("myBookingsList"); host.textContent="Loading your bookings…";
       try {
         const user=await getCustomerSession();
-        const {data,error}=await supabase.from("bookings").select("id,booking_number,service_category_id,task_description,requested_date,requested_time,booking_status,payment_status,estimated_subtotal,platform_fee,gst_amount,estimated_total,advance_percent,created_at").eq("customer_user_id",user.id).order("created_at",{ascending:false}).limit(50);
+        const {data,error}=await supabase.from("bookings").select("id,booking_number,partner_user_id,service_category_id,task_description,requested_date,requested_time,booking_status,payment_status,estimated_subtotal,platform_fee,gst_amount,estimated_total,advance_percent,created_at").eq("customer_user_id",user.id).order("created_at",{ascending:false}).limit(50);
         if(error)throw error;
         const rows=data||[];
         const ids=[...new Set(rows.map(x=>x.service_category_id).filter(Boolean))];
         let categories=[];
         if(ids.length){const r=await supabase.from("service_categories").select("id,name").in("id",ids);if(r.error)throw r.error;categories=r.data||[];}
         const names=new Map(categories.map(x=>[x.id,x.name]));
+        const partnerIds=[...new Set(rows.map(x=>x.partner_user_id).filter(Boolean))];
+        let partnerProfiles=[];
+        if(partnerIds.length){const pr=await supabase.from("partner_profiles").select("user_id,display_name,city,state").in("user_id",partnerIds);if(pr.error)throw pr.error;partnerProfiles=pr.data||[];}
+        const partnerNames=new Map(partnerProfiles.map(x=>[x.user_id,x.display_name]));
         const bookingSelect=$("supportBooking"); bookingSelect.replaceChildren(new Option("Not related to a booking",""));
         for(const row of rows)bookingSelect.add(new Option("#"+row.booking_number+" · "+(names.get(row.service_category_id)||"Task request"),row.id));
         host.replaceChildren();
@@ -757,6 +761,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           const state=document.createElement("span");state.className="demo-pill";state.textContent=String(row.booking_status||"requested").replaceAll("_"," ").toUpperCase();
           const pay=document.createElement("small");pay.textContent="Payment: "+String(row.payment_status||"pending").replaceAll("_"," ")+" · Total: ₹"+Number(row.estimated_total||0).toFixed(2)+" (Base ₹"+Number(row.estimated_subtotal||0).toFixed(2)+" + Platform Fee ₹"+Number(row.platform_fee||0).toFixed(2)+" + GST ₹"+Number(row.gst_amount||0).toFixed(2)+")";
           item.append(title,detail,desc,state,pay);
+          if(row.partner_user_id){const assigned=document.createElement("small");assigned.textContent="Assigned Partner: "+(partnerNames.get(row.partner_user_id)||"TaskBuddy Partner");item.appendChild(assigned);}
           const progress=document.createElement("div");progress.className="tb-booking-progress";
           const stages=["requested","matching","assigned","partner_en_route","in_progress","awaiting_customer_approval","completed"],stageIndex=stages.indexOf(row.booking_status);
           for(let i=0;i<stages.length;i++){const step=document.createElement("span");if(stageIndex>=i)step.className="done";progress.appendChild(step);}
