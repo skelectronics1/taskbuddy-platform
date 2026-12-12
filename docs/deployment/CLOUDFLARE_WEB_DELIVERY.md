@@ -32,6 +32,11 @@ Cloudflare Access is an additional perimeter control, not a replacement for Supa
 - Do not claim public production OAuth verification until an owned domain is registered, verified, added to the OAuth authorized domains, and the homepage/Privacy Policy/Terms are available on that verified domain.
 - Admin continues to use its Founder email/password flow unless the Owner explicitly changes that policy.
 
+
+## Supabase browser-origin allowlists — pending exact Pages hostnames
+
+The current `bootstrap-founder-admin`, `taskbuddy-provision-app-role`, `saarthi-chat`, and `taskbuddy-phone-otp` Edge Function sources contain the legacy `taskbuddy-platform.pages.dev` origin allowlist. Before switching browser traffic to the three new Pages projects, update the appropriate function CORS allowlists with the exact Customer, Partner, and Admin production origins. Permit only Customer/Partner preview origins if required; do not broadly allow arbitrary `*.pages.dev` origins and do not allow public Admin preview hosts. Deploy the updated functions and verify OPTIONS preflight plus authenticated calls from each final origin. The exact Pages hostnames are intentionally not guessed before the projects are created.
+
 ## Deployment verification checklist
 
 - Each Pages project is connected to the intended GitHub repository and `main` branch.
