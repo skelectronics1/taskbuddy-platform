@@ -355,6 +355,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         const requestId = newOtpRequestId();
         const { error }=await supabase.auth.signInWithOtp({phone,options:{shouldCreateUser:true,data:{taskbuddy_otp_request_id:requestId,taskbuddy_app:"customer"}}});
         if(error) throw error;
+        $("otp").value="";
         startResendCooldown(60);
         status("OTP successfully sent.", "ok");
       } catch(err){ status(authErrorMessage(err, "send")); }
