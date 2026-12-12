@@ -19,7 +19,8 @@ Deno.serve(async(req:Request)=>{
   const {data:auth,error:authError}=await userClient.auth.getUser();
   const user=auth.user;if(authError||!user)return json({success:false,error:"Session is invalid."},401);
   const role=user.app_metadata?.taskbuddy_role;
-  const selectedApp=user.user_metadata?.taskbuddy_app??user.app_metadata?.taskbuddy_role;\n  if(!["customer","partner"].includes(role)||selectedApp!==role)return json({success:false,error:"Only the active Customer or Partner app can use completion verification."},403);
+  const selectedApp=user.user_metadata?.taskbuddy_app??user.app_metadata?.taskbuddy_role;
+  if(!["customer","partner"].includes(role)||selectedApp!==role)return json({success:false,error:"Only the active Customer or Partner app can use completion verification."},403);
   const body=await req.json().catch(()=>({}));
   const bookingId=String(body.booking_id??"");
   if(!/^[0-9a-f-]{36}$/i.test(bookingId))return json({success:false,error:"A valid booking ID is required."},400);
