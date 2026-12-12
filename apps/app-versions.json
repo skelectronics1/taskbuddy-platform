@@ -7,8 +7,8 @@
   },
   "apps": {
     "customer": {
-      "version": "0.1.10",
-      "versionCode": 11,
+      "version": "0.1.11",
+      "versionCode": 12,
       "platform": "Android",
       "releaseNotes": "Optional specialist skill selection; specialist bookings require an Admin-approved Partner skill document. SAARTHI remains Admin-gated."
     },
