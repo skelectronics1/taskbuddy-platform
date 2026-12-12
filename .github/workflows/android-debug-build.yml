@@ -38,7 +38,7 @@ jobs:
           test -f apps/admin-web/index.html
           test -f apps/admin-web/saarthi-widget.js
           node --check apps/admin-web/saarthi-widget.js
-          grep -q 'bootstrap-founder-admin' apps/admin-web/index.html
+          grep -q 'bootstrap-founder-admin' apps/admin-web/admin.js
           grep -q 'bootstrap-founder-admin' apps/founder/www/index.html
           for app in customer partner founder; do
             test -f "apps/$app/www/saarthi-widget.js"
