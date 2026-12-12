@@ -96,6 +96,97 @@ jobs:
       - name: Sync web assets and Capacitor plugins
         run: npm run android:sync:${{ matrix.app }}
 
+      - name: Declare and request essential Android permissions
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path("apps/\${{ matrix.app }}/android/app/src/main")
+          manifest_path = root / "AndroidManifest.xml"
+          manifest = manifest_path.read_text()
+          permissions = [
+              "android.permission.ACCESS_COARSE_LOCATION",
+              "android.permission.ACCESS_FINE_LOCATION",
+              "android.permission.POST_NOTIFICATIONS",
+          ]
+          for permission in permissions:
+              tag = f'<uses-permission android:name="{permission}" />'
+              if permission not in manifest:
+                  manifest = manifest.replace("<application", f"    {tag}\\n    <application", 1)
+          manifest_path.write_text(manifest)
+
+          java_files = list(root.rglob("MainActivity.java"))
+          kotlin_files = list(root.rglob("MainActivity.kt"))
+          if java_files:
+              path = java_files[0]
+              source = path.read_text()
+              if "requestTaskBuddyStartupPermissions" not in source:
+                  source = source.replace(
+                      "import com.getcapacitor.BridgeActivity;",
+                      """import com.getcapacitor.BridgeActivity;
+          import android.Manifest;
+          import android.content.pm.PackageManager;
+          import android.os.Build;
+          import android.os.Bundle;
+          import java.util.ArrayList;"""
+                  )
+                  source = source.replace(
+                      "public class MainActivity extends BridgeActivity {",
+                      """public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  requestTaskBuddyStartupPermissions();
+              }
+
+              private void requestTaskBuddyStartupPermissions() {
+                  ArrayList<String> missing = new ArrayList<>();
+                  if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED)
+                      missing.add(Manifest.permission.ACCESS_COARSE_LOCATION);
+                  if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED)
+                      missing.add(Manifest.permission.ACCESS_FINE_LOCATION);
+                  if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                      missing.add(Manifest.permission.POST_NOTIFICATIONS);
+                  if (!missing.isEmpty()) requestPermissions(missing.toArray(new String[0]), 7401);
+              }"""
+                  )
+                  path.write_text(source)
+          elif kotlin_files:
+              path = kotlin_files[0]
+              source = path.read_text()
+              if "requestTaskBuddyStartupPermissions" not in source:
+                  source = source.replace(
+                      "import com.getcapacitor.BridgeActivity",
+                      """import com.getcapacitor.BridgeActivity
+          import android.Manifest
+          import android.content.pm.PackageManager
+          import android.os.Build
+          import android.os.Bundle"""
+                  )
+                  source = source.replace(
+                      "class MainActivity : BridgeActivity() {",
+                      """class MainActivity : BridgeActivity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  requestTaskBuddyStartupPermissions()
+              }
+
+              private fun requestTaskBuddyStartupPermissions() {
+                  val missing = mutableListOf<String>()
+                  if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED)
+                      missing.add(Manifest.permission.ACCESS_COARSE_LOCATION)
+                  if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED)
+                      missing.add(Manifest.permission.ACCESS_FINE_LOCATION)
+                  if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                      missing.add(Manifest.permission.POST_NOTIFICATIONS)
+                  if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), 7401)
+              }"""
+                  )
+                  path.write_text(source)
+          else:
+              raise SystemExit("Capacitor MainActivity source not found; refusing to build without runtime permission flow")
+          PY
+
       - name: Register Customer Google OAuth app return link
         if: matrix.app == 'customer'
         run: |
