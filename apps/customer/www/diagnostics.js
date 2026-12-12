@@ -60,7 +60,7 @@ export function initTaskBuddyDiagnostics({ supabase, appId, appVersion = "unknow
   window.fetch = async (...args) => {
     const url = typeof args[0] === "string" ? args[0] : args[0]?.url || "";
     const response = await originalFetch(...args);
-    if (response.status >= 500 && !url.includes("/taskbuddy-error-ingest")) {
+    if ((response.status >= 500 || response.status === 403 || response.status === 404) && !url.includes("/taskbuddy-error-ingest")) {
       const path = (() => { try { return new URL(url, location.href).pathname; } catch { return "unknown"; } })();
       let serverError = null;
       try { serverError = await response.clone().json(); } catch { /* never record raw response bodies */ }
@@ -69,7 +69,8 @@ export function initTaskBuddyDiagnostics({ supabase, appId, appVersion = "unknow
       error.code = serverError?.code || serverError?.error_code || "";
       void send(error, {
         source: "fetch",
-        errorCode: serverError?.error_code || (response.status >= 500 ? "TB-HTTP-SERVER" : "TB-HTTP-ERROR"),
+        errorCode: serverError?.error_code || (response.status >= 500 ? "TB-HTTP-SERVER" : response.status === 403 ? "TB-PERM-HTTP" : "TB-NET-NOT-FOUND"),
+        severity: response.status >= 500 ? "error" : "warning",
         httpStatus: response.status,
         operation: redact(path, 100),
         feature: getScreen()
