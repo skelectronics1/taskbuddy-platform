@@ -26,7 +26,8 @@ const required = [
   "docs/operations/DEBUGGING_PLAYBOOK.md",
   "apps/customer/diagnostics.js", "apps/partner/diagnostics.js", "apps/founder/diagnostics.js",
   "supabase/functions/taskbuddy-error-ingest/index.ts",
-  "supabase/migrations/20261213010000_taskbuddy_central_error_diagnostics.sql"
+  "supabase/migrations/20261213010000_taskbuddy_central_error_diagnostics.sql",
+  "apps/founder/www/admin.js", "apps/founder/www/booking-controls.js"
 ];
 for (const p of required) exists(p) ? ok(`file exists: ${p}`) : fail(`missing required file: ${p}`);
 
@@ -82,6 +83,10 @@ for (const app of ["customer","partner","founder"]) {
   if (exists(source) && exists(web) && read(source) === read(web)) ok(`${app} diagnostics source and web/Android copy match`);
   else fail(`${app} diagnostics source/www copy missing or out of sync`);
 }
+if (exists("apps/founder/admin.js") && exists("apps/founder/www/admin.js") && read("apps/founder/admin.js") === read("apps/founder/www/admin.js")) ok("Founder Admin JS source and web/Android copy match");
+else fail("Founder Admin JS source/www copy missing or out of sync");
+if (read("scripts/write-web-version.mjs").includes('"diagnostics.js"')) ok("Customer Pages build copies the diagnostics module");
+else fail("Customer Pages build does not copy diagnostics.js");
 for (const app of ["customer","partner"]) {
   const html = read(`apps/${app}/index.html`);
   if (html.includes("initTaskBuddyDiagnostics")) ok(`${app} app initializes central diagnostics`);
