@@ -600,24 +600,19 @@ async function syncPartnerNow(){
  if(partnerSyncBusy||!navigator.onLine)return;
  partnerSyncBusy=true;
  try{
-  const {data:{session}}=await supabase.auth.getSession();
-  const user=session?.user;
+  const {data:{session}}=await supabase.auth.getSession(),user=session?.user;
   if(!user||!isTaskBuddyAppRole(user,"partner"))return;
   const [{data:profile,error:profileError},{count:bookingCount,error:bookingError}]=await Promise.all([
    supabase.from("partner_profiles").select("display_name,onboarding_status,availability_status,city,state,vehicle_type,pet_care_opt_in,updated_at").eq("user_id",user.id).maybeSingle(),
    supabase.from("bookings").select("id",{count:"exact",head:true}).eq("partner_user_id",user.id)
   ]);
-  if(profileError)throw profileError;
-  if(bookingError)throw bookingError;
-  if(profile){
-   $("welcome").textContent="Welcome"+(profile.display_name?", "+profile.display_name:"")+"!";
-   $("registrationStatus").textContent="Current status: "+profile.onboarding_status+". Availability: "+profile.availability_status+". Final activation requires Admin KYC approval.";
-  }
+  if(profileError)throw profileError;if(bookingError)throw bookingError;
+  if(profile){$("welcome").textContent="Welcome"+(profile.display_name?", "+profile.display_name:"")+"!";$("registrationStatus").textContent="Current status: "+profile.onboarding_status+". Availability: "+profile.availability_status+". Founder activation and provider verification are required before live jobs.";}
   await loadPartnerOnboarding();
+  await Promise.all([loadPartnerOffers(),loadPartnerAssignedBookings(),loadPartnerPreferences(),loadPartnerEarnings(),setPartnerAvailability(),loadPartnerSupportForms()]);
   partnerSyncBadge.textContent="Live sync connected · "+(bookingCount??0)+" assigned bookings · Updated "+new Date().toLocaleTimeString();
- }catch(error){
-  partnerSyncBadge.textContent="Sync failed: "+(error.message||"Could not refresh Partner data")+". Showing last confirmed data.";
- }finally{partnerSyncBusy=false;}
+ }catch(error){partnerSyncBadge.textContent="Sync failed: "+(error.message||"Could not refresh Partner data")+". Showing last confirmed data.";}
+ finally{partnerSyncBusy=false;}
 }
 function startPartnerLiveSync(user){
  if(partnerSyncChannel)supabase.removeChannel(partnerSyncChannel);
