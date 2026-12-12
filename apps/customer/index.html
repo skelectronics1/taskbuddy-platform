@@ -85,6 +85,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <div class="steps"><span class="active" id="bar1"></span><span id="bar2"></span><span id="bar3"></span><span id="bar4"></span></div>
 
       <form id="phoneForm">
+        <button id="showDemo" type="button" hidden aria-hidden="true" tabindex="-1">Disabled demo</button>
         <label for="phone">Mobile number</label>
         <input id="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="10-digit mobile number" required pattern="[6-9][0-9]{9}">
         <div class="hint">Use your Indian mobile number. A 6-digit OTP will be sent by SMS. Verify it once during signup.</div>
