@@ -42,6 +42,10 @@ jobs:
         run: |
           node --check worker/index.js
           node --input-type=module --check < apps/admin-web/saarthi-widget.js
+          node --input-type=module --check < apps/admin-web/admin.js
+          grep -q 'Content-Security-Policy' worker/index.js
+          grep -q 'src="./admin.js"' apps/admin-web/index.html
+          ! grep -q '<script type="module">' apps/admin-web/index.html
       - name: Verify only Admin website is published
         run: |
           test -f dist/admin/index.html
