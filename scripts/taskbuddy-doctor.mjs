@@ -17,11 +17,11 @@ const exists = (p) => fs.existsSync(path.join(root, p));
 const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
 
 console.log("TaskBuddy Doctor — read-only repository checks");
-console.log("Scope: source/config consistency only; not a live Supabase, Cloudflare or device test.\n");
+console.log("Scope: source/config consistency only; not a live Supabase or device test.\n");
 
 const required = [
   "apps/customer/package.json", "apps/partner/package.json", "apps/founder/package.json",
-  "apps/admin-web/index.html", "worker/index.js", "supabase/config.toml",
+  "supabase/config.toml",
   "apps/app-versions.json", "CHANGELOG.md", "docs/architecture/CONNECTION_MAP.md",
   "docs/operations/DEBUGGING_PLAYBOOK.md"
 ];
@@ -63,7 +63,6 @@ for (const fn of ["bootstrap-founder-admin","saarthi-chat","saarthi-alert-ingest
 }
 
 const jsFiles = [
-  "worker/index.js", "apps/admin-web/admin.js", "apps/admin-web/saarthi-widget.js",
   "apps/customer/saarthi-widget.js", "apps/partner/saarthi-widget.js", "apps/founder/saarthi-widget.js"
 ].filter(exists);
 for (const file of jsFiles) {
