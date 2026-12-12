@@ -6,7 +6,7 @@ export default {
       return Response.redirect(new URL("/admin/", url), 302);
     }
 
-    const assetResponse = await env.ASSETS.fetch(request);
+    const assetResponse = await env.STATIC_ASSETS.fetch(request);
     const headers = new Headers(assetResponse.headers);
     headers.set("X-Content-Type-Options", "nosniff");
     headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
