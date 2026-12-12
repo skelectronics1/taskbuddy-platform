@@ -12,6 +12,10 @@ export default {
     headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
     headers.set("X-Frame-Options", "DENY");
     headers.set("Permissions-Policy", "camera=(), microphone=(self), geolocation=()");
+    headers.set("Strict-Transport-Security", "max-age=63072000; includeSubDomains");
+    headers.set("Cross-Origin-Opener-Policy", "same-origin");
+    headers.set("Cross-Origin-Resource-Policy", "same-origin");
+    headers.set("Content-Security-Policy", "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: https://cdn.jsdelivr.net; connect-src 'self' https://pmfsdxdtaeoahibvcqnx.supabase.co wss://pmfsdxdtaeoahibvcqnx.supabase.co; upgrade-insecure-requests");
 
     return new Response(assetResponse.body, {
       status: assetResponse.status,
