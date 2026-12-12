@@ -262,7 +262,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     const isNativeCustomerApp = !!window.Capacitor?.isNativePlatform?.();
     const customerOAuthRedirect = isNativeCustomerApp
       ? "taskbuddy://auth/callback"
-      : window.location.origin + window.location.pathname;
+      : "https://taskbuddy-customer.pages.dev/";
 
     const $ = (id) => document.getElementById(id);
     // Phone OTP delivery is handled by the Supabase Auth Send SMS Hook (APITxT).
