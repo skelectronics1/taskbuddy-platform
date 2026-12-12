@@ -30,6 +30,12 @@ const speak = (text) => {
   if (!("speechSynthesis" in window) || !text) return;
   try { window.speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(text); utterance.lang = "hi-IN"; window.speechSynthesis.speak(utterance); } catch (_) {}
 };
+function hasExpectedAppRole(user, role) {
+  const meta = user?.app_metadata || {};
+  const roles = Array.isArray(meta.taskbuddy_roles) ? meta.taskbuddy_roles : [meta.taskbuddy_role];
+  const selected = user?.user_metadata?.taskbuddy_app || meta.taskbuddy_role;
+  return roles.includes(role) && selected === role;
+}
 export function mountSaarthi({ supabase, expectedRole, mount = document.body } = {}) {
   if (!supabase?.auth || !supabase?.functions) throw new Error("A configured Supabase client is required.");
   if (!["customer", "partner", "admin"].includes(expectedRole)) throw new Error("A fixed app role is required.");
@@ -91,7 +97,7 @@ export function mountSaarthi({ supabase, expectedRole, mount = document.body } =
     try {
       const { data } = await supabase.auth.getUser();
       const user = data?.user;
-      if (!user || user.app_metadata?.taskbuddy_role !== expectedRole) return;
+      if (!user || !hasExpectedAppRole(user, expectedRole)) return;
       const welcomeKey = "taskbuddy_saarthi_welcome_v1:" + expectedRole + ":" + user.id;
       try { if (window.localStorage.getItem(welcomeKey)) return; window.localStorage.setItem(welcomeKey, "1"); } catch (_) {}
       const meta = user.user_metadata || {};
@@ -113,7 +119,7 @@ export function mountSaarthi({ supabase, expectedRole, mount = document.body } =
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       const user = sessionData?.session?.user;
       if (sessionError || !user) throw new Error("Please sign in again to continue.");
-      if (user.app_metadata?.taskbuddy_role !== expectedRole) throw new Error("This account is not provisioned for this app role. Contact TaskBuddy support.");
+      if (!hasExpectedAppRole(user, expectedRole)) throw new Error("This account is not provisioned for this app role. Contact TaskBuddy support.");
       status.textContent = pendingFiles.length ? "Private upload सुरक्षित किया जा रहा है…" : "SAARTHI is replying…";
       const attachments = [];
       for (const file of pendingFiles) {
