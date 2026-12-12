@@ -1,0 +1,52 @@
+name: Cloudflare Admin website build
+
+on:
+  pull_request:
+    paths:
+      - "apps/admin-web/**"
+      - "scripts/build-admin.mjs"
+      - "worker/**"
+      - "wrangler.toml"
+      - "package.json"
+      - ".github/workflows/cloudflare-admin-build.yml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/admin-web/**"
+      - "scripts/build-admin.mjs"
+      - "worker/**"
+      - "wrangler.toml"
+      - "package.json"
+      - ".github/workflows/cloudflare-admin-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build Admin-only static output
+        run: node scripts/build-admin.mjs
+      - name: Validate Worker and Admin JavaScript
+        run: |
+          node --check worker/index.js
+          node --input-type=module --check < apps/admin-web/saarthi-widget.js
+      - name: Verify only Admin website is published
+        run: |
+          test -f dist/admin/index.html
+          test -f dist/admin/saarthi-widget.js
+          test -f dist/index.html
+          test -f dist/404.html
+          test ! -e dist/customer
+          test ! -e dist/partner
+          grep -q 'bootstrap-founder-admin' dist/admin/index.html
+      - name: Validate Wrangler deployment bundle without publishing
+        run: npx --yes wrangler@4 deploy --dry-run
