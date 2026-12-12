@@ -755,8 +755,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
               try{
                 const {data:order,error:orderError}=await supabase.functions.invoke("taskbuddy-cashfree-payments",{body:{action:"create_order",purpose:"booking",booking_id:row.id}});
                 if(orderError)throw orderError;if(!order?.payment_session_id)throw new Error(order?.error||"Payment order could not be created.");
-                if(!window.Cashfree)await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src="https://sdk.cashfree.com/js/v3/cashfree.js";script.onload=resolve;script.onerror=()=>reject(new Error("Cashfree checkout could not load."));document.head.append(script);});
-                const cashfree=window.Cashfree({mode:"sandbox"});await cashfree.checkout({paymentSessionId:order.payment_session_id,redirectTarget:"_self"});
+                if(!window.taskbuddyCustomerPayment?.checkout)throw new Error("Customer payment screen is not ready. Reopen Payments and try again.");
+                await window.taskbuddyCustomerPayment.checkout(order.payment_session_id,order.order_id);
               }catch(err){paymentButton.disabled=false;paymentButton.textContent="Retry payment";status(err.message||"Cashfree payment could not start.");}
             });
             item.append(paymentButton);
