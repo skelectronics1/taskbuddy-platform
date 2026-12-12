@@ -50,7 +50,9 @@ jobs:
           test ! -e dist/partner
           grep -q 'bootstrap-founder-admin' dist/admin/index.html
           grep -q 'pages_build_output_dir = "./dist"' wrangler.toml
-          grep -q 'binding = "STATIC_ASSETS"' wrangler.toml
-          ! grep -q 'binding = "ASSETS"' wrangler.toml
+          ! grep -q '^main =' wrangler.toml
+          ! grep -q '^\[assets\]' wrangler.toml
+          grep -q 'binding = "STATIC_ASSETS"' wrangler.worker.toml
+          ! grep -q 'binding = "ASSETS"' wrangler.worker.toml
       - name: Validate Wrangler deployment bundle without publishing
-        run: npx --yes wrangler@4 deploy --dry-run
+        run: npx --yes wrangler@4 deploy --dry-run --config wrangler.worker.toml
