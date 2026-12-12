@@ -1,12 +1,3 @@
 name = "taskbuddy-platform"
-main = "worker/index.js"
 compatibility_date = "2026-12-10"
-pages_build_output_dir = "./dist" # Cloudflare Pages publishes the Admin-only build output
-
-[assets]
-directory = "./dist"
-binding = "STATIC_ASSETS"
-run_worker_first = true
-not_found_handling = "404-page"
-
-[previews]
+pages_build_output_dir = "./dist"
