@@ -71,6 +71,8 @@ function safeOrderId() {
 }
 async function createOrder(req: Request, body: any) {
   const user = await authenticate(req);
+  const paymentSwitch = await rest("taskbuddy_feature_controls?feature_key=eq.cashfree_payments&select=enabled");
+  if (!paymentSwitch?.[0]?.enabled) throw new Error("CASHFREE_DISABLED: Cashfree payments are disabled by Founder Admin.");
   if (!SUPABASE_SERVICE_ROLE_KEY) throw new Error("Supabase server configuration is incomplete.");
   const phone = String(user.phone || "").replace(/\D/g, "").slice(-10);
   if (phone.length !== 10) throw new Error("A verified 10-digit mobile number is required for Cashfree checkout.");
