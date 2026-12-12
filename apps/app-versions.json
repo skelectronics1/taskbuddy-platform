@@ -7,10 +7,10 @@
   },
   "apps": {
     "customer": {
-      "version": "0.1.14",
-      "versionCode": 15,
+      "version": "0.1.15",
+      "versionCode": 16,
       "platform": "Android",
-      "releaseNotes": "Native in-app Google Sign-In via Android Credential Manager; Supabase ID-token authentication."
+      "releaseNotes": "Fix Customer Android Google Sign-In OAuth configuration and refresh native app build."
     },
     "partner": {
       "version": "0.1.18",
