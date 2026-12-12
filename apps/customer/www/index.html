@@ -174,6 +174,11 @@
     });
 
     const $ = (id) => document.getElementById(id);
+    function hasCustomerRole(user) {
+      const meta = user?.app_metadata || {};
+      const roles = Array.isArray(meta.taskbuddy_roles) ? meta.taskbuddy_roles : [meta.taskbuddy_role];
+      return roles.includes("customer") && (user?.user_metadata?.taskbuddy_app === "customer" || meta.taskbuddy_role === "customer");
+    }
     let demoMode = false; // Temporary UI-only preview. Never creates or authenticates an account.
     // Phone OTP delivery is handled by the Supabase Auth Send SMS Hook (APITxT).
     const steps = ["phoneForm","otpForm","profileForm","googleStep","loginStep","signedIn","complete","dashboard"];
@@ -216,7 +221,7 @@
       if(userError) throw userError;
       const googleIdentity = (user.identities || []).find(i => i.provider === "google");
       if(!googleIdentity) return false;
-      if (user.app_metadata?.taskbuddy_role !== "customer") {
+      if (!hasCustomerRole(user)) {
         throw new Error("This Google account is not linked to a verified TaskBuddy Customer account. Sign up with mobile OTP first, then authorize Google.");
       }
       const googleEmail = googleIdentity.identity_data?.email || user.email;
@@ -240,29 +245,43 @@
       return true;
     }
 
+    function createCustomerOtpRequestId() {
+      return "TB-CUST-" + crypto.randomUUID();
+    }
     $("phoneForm").addEventListener("submit", async (e) => {
       e.preventDefault(); clearStatus();
       const phone = "+91" + $("phone").value.trim();
+      const requestId = createCustomerOtpRequestId();
       const b=$("sendOtp"); busy(b,true);
       try {
-        const { error } = await supabase.auth.signInWithOtp({ phone, options:{ shouldCreateUser:true } });
+        const { data, error } = await supabase.functions.invoke("taskbuddy-phone-otp", {
+          body:{ action:"send", phone, app:"customer", request_id:requestId }
+        });
         if(error) throw error;
+        if(!data?.success || !data?.challenge_id) throw new Error(data?.error || "OTP provider did not confirm the request.");
         sessionStorage.setItem("taskbuddy_signup_phone", phone);
-        $("sentTo").textContent = "OTP sent to " + phone;
+        sessionStorage.setItem("taskbuddy_signup_otp_request_id", requestId);
+        sessionStorage.setItem("taskbuddy_signup_otp_challenge_id", data.challenge_id);
+        $("sentTo").textContent = "OTP sent to " + phone + ". It expires in 5 minutes.";
         show("otpForm");
-        status("OTP request accepted by Supabase. Delivery depends on the configured OTP provider.", "ok");
+        status("OTP sent. Enter the 6-digit code received by SMS.", "ok");
       } catch(err) { status(err.message || "OTP could not be requested."); }
       finally { busy(b,false,"Send OTP"); }
     });
 
     async function requestOtpAgain() {
       const phone=sessionStorage.getItem("taskbuddy_signup_phone");
-      if(!phone) return status("Mobile number is missing. Please enter it again.");
+      const requestId=sessionStorage.getItem("taskbuddy_signup_otp_request_id");
+      if(!phone || !requestId) return status("Mobile number or OTP request is missing. Please start again.");
       const b=$("resendOtp"); busy(b,true);
       try {
-        const { error }=await supabase.auth.signInWithOtp({phone,options:{shouldCreateUser:true}});
+        const { data, error }=await supabase.functions.invoke("taskbuddy-phone-otp", {
+          body:{ action:"send", phone, app:"customer", request_id:requestId }
+        });
         if(error) throw error;
-        status("OTP resend request accepted. Check your messages.", "ok");
+        if(!data?.success || !data?.challenge_id) throw new Error(data?.error || "OTP provider did not confirm the resend.");
+        sessionStorage.setItem("taskbuddy_signup_otp_challenge_id", data.challenge_id);
+        status("A new OTP was sent. Use the latest code.", "ok");
       } catch(err){ status(err.message || "OTP could not be resent."); }
       finally { busy(b,false,"Resend OTP"); }
     }
@@ -271,18 +290,27 @@
     $("otpForm").addEventListener("submit", async (e) => {
       e.preventDefault(); clearStatus();
       const phone=sessionStorage.getItem("taskbuddy_signup_phone");
-      if(!phone) return status("Mobile number is missing. Please start again.");
+      const requestId=sessionStorage.getItem("taskbuddy_signup_otp_request_id");
+      const challengeId=sessionStorage.getItem("taskbuddy_signup_otp_challenge_id");
+      if(!phone || !requestId || !challengeId) return status("The OTP request is missing or expired. Please request a new OTP.");
       const b=$("verifyOtp"); busy(b,true);
       try {
-        const { data,error }=await supabase.auth.verifyOtp({phone,token:$("otp").value.trim(),type:"sms"});
+        const { data, error } = await supabase.functions.invoke("taskbuddy-phone-otp", {
+          body:{ action:"verify", phone, app:"customer", request_id:requestId, challenge_id:challengeId, otp:$("otp").value.trim() }
+        });
         if(error) throw error;
-        if(!data.session) throw new Error("OTP verification did not return an active session.");
+        if(!data?.success || !data?.verified || !data?.session) throw new Error(data?.error || "OTP verification could not be confirmed.");
+        const { data:sessionData, error:sessionError } = await supabase.auth.setSession(data.session);
+        if(sessionError) throw sessionError;
+        if(!sessionData.session?.user?.phone_confirmed_at) throw new Error("The verified mobile session could not be confirmed.");
         const { error:roleError } = await supabase.functions.invoke("taskbuddy-provision-app-role", { body:{ role:"customer" } });
         if(roleError) throw roleError;
         const { error:refreshError } = await supabase.auth.refreshSession();
         if(refreshError) throw refreshError;
+        sessionStorage.removeItem("taskbuddy_signup_otp_request_id");
+        sessionStorage.removeItem("taskbuddy_signup_otp_challenge_id");
         show("profileForm");
-        status("Mobile number verified.", "ok");
+        status("Mobile number verified successfully.", "ok");
       } catch(err){ status(err.message || "OTP verification failed."); }
       finally { busy(b,false,"Verify mobile"); }
     });
@@ -600,7 +628,7 @@
         if(session) {
           const { data:{user} }=await supabase.auth.getUser();
           const hasGoogle=(user?.identities||[]).some(i=>i.provider==="google");
-          if(hasGoogle && user?.app_metadata?.taskbuddy_role === "customer") {
+          if(hasGoogle && hasCustomerRole(user)) {
             const { data:profile, error:profileError } = await supabase.from("customer_profiles").select("user_id, first_name").eq("user_id", user.id).maybeSingle();
             if(profileError) throw profileError;
             if(profile) { $("dashGreeting").textContent = "Welcome back" + (profile.first_name ? ", " + profile.first_name : "") + "!"; show("dashboard"); status("Google login successful.", "ok"); }
@@ -618,7 +646,7 @@
     // Show chat only after Supabase confirms a real Customer session with a trusted role claim.
     let customerSaarthi = null;
     supabase.auth.onAuthStateChange((_event, session) => {
-      const allowed = session?.user?.app_metadata?.taskbuddy_role === "customer";
+      const allowed = hasCustomerRole(session?.user);
       if (allowed && !customerSaarthi) customerSaarthi = mountSaarthi({ supabase, expectedRole: "customer" });
       if (!allowed && customerSaarthi) { customerSaarthi.destroy(); customerSaarthi = null; }
     });
@@ -636,7 +664,7 @@
       try {
         const { data: { session } } = await supabase.auth.getSession();
         const user = session?.user;
-        if (!user || user.app_metadata?.taskbuddy_role !== "customer") return;
+        if (!user || !hasCustomerRole(user)) return;
         const [{ data: profile, error: profileError }, { count: bookingCount, error: bookingError }] = await Promise.all([
           supabase.from("customer_profiles").select("first_name,last_name,updated_at").eq("user_id", user.id).maybeSingle(),
           supabase.from("bookings").select("id", { count: "exact", head: true }).eq("customer_user_id", user.id)
