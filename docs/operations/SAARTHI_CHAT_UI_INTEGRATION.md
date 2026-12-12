@@ -9,7 +9,7 @@
 | Customer Android app | `customer` | Existing Customer Supabase client; mounts after a real authenticated session with the trusted role claim. |
 | Partner Android app | `partner` | Partner shell listens for an authenticated session; widget appears only for trusted Partner role. |
 | Founder/Admin Android app | `admin` | Founder shell listens for an authenticated session; widget appears only for trusted Admin role. |
-| Admin-only website | `admin` | Admin website shell listens for an authenticated session; same Admin role and backend as Founder app. |
+| Founder/Admin Android app | `admin` | Private Founder app listens for an authenticated session; same Admin role and backend. |
 
 The reusable module is `packages/saarthi-widget/saarthi-widget.js`. The full widget is synchronized into both each app's source path and Capacitor `www/` assets so Android builds receive the same capabilities. The widget includes Hindi welcome messaging on first open, voice-to-text input where supported by the device/browser, spoken replies, and private JPG/PNG/WEBP/PDF attachment upload (maximum 3 files, 12 MB each). The Edge Function accepts image/PDF attachment references and prepares them for model input.
 
