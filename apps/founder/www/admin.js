@@ -4,6 +4,27 @@ const supabase=createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publi
 const $=id=>document.getElementById(id);
 const statusEl=$("admin-status"),loginBtn=$("admin-login"),logoutBtn=$("admin-logout"),resetBtn=$("admin-reset"),emailEl=$("admin-email"),passwordEl=$("admin-password"),newPasswordEl=$("admin-new-password"),loginFields=$("admin-login-fields"),recoveryFields=$("admin-recovery-fields"),workspace=$("admin-workspace"),content=$("admin-content"),moduleStatus=$("admin-module-status");
 let widget=null,recoveryMode=false,activeModule="overview",verifyInFlight=false;
+let adminLiveChannel=null,adminRefreshBusy=false;
+async function refreshAdminLive(){
+ if(adminRefreshBusy||workspace.hidden||!navigator.onLine)return;
+ adminRefreshBusy=true;
+ try{await loadModule(activeModule);moduleStatus.textContent+=" · Live refresh "+new Date().toLocaleTimeString();}
+ finally{adminRefreshBusy=false;}
+}
+function startAdminLiveSync(){
+ if(adminLiveChannel)supabase.removeChannel(adminLiveChannel);
+ const tables=["customer_profiles","partner_profiles","bookings","booking_events","partner_kyc_review_cases","support_tickets","app_feedback","saarthi_alerts","service_categories","service_areas","partner_service_areas","partner_service_categories","admin_audit_log"];
+ let channel=supabase.channel("founder-admin-live");
+ for(const tableName of tables)channel=channel.on("postgres_changes",{event:"*",schema:"public",table:tableName},refreshAdminLive);
+ adminLiveChannel=channel.subscribe(state=>{
+  if(state==="SUBSCRIBED"){moduleStatus.textContent="Realtime connected · All Admin modules auto-refresh.";refreshAdminLive();}
+  else if(state==="CHANNEL_ERROR"||state==="TIMED_OUT")moduleStatus.textContent="Realtime disconnected. Automatic refresh will retry when connection returns.";
+ });
+}
+window.addEventListener("focus",refreshAdminLive);
+window.addEventListener("online",refreshAdminLive);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshAdminLive();});
+setInterval(refreshAdminLive,30000);
 const say=m=>statusEl.textContent=m;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function showRecovery(show){recoveryMode=show;loginFields.hidden=show;recoveryFields.hidden=!show;loginBtn.hidden=show;resetBtn.hidden=show;logoutBtn.hidden=!show;}
@@ -81,6 +102,7 @@ async function verifyAdmin(session){
   if(!widget)widget=mountSaarthi({supabase,expectedRole:"admin"});
   recoveryMode=false;loginFields.hidden=true;recoveryFields.hidden=true;loginBtn.hidden=true;resetBtn.hidden=true;logoutBtn.hidden=false;
   workspace.hidden=false;
+  if(!adminLiveChannel)startAdminLiveSync();
   say("Founder/Admin session verified. Secure live modules are loading.");
   await loadModule(activeModule);
  }finally{verifyInFlight=false;}
@@ -107,7 +129,7 @@ $("admin-save-password").addEventListener("click",async()=>{
  newPasswordEl.value="";say("Password update ho gaya. Admin permission verify ho rahi hai…");
  const {data:{session}}=await supabase.auth.getSession();await verifyAdmin(session);
 });
-logoutBtn.addEventListener("click",async()=>{await supabase.auth.signOut();if(widget){widget.destroy();widget=null;}workspace.hidden=true;say("Aap sign out ho gaye.");});
+logoutBtn.addEventListener("click",async()=>{await supabase.auth.signOut();if(widget){widget.destroy();widget=null;}if(adminLiveChannel){supabase.removeChannel(adminLiveChannel);adminLiveChannel=null;}workspace.hidden=true;say("Aap sign out ho gaye.");});
 $("admin-nav").addEventListener("click",e=>{const b=e.target.closest("[data-module]");if(b)loadModule(b.dataset.module);});
 supabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){showRecovery(true);say("Naya Founder password set karein.");return;}queueMicrotask(()=>verifyAdmin(session));});
 const {data:{session}}=await supabase.auth.getSession();await verifyAdmin(session);
