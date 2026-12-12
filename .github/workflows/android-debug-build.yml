@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 1
       matrix:
         app: [customer, partner, founder]
 
@@ -79,6 +79,11 @@ jobs:
 
       - name: Generate Android project
         run: npm run android:add:${{ matrix.app }}
+
+      - name: Cache Gradle dependencies
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
 
       - name: Sync web assets and Capacitor plugins
         run: npm run android:sync:${{ matrix.app }}
@@ -158,7 +163,7 @@ jobs:
         run: |
           for attempt in 1 2 3; do
             ./gradlew assembleDebug --no-daemon --max-workers=1 && exit 0
-            if [ "$attempt" -lt 3 ]; then sleep 20; fi
+            if [ "$attempt" -lt 3 ]; then sleep $((attempt * 60)); fi
           done
           exit 1
 
