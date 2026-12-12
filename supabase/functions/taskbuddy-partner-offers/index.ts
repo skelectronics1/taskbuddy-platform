@@ -21,7 +21,7 @@ Deno.serve(async(req:Request)=>{
   const roles=Array.isArray(user.app_metadata?.taskbuddy_roles)?user.app_metadata.taskbuddy_roles:[user.app_metadata?.taskbuddy_role].filter(Boolean);
   const selectedApp=user.user_metadata?.taskbuddy_app??user.app_metadata?.taskbuddy_role;
   if(!roles.includes("partner")||selectedApp!=="partner")return json({success:false,error:"This account is not authorized in the Partner app."},403);
-  const {data:flags,error:flagError}=await admin.from("taskbuddy_feature_controls").select("feature_key,enabled").in("feature_key",["partner_app","partner_live_offers","partner_matching","partner_job_acceptance"]);
+  const {data:flags,error:flagError}=await admin.from("taskbuddy_feature_controls").select("feature_key,enabled").in("feature_key",["partner_app","partner_live_offers","partner_matching","partner_job_acceptance","partner_skills","partner_skill_documents"]);
   if(flagError)throw flagError;
   const enabled=Object.fromEntries((flags??[]).map((x:any)=>[x.feature_key,x.enabled]));
   if(["partner_app","partner_live_offers","partner_matching","partner_job_acceptance"].some(k=>enabled[k]!==true))return json({success:true,offers:[],message:"Founder Admin has paused Partner job offers."});
@@ -49,7 +49,7 @@ Deno.serve(async(req:Request)=>{
   const safeOffers=offers.map((o:any)=>{
    const b=rows.find((x:any)=>x.id===o.booking_id);
    if(!b||b.partner_user_id||!["requested","matching"].includes(b.booking_status))return null;
-   if(b.required_skill_name&&!approvedSkills.has(normalizeSkill(b.required_skill_name)))return null;
+   if(b.required_skill_name&&(enabled.partner_skills!==true||enabled.partner_skill_documents!==true||!approvedSkills.has(normalizeSkill(b.required_skill_name))))return null;
    return {offer_id:o.id,booking_id:b.id,booking_number:b.booking_number,service_name:cm.get(b.service_category_id)??"Task",service_area:am.get(b.service_area_id)??"Service area",task_description:b.task_description,required_skill_name:b.required_skill_name??null,requested_date:b.requested_date,requested_time:b.requested_time,estimated_total:b.estimated_total,offered_at:o.offered_at,expires_at:o.expires_at};
   }).filter(Boolean);
   return json({success:true,offers:safeOffers,message:safeOffers.length?"Matching requests ready.":"No active matching requests."});
