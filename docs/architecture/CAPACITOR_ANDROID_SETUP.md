@@ -4,7 +4,7 @@
 - `apps/customer`: existing Customer HTML retained; Capacitor Android configuration added.
 - `apps/partner`: separate Partner app shell and Capacitor configuration.
 - `apps/founder`: private Admin Android app shell and Capacitor configuration.
-- `apps/admin-web`: separate private Admin-only website shell; not an Android app.
+- Founder/Admin is a private Android app only; no separate website or browser dashboard.
 
 ## Toolchain
 Capacitor 9 is the initial pinned major line. Current official setup requires Node.js 24+, Android Studio 2026.1.4+, and Android SDK API 26+ for Capacitor 9. Install the workspace dependencies, then run the matching `android:add:*` script to generate each native Android project. Run the matching `android:sync:*` script after web asset changes.
