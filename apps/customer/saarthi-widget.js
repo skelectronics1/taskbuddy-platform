@@ -76,6 +76,8 @@ export function mountSaarthi({ supabase, expectedRole, mount = document.body } =
       const { data } = await supabase.auth.getUser();
       const user = data?.user;
       if (!user || user.app_metadata?.taskbuddy_role !== expectedRole) return;
+      const welcomeKey = "taskbuddy_saarthi_welcome_v1:" + expectedRole + ":" + user.id;
+      try { if (window.localStorage.getItem(welcomeKey)) return; window.localStorage.setItem(welcomeKey, "1"); } catch (_) {}
       const meta = user.user_metadata || {};
       const firstName = String(meta.first_name || meta.given_name || meta.full_name || meta.name || "").trim().split(/\\s+/)[0];
       const greeting = welcomeCopy(expectedRole, firstName);
