@@ -71,6 +71,8 @@ jobs:
         run: |
           mkdir -p apps/${{ matrix.app }}/www
           cp apps/${{ matrix.app }}/index.html apps/${{ matrix.app }}/www/index.html
+          cp apps/${{ matrix.app }}/taskbuddy-icon.svg apps/${{ matrix.app }}/www/taskbuddy-icon.svg
+          cp apps/${{ matrix.app }}/manifest.webmanifest apps/${{ matrix.app }}/www/manifest.webmanifest
           if [ -f apps/${{ matrix.app }}/saarthi-widget.js ]; then cp apps/${{ matrix.app }}/saarthi-widget.js apps/${{ matrix.app }}/www/saarthi-widget.js; fi
           if [ "${{ matrix.app }}" = "founder" ]; then cp apps/founder/admin.js apps/founder/www/admin.js; fi
 
@@ -79,6 +81,16 @@ jobs:
 
       - name: Sync web assets and Capacitor plugins
         run: npm run android:sync:${{ matrix.app }}
+
+      - name: Generate branded Android launcher icons
+        run: |
+          python -m pip install --quiet pillow
+          case "${{ matrix.app }}" in
+            customer) APP_NAME="TaskBuddy" ;;
+            partner) APP_NAME="TaskBuddy Partner" ;;
+            founder) APP_NAME="TaskBuddy Admin" ;;
+          esac
+          python scripts/generate-android-branding.py "apps/${{ matrix.app }}" "$APP_NAME"
 
       - name: Apply registered app version
         run: node scripts/set-android-version.mjs ${{ matrix.app }}
