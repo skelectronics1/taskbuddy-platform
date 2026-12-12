@@ -53,8 +53,10 @@ jobs:
               partner) APP_ID="com.taskbuddy.partner" ;;
               founder) APP_ID="com.taskbuddy.admin" ;;
             esac
-            npx --yes @capgo/cli@latest bundle zip "$APP_ID" --path "apps/$APP/www" --bundle "$OTA_VERSION" --name "$APP-ota" --json > "$APP-ota-meta.json"
-            ZIP_PATH="$(find . -type f -name "$APP-ota*.zip" -not -path './node_modules/*' -print -quit)"
+            pushd "apps/$APP" >/dev/null
+            npx --yes @capgo/cli@latest bundle zip "$APP_ID" --path "www" --bundle "$OTA_VERSION" --name "$APP-ota" --json > "../../$APP-ota-meta.json"
+            popd >/dev/null
+            ZIP_PATH="$(find "apps/$APP" -type f -name "$APP-ota*.zip" -print -quit)"
             test -n "$ZIP_PATH"
             node - "$APP" "$ZIP_PATH" "$APP-ota-meta.json" "$OTA_VERSION" "$GITHUB_REPOSITORY" "$GITHUB_RUN_NUMBER" <<'NODE'
           const fs = require('node:fs');
