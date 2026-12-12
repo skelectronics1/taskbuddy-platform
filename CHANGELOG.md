@@ -22,8 +22,8 @@ All apps use the same release number unless a platform-specific release is recor
 - Founder role bootstrap uses the protected Supabase Edge Function.
 - SAARTHI Admin interface foundation.
 
-### Private Admin website
-- Admin-only website hosted as a separate Cloudflare Pages site path.
+### Android-only delivery
+- Customer, Partner, and private Founder/Admin are Android apps only. Website and Cloudflare deployment surfaces removed.
 - Uses the same Supabase project and Founder/Admin identity as the Admin Android app.
 - Security headers and protected Founder bootstrap flow included.
 
