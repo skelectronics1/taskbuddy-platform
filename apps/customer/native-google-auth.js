@@ -35,11 +35,10 @@ export async function getTaskBuddyGoogleCredential() {
     provider: "google",
     options: {
       nonce: nonceDigest,
-      style: "standard",
-      // Always show the full account chooser; do not restrict to previously
-      // authorized accounts (important for supervised and re-auth accounts).
-      filterByAuthorizedAccounts: false,
-      scopes: ["openid", "email", "profile"]
+      // Use the Android bottom-sheet chooser with all device accounts eligible.
+      // Capgo falls back to standard UI when the bottom sheet has no credential.
+      style: "bottom",
+      filterByAuthorizedAccounts: false
     }
   });
 
