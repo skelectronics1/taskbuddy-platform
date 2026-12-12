@@ -337,6 +337,11 @@ $("googleLink").addEventListener("click",async()=>{
     const {data:{user},error:userError}=await supabase.auth.getUser();
     if(userError)throw userError;
     if(!user?.phone_confirmed_at)throw new Error("Verified mobile session expired. Please verify your mobile again.");
+    const hasGoogle=(user.identities||[]).some(identity=>identity.provider==="google");
+    if(hasGoogle){
+      const completed=await finishGoogleLinkOrLogin();
+      if(completed)return;
+    }
     const {error}=await supabase.auth.linkIdentity({provider:"google",options:{redirectTo:partnerOAuthRedirect,queryParams:{prompt:"select_account"}}});
     if(error)throw error;
   }catch(err){setStatus(err.message||"Google linking could not start.");busy($("googleLink"),false,"Authorize with Google");}
