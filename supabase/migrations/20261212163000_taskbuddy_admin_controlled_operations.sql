@@ -220,3 +220,105 @@ drop policy if exists "Admins create booking event audit" on public.booking_even
 create policy "Admins create booking event audit" on public.booking_events
 for insert to authenticated with check((select public.taskbuddy_app_role())='admin' and actor_user_id=(select auth.uid()) and actor_role='admin');
 grant insert on public.booking_events to authenticated;
+
+-- Completion OTP is stored as a hash and is never readable by Customer/Partner clients.
+insert into public.taskbuddy_feature_controls(feature_key,display_name,description,enabled,category,is_locked)
+values('booking_completion_otp','Booking Completion OTP','Require a one-time Customer code before a Partner can mark a booking completed.',true,'operations',false)
+on conflict(feature_key) do nothing;
+create table if not exists public.booking_completion_challenges (
+ id uuid primary key default gen_random_uuid(), booking_id uuid not null references public.bookings(id) on delete cascade,
+ customer_user_id uuid not null references auth.users(id) on delete cascade,
+ partner_user_id uuid not null references auth.users(id) on delete cascade,
+ code_hash text not null, attempts integer not null default 0 check(attempts>=0 and attempts<=5),
+ expires_at timestamptz not null default(now()+interval '10 minutes'), consumed_at timestamptz null, created_at timestamptz not null default now()
+);
+create index if not exists booking_completion_challenges_active_idx on public.booking_completion_challenges(booking_id,created_at desc) where consumed_at is null;
+alter table public.booking_completion_challenges enable row level security;
+revoke all on public.booking_completion_challenges from anon,authenticated;
+
+-- Final app-switch enforcement versions.
+create or replace function private.enforce_taskbuddy_feature_switches()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+begin
+ if not exists(select 1 from public.taskbuddy_feature_controls where feature_key='customer_app' and enabled) then raise exception 'CUSTOMER_APP_DISABLED'; end if;
+ if not exists(select 1 from public.taskbuddy_feature_controls where feature_key='booking_requests' and enabled) then raise exception using errcode='23514',message='BOOKING_REQUESTS_DISABLED: Booking requests are currently disabled by Founder Admin.'; end if;
+ return new;
+end; $$;
+create or replace function private.enforce_partner_offer_feature_switches()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+begin
+ if not exists(select 1 from public.taskbuddy_feature_controls where feature_key='partner_app' and enabled) then raise exception 'PARTNER_APP_DISABLED'; end if;
+ if tg_op='INSERT' and not exists(select 1 from public.taskbuddy_feature_controls where feature_key='partner_matching' and enabled) then raise exception 'PARTNER_MATCHING_DISABLED'; end if;
+ if tg_op='UPDATE' and new.offer_status='accepted' and not exists(select 1 from public.taskbuddy_feature_controls where feature_key='partner_job_acceptance' and enabled) then raise exception 'PARTNER_ACCEPTANCE_DISABLED'; end if;
+ return new;
+end; $$;
+create or replace function private.enforce_taskbuddy_customer_partner_feature_flags()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+declare v_key text; v_app text; v_role text;
+begin
+ if tg_table_name='support_tickets' then v_role=new.requester_role; v_key='customer_support';
+ elsif tg_table_name='app_feedback' then v_role=new.reporter_role; v_key='customer_feedback';
+ else return new; end if;
+ if v_role='partner' then v_app='partner_app'; else v_app='customer_app'; end if;
+ if not exists(select 1 from public.taskbuddy_feature_controls where feature_key=v_app and enabled) then raise exception 'APP_DISABLED: This app is disabled by Founder Admin.'; end if;
+ if not exists(select 1 from public.taskbuddy_feature_controls where feature_key=v_key and enabled) then raise exception using errcode='23514',message='FEATURE_DISABLED: This feature is temporarily disabled by Founder Admin.'; end if;
+ return new;
+end; $$;
+
+create or replace function private.guard_booking_participant_updates()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+declare v_role text;
+begin
+ if coalesce(auth.jwt()->>'role','')='service_role' then return new; end if;
+ v_role=(select public.taskbuddy_app_role());
+ if v_role='admin' then return new; end if;
+ if v_role='partner' and old.partner_user_id=(select auth.uid()) then
+  if not exists(select 1 from public.taskbuddy_feature_controls where feature_key='partner_app' and enabled) then raise exception 'PARTNER_APP_DISABLED'; end if;
+  if new.customer_user_id is distinct from old.customer_user_id or new.partner_user_id is distinct from old.partner_user_id
+   or new.service_category_id is distinct from old.service_category_id or new.service_area_id is distinct from old.service_area_id
+   or new.customer_address_id is distinct from old.customer_address_id or new.task_description is distinct from old.task_description
+   or new.requested_date is distinct from old.requested_date or new.requested_time is distinct from old.requested_time
+   or new.address_snapshot is distinct from old.address_snapshot or new.scope_snapshot is distinct from old.scope_snapshot
+   or new.estimated_subtotal is distinct from old.estimated_subtotal or new.platform_fee is distinct from old.platform_fee
+   or new.gst_amount is distinct from old.gst_amount or new.estimated_total is distinct from old.estimated_total
+   or new.payment_status is distinct from old.payment_status or new.advance_percent is distinct from old.advance_percent
+   or new.cancellation_reason is distinct from old.cancellation_reason then raise exception 'Partner may only update the assigned booking workflow status'; end if;
+  if not exists(select 1 from public.taskbuddy_feature_controls where feature_key='booking_status_updates' and enabled) then raise exception 'BOOKING_STATUS_UPDATES_DISABLED'; end if;
+  if not ((old.booking_status='assigned' and new.booking_status='partner_en_route') or (old.booking_status='partner_en_route' and new.booking_status='in_progress') or (old.booking_status='in_progress' and new.booking_status='awaiting_customer_approval')) then raise exception 'Invalid Partner booking status transition'; end if;
+  return new;
+ end if;
+ if v_role='customer' and old.customer_user_id=(select auth.uid()) then
+  if not exists(select 1 from public.taskbuddy_feature_controls where feature_key='customer_app' and enabled) then raise exception 'CUSTOMER_APP_DISABLED'; end if;
+  if new.customer_user_id is distinct from old.customer_user_id or new.partner_user_id is distinct from old.partner_user_id
+   or new.service_category_id is distinct from old.service_category_id or new.service_area_id is distinct from old.service_area_id
+   or new.customer_address_id is distinct from old.customer_address_id or new.task_description is distinct from old.task_description
+   or new.requested_date is distinct from old.requested_date or new.requested_time is distinct from old.requested_time
+   or new.address_snapshot is distinct from old.address_snapshot or new.scope_snapshot is distinct from old.scope_snapshot
+   or new.estimated_subtotal is distinct from old.estimated_subtotal or new.platform_fee is distinct from old.platform_fee
+   or new.gst_amount is distinct from old.gst_amount or new.estimated_total is distinct from old.estimated_total
+   or new.payment_status is distinct from old.payment_status or new.advance_percent is distinct from old.advance_percent then raise exception 'Customer may only cancel a booking'; end if;
+  if old.booking_status not in ('requested','matching','assigned') or new.booking_status<>'cancelled' or length(btrim(coalesce(new.cancellation_reason,'')))<3 then raise exception 'Customer cancellation is not available at this booking stage or reason is missing'; end if;
+  if not exists(select 1 from public.taskbuddy_feature_controls where feature_key='customer_cancellation' and enabled) then raise exception 'CUSTOMER_CANCELLATION_DISABLED'; end if;
+  return new;
+ end if;
+ raise exception 'Booking update is not permitted for this account';
+end; $$;
+create or replace function public.guard_partner_profile_activation_changes()
+returns trigger language plpgsql set search_path=''
+as $$
+begin
+ if (select public.taskbuddy_app_role())='partner' then
+  if not exists(select 1 from public.taskbuddy_feature_controls where feature_key='partner_app' and enabled) then raise exception 'PARTNER_APP_DISABLED'; end if;
+  if new.onboarding_status is distinct from old.onboarding_status then raise exception 'Partner cannot change onboarding activation status'; end if;
+  if new.availability_status is distinct from old.availability_status then
+   if old.onboarding_status<>'verified' then raise exception 'Partner activation is required before going available'; end if;
+   if not exists(select 1 from public.taskbuddy_feature_controls where feature_key='partner_availability' and enabled) then raise exception 'PARTNER_AVAILABILITY_DISABLED'; end if;
+   if new.availability_status not in ('available','offline') then raise exception 'Invalid Partner availability status'; end if;
+  end if;
+ end if;
+ return new;
+end; $$;
