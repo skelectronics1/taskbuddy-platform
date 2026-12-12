@@ -104,7 +104,7 @@ Deno.serve(async (req: Request) => {
   const data = payload.data;
   const rcValid = String(data.status).toUpperCase() === "VALID";
   const vehicleClass = String(data.vehicle_class ?? "");
-  const isTwoWheeler = /motor\\s*cycle|motorcycle|scooter|m-cycle|mcwg|two\\s*wheeler|2w/i.test(vehicleClass);
+  const isTwoWheeler = /motor\s*cycle|motorcycle|scooter|m-cycle|mcwg|two\s*wheeler|2w/i.test(vehicleClass);
   const accepted = rcValid && isTwoWheeler;
   const providerReference = String(data.verification_id ?? payload.request_id ?? "").slice(0, 160) || null;
   const maskedPlate = vehicleNumber.length >= 6
