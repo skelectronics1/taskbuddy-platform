@@ -302,6 +302,37 @@ export type Database = {
         }
         Relationships: []
       }
+      partner_kyc_access_audit: {
+        Row: {
+          action: string
+          actor_user_id: string
+          created_at: string
+          id: string
+          partner_user_id: string
+          resource_id: string
+          resource_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_user_id: string
+          created_at?: string
+          id?: string
+          partner_user_id: string
+          resource_id: string
+          resource_type: string
+        }
+        Update: {
+          action?: string
+          actor_user_id?: string
+          created_at?: string
+          id?: string
+          partner_user_id?: string
+          resource_id?: string
+          resource_type?: string
+        }
+        Relationships: []
+      }
       partner_kyc_review_cases: {
         Row: {
           created_at: string
@@ -344,6 +375,64 @@ export type Database = {
           reviewed_at?: string | null
           reviewed_by?: string | null
           tamper_flags?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      partner_kyc_submissions: {
+        Row: {
+          admin_note: string | null
+          consent_at: string
+          created_at: string
+          date_of_birth: string
+          id: string
+          identity_document_type: string
+          identity_object_path: string
+          legal_name: string
+          masked_aadhaar: string | null
+          partner_user_id: string
+          residential_address: NonNullable<Json>
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          submitted_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_note?: string | null
+          consent_at: string
+          created_at?: string
+          date_of_birth: string
+          id?: string
+          identity_document_type?: string
+          identity_object_path: string
+          legal_name: string
+          masked_aadhaar?: string | null
+          partner_user_id: string
+          residential_address?: NonNullable<Json>
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_at?: string
+          updated_at?: string
+        }
+        Update: {
+          admin_note?: string | null
+          consent_at?: string
+          created_at?: string
+          date_of_birth?: string
+          id?: string
+          identity_document_type?: string
+          identity_object_path?: string
+          legal_name?: string
+          masked_aadhaar?: string | null
+          partner_user_id?: string
+          residential_address?: NonNullable<Json>
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_at?: string
           updated_at?: string
         }
         Relationships: []
@@ -449,6 +538,66 @@ export type Database = {
           },
           {
             foreignKeyName: "partner_service_categories_service_category_id_fkey"
+            columns: ["service_category_id"]
+            isOneToOne: false
+            referencedRelation: "service_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_skill_documents: {
+        Row: {
+          admin_note: string | null
+          ai_analysis: NonNullable<Json>
+          created_at: string
+          document_type: string
+          id: string
+          object_path: string
+          partner_user_id: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          service_category_id: string | null
+          skill_name: string
+          status: string
+          submitted_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_note?: string | null
+          ai_analysis?: NonNullable<Json>
+          created_at?: string
+          document_type: string
+          id?: string
+          object_path: string
+          partner_user_id: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          service_category_id?: string | null
+          skill_name: string
+          status?: string
+          submitted_at?: string
+          updated_at?: string
+        }
+        Update: {
+          admin_note?: string | null
+          ai_analysis?: NonNullable<Json>
+          created_at?: string
+          document_type?: string
+          id?: string
+          object_path?: string
+          partner_user_id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          service_category_id?: string | null
+          skill_name?: string
+          status?: string
+          submitted_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_skill_documents_service_category_id_fkey"
             columns: ["service_category_id"]
             isOneToOne: false
             referencedRelation: "service_categories"
