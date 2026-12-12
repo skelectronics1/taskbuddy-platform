@@ -497,6 +497,31 @@ export type Database = {
         }
         Relationships: []
       }
+      partner_basic_skill_declarations: {
+        Row: {
+          acknowledged_at: string
+          can_perform: boolean
+          partner_user_id: string
+          skill_key: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          acknowledged_at?: string
+          can_perform?: boolean
+          partner_user_id: string
+          skill_key: string
+          updated_at?: string
+        }
+        Update: {
+          acknowledged_at?: string
+          can_perform?: boolean
+          partner_user_id?: string
+          skill_key?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       partner_compliance_documents: {
         Row: {
           admin_note: string | null
