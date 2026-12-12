@@ -18,7 +18,9 @@
     "build:admin": "node scripts/write-web-version.mjs founder",
     "build:web:customer": "node scripts/write-web-version.mjs customer",
     "build:web:partner": "node scripts/write-web-version.mjs partner",
-    "build:web:admin": "node scripts/write-web-version.mjs founder"
+    "build:web:admin": "node scripts/write-web-version.mjs founder",
+    "build:customer": "node scripts/write-web-version.mjs customer",
+    "build:partner": "node scripts/write-web-version.mjs partner"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.0.0",
