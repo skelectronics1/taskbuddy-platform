@@ -41,6 +41,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(max-width:520px){body{padding:14px!important}.panel{padding:22px!important;border-radius:22px}.brand-logo{width:52px;height:52px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
+
+/* Partner live booking progress — visual route schematic, not simulated GPS */
+.tb-live-route{position:relative;display:flex;align-items:center;gap:8px;padding:13px 10px;margin:12px 0;border-radius:15px;background:linear-gradient(125deg,rgba(8,39,66,.98),rgba(18,65,97,.95));border:1px solid rgba(85,199,255,.38);box-shadow:0 12px 28px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.08);transform:perspective(700px) rotateX(2deg);overflow:hidden}
+.tb-live-route:before{content:"";position:absolute;left:32px;right:32px;top:50%;height:2px;background:repeating-linear-gradient(90deg,#55c7ff 0 7px,transparent 7px 13px);opacity:.72}
+.tb-route-node{position:relative;z-index:1;flex:0 0 26px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#09243b;border:2px solid #55c7ff;color:#dff6ff;font-size:12px;box-shadow:0 0 15px rgba(85,199,255,.32)}
+.tb-route-label{position:relative;z-index:1;flex:1;min-width:0;text-align:center;color:#e8f6ff;font-size:10px;font-weight:750;text-shadow:0 1px 8px #001a2b}
+@media(prefers-reduced-motion:no-preference){.tb-route-node{animation:tbRoutePulse 2.8s ease-in-out infinite}.tb-route-node:nth-of-type(3){animation-delay:.45s}.tb-route-node:nth-of-type(5){animation-delay:.9s}@keyframes tbRoutePulse{0%,100%{box-shadow:0 0 8px rgba(85,199,255,.2)}50%{box-shadow:0 0 18px rgba(85,199,255,.5)}}}
 </style>
 <link rel="icon" type="image/svg+xml" href="./taskbuddy-icon.svg"><link rel="manifest" href="./manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TaskBuddy Partner"></head>
 <body><div id="taskbuddy-splash" aria-label="TaskBuddy loading" role="status"><div class="tb-splash-logo"><img src="./taskbuddy-icon.svg" alt=""></div><div class="tb-splash-name">TaskBuddy Partner</div><div class="tb-splash-tag">Your skills. Your work. Your earnings.</div></div>
