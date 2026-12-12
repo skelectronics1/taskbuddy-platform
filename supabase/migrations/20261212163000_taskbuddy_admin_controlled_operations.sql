@@ -215,3 +215,8 @@ do $$ begin
   alter publication supabase_realtime add table public.booking_partner_offers;
  end if;
 exception when duplicate_object then null; end $$;
+
+drop policy if exists "Admins create booking event audit" on public.booking_events;
+create policy "Admins create booking event audit" on public.booking_events
+for insert to authenticated with check((select public.taskbuddy_app_role())='admin' and actor_user_id=(select auth.uid()) and actor_role='admin');
+grant insert on public.booking_events to authenticated;
