@@ -7,14 +7,14 @@
   },
   "apps": {
     "customer": {
-      "version": "0.1.9",
-      "versionCode": 10,
+      "version": "0.1.10",
+      "versionCode": 11,
       "platform": "Android",
-      "releaseNotes": "SAARTHI is hidden unless global and Customer-specific Admin switches are enabled."
+      "releaseNotes": "Optional specialist skill selection; specialist bookings require an Admin-approved Partner skill document. SAARTHI remains Admin-gated."
     },
     "partner": {
-      "version": "0.1.14",
-      "versionCode": 15,
+      "version": "0.1.15",
+      "versionCode": 16,
       "platform": "Android",
       "releaseNotes": "KYC-independent skill declarations, Partner profile editing, Admin-controlled workstation, live progress, support and feedback history."
     },
