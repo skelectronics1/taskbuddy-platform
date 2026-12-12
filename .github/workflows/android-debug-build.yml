@@ -73,6 +73,7 @@ jobs:
           cp apps/${{ matrix.app }}/index.html apps/${{ matrix.app }}/www/index.html
           cp apps/${{ matrix.app }}/taskbuddy-icon.svg apps/${{ matrix.app }}/www/taskbuddy-icon.svg
           cp apps/${{ matrix.app }}/manifest.webmanifest apps/${{ matrix.app }}/www/manifest.webmanifest
+          if [ "${{ matrix.app }}" = "customer" ]; then cp apps/customer/customer-workspace.js apps/customer/www/customer-workspace.js; fi
           if [ -f apps/${{ matrix.app }}/saarthi-widget.js ]; then cp apps/${{ matrix.app }}/saarthi-widget.js apps/${{ matrix.app }}/www/saarthi-widget.js; fi
           if [ "${{ matrix.app }}" = "founder" ]; then cp apps/founder/admin.js apps/founder/www/admin.js; cp apps/founder/booking-controls.js apps/founder/www/booking-controls.js; fi
 
