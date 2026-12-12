@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - "apps/customer/**"
+      - "apps/partner/**"
       - "apps/admin-web/**"
       - "scripts/build-admin.mjs"
       - "worker/**"
@@ -43,6 +44,7 @@ jobs:
           node --input-type=module --check < apps/admin-web/saarthi-widget.js
           node --input-type=module --check < apps/admin-web/admin.js
           node --input-type=module --check < apps/customer/saarthi-widget.js
+          node --input-type=module --check < apps/partner/saarthi-widget.js
           grep -q 'Content-Security-Policy' worker/index.js
           grep -q 'src="./admin.js"' apps/admin-web/index.html
           ! grep -q '<script type="module">' apps/admin-web/index.html
@@ -52,6 +54,12 @@ jobs:
           test -f dist/customer/saarthi-widget.js
           test -f dist/customer/taskbuddy-icon.svg
           test -f dist/customer/manifest.webmanifest
+          test -f dist/partner/index.html
+          test -f dist/partner/saarthi-widget.js
+          test -f dist/partner/taskbuddy-icon.svg
+          test -f dist/partner/manifest.webmanifest
+          grep -q \"Become a TaskBuddy Partner\" dist/customer/index.html
+          grep -q \"tb_partner_native_oauth\" worker/index.js
           test -f dist/admin/index.html
           test -f dist/admin/saarthi-widget.js
           test -f dist/index.html
