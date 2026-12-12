@@ -96,7 +96,7 @@ A Partner booking/request notification must prominently show the exact service c
 - A one-time booking-address location capture is distinct from active-booking mutual live tracking.
 - Any Google Maps/mobile map API key must be restricted to the selected Android app identifier/signing configuration and only the required APIs for the chosen app implementation. Never commit a server-side or unrestricted credential.
 
-**Implementation status:** Customer permission introduction and booking-form GPS/map-picker controls are present. The Customer app does not yet implement the approved app-open permission-status check or Rule 198 mutual live tracking. The Google Maps API key is blank, so embedded Maps and reverse geocoding are not operational. Partner and Founder/Admin apps are not present in the repository yet. Android end-to-end testing is pending. Do not describe these workflows as live/deployed until implemented and tested.
+**Implementation status:** Customer permission introduction and booking-form GPS/map-picker controls are present. Customer and Partner app shells now perform a best-effort app-open geolocation permission-status check through the platform Permissions API where supported; they explain denied/not-yet-granted states and preserve manual address entry without prompting at app launch. Devices/WebViews without that API receive a clear fallback. Native-device permission behavior still requires physical Android testing. Rule 198 mutual live tracking is not yet implemented. The Google Maps API key is blank, so embedded Maps and reverse geocoding are not operational. Do not describe these workflows as fully live until the native permission path, map integration and tracking are implemented and tested.
 
 ## 9. Launch strategy and readiness
 
