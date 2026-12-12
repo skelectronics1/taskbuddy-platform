@@ -62,9 +62,14 @@ export function initTaskBuddyDiagnostics({ supabase, appId, appVersion = "unknow
     const response = await originalFetch(...args);
     if (response.status >= 500 && !url.includes("/taskbuddy-error-ingest")) {
       const path = (() => { try { return new URL(url, location.href).pathname; } catch { return "unknown"; } })();
-      void send(new Error("HTTP request failed with status " + response.status), {
+      let serverError = null;
+      try { serverError = await response.clone().json(); } catch { /* never record raw response bodies */ }
+      const serverMessage = serverError?.error || serverError?.message || serverError?.msg || ("HTTP request failed with status " + response.status);
+      const error = new Error(redact(serverMessage, 1200));
+      error.code = serverError?.code || serverError?.error_code || "";
+      void send(error, {
         source: "fetch",
-        errorCode: "TB-HTTP-SERVER",
+        errorCode: serverError?.error_code || (response.status >= 500 ? "TB-HTTP-SERVER" : "TB-HTTP-ERROR"),
         httpStatus: response.status,
         operation: redact(path, 100),
         feature: getScreen()
