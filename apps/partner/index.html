@@ -112,6 +112,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <label for="skillFile">Upload qualification / licence / certificate (PDF, JPG, PNG, WEBP; max 15 MB)</label><input id="skillFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" required>
   <button id="submitSkillDocument" type="submit">Upload Skill Document</button>
  </form>
+ <h4>3. PAN, Vehicle RC & Additional Documents</h4>
+ <p>PAN verification and Vehicle RC verification are required where applicable. Do not enter your full PAN number.</p>
+ <form id="complianceDocForm">
+  <label for="complianceKind">Document category</label>
+  <select id="complianceKind" required><option value="pan_card">PAN Card — PAN verification</option><option value="vehicle_rc">Vehicle RC — vehicle-based skills</option><option value="additional">Additional skill / qualification document</option></select>
+  <label for="complianceLabel">Document / related skill name</label><input id="complianceLabel" maxlength="120" placeholder="e.g. PAN Card, Two-wheeler RC, Tailoring certificate" required>
+  <label for="complianceMaskedId">Masked PAN only (format XXXXX1234X)</label><input id="complianceMaskedId" maxlength="10" pattern="XXXXX[0-9]{4}[A-Z]" placeholder="XXXXX1234X">
+  <label for="complianceVehicleType">Vehicle type (RC only)</label><select id="complianceVehicleType"><option value="">Select vehicle</option><option value="cycle">Cycle</option><option value="two_wheeler">2-Wheeler</option><option value="three_wheeler">3-Wheeler (not launch-enabled)</option><option value="four_wheeler">4-Wheeler (not launch-enabled)</option></select>
+  <label for="complianceFile">Upload document (PDF, JPG, PNG, WEBP; max 15 MB)</label><input id="complianceFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" required>
+  <button id="submitComplianceDoc" type="submit">Submit for Admin Verification</button>
+ </form>
+ <div id="complianceDocumentList" class="hint">PAN, RC and additional document verification statuses will appear here.</div>
  <div id="skillDocumentList" class="hint">Your submitted skill documents and review status will appear here.</div>
 </div>
 <button id="signOut" type="button" class="secondary">Sign out</button>
@@ -447,11 +459,12 @@ async function uploadPrivatePartnerFile(bucket,file,maxBytes,userId){
 }
 async function loadPartnerOnboarding(){
  const user=await currentPartnerUser();
- const [{data:kyc,error:kycError},{data:docs,error:docsError}]=await Promise.all([
+ const [{data:kyc,error:kycError},{data:docs,error:docsError},{data:compliance,error:complianceError}]=await Promise.all([
   supabase.from("partner_kyc_submissions").select("id,status,admin_note,submitted_at,legal_name").eq("partner_user_id",user.id).maybeSingle(),
-  supabase.from("partner_skill_documents").select("id,skill_name,document_type,status,admin_note,created_at").eq("partner_user_id",user.id).order("created_at",{ascending:false}).limit(30)
+  supabase.from("partner_skill_documents").select("id,skill_name,document_type,status,admin_note,created_at").eq("partner_user_id",user.id).order("created_at",{ascending:false}).limit(30),
+  supabase.from("partner_compliance_documents").select("id,document_kind,document_label,masked_identifier,vehicle_type,status,admin_note,created_at").eq("partner_user_id",user.id).order("created_at",{ascending:false}).limit(30)
  ]);
- if(kycError)throw kycError;if(docsError)throw docsError;
+ if(kycError)throw kycError;if(docsError)throw docsError;if(complianceError)throw complianceError;
  const kycForm=$("personalKycForm"),skills=$("essentialSkillsSection");
  if(!kyc){
   $("personalKycStatus").textContent="Personal KYC is mandatory. Submit your identity details and masked identity document to continue.";
@@ -462,6 +475,7 @@ async function loadPartnerOnboarding(){
   skills.classList.toggle("hidden",kyc.status==="rejected");
   if(kyc.status==="rejected")$("personalKycStatus").textContent+=" · Correct the requested details and resubmit.";
  }
+ $("complianceDocumentList").innerHTML=(compliance||[]).length ? (compliance||[]).map(d=>"<div class='notice'><b>"+String(d.document_label).replace(/[&<>"]/g,"")+"</b> · "+String(d.document_kind).replace(/[&<>"]/g,"")+" · "+String(d.status).replace(/[&<>"]/g,"")+(d.masked_identifier?" · "+String(d.masked_identifier).replace(/[&<>"]/g,""):"")+(d.admin_note?" · Admin note: "+String(d.admin_note).replace(/[&<>"]/g,""):"")+"</div>").join("") : "No PAN, RC or additional compliance documents submitted yet.";
  $("skillDocumentList").innerHTML=(docs||[]).length
   ? (docs||[]).map(d=>"<div class='notice'><b>"+String(d.skill_name).replace(/[&<>"]/g,"")+"</b> · "+String(d.document_type).replace(/[&<>"]/g,"")+" · Status: "+String(d.status).replace(/[&<>"]/g,"")+(d.admin_note?" · Admin note: "+String(d.admin_note).replace(/[&<>"]/g,""):"")+"</div>").join("")
   : "No optional skill documents uploaded yet.";
@@ -514,6 +528,39 @@ $("skillDocumentForm").addEventListener("submit",async e=>{
  finally{busy($("submitSkillDocument"),false,"Upload Skill Document");}
 });
 
+
+$("complianceKind").addEventListener("change",()=>{
+ const kind=$("complianceKind").value;
+ $("complianceMaskedId").required=kind==="pan_card";
+ $("complianceMaskedId").disabled=kind!=="pan_card";
+ $("complianceVehicleType").required=kind==="vehicle_rc";
+ $("complianceVehicleType").disabled=kind!=="vehicle_rc";
+});
+$("complianceKind").dispatchEvent(new Event("change"));
+$("complianceDocForm").addEventListener("submit",async e=>{
+ e.preventDefault();clearStatus();busy($("submitComplianceDoc"),true);
+ try{
+  const user=await currentPartnerUser();
+  const {data:kyc,error:kycError}=await supabase.from("partner_kyc_submissions").select("status").eq("partner_user_id",user.id).maybeSingle();
+  if(kycError)throw kycError;if(!kyc)throw new Error("Complete Personal KYC before uploading PAN, RC or additional documents.");
+  const kind=$("complianceKind").value,masked=$("complianceMaskedId").value.trim().toUpperCase(),vehicle=$("complianceVehicleType").value;
+  if(kind==="pan_card"&&!/^XXXXX[0-9]{4}[A-Z]$/.test(masked))throw new Error("PAN ke liye sirf masked format XXXXX1234X dein. Full PAN number enter na karein.");
+  if(kind==="vehicle_rc"&&!["cycle","two_wheeler","three_wheeler","four_wheeler"].includes(vehicle))throw new Error("Vehicle RC ke liye vehicle type select karein.");
+  if(kind==="vehicle_rc"&&["three_wheeler","four_wheeler"].includes(vehicle))throw new Error("3-Wheeler aur 4-Wheeler abhi launch-enabled nahi hain.");
+  const path=await uploadPrivatePartnerFile("partner-skills-private",$("complianceFile").files[0],15*1024*1024,user.id);
+  const {error}=await supabase.from("partner_compliance_documents").insert({
+   partner_user_id:user.id,document_kind:kind,document_label:$("complianceLabel").value.trim(),
+   masked_identifier:kind==="pan_card"?masked:null,vehicle_type:kind==="vehicle_rc"?vehicle:null,
+   object_path:path,status:"pending",verification_method:"admin_review"
+  });
+  if(error)throw error;
+  $("complianceDocForm").reset();$("complianceKind").dispatchEvent(new Event("change"));
+  setStatus("Document securely uploaded. Admin verification is pending.","ok");
+  await loadPartnerOnboarding();
+ }catch(err){setStatus(err.message||"Compliance document could not be submitted.");}
+ finally{busy($("submitComplianceDoc"),false,"Submit for Admin Verification");}
+});
+
 async function syncPartnerNow(){
  if(partnerSyncBusy||!navigator.onLine)return;
  partnerSyncBusy=true;
@@ -546,6 +593,7 @@ function startPartnerLiveSync(user){
   .on("postgres_changes",{event:"*",schema:"public",table:"partner_kyc_review_cases",filter:"partner_user_id=eq."+user.id},syncPartnerNow)
   .on("postgres_changes",{event:"*",schema:"public",table:"partner_kyc_submissions",filter:"partner_user_id=eq."+user.id},syncPartnerNow)
   .on("postgres_changes",{event:"*",schema:"public",table:"partner_skill_documents",filter:"partner_user_id=eq."+user.id},syncPartnerNow)
+  .on("postgres_changes",{event:"*",schema:"public",table:"partner_compliance_documents",filter:"partner_user_id=eq."+user.id},syncPartnerNow)
   .on("postgres_changes",{event:"*",schema:"public",table:"partner_service_areas"},syncPartnerNow)
   .on("postgres_changes",{event:"*",schema:"public",table:"partner_service_categories"},syncPartnerNow)
   .subscribe(state=>{if(state==="SUBSCRIBED")syncPartnerNow();});
