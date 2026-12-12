@@ -8,6 +8,7 @@
     "apps/founder"
   ],
   "scripts": {
+    "build:admin": "node scripts/build-admin.mjs",
     "android:add:customer": "npm run android:add --workspace @taskbuddy/customer",
     "android:add:partner": "npm run android:add --workspace @taskbuddy/partner",
     "android:add:founder": "npm run android:add --workspace @taskbuddy/founder",
