@@ -121,7 +121,7 @@ function isTaskBuddyAppRole(user,role){
 }
 const isNativePartnerApp = !!window.Capacitor?.isNativePlatform?.();
 const partnerOAuthRedirect = isNativePartnerApp
-  ? "https://taskbuddy-platform.pages.dev/?tb_partner_native_oauth=1"
+  ? "taskbuddypartner://auth/callback"
   : window.location.origin + window.location.pathname;
 const $=id=>document.getElementById(id);
 const steps=["phoneForm","otpForm","profileForm","googleStep","home"];
