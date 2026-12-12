@@ -302,6 +302,64 @@ export type Database = {
         }
         Relationships: []
       }
+      partner_compliance_documents: {
+        Row: {
+          admin_note: string | null
+          created_at: string
+          document_kind: string
+          document_label: string
+          id: string
+          masked_identifier: string | null
+          object_path: string
+          partner_user_id: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          submitted_at: string
+          updated_at: string
+          vehicle_type: string | null
+          verification_method: string
+          verification_reference: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          admin_note?: string | null
+          created_at?: string
+          document_kind: string
+          document_label: string
+          id?: string
+          masked_identifier?: string | null
+          object_path: string
+          partner_user_id: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_at?: string
+          updated_at?: string
+          vehicle_type?: string | null
+          verification_method?: string
+          verification_reference?: string | null
+        }
+        Update: {
+          admin_note?: string | null
+          created_at?: string
+          document_kind?: string
+          document_label?: string
+          id?: string
+          masked_identifier?: string | null
+          object_path?: string
+          partner_user_id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_at?: string
+          updated_at?: string
+          vehicle_type?: string | null
+          verification_method?: string
+          verification_reference?: string | null
+        }
+        Relationships: []
+      }
       partner_kyc_access_audit: {
         Row: {
           action: string
