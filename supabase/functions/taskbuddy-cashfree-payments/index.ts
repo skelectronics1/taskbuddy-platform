@@ -89,7 +89,8 @@ async function createOrder(req: Request, body: any) {
     if (!booking) throw new Error("Booking not found for this Customer account.");
     if (booking.booking_status === "cancelled") throw new Error("Cancelled bookings cannot be paid.");
     const total = Number(booking.estimated_total || 0);
-    if (!Number.isFinite(total) || total <= 0) throw new Error("Final price is not confirmed yet. TaskBuddy will request payment after Admin confirms the quote.");\n    if (!booking.quote_approved_at) throw new Error("Customer must review and approve the final quote before payment.");
+    if (!Number.isFinite(total) || total <= 0) throw new Error("Final price is not confirmed yet. TaskBuddy will request payment after Admin confirms the quote.");
+    if (!booking.quote_approved_at) throw new Error("Customer must review and approve the final quote before payment.");
     const cats = await rest("service_categories?select=slug&id=eq." + booking.service_category_id + "&limit=1");
     const slug = String(cats?.[0]?.slug || "");
     const advancePercent = /gift/.test(slug) ? 100 : Number(booking.advance_percent || 50);
