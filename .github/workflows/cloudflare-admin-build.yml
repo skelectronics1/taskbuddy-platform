@@ -54,7 +54,7 @@ jobs:
           test -f dist/404.html
           test ! -e dist/customer
           test ! -e dist/partner
-          grep -q 'bootstrap-founder-admin' dist/admin/index.html
+          grep -q 'bootstrap-founder-admin' dist/admin/admin.js
           cmp -s wrangler.toml wrangler.worker.toml
           grep -q '^main = "worker/index.js"$' wrangler.worker.toml
           grep -q '^\[assets\]$' wrangler.worker.toml
