@@ -324,12 +324,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       return true;
     }
 
+    function newOtpRequestId() {
+      const id = "TB-CUST-" + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2));
+      sessionStorage.setItem("taskbuddy_otp_request_id", id);
+      return id;
+    }
+
     $("phoneForm").addEventListener("submit", async (e) => {
       e.preventDefault(); clearStatus();
       const phone = "+91" + $("phone").value.trim();
       const b=$("sendOtp"); busy(b,true);
       try {
-        const { error } = await supabase.auth.signInWithOtp({ phone, options:{ shouldCreateUser:true } });
+        const requestId = newOtpRequestId();
+        const { error } = await supabase.auth.signInWithOtp({ phone, options:{ shouldCreateUser:true, data:{ taskbuddy_otp_request_id:requestId, taskbuddy_app:"customer" } } });
         if(error) throw error;
         sessionStorage.setItem("taskbuddy_signup_phone", phone);
         $("sentTo").textContent = "OTP sent to " + phone;
@@ -345,7 +352,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       if(!phone) return status("Mobile number is missing. Please enter it again.");
       const b=$("resendOtp"); busy(b,true);
       try {
-        const { error }=await supabase.auth.signInWithOtp({phone,options:{shouldCreateUser:true}});
+        const requestId = newOtpRequestId();
+        const { error }=await supabase.auth.signInWithOtp({phone,options:{shouldCreateUser:true,data:{taskbuddy_otp_request_id:requestId,taskbuddy_app:"customer"}}});
         if(error) throw error;
         startResendCooldown(60);
         status("OTP successfully sent.", "ok");
