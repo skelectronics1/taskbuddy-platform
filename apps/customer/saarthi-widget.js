@@ -94,7 +94,7 @@ export function mountSaarthi({ supabase, expectedRole, mount = document.body } =
       const welcomeKey = "taskbuddy_saarthi_welcome_v1:" + expectedRole + ":" + user.id;
       try { if (window.localStorage.getItem(welcomeKey)) return; window.localStorage.setItem(welcomeKey, "1"); } catch (_) {}
       const meta = user.user_metadata || {};
-      const firstName = String(meta.first_name || meta.given_name || meta.full_name || meta.name || "").trim().split(/\\s+/)[0];
+      const firstName = String(meta.first_name || meta.given_name || meta.full_name || meta.name || "").trim().split(/\s+/)[0];
       const greeting = welcomeCopy(expectedRole, firstName);
       add(greeting, "bot"); lastReply = greeting; speak(greeting);
       status.textContent = "TaskBuddy में आपका स्वागत है · SAARTHI";
