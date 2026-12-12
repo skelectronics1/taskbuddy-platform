@@ -9,7 +9,7 @@
 - Project config: `supabase/config.toml`
 - Database changes: ordered SQL in `supabase/migrations/`
 - Authorization: Postgres RLS policies + server-side Edge Function checks.
-- Browser/mobile clients use only the publishable/anon key. Never put service-role keys, provider secrets or private credentials in app bundles.
+- Android app clients use only the publishable key. Never put service-role keys, provider secrets or private credentials in app bundles.
 
 ## 2. Product surfaces and deployment owner
 
@@ -28,7 +28,7 @@ Customer, Partner, and Founder/Admin are Android apps only and connect to the sa
 Customer Android ─┐
 Partner Android ──┼──> Supabase Auth / PostgREST / Realtime / Storage
 Founder Android ──┤              │
-Founder/Admin App ──────────────┤ Postgres + RLS + migrations
+                       ├── Postgres + RLS + migrations
                                 └── Edge Functions
                                       ├── bootstrap-founder-admin
                                       ├── saarthi-chat
@@ -42,8 +42,7 @@ The app-specific Supabase client configuration is in each app's source HTML/JS. 
 
 - `apps/customer`: Customer screens and client flows.
 - `apps/partner`: Partner screens and client flows.
-- `apps/founder`: private Founder/Admin Android client.
-- `apps/admin-web`: private Admin web client.
+- `apps/founder`: private Founder/Admin Android client only; no web client.
 - `packages/saarthi-widget`: canonical shared SAARTHI widget source; app copies must be synced and checked.
 - `supabase/migrations`: schema, RLS, storage policy changes; never edit production schema manually without a migration.
 - `supabase/functions`: trusted server-side operations.
@@ -78,7 +77,7 @@ Production is not updated by a preview build. Merge/release is a separate contro
 3. Merge only after checks and security review.
 4. GitHub Actions builds Customer, Partner and Founder Android APK artifacts.
 5. Database schema changes use migrations; generated DB types are refreshed from Supabase and opened as a review PR.
-6. Production workflows never copy privileged keys into Android APKs or browser JavaScript. RLS and Edge Functions remain the authorization boundary.
+6. Production workflows never copy privileged keys into Android APKs. RLS and Edge Functions remain the authorization boundary.
 
 ## 6. Where to investigate a feature
 
