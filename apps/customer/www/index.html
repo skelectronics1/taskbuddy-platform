@@ -243,12 +243,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm";
     import { mountSaarthi } from "./saarthi-widget.js";
     import { mountCustomerWorkspace } from "./customer-workspace.js";
+    import { initTaskBuddyDiagnostics } from "./diagnostics.js";
 
     const SUPABASE_URL = "https://pmfsdxdtaeoahibvcqnx.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG";
     const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
       auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
     });
+    initTaskBuddyDiagnostics({ supabase, appId: "customer", appVersion: document.querySelector(".foot")?.textContent.match(/Version\\s+([0-9.]+)/)?.[1] || "0.1.15" });
     function hasTaskBuddyRole(user, role) {
       const meta = user?.app_metadata || {};
       const roles = Array.isArray(meta.taskbuddy_roles) ? meta.taskbuddy_roles : [meta.taskbuddy_role];
