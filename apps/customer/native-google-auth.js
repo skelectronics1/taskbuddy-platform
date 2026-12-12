@@ -35,7 +35,11 @@ export async function getTaskBuddyGoogleCredential() {
     provider: "google",
     options: {
       nonce: nonceDigest,
-      style: "standard"
+      style: "standard",
+      // Always show the full account chooser; do not restrict to previously
+      // authorized accounts (important for supervised and re-auth accounts).
+      filterByAuthorizedAccounts: false,
+      scopes: ["openid", "email", "profile"]
     }
   });
 
