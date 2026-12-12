@@ -104,6 +104,12 @@ async function createOrder(req: Request, body: any) {
     throw new Error("Unsupported payment purpose.");
   }
 
+  const cutoff = encodeURIComponent(new Date(Date.now() - 15 * 60 * 1000).toISOString());
+  const bookingFilter = bookingId ? "&booking_id=eq." + bookingId : "&booking_id=is.null";
+  const pendingRows = await rest("taskbuddy_payment_orders?select=order_id,payment_session_id,amount&customer_user_id=eq." + user.id + "&purpose=eq." + purpose + "&status=eq.pending&created_at=gt." + cutoff + bookingFilter + "&order=created_at.desc&limit=1");
+  if (pendingRows?.[0]?.payment_session_id) {
+    return { success: true, order_id: pendingRows[0].order_id, payment_session_id: pendingRows[0].payment_session_id, amount: pendingRows[0].amount, currency: "INR", environment: "sandbox", purpose, reused: true };
+  }
   const orderId = safeOrderId();
   const returnUrl = APP_URL + "/?cashfree_order_id=" + orderId;
   const notifyUrl = SUPABASE_URL + "/functions/v1/taskbuddy-cashfree-payments?hook=1";
@@ -144,13 +150,14 @@ async function reconcileOrder(orderId: string, expectedUserId?: string) {
   const payment = rows?.[0];
   if (!payment) throw new Error("TaskBuddy payment order was not found.");
   if (expectedUserId && payment.customer_user_id !== expectedUserId) throw new Error("This payment order does not belong to your account.");
-  if (payment.status === "paid") return { success: true, payment_status: "SUCCESS", order_id: orderId, amount: payment.amount };
   const payments = await cashfree("/orders/" + encodeURIComponent(orderId) + "/payments", { method: "GET" });
   const items = Array.isArray(payments) ? payments : [];
-  const success = items.find((p: any) => p.payment_status === "SUCCESS");
+  const successCandidate = items.find((p: any) => p.payment_status === "SUCCESS");
+  const success = successCandidate && Math.abs(Number(successCandidate.payment_amount) - Number(payment.amount)) < 0.01 ? successCandidate : null;
+  const amountMismatch = Boolean(successCandidate && !success);
   const pending = items.find((p: any) => p.payment_status === "PENDING");
   const failed = items.find((p: any) => p.payment_status === "FAILED");
-  const status = success ? "paid" : pending ? "pending" : failed ? "failed" : "pending";
+  const status = success ? "paid" : amountMismatch ? "failed" : pending ? "pending" : failed ? "failed" : "pending";
   await rest("taskbuddy_payment_orders?order_id=eq." + encodeURIComponent(orderId), {
     method: "PATCH",
     headers: { "Prefer": "return=minimal" },
@@ -158,7 +165,7 @@ async function reconcileOrder(orderId: string, expectedUserId?: string) {
       status,
       cf_payment_id: success?.cf_payment_id || pending?.cf_payment_id || failed?.cf_payment_id || payment.cf_payment_id || null,
       payment_mode: success?.payment_group || payment.payment_mode || null,
-      payment_status_detail: success?.payment_message || success?.payment_status || pending?.payment_status || failed?.payment_message || "Awaiting final Cashfree status",
+      payment_status_detail: amountMismatch ? "Cashfree payment amount mismatch; Admin review required" : success?.payment_message || success?.payment_status || pending?.payment_status || failed?.payment_message || "Awaiting final Cashfree status",
       paid_at: success ? new Date().toISOString() : null,
       updated_at: new Date().toISOString()
     })
