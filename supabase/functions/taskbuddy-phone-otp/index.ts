@@ -138,9 +138,11 @@ Deno.serve(async (req: Request) => {
         return json({ error: "OTP provider could not be reached. Request a new code later." }, 502, origin);
       }
       const providerBody = await providerResponse.json().catch(() => ({}));
-      const accepted = providerResponse.ok && providerBody?.status !== false &&
-        providerBody?.success !== false && !providerBody?.error;
-      const providerRequestId = String(providerBody?.request_id ?? providerBody?.requestId ?? "").slice(0, 120);
+      const providerStatus = String(providerBody?.status ?? "").trim().toLowerCase();
+      const accepted = providerResponse.ok && providerStatus === "success" && !providerBody?.error;
+      const providerRequestId = String(
+        providerBody?.data?.request_id ?? providerBody?.request_id ?? providerBody?.requestId ?? ""
+      ).slice(0, 120);
       const { data: activated, error: deliveryError } = await supabase.rpc("set_taskbuddy_phone_otp_delivery", {
         p_challenge_id: challengeId, p_delivered: accepted, p_provider_request_id: providerRequestId || null,
       });
