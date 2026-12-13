@@ -549,7 +549,7 @@ async function loadOtaControl(){
   const decision=events.find(e=>e.app_id===event.app_id&&e.device_id===event.device_id&&outcomeActions.includes(e.action));
   const action=decision?.action||event.action;
   const failed=["update_fail","set_fail","unzip_fail","download_fail","checksum_fail","decrypt_fail","app_crash","app_crash_native","app_initialization_failure","app_anr","app_killed_low_memory","webview_render_process_gone"].includes(action);
-  const releaseVersionConfirmed=(releases||[]).some(r=>r.app_id===event.app_id&&r.version===decision?.version_name);
+  const releaseVersionConfirmed=(releases||[]).some(r=>r.app_id===event.app_id&&r.version===decision?.version_name&&["approved","paused","completed"].includes(r.status));
   const success=action==="app_ready"&&releaseVersionConfirmed;
   const outcome=success?"SUCCESS · Approved bundle ready":failed?"FAILED · "+action:action==="set"?"APPLIED · Awaiting ready confirmation":action==="download_complete"?"DOWNLOADED · Awaiting install":"PENDING · No final confirmation";
   deviceOutcomes.push({app_id:event.app_id,device_id:event.device_id,version_name:decision?.version_name||event.version_name,last_event:action,outcome,event_at:decision?.event_at||event.event_at});
