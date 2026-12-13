@@ -2,6 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+<!-- TaskBuddy OTA: confirm JS bundle execution before app/network initialization -->
+<script>
+(function () {
+  if (!window.Capacitor || !window.Capacitor.isNativePlatform?.()) return;
+  const updater = window.Capacitor?.Plugins?.CapacitorUpdater;
+  if (!updater || typeof updater.notifyAppReady !== "function") {
+    console.warn("[TaskBuddy OTA] Updater bridge unavailable; native bundle remains active.");
+    return;
+  }
+  // Capgo checks this on every launch. Call immediately, before app modules and API requests.
+  updater.notifyAppReady().catch((error) => console.warn("[TaskBuddy OTA] Ready acknowledgement failed:", error));
+})();
+</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b2450">
   <title>TaskBuddy</title>
@@ -1151,19 +1164,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   </script>
 
 
-<!-- TaskBuddy OTA updater readiness handshake -->
-<script>
-(function () {
-  if (!window.Capacitor || !window.Capacitor.isNativePlatform?.()) return;
-  const CapacitorUpdater = window.Capacitor?.Plugins?.CapacitorUpdater;
-  if (!CapacitorUpdater || typeof CapacitorUpdater.notifyAppReady !== "function") {
-    console.warn("[TaskBuddy OTA] Native updater plugin is not installed in this build.");
-    return;
-  }
-  // Confirm the bundle itself started; do not wait for API/network calls.
-  CapacitorUpdater.notifyAppReady().catch((error) => console.warn("[TaskBuddy OTA] Ready confirmation failed:", error));
-})();
-</script>
+
 <script>(function(){const s=document.getElementById('taskbuddy-splash');if(!s)return;const hide=()=>setTimeout(()=>s.classList.add('tb-hidden'),650);if(document.readyState==='complete')hide();else window.addEventListener('load',hide,{once:true});setTimeout(hide,2800);})();
     const customerBottomNav=$("customer-bottom-nav");
     customerBottomNav?.querySelectorAll("[data-customer-nav]").forEach(button=>button.addEventListener("click",async()=>{
