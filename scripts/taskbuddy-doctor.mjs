@@ -30,6 +30,8 @@ const required = [
   "docs/operations/DEBUGGING_PLAYBOOK.md",
   "apps/customer/diagnostics.js", "apps/partner/diagnostics.js", "apps/founder/diagnostics.js",
   "supabase/functions/taskbuddy-error-ingest/index.ts",
+  "supabase/functions/taskbuddy-phone-otp/index.ts",
+  "supabase/functions/saarthi-chat/index.ts",
   "supabase/migrations/20261212231020_taskbuddy_central_error_diagnostics.sql",
   "apps/founder/www/admin.js", "apps/founder/www/booking-controls.js",
   "apps/customer/notifications.js", "apps/partner/notifications.js", "apps/founder/notifications.js",
