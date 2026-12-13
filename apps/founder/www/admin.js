@@ -289,7 +289,7 @@ resetBtn.addEventListener("click",async()=>{
  const email=emailEl.value.trim();
  if(!email){say("Password reset link ke liye Founder Email ID bharein.");return;}
  say("Password reset email bheja ja raha hai…");
- const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.href});
+ const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:"https://taskbuddy-founder-private.pages.dev/"});
  say(error?"Reset request failed: "+error.message:"Agar is email ka account hai, password reset link email par bhej diya gaya hai. Link isi Admin page par kholein.");
 });
 $("admin-save-password").addEventListener("click",async()=>{
