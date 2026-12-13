@@ -140,6 +140,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         <label for="signupPassword">Create password</label><input id="signupPassword" type="password" autocomplete="new-password" minlength="12" required>
         <label for="signupPasswordConfirm">Confirm password</label><input id="signupPasswordConfirm" type="password" autocomplete="new-password" minlength="12" required>
         <button id="createCustomerAccount" type="submit">Create account</button>
+        <button id="resendCustomerVerification" type="button" class="secondary hidden">Resend verification email</button>
       </form>
 
       <form id="loginStep" class="hidden">
@@ -849,7 +850,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       const { data: { user }, error: userError } = await supabase.auth.getUser();
       if (userError) throw userError;
       if (!hasTaskBuddyRole(user, "customer")) throw new Error("This account is not registered for TaskBuddy Customer.");
-      if (!user.email_confirmed_at) {
+      if (!user.email_confirmed_at || user.email_change || !user.email || user.email.toLowerCase() !== String(pending.email || "").toLowerCase()) {
         show("profileForm");
         status("Confirm your email using the verification link we sent you.", "ok");
         return false;
@@ -888,7 +889,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       const { data: { user }, error: userError } = await supabase.auth.getUser();
       if (userError) return status(userError.message);
       if (!user?.phone_confirmed_at || !hasTaskBuddyRole(user, "customer")) return status("Verify your mobile number before creating your account.");
-      const pending = { first_name: $("first").value.trim(), last_name: $("last").value.trim(), date_of_birth: $("dob").value };
+      const pending = { first_name: $("first").value.trim(), last_name: $("last").value.trim(), date_of_birth: $("dob").value, email };
       sessionStorage.setItem("taskbuddy_pending_customer_profile", JSON.stringify(pending));
       const button = $("createCustomerAccount"); busy(button, true);
       try {
@@ -898,7 +899,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         if (error) throw error;
         $("signupPassword").value = "";
         $("signupPasswordConfirm").value = "";
-        if (!data.user?.email_confirmed_at) {
+        if (!data.user?.email_confirmed_at || data.user.email_change || data.user.email?.toLowerCase() !== email) {
+          $("resendCustomerVerification").classList.remove("hidden");
           status("Verification email sent. Confirm your email to finish creating your account.", "ok");
           return;
         }
@@ -908,6 +910,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       } finally {
         busy(button, false, "Create account");
       }
+    });
+
+    $("resendCustomerVerification").addEventListener("click", async () => {
+      const email = $("signupEmail").value.trim().toLowerCase();
+      if (!email) return status("Enter your email address first.");
+      try {
+        const { error } = await supabase.auth.resend({ type: "email_change", email });
+        if (error) throw error;
+        status("A new verification email has been requested.", "ok");
+      } catch (error) { status(error.message || "Verification email could not be resent."); }
     });
 
     $("loginStep").addEventListener("submit", async (e) => {
@@ -981,7 +993,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
     supabase.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY") setTimeout(() => show("resetPasswordForm"), 0);
-      if ((event === "SIGNED_IN" || event === "USER_UPDATED") && session?.user?.email_confirmed_at) {
+      if ((event === "SIGNED_IN" || event === "USER_UPDATED") && session?.user?.email_confirmed_at && !session.user.email_change) {
         setTimeout(() => finishCustomerSignup().catch(error => status(error.message || "Signup could not be completed.")), 0);
       }
     });
