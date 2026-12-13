@@ -13,10 +13,10 @@
       "releaseNotes": "Use standard Google Credential Manager selection and fall back to secure Supabase browser OAuth when native account reauthentication fails."
     },
     "partner": {
-      "version": "0.1.20",
-      "versionCode": 21,
+      "version": "0.1.21",
+      "versionCode": 22,
       "platform": "Android",
-      "releaseNotes": "Align Google Credential Manager account selection and add secure Supabase browser OAuth fallback for native reauthentication failures."
+      "releaseNotes": "Partner KYC camera-only live photo capture, Admin review, profile security and mobile OTP-protected password change."
     },
     "founderAdmin": {
       "version": "0.2.21",
