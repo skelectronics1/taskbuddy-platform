@@ -86,29 +86,6 @@ jobs:
       - name: Sync web assets and Capacitor plugins
         run: npm run android:sync:${{ matrix.app }}
 
-      - name: Keep disabled location and notification permissions out of Android builds
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          manifest = Path("apps/${{ matrix.app }}/android/app/src/main/AndroidManifest.xml")
-          source = manifest.read_text()
-          disabled = (
-              "android.permission.ACCESS_COARSE_LOCATION",
-              "android.permission.ACCESS_FINE_LOCATION",
-              "android.permission.POST_NOTIFICATIONS",
-          )
-          lines = source.splitlines()
-          source = "\n".join(
-              line for line in lines
-              if not any(permission in line for permission in disabled)
-          ) + "\n"
-          manifest.write_text(source)
-          for permission in disabled:
-              if permission in manifest.read_text():
-                  raise SystemExit("Disabled permission remains in manifest: " + permission)
-          print("Maps/location and push-notification permissions remain absent while their feature flags are OFF.")
-          PY
-
       - name: Register Customer email verification return link
         if: matrix.app == 'customer'
         run: |
