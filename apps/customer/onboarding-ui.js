@@ -46,7 +46,7 @@ async function savePreference(supabase,userId,code,name){
  try{await supabase.from("taskbuddy_user_preferences").upsert({user_id:userId,preferred_language:code,language_name:name,updated_at:new Date().toISOString()},{onConflict:"user_id"});}catch(_){}
 }
 function permissionIntro(){
- if(sessionStorage.getItem("tb-permission-intro-seen")==="yes")return;
+ if(localStorage.getItem("tb-permission-intro-seen")==="yes")return;
  addStyles();const overlay=document.createElement("div");overlay.className="tb-permission-overlay";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
  const card=document.createElement("div");card.className="tb-permission-card";
  const h=document.createElement("h2");h.textContent="Set up app permissions";
@@ -54,7 +54,7 @@ function permissionIntro(){
  const ul=document.createElement("ul");
  [["Location","To find nearby services, set pickup/drop points and share trip progress when required."],["Camera","To capture KYC or task photos directly in the app."],["Notifications","To receive booking, account and service updates."]].forEach(([a,b])=>{const li=document.createElement("li");li.textContent=a+": "+b;ul.appendChild(li)});
  const note=document.createElement("p");note.textContent="Your choice remains in your control. You can change app permissions in your device settings.";
- const btn=document.createElement("button");btn.textContent="Continue";btn.addEventListener("click",()=>{sessionStorage.setItem("tb-permission-intro-seen","yes");overlay.remove()});
+ const btn=document.createElement("button");btn.textContent="Continue";btn.addEventListener("click",()=>{localStorage.setItem("tb-permission-intro-seen","yes");overlay.remove()});
  card.append(h,p,ul,note,btn);overlay.appendChild(card);document.body.appendChild(overlay);
 }
 export function showTaskBuddyWelcome(name,role,mode="login"){
@@ -73,9 +73,12 @@ export function initTaskBuddyOnboarding({supabase,role}){
  }
  if(role==="partner"||role==="admin")permissionIntro();
  supabase.auth.onAuthStateChange((event,session)=>{
-  if(event!=="SIGNED_IN"||!session?.user)return;
+  if(!["SIGNED_IN","USER_UPDATED"].includes(event)||!session?.user)return;
   const user=session.user,meta=user.user_metadata||{};
-  const name=[meta.first_name,meta.last_name].filter(Boolean).join(" ")||meta.display_name||meta.full_name||user.email?.split("@")[0]||"there";
+  if(!user.email_confirmed_at)return;
+  const displayName=[meta.first_name,meta.last_name].filter(Boolean).join(" ")||meta.display_name||meta.full_name||meta.name||"";
+  if(role!=="admin"&&!displayName)return;
+  const name=displayName||user.email?.split("@")[0]||"there";
   const roleLabel=role==="admin"?"Admin":role==="partner"?"Partner":"Customer";
   setTimeout(async()=>{
    let pref=null;
@@ -86,5 +89,5 @@ export function initTaskBuddyOnboarding({supabase,role}){
    const label=role==="customer"?(localStorage.getItem("tb-language-name")||pref?.language_name||"English"):(pref?.language_name||"English");
    try{await supabase.from("taskbuddy_user_preferences").upsert({user_id:user.id,preferred_language:code,language_name:label,welcome_seen_at:pref?.welcome_seen_at||new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:"user_id"});}catch(_){}
   },0);
- });
+ });;
 }
