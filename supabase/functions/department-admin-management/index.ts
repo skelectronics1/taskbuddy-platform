@@ -498,6 +498,7 @@ Deno.serve(async (req: Request) => {
       }
       let verifiedPartnerCount = 0;
       let activeAreaCount = 0;
+      if (nextStatus === "active" && service.activation_status === "future") return response({ error: "This service is marked Future. Move it to Draft only after Founder approves bringing it into launch scope." }, 409, c.headers);
       if (nextStatus === "active") {
         const { data: activeAreas, error: areasError } = await admin.from("service_areas").select("id").eq("activation_status", "active").gt("daily_booking_limit", 0);
         if (areasError) throw areasError;
@@ -522,7 +523,7 @@ Deno.serve(async (req: Request) => {
           return response({ error: "Service activation blocked: at least one active service area with a positive daily booking limit and one Founder-verified Partner mapped to both this service and that area are required.", coverage: { active_areas: activeAreaCount, verified_matching_partners: verifiedPartnerCount } }, 409, c.headers);
         }
       }
-      if (nextStatus === "inactive" || nextStatus === "future") {
+      if (nextStatus !== "active") {
         const { count, error } = await admin.from("bookings").select("id", { count: "exact", head: true }).eq("service_category_id", serviceId).not("booking_status", "in", "(completed,cancelled)");
         if (error) throw error;
         if ((count ?? 0) > 0) return response({ error: "This service has active bookings. Complete or resolve them before deactivation.", active_bookings: count }, 409, c.headers);
@@ -573,7 +574,7 @@ Deno.serve(async (req: Request) => {
           return response({ error: "Area activation blocked: at least one Founder-verified Partner must be mapped to this area and at least one launch-eligible service.", coverage: { verified_partners: verifiedPartnerCount, eligible_services: matchingServiceCount } }, 409, c.headers);
         }
       }
-      if (nextStatus === "inactive") {
+      if (nextStatus !== "active") {
         const { count, error } = await admin.from("bookings").select("id", { count: "exact", head: true }).eq("service_area_id", areaId).not("booking_status", "in", "(completed,cancelled)");
         if (error) throw error;
         if ((count ?? 0) > 0) return response({ error: "This area has active bookings. Complete or resolve them before deactivation.", active_bookings: count }, 409, c.headers);
