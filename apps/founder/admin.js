@@ -390,10 +390,10 @@ $("admin-complete-setup").addEventListener("click",async()=>{
  if(!/^[A-Za-z0-9][A-Za-z0-9._-]{3,31}$/.test(login_id)){say("User ID 4–32 characters ka ho: letters, numbers, dot, underscore ya hyphen.");return;}
  if(password.length<12){say("Password kam se kam 12 characters ka hona chahiye.");return;}
  if(password!==confirm){say("Password aur Confirm Password match nahi karte.");return;}
- const button=$("admin-complete-setup");button.disabled=true;say("Founder password secure tareeke se set ho raha hai…");
+ const button=$("admin-complete-setup");button.disabled=true;say("Admin password secure tareeke se set ho raha hai…");
  try{
   const {data:{user},error:userError}=await supabase.auth.getUser();
-  if(userError||user?.app_metadata?.taskbuddy_role!=="admin"||!user.email_confirmed_at)throw new Error("Verified authorized Founder session nahi mila. Email dobara verify karein.");
+  if(userError||!["admin","department_admin"].includes(String(user?.app_metadata?.taskbuddy_role??""))||!user.email_confirmed_at)throw new Error("Verified authorized Admin session nahi mila. Email dobara verify karein.");
   const {data,error}=await supabase.functions.invoke("founder-admin-auth",{body:{action:"set_login_id",login_id,password}});
   if(error||!data?.success)throw new Error(data?.error||error?.message||"User ID save nahi ho saki.");
   say("User ID aur Password create ho gaye. Ab in credentials se login karein.");
