@@ -90,15 +90,16 @@ async function writeKycAudit(partnerId,resourceType,resourceId,action){
 }
 async function loadPartnerKyc(){
   moduleStatus.textContent="Provider KYC and skill documents are loading…";
-  const [personalRes,identityRes,skillRes,complianceRes,auditRes]=await Promise.all([
+  const [personalRes,identityRes,skillRes,complianceRes,auditRes,livePhotoRes]=await Promise.all([
    supabase.from("partner_kyc_submissions").select("id,partner_user_id,legal_name,date_of_birth,residential_address,masked_aadhaar,identity_document_type,identity_object_path,status,admin_note,submitted_at").order("submitted_at",{ascending:false}).limit(100),
    supabase.from("partner_identity_verifications").select("id,partner_user_id,identity_type,provider,verification_method,status,provider_reference,masked_identifier,provider_status_code,provider_message,consent_at,verified_at,admin_note,created_at").order("created_at",{ascending:false}).limit(100),
    supabase.from("partner_skill_documents").select("id,partner_user_id,service_category_id,skill_name,document_type,object_path,status,ai_analysis,admin_note,submitted_at").order("submitted_at",{ascending:false}).limit(100),
    supabase.from("partner_compliance_documents").select("id,partner_user_id,document_kind,document_label,masked_identifier,vehicle_type,object_path,status,verification_method,admin_note,submitted_at").order("submitted_at",{ascending:false}).limit(100),
-   supabase.from("partner_kyc_access_audit").select("id,actor_user_id,partner_user_id,resource_type,resource_id,action,created_at").order("created_at",{ascending:false}).limit(50)
+   supabase.from("partner_kyc_access_audit").select("id,actor_user_id,partner_user_id,resource_type,resource_id,action,created_at").order("created_at",{ascending:false}).limit(50),
+   supabase.from("partner_live_photos").select("id,partner_user_id,object_path,mime_type,captured_at,status,admin_note,created_at").order("created_at",{ascending:false}).limit(100)
   ]);
-  for(const r of [personalRes,identityRes,skillRes,complianceRes,auditRes])if(r.error)throw r.error;
-  const all=[...(personalRes.data||[]),...(identityRes.data||[]),...(skillRes.data||[]),...(complianceRes.data||[])];
+  for(const r of [personalRes,identityRes,skillRes,complianceRes,auditRes,livePhotoRes])if(r.error)throw r.error;
+  const all=[...(personalRes.data||[]),...(identityRes.data||[]),...(skillRes.data||[]),...(complianceRes.data||[]),...(livePhotoRes.data||[])];
   const ids=[...new Set(all.map(x=>x.partner_user_id))];
   let profiles=[];
   if(ids.length){const p=await supabase.from("partner_profiles").select("user_id,display_name,city,state").in("user_id",ids);if(p.error)throw p.error;profiles=p.data||[];}
@@ -118,7 +119,7 @@ async function loadPartnerKyc(){
    const documentControls=identity?"":'<button type="button" data-kyc-action="prepare" style="margin:5px 6px 5px 0">View uploaded document</button><a data-kyc-open hidden target="_blank" rel="noopener noreferrer">Open secure document (short-lived link)</a>';
    return '<article class="admin-kpi" style="margin:12px 0;padding:16px" data-kyc-card data-kind="'+kind+'" data-id="'+esc(r.id)+'" data-partner="'+esc(r.partner_user_id)+'" data-bucket="'+bucket+'" data-path="'+esc(r.identity_object_path||r.object_path||"")+'"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><strong style="font-size:16px;color:#f4f8fc">'+esc(title)+'</strong><span>'+esc(r.status)+'</span></div><p style="margin:7px 0"><b>Partner:</b> '+esc(p.display_name||"Partner")+" · "+esc(r.partner_user_id)+'</p>'+details+'<p class="admin-muted">Submitted: '+esc(r.submitted_at||r.created_at)+'</p>'+documentControls+'<label style="display:block;margin-top:8px">Admin review note<textarea data-kyc-note rows="2" style="display:block;width:100%;margin-top:5px;background:#081a2a;color:#fff;border:1px solid #52708b;border-radius:8px;padding:9px">'+esc(r.admin_note||"")+'</textarea></label><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-kyc-action="approve">Approve</button><button type="button" data-kyc-action="reject" style="background:#7d3035;color:#fff">Reject</button></div></article>';
   };
-  content.innerHTML='<h3>Private Partner KYC & Skill Verification</h3><section class="admin-kpi" style="margin:10px 0 16px"><strong style="font-size:16px">Supabase KYC Portal: Connected</strong><span>Admin review is connected to live identity-verification, personal-KYC, compliance and skill-document records. Provider: APITxT. New live APITxT verification initiation is not enabled yet because the IFSC/identity API endpoint contract and production credentials are not verified. Existing provider responses continue to appear below.</span><button id="kyc-refresh" type="button" style="margin-top:10px">Refresh KYC records</button></section><p class="admin-muted">Provider identity results are shown as masked metadata only. Manual uploads are retained only for skill certificates. AI analysis is advisory only; Admin makes the final decision.</p><h4>Provider Identity Verification ('+(identityRes.data||[]).length+')</h4>'+((identityRes.data||[]).map(r=>card(r,"identity")).join("")||'<p class="admin-muted">No provider identity verifications yet.</p>')+'<h4 style="margin-top:22px">Legacy Personal KYC ('+(personalRes.data||[]).length+')</h4>'+((personalRes.data||[]).map(r=>card(r,"personal")).join("")||'<p class="admin-muted">No legacy personal KYC submissions.</p>')+'<h4 style="margin-top:22px">Skill & Qualification Documents ('+(skillRes.data||[]).length+')</h4>'+((skillRes.data||[]).map(r=>card(r,"skill")).join("")||'<p class="admin-muted">No skill documents uploaded yet.</p>')+'<h4 style="margin-top:22px">Legacy PAN / RC Documents ('+(complianceRes.data||[]).length+')</h4>'+((complianceRes.data||[]).map(r=>card(r,"compliance")).join("")||'<p class="admin-muted">No legacy manual PAN / RC records.</p>')+'<h4 style="margin-top:22px">KYC Access & Decision Audit</h4>'+table(auditRes.data||[],[["actor_user_id","Admin"],["partner_user_id","Partner"],["resource_type","Record type"],["action","Action"],["resource_id","Record ID"],["created_at","Time"]].map(([key,label])=>({key,label})));
+  content.innerHTML='<h3>Private Partner KYC & Skill Verification</h3><section class="admin-kpi" style="margin:10px 0 16px"><strong style="font-size:16px">Supabase KYC Portal: Connected</strong><span>Admin review is connected to live identity-verification, personal-KYC, compliance and skill-document records. Provider: APITxT. New live APITxT verification initiation is not enabled yet because the IFSC/identity API endpoint contract and production credentials are not verified. Existing provider responses continue to appear below.</span><button id="kyc-refresh" type="button" style="margin-top:10px">Refresh KYC records</button></section><p class="admin-muted">Provider identity results are shown as masked metadata only. Manual uploads are retained only for skill certificates. AI analysis is advisory only; Admin makes the final decision.</p><h4>Provider Identity Verification ('+(identityRes.data||[]).length+')</h4>'+((identityRes.data||[]).map(r=>card(r,"identity")).join("")||'<p class="admin-muted">No provider identity verifications yet.</p>')+'<h4 style="margin-top:22px">Legacy Personal KYC ('+(personalRes.data||[]).length+')</h4>'+((personalRes.data||[]).map(r=>card(r,"personal")).join("")||'<p class="admin-muted">No legacy personal KYC submissions.</p>')+'<h4 style="margin-top:22px">Partner KYC Live Photos ('+(livePhotoRes.data||[]).length+')</h4>'+((livePhotoRes.data||[]).map(r=>{const p=byId.get(r.partner_user_id)||{};return '<article class="admin-kpi" style="margin:12px 0;padding:16px" data-live-photo-card data-id="'+esc(r.id)+'" data-partner="'+esc(r.partner_user_id)+'" data-path="'+esc(r.object_path)+'"><strong>Live Photo · '+esc(r.status)+'</strong><p><b>Partner:</b> '+esc(p.display_name||"Partner")+' · '+esc(r.partner_user_id)+'</p><p><b>Camera capture:</b> '+esc(r.captured_at)+' · '+esc(r.mime_type)+'</p><button type="button" data-live-photo-open>View secure live photo</button><a data-live-photo-link hidden target="_blank" rel="noopener noreferrer">Open photo (2-minute link)</a><label>Admin review note<textarea data-live-photo-note rows="2"></textarea></label><div style="display:flex;gap:8px"><button type="button" data-live-photo-decision="reviewed">Mark reviewed</button><button type="button" data-live-photo-decision="rejected">Reject</button></div></article>';}).join("")||'<p class="admin-muted">No Partner live photos submitted.</p>')+'<h4 style="margin-top:22px">Skill & Qualification Documents ('+(skillRes.data||[]).length+')</h4>'+((skillRes.data||[]).map(r=>card(r,"skill")).join("")||'<p class="admin-muted">No skill documents uploaded yet.</p>')+'<h4 style="margin-top:22px">Legacy PAN / RC Documents ('+(complianceRes.data||[]).length+')</h4>'+((complianceRes.data||[]).map(r=>card(r,"compliance")).join("")||'<p class="admin-muted">No legacy manual PAN / RC records.</p>')+'<h4 style="margin-top:22px">KYC Access & Decision Audit</h4>'+table(auditRes.data||[],[["actor_user_id","Admin"],["partner_user_id","Partner"],["resource_type","Record type"],["action","Action"],["resource_id","Record ID"],["created_at","Time"]].map(([key,label])=>({key,label})));
   $("kyc-refresh").addEventListener("click",()=>loadModule("kyc"));
   content.querySelectorAll("[data-kyc-action]").forEach(btn=>btn.addEventListener("click",async()=>{
    const c=btn.closest("[data-kyc-card]"),kind=c.dataset.kind,resourceId=c.dataset.id,partnerId=c.dataset.partner;
@@ -146,7 +147,30 @@ async function loadPartnerKyc(){
    }catch(error){moduleStatus.textContent="KYC action failed: "+(error.message||"Unknown error");}
    finally{btn.disabled=false;}
   }));
-  moduleStatus.textContent="Provider KYC and Skill Review loaded. Admin access is restricted and audited.";
+
+  content.querySelectorAll("[data-live-photo-open]").forEach(btn=>btn.addEventListener("click",async()=>{
+   const c=btn.closest("[data-live-photo-card]");
+   try{
+    await writeKycAudit(c.dataset.partner,"live_photo",c.dataset.id,"open_document");
+    const {data,error}=await supabase.storage.from("partner-live-photos-private").createSignedUrl(c.dataset.path,120);
+    if(error)throw error;
+    const a=c.querySelector("[data-live-photo-link]");a.href=data.signedUrl;a.hidden=false;
+    moduleStatus.textContent="Live photo access recorded in KYC audit. Link expires in 2 minutes.";
+   }catch(error){moduleStatus.textContent="Could not open live photo: "+(error.message||"Unknown error");}
+  }));
+  content.querySelectorAll("[data-live-photo-decision]").forEach(btn=>btn.addEventListener("click",async()=>{
+   const c=btn.closest("[data-live-photo-card]"),decision=btn.dataset.livePhotoDecision,note=c.querySelector("[data-live-photo-note]").value.trim();
+   if(decision==="rejected"&&!note){moduleStatus.textContent="Rejection ke liye reason likhein.";return;}
+   try{
+    const {data:{user},error:userError}=await supabase.auth.getUser();if(userError||!user)throw new Error("Admin session expired.");
+    const {error}=await supabase.from("partner_live_photos").update({status:decision,admin_note:note,reviewed_by:user.id,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",c.dataset.id);
+    if(error)throw error;
+    await writeKycAudit(c.dataset.partner,"live_photo",c.dataset.id,decision==="reviewed"?"approve":"reject");
+    await loadPartnerKyc();
+   }catch(error){moduleStatus.textContent="Live photo review failed: "+(error.message||"Unknown error");}
+  }));
+
+  moduleStatus.textContent="Provider KYC, Partner Live Photo and Skill Review loaded. Admin access is restricted and audited.";
  }
 
 const modules={
