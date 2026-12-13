@@ -249,7 +249,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         <button type="button" id="permissionContinue">Continue</button>
       </div>
     </section>
-    <p class="foot">TaskBuddy Customer · Version 0.1.20</p>
+    <p class="foot">TaskBuddy Customer · Version 0.1.23</p>
   </main>
 
   <script>
@@ -963,45 +963,61 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     });
 
     let passwordRecoveryReady = false;
+    async function completeCustomerEmailCallback(url) {
+      try {
+        const callbackUrl = new URL(url, window.location.href);
+        const nativeCallback = callbackUrl.protocol === "taskbuddy:";
+        if (nativeCallback && !url.startsWith("taskbuddy://auth/callback")) return;
+        if (!nativeCallback && !callbackUrl.searchParams.has("token_hash") && !callbackUrl.searchParams.has("code")) return;
+        const type = callbackUrl.searchParams.get("type") || "";
+        const recoveryRequested = type === "recovery" || callbackUrl.hash.includes("type=recovery");
+        const tokenHash = callbackUrl.searchParams.get("token_hash");
+        if (tokenHash) {
+          const verifyType = type;
+          if (!verifyType) throw new Error("Verification link type is missing. Request a fresh email.");
+          const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: verifyType });
+          if (error) throw error;
+        } else {
+          const { error } = await supabase.auth.exchangeCodeForSession(url);
+          if (error) throw error;
+        }
+        const { data: { session } } = await supabase.auth.getSession();
+        if (recoveryRequested || passwordRecoveryReady) {
+          passwordRecoveryReady = true;
+          show("resetPasswordForm");
+          status("Password reset link verified. Enter and confirm your new password.", "ok");
+          return;
+        }
+        if (session) {
+          const { data: { user }, error: userError } = await supabase.auth.getUser();
+          if (userError) throw userError;
+          if (!user?.email_confirmed_at || user.email_change) throw new Error("Email verification is not complete. Open the newest verification link.");
+          const completed = await finishCustomerSignup();
+          if (!completed && hasTaskBuddyRole(user, "customer")) {
+            const { data: profile, error: profileError } = await supabase.from("customer_profiles")
+              .select("user_id, first_name").eq("user_id", user.id).maybeSingle();
+            if (profileError) throw profileError;
+            if (profile) {
+              $("dashGreeting").textContent = "Welcome back" + (profile.first_name ? ", " + profile.first_name : "") + "!";
+              show("dashboard");
+              refreshCustomerEmailNotice(user);
+            } else show("loginStep");
+          }
+          status("Your email is verified successfully.", "ok");
+          if (!nativeCallback) history.replaceState({}, document.title, callbackUrl.pathname);
+        }
+      } catch (error) {
+        show("loginStep");
+        status(error?.message || "The password reset or verification link could not be opened. Request a fresh link and try again.");
+      }
+    }
+    if (window.location.search.includes("token_hash=")) await completeCustomerEmailCallback(window.location.href);
     if (isNativeCustomerApp) {
       try {
         const { App } = await import("https://cdn.jsdelivr.net/npm/@capacitor/app@9.0.0/+esm");
-        const completeEmailCallback = async (url) => {
-          if (!url || !url.startsWith("taskbuddy://auth/callback")) return;
-          try {
-            const callbackUrl = new URL(url);
-            const recoveryRequested = callbackUrl.searchParams.get("type") === "recovery" || callbackUrl.hash.includes("type=recovery");
-            const { error } = await supabase.auth.exchangeCodeForSession(url);
-            if (error) throw error;
-            const { data: { session } } = await supabase.auth.getSession();
-            if (recoveryRequested || passwordRecoveryReady) {
-              passwordRecoveryReady = true;
-              show("resetPasswordForm");
-              status("Password reset link verified. Enter and confirm your new password.", "ok");
-              return;
-            }
-            if (session) {
-              const { data: { user }, error: userError } = await supabase.auth.getUser();
-              if (userError) throw userError;
-              if (!user?.email_confirmed_at || user.email_change) throw new Error("Email verification is not complete. Open the newest verification link.");
-              const completed = await finishCustomerSignup();
-              if (!completed && hasTaskBuddyRole(user, "customer")) {
-                const { data: profile, error: profileError } = await supabase.from("customer_profiles")
-                  .select("user_id, first_name").eq("user_id", user.id).maybeSingle();
-                if (profileError) throw profileError;
-                if (profile) {
-                  $("dashGreeting").textContent = "Welcome back" + (profile.first_name ? ", " + profile.first_name : "") + "!";
-                  show("dashboard");
-                  refreshCustomerEmailNotice(user);
-                } else show("loginStep");
-              }
-              status("Your email is verified successfully.", "ok");
-            }
-          } catch (error) { show("loginStep"); status(error?.message || "The password reset or verification link could not be opened. Request a fresh link and try again."); }
-        };
-        await App.addListener("appUrlOpen", ({ url }) => completeEmailCallback(url));
+        await App.addListener("appUrlOpen", ({ url }) => completeCustomerEmailCallback(url));
         const launch = await App.getLaunchUrl();
-        if (launch?.url) await completeEmailCallback(launch.url);
+        if (launch?.url) await completeCustomerEmailCallback(launch.url);
       } catch (error) { console.error("[TaskBuddy Auth] Native email callback listener unavailable:", error); }
     }
 
