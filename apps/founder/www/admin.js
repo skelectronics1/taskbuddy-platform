@@ -401,7 +401,7 @@ async function loadDiagnostics(){
 
 async function loadModule(name){
  activeModule=name;
- content.inert=currentAdminRole==="department_admin"&&name!=="profile";
+ content.inert=currentAdminRole==="department_admin"&&!["profile","customers","partners","profit-loss"].includes(name);
  document.querySelectorAll("#admin-nav [data-module]").forEach(b=>b.classList.toggle("active",b.dataset.module===name));
  try{
   if(name==="profile")return await loadProfileSecurity();
