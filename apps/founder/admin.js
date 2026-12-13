@@ -6,8 +6,8 @@ const supabase=createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publi
 initTaskBuddyDiagnostics({supabase,appId:"admin",appVersion:document.querySelector(".foot")?.textContent.match(/Version\s+([0-9.]+)/)?.[1]||"0.2.17"});
 const $=id=>document.getElementById(id);
 const statusEl=$("admin-status"),loginBtn=$("admin-login"),logoutBtn=$("admin-logout"),resetBtn=$("admin-reset"),loginIdEl=$("admin-login-id"),passwordEl=$("admin-password"),newPasswordEl=$("admin-new-password"),loginFields=$("admin-login-fields"),recoveryFields=$("admin-recovery-fields"),workspace=$("admin-workspace"),content=$("admin-content"),moduleStatus=$("admin-module-status"),firstSetup=$("admin-first-setup"),verifyEmailFields=$("admin-verify-email-fields"),createCredentialsFields=$("admin-create-credentials-fields"),setupEmailEl=$("admin-setup-email");
-let widget=null,recoveryMode=false,activeModule="overview",verifyInFlight=false,emailSetupVerified=new URLSearchParams(location.search).get("founder_email_setup")==="1";
-let adminLiveChannel=null,adminRefreshBusy=false;
+let widget=null,recoveryMode=false,activeModule="overview",verifyInFlight=false,currentAdminRole="",emailSetupVerified=["founder_email_setup","department_admin_setup"].some(k=>new URLSearchParams(location.search).get(k)==="1");
+let adminLiveChannel=null,adminRefreshBusy=false,visibleAdminModules=new Set();
 async function refreshAdminLive(){
  if(adminRefreshBusy||workspace.hidden||!navigator.onLine)return;
  adminRefreshBusy=true;
@@ -133,42 +133,46 @@ const modules={
 };
 
 async function loadFinance(){
- moduleStatus.textContent="Finance ledger live records load ho rahe hain…";
- const {data,error}=await supabase.from("taskbuddy_finance_ledger").select("id,booking_id,partner_user_id,entry_type,direction,amount,currency,status,external_reference,description,created_at").order("created_at",{ascending:false}).limit(200);
- if(error)throw error;
- const rowsLive=data||[];
- const sum=(types,dir)=>rowsLive.filter(x=>types.includes(x.entry_type)&&x.direction===dir&&x.status==="recorded").reduce((n,x)=>n+Number(x.amount||0),0);
- const cards=[["Ledger entries",rowsLive.length],["Recorded credits","₹"+sum(["customer_payment","platform_fee","partner_earning","adjustment"],"credit").toFixed(2)],["Recorded debits","₹"+sum(["refund","payout","adjustment"],"debit").toFixed(2)],["Pending entries",rowsLive.filter(x=>x.status==="pending").length]];
- content.innerHTML='<h3>Finance & Ledger</h3><p class="admin-muted">Verified ledger entries only. This screen does not transfer money or initiate payouts. No sample transactions are generated.</p><div class="admin-kpis">'+cards.map(x=>'<div class="admin-kpi"><strong>'+esc(x[1])+'</strong><span>'+esc(x[0])+'</span></div>').join("")+'</div><h4 style="margin-top:18px">Recent ledger entries</h4>'+table(rowsLive,[["created_at","Date"],["entry_type","Entry"],["direction","Direction"],["amount","Amount"],["currency","Currency"],["status","Status"],["booking_id","Booking"],["partner_user_id","Partner"],["external_reference","Reference"],["description","Description"]].map(([key,label])=>({key,label})))+'<p class="admin-muted">Ledger is ready for verified payment/payout events. Gateway and bank transfers remain disconnected until a provider and reconciliation flow are configured.</p>';
- moduleStatus.textContent="Finance ledger connected · "+rowsLive.length+" real entries loaded.";
+ moduleStatus.textContent="Secure Finance ledger load ho raha hai…";
+ const {data,error}=await supabase.functions.invoke("department-admin-management",{body:{action:"finance"}});
+ if(error||!data?.success)throw new Error(data?.error||error?.message||"Finance ledger unavailable.");
+ const summary=data.summary||{};
+ const cards=[["Ledger entries",summary.ledger_entries??0],["Recorded credits","₹"+Number(summary.recorded_credits||0).toFixed(2)],["Recorded debits","₹"+Number(summary.recorded_debits||0).toFixed(2)],["Pending entries",summary.pending_entries??0]];
+ if(currentAdminRole==="department_admin"){
+  content.innerHTML='<h3>Finance & Ledger</h3><p class="admin-muted">Department Finance access is aggregate-only. Individual customer payments, partner earnings, payout references and transaction descriptions remain Super Admin-only.</p><div class="admin-kpis">'+cards.map(x=>'<div class="admin-kpi"><strong>'+esc(x[1])+'</strong><span>'+esc(x[0])+'</span></div>').join("")+'</div>';
+  moduleStatus.textContent="Aggregate Finance summary loaded from secure backend.";
+  return;
+ }
+ const rowsLive=data.entries||[];
+ content.innerHTML='<h3>Finance & Ledger</h3><p class="admin-muted">Verified ledger entries from the secure backend. This screen does not transfer money or initiate payouts. No sample transactions are generated.</p><div class="admin-kpis">'+cards.map(x=>'<div class="admin-kpi"><strong>'+esc(x[1])+'</strong><span>'+esc(x[0])+'</span></div>').join("")+'</div><h4 style="margin-top:18px">Recent ledger entries</h4>'+table(rowsLive,[["created_at","Date"],["entry_type","Entry"],["direction","Direction"],["amount","Amount"],["currency","Currency"],["status","Status"],["booking_id","Booking"],["partner_user_id","Partner"],["external_reference","Reference"],["description","Description"]].map(([key,label])=>({key,label})))+'<p class="admin-muted">Gateway and bank transfers remain disconnected until provider credentials and reconciliation flow are configured.</p>';
+ moduleStatus.textContent="Secure Finance ledger connected · "+rowsLive.length+" recent entries loaded.";
 }
+
 async function loadReports(){
- moduleStatus.textContent="Operational reports calculate ho rahe hain…";
- const defs=[["Customers","customer_profiles"],["Partners","partner_profiles"],["Bookings","bookings"],["Support tickets","support_tickets"],["Services","service_categories"],["Areas","service_areas"],["Personal KYC","partner_kyc_submissions"],["Provider verification records","partner_identity_verifications"],["Skill documents","partner_skill_documents"]];
- const counts=await Promise.all(defs.map(async ([label,t])=>({label,count:await count(t)})));
- const [bookingRes,kycRes,approvalRes]=await Promise.all([
-  supabase.from("bookings").select("booking_status,payment_status,estimated_total").limit(1000),
-  supabase.from("partner_identity_verifications").select("status").limit(1000),
-  supabase.from("taskbuddy_founder_approvals").select("status").limit(1000)
- ]);
- for(const r of [bookingRes,kycRes,approvalRes])if(r.error)throw r.error;
- const bookings=bookingRes.data||[],kycs=kycRes.data||[],approvals=approvalRes.data||[];
- const stats=[["Completed bookings",bookings.filter(x=>x.booking_status==="completed").length],["Cancelled bookings",bookings.filter(x=>x.booking_status==="cancelled").length],["Payment marked paid",bookings.filter(x=>x.payment_status==="paid").length],["KYC verified",kycs.filter(x=>x.status==="verified").length],["KYC pending",kycs.filter(x=>["not_started","consent_pending","otp_pending","provider_processing","needs_admin_review"].includes(x.status)).length],["Approvals pending",approvals.filter(x=>x.status==="pending").length]];
- content.innerHTML='<h3>Reports & Analytics</h3><p class="admin-muted">Calculated from live Supabase records visible to Founder/Admin. Lists are capped at 1,000 for status breakdowns.</p><div class="admin-kpis">'+stats.map(x=>'<div class="admin-kpi"><strong>'+esc(x[1])+'</strong><span>'+esc(x[0])+'</span></div>').join("")+'</div><h4 style="margin-top:18px">Platform totals</h4>'+table(counts,[{key:"label",label:"Metric"},{key:"count",label:"Live records"}])+'<p class="admin-muted">Revenue is not estimated from booking totals. Only the verified Finance Ledger is used for financial reporting.</p>';
+ moduleStatus.textContent="Operational reports secure backend se calculate ho rahe hain…";
+ const {data,error}=await supabase.functions.invoke("department-admin-management",{body:{action:"reports"}});
+ if(error||!data?.success)throw new Error(data?.error||error?.message||"Reports unavailable.");
+ const totals=data.totals||[];
+ if(currentAdminRole==="department_admin"){
+  content.innerHTML='<h3>Reports & Analytics</h3><p class="admin-muted">This department receives aggregate totals only. Customer, Partner, Booking and payment-level personal records are not exposed.</p>'+table(totals,[{key:"metric",label:"Metric"},{key:"total",label:"Total"}]);
+  moduleStatus.textContent="Aggregate-only reports loaded.";
+  return;
+ }
+ const stats=data.status_stats||[];
+ content.innerHTML='<h3>Reports & Analytics</h3><p class="admin-muted">Calculated from live Supabase records through the secure backend. Status breakdowns are capped at 5,000 records per source. Revenue is not estimated from booking totals; use the verified Finance Ledger.</p><div class="admin-kpis">'+stats.map(x=>'<div class="admin-kpi"><strong>'+esc(x.total)+'</strong><span>'+esc(x.metric)+'</span></div>').join("")+'</div><h4 style="margin-top:18px">Platform totals</h4>'+table(totals,[{key:"metric",label:"Metric"},{key:"total",label:"Live records"}]);
  moduleStatus.textContent="Reports calculated from live database.";
 }
+
 async function loadApprovals(){
  moduleStatus.textContent="Founder approval queue load ho rahi hai…";
- const {data,error}=await supabase.from("taskbuddy_founder_approvals").select("id,action_key,title,details,target_type,target_id,proposed_payload,status,requested_by,decided_by,decision_note,decided_at,created_at").order("created_at",{ascending:false}).limit(100);
- if(error)throw error;
- const list=data||[];
- content.innerHTML='<h3>Founder Approvals</h3><p class="admin-muted">Approval decisions are recorded here. Approving a request does not itself execute a payment, refund, suspension, or policy change; those actions need their own verified backend handler.</p><form class="admin-form" id="approval-form"><label>Action key<input name="action_key" required maxlength="100" placeholder="e.g. activate_service_area"></label><label>Request title<input name="title" required maxlength="160"></label><label>Details<textarea name="details" required maxlength="2000" style="min-height:74px"></textarea></label><label>Target type<input name="target_type" maxlength="80" placeholder="optional"></label><label>Target ID<input name="target_id" maxlength="120" placeholder="optional"></label><button type="submit">Create approval request</button></form><h4>Approval queue</h4>'+table(list,[["created_at","Created"],["title","Request"],["action_key","Action"],["target_type","Target type"],["target_id","Target ID"],["status","Status"],["decision_note","Decision note"],["decided_at","Decision time"]].map(([key,label])=>({key,label})))+'<div id="approval-actions" style="display:grid;gap:8px;margin-top:12px">'+list.filter(x=>x.status==="pending").map(x=>'<div style="border:1px solid #31536e;border-radius:12px;padding:12px" data-approval-id="'+esc(x.id)+'"><strong>'+esc(x.title)+'</strong><p class="admin-muted">'+esc(x.details)+'</p><input data-decision-note placeholder="Decision note (required for reject)" maxlength="500" style="width:100%;padding:10px;margin:6px 0"><div style="display:flex;gap:8px"><button data-approval-decision="approved" type="button">Approve request</button><button class="secondary" data-approval-decision="rejected" type="button">Reject request</button></div></div>').join("")+'</div>';
- $("approval-form").addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(e.currentTarget);const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error("Admin session expired.");const payload={action_key:String(fd.get("action_key")).trim(),title:String(fd.get("title")).trim(),details:String(fd.get("details")).trim(),target_type:String(fd.get("target_type")||"").trim()||null,target_id:String(fd.get("target_id")||"").trim()||null,requested_by:user.id};const res=await supabase.from("taskbuddy_founder_approvals").insert(payload);if(res.error)throw res.error;await loadApprovals();});
- content.querySelectorAll("[data-approval-decision]").forEach(btn=>btn.addEventListener("click",async()=>{const wrap=btn.closest("[data-approval-id]"),id=wrap.dataset.approvalId,note=wrap.querySelector("[data-decision-note]").value.trim(),decision=btn.dataset.approvalDecision;if(decision==="rejected"&&!note){moduleStatus.textContent="Reject karne ke liye decision note zaroori hai.";return;}btn.disabled=true;try{const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error("Admin session expired.");const {error}=await supabase.from("taskbuddy_founder_approvals").update({status:decision,decided_by:user.id,decision_note:note||null,decided_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",id).eq("status","pending");if(error)throw error;await loadApprovals();}catch(err){moduleStatus.textContent="Decision save failed: "+err.message;btn.disabled=false;}}));
+ const {data,error}=await supabase.functions.invoke("department-admin-management",{body:{action:"approvals_list"}});
+ if(error||!data?.success)throw new Error(data?.error||error?.message||"Approval queue unavailable.");
+ const list=data.approvals||[];
+ content.innerHTML='<h3>Founder Approvals</h3><p class="admin-muted">Approval decisions are recorded here. Approving a request does not itself execute a payment, refund, suspension or policy change; those actions need their own verified backend handler.</p><form class="admin-form" id="approval-form"><label>Action key<input name="action_key" required maxlength="100" placeholder="e.g. activate_service_area"></label><label>Request title<input name="title" required maxlength="160"></label><label>Details<textarea name="details" required maxlength="2000" style="min-height:74px"></textarea></label><label>Target type<input name="target_type" maxlength="80" placeholder="optional"></label><label>Target ID<input name="target_id" maxlength="120" placeholder="optional"></label><button type="submit">Create approval request</button></form><h4>Approval queue</h4>'+table(list,[["created_at","Created"],["title","Request"],["action_key","Action"],["target_type","Target type"],["target_id","Target ID"],["status","Status"],["decision_note","Decision note"],["decided_at","Decision time"]].map(([key,label])=>({key,label})))+'<div id="approval-actions" style="display:grid;gap:8px;margin-top:12px">'+list.filter(x=>x.status==="pending").map(x=>'<div style="border:1px solid #31536e;border-radius:12px;padding:12px" data-approval-id="'+esc(x.id)+'"><strong>'+esc(x.title)+'</strong><p class="admin-muted">'+esc(x.details)+'</p><input data-decision-note placeholder="Decision note (required for reject)" maxlength="500" style="width:100%;padding:10px;margin:6px 0"><div style="display:flex;gap:8px"><button data-approval-decision="approved" type="button">Approve request</button><button class="secondary" data-approval-decision="rejected" type="button">Reject request</button></div></div>').join("")+'</div>';
+ $("approval-form").addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget,fd=new FormData(form),button=form.querySelector("button[type=submit]");button.disabled=true;try{const res=await supabase.functions.invoke("department-admin-management",{body:{action:"approvals_create",action_key:String(fd.get("action_key")).trim(),title:String(fd.get("title")).trim(),details:String(fd.get("details")).trim(),target_type:String(fd.get("target_type")||"").trim(),target_id:String(fd.get("target_id")||"").trim()}});if(res.error||!res.data?.success)throw new Error(res.data?.error||res.error?.message||"Approval request could not be created.");await loadApprovals();moduleStatus.textContent="Approval request created and audit logged.";}catch(err){moduleStatus.textContent="Approval request failed: "+err.message;button.disabled=false;}});
+ content.querySelectorAll("[data-approval-decision]").forEach(button=>button.addEventListener("click",async()=>{const wrap=button.closest("[data-approval-id]"),id=wrap.dataset.approvalId,note=wrap.querySelector("[data-decision-note]").value.trim(),decision=button.dataset.approvalDecision;if(decision==="rejected"&&!note){moduleStatus.textContent="Reject karne ke liye decision note zaroori hai.";return;}button.disabled=true;try{const res=await supabase.functions.invoke("department-admin-management",{body:{action:"approvals_decide",id,decision,decision_note:note}});if(res.error||!res.data?.success)throw new Error(res.data?.error||res.error?.message||"Decision save failed.");await loadApprovals();moduleStatus.textContent=res.data.message||"Decision saved and audit logged.";}catch(err){moduleStatus.textContent="Decision save failed: "+err.message;button.disabled=false;}}));
  moduleStatus.textContent=list.length+" approval requests loaded.";
 }
-
-
 
 async function loadPartnersAdmin(){
  const [{data,error},{data:kycFlag,error:flagError}]=await Promise.all([
@@ -247,11 +251,26 @@ async function loadProfileSecurity(){
  moduleStatus.textContent="Founder profile loaded. Current password is required for every password change.";
 }
 
+
+async function loadDepartmentAdmins(){
+ moduleStatus.textContent="Department Admin directory load ho rahi hai…";
+ const {data,error}=await supabase.functions.invoke("department-admin-management",{body:{action:"list"}});
+ if(error||!data?.success)throw new Error(data?.error||error?.message||"Admin directory unavailable.");
+ const admins=data.admins||[];
+ const departments=[["customer_care","Customer Care"],["partner_operations","Partner Operations"],["booking_operations","Booking Operations"],["kyc","KYC"],["services_areas","Services & Areas"],["finance","Finance"],["reports","Reports"],["technical_operations","Technical Operations"],["security_audit","Security & Audit"]];
+ content.innerHTML='<h3>Department Admin Management</h3><p class="admin-muted">Only Super Admin can add, suspend or revoke department access. Department Admins receive read-only access to their assigned data. Founder-only approvals, payouts, refunds, service activation and system controls remain restricted.</p><form id="department-admin-invite" class="admin-form"><label>Admin email<input name="email" type="email" required maxlength="254" placeholder="department.admin@example.com"></label><label>Display name<input name="display_name" maxlength="100" placeholder="Full name"></label><label>Department<select name="department" required>'+departments.map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join("")+'</select></label><button type="submit">Send secure invitation</button></form><h4 style="margin-top:18px">Department Admin accounts</h4>'+admins.map(a=>'<article data-department-admin="'+esc(a.user_id)+'" style="border:1px solid #31536e;border-radius:12px;padding:12px;margin:9px 0"><strong>'+esc(a.display_name||a.email)+'</strong><div class="admin-muted">'+esc(a.email)+' · '+esc(a.department)+' · '+esc(a.status)+'</div><div class="admin-muted">Permissions: '+esc((a.permissions||[]).join(", "))+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+(a.status==="active"?'<button type="button" data-admin-status="suspended" class="secondary">Suspend access</button>':'')+(a.status==="suspended"?'<button type="button" data-admin-status="active">Reactivate access</button>':'')+(a.status!=="revoked"?'<button type="button" data-admin-status="revoked" class="secondary">Revoke access</button>':'')+'</div></article>').join("")||'<p class="admin-muted">No Department Admins added yet.</p>';
+ $("department-admin-invite").addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget,fd=new FormData(form),button=form.querySelector("button[type=submit]");button.disabled=true;try{const res=await supabase.functions.invoke("department-admin-management",{body:{action:"invite",email:String(fd.get("email")).trim(),display_name:String(fd.get("display_name")||"").trim(),department:String(fd.get("department"))}});if(res.error||!res.data?.success)throw new Error(res.data?.error||res.error?.message||"Invitation failed.");moduleStatus.textContent=res.data.message||"Invitation sent.";await loadDepartmentAdmins();}catch(err){moduleStatus.textContent="Invitation failed: "+err.message;button.disabled=false;}});
+ content.querySelectorAll("[data-admin-status]").forEach(button=>button.addEventListener("click",async()=>{const card=button.closest("[data-department-admin]");button.disabled=true;try{const res=await supabase.functions.invoke("department-admin-management",{body:{action:"set_status",user_id:card.dataset.departmentAdmin,status:button.dataset.adminStatus}});if(res.error||!res.data?.success)throw new Error(res.data?.error||res.error?.message||"Access update failed.");moduleStatus.textContent=res.data.message;await loadDepartmentAdmins();}catch(err){moduleStatus.textContent="Access update failed: "+err.message;button.disabled=false;}}));
+ moduleStatus.textContent=admins.length+" Department Admin accounts loaded.";
+}
+
 async function loadModule(name){
  activeModule=name;
+ content.inert=currentAdminRole==="department_admin"&&name!=="profile";
  document.querySelectorAll("#admin-nav [data-module]").forEach(b=>b.classList.toggle("active",b.dataset.module===name));
  try{
   if(name==="profile")return await loadProfileSecurity();
+  if(name==="admin-users")return await loadDepartmentAdmins();
   if(name==="overview")return await loadOverview();
    if(name==="diagnostics")return await loadDiagnostics();
   if(name==="booking-controls")return await renderBookingControls({supabase,content,moduleStatus});
@@ -287,10 +306,11 @@ async function verifyAdmin(session){
  verifyInFlight=true;
  try{
   const user=session?.user;
-  if(!user){if(widget){widget.destroy();widget=null;}workspace.hidden=true;loginBtn.hidden=false;resetBtn.hidden=false;logoutBtn.hidden=true;loginFields.hidden=false;recoveryFields.hidden=true;if(firstSetup)firstSetup.hidden=true;showRecovery(false);say("Founder User ID aur password se sign in karein.");return;}
-  if(recoveryMode){workspace.hidden=true;showRecovery(true);say("Recovery session verified. Dashboard kholne se pehle naya Founder password set karein.");return;}
+  if(!user){if(widget){widget.destroy();widget=null;}workspace.hidden=true;loginBtn.hidden=false;resetBtn.hidden=false;logoutBtn.hidden=true;loginFields.hidden=false;recoveryFields.hidden=true;if(firstSetup)firstSetup.hidden=true;showRecovery(false);say("Admin User ID aur password se sign in karein.");return;}
+  if(recoveryMode){workspace.hidden=true;showRecovery(true);say("Recovery session verified. Dashboard kholne se pehle naya password set karein.");return;}
   loginBtn.hidden=true;resetBtn.hidden=true;logoutBtn.hidden=false;
-  if(user.app_metadata?.taskbuddy_role!=="admin"){
+  let role=user.app_metadata?.taskbuddy_role;
+  if(role!=="admin"&&role!=="department_admin"){
    say("Founder account ki permission verify ho rahi hai…");
    const {data,error}=await supabase.functions.invoke("bootstrap-founder-admin",{body:{}});
    if(error||!data?.success){say(data?.error||error?.message||"Is account ko Admin permission nahi hai.");await supabase.auth.signOut();return;}
@@ -298,22 +318,39 @@ async function verifyAdmin(session){
    if(refreshError){say("Permission set ho gayi. Sign out karke dobara sign in karein.");return;}
   }
   const {data:{user:verified},error}=await supabase.auth.getUser();
-  if(error||verified?.app_metadata?.taskbuddy_role!=="admin"){say("Founder/Admin permission verify nahi hui. Dobara sign in karein.");return;}
-  if(recoveryMode){workspace.hidden=true;showRecovery(true);say("Naya Founder password set karein; recovery ke dauran dashboard access band hai.");return;}
+  role=verified?.app_metadata?.taskbuddy_role;
+  if(error||!["admin","department_admin"].includes(String(role))){say("Admin permission verify nahi hui. Dobara sign in karein.");return;}
+  if(role==="department_admin"&&verified.app_metadata?.taskbuddy_admin_status==="suspended"||role==="department_admin"&&verified.app_metadata?.taskbuddy_admin_status==="revoked"){say("Department Admin access suspend/revoke hai. Super Admin se sampark karein.");await supabase.auth.signOut();return;}
+  if(recoveryMode){workspace.hidden=true;showRecovery(true);say("Naya password set karein; recovery ke dauran dashboard access band hai.");return;}
   if(!verified.app_metadata?.taskbuddy_login_id){
    workspace.hidden=true;loginFields.hidden=true;recoveryFields.hidden=true;loginBtn.hidden=true;resetBtn.hidden=true;logoutBtn.hidden=false;firstSetup.hidden=false;
-   const verifyLinkReturned=emailSetupVerified&&new URLSearchParams(location.search).get("founder_email_setup")==="1";
+   const verifyLinkReturned=emailSetupVerified&&(new URLSearchParams(location.search).get("founder_email_setup")==="1"||new URLSearchParams(location.search).get("department_admin_setup")==="1");
    verifyEmailFields.hidden=verifyLinkReturned;createCredentialsFields.hidden=!verifyLinkReturned;
    if(setupEmailEl)setupEmailEl.value=verified.email||"";
-   say(verifyLinkReturned?"Base email verified. Ab apna Founder User ID aur Password create karein.":"One-time setup: authorized Base email verify karna zaroori hai.");
+   say(verifyLinkReturned?"Email verified. Ab apna Admin User ID aur Password create karein.":"One-time setup: invitation email verify karna zaroori hai.");
    return;
   }
   if(firstSetup)firstSetup.hidden=true;
-  if(!widget)widget=mountSaarthi({supabase,expectedRole:"admin"});
+  const isSuperAdmin=role==="admin";
+  currentAdminRole=role;
+  const permissions=Array.isArray(verified.app_metadata?.taskbuddy_permissions)?verified.app_metadata.taskbuddy_permissions:[];
+  const modulePermissions={customers:"customers.read",partners:"partners.read",bookings:"bookings.read",services:"services.read",areas:"services.read",support:"support.read",feedback:"support.read",kyc:"kyc.read",finance:"finance.read",diagnostics:"diagnostics.read",alerts:"diagnostics.read",audit:"security.read",reports:"reports.read"};
+  visibleAdminModules=new Set();
+  document.querySelectorAll("#admin-nav [data-module]").forEach(button=>{
+    const mod=button.dataset.module;
+    const allowed=isSuperAdmin||mod==="profile"||(mod==="admin-users"&&isSuperAdmin)||(modulePermissions[mod]&&permissions.includes(modulePermissions[mod]));
+    if(allowed)visibleAdminModules.add(mod);
+    button.hidden=!allowed;
+  });
+  if(!isSuperAdmin&&(!modulePermissions[activeModule]||!permissions.includes(modulePermissions[activeModule]))) {
+    activeModule=Object.keys(modulePermissions).find(mod=>permissions.includes(modulePermissions[mod]))||"profile";
+  }
+  if(isSuperAdmin&&!widget)widget=mountSaarthi({supabase,expectedRole:"admin"});
+
   loginFields.hidden=true;recoveryFields.hidden=true;loginBtn.hidden=true;resetBtn.hidden=true;logoutBtn.hidden=false;
   workspace.hidden=false;
   if(!adminLiveChannel)startAdminLiveSync();
-  say("Founder/Admin session verified. Secure live modules are loading.");
+  say(role==="admin"?"Super Admin session verified. Secure live modules are loading.":"Department Admin session verified. Assigned read-only modules are loading.");
   await loadModule(activeModule);
  }finally{verifyInFlight=false;}
 }
@@ -351,10 +388,10 @@ $("admin-complete-setup").addEventListener("click",async()=>{
  if(!/^[A-Za-z0-9][A-Za-z0-9._-]{3,31}$/.test(login_id)){say("User ID 4–32 characters ka ho: letters, numbers, dot, underscore ya hyphen.");return;}
  if(password.length<12){say("Password kam se kam 12 characters ka hona chahiye.");return;}
  if(password!==confirm){say("Password aur Confirm Password match nahi karte.");return;}
- const button=$("admin-complete-setup");button.disabled=true;say("Founder password secure tareeke se set ho raha hai…");
+ const button=$("admin-complete-setup");button.disabled=true;say("Admin password secure tareeke se set ho raha hai…");
  try{
   const {data:{user},error:userError}=await supabase.auth.getUser();
-  if(userError||user?.app_metadata?.taskbuddy_role!=="admin"||!user.email_confirmed_at)throw new Error("Verified authorized Founder session nahi mila. Email dobara verify karein.");
+  if(userError||!["admin","department_admin"].includes(String(user?.app_metadata?.taskbuddy_role??""))||!user.email_confirmed_at)throw new Error("Verified authorized Admin session nahi mila. Email dobara verify karein.");
   const {data,error}=await supabase.functions.invoke("founder-admin-auth",{body:{action:"set_login_id",login_id,password}});
   if(error||!data?.success)throw new Error(data?.error||error?.message||"User ID save nahi ho saki.");
   say("User ID aur Password create ho gaye. Ab in credentials se login karein.");
@@ -382,7 +419,7 @@ $("admin-save-password").addEventListener("click",async()=>{
 logoutBtn.addEventListener("click",async()=>{await supabase.auth.signOut();if(widget){widget.destroy();widget=null;}if(adminLiveChannel){supabase.removeChannel(adminLiveChannel);adminLiveChannel=null;}workspace.hidden=true;say("Aap sign out ho gaye.");});
 $("admin-nav").addEventListener("click",e=>{const b=e.target.closest("[data-module]");if(b)loadModule(b.dataset.module);});
 const adminNavSearch=$("admin-nav-search");
-if(adminNavSearch)adminNavSearch.addEventListener("input",()=>{const q=adminNavSearch.value.trim().toLowerCase();document.querySelectorAll("#admin-nav [data-module]").forEach(b=>{b.hidden=!!q&&!((b.textContent||"").toLowerCase().includes(q)||(b.dataset.module||"").includes(q));});document.querySelectorAll("#admin-nav details").forEach(folder=>{const visible=[...folder.querySelectorAll("[data-module]")].some(b=>!b.hidden);folder.hidden=!!q&&!visible;if(q&&visible)folder.open=true;});});
+if(adminNavSearch)adminNavSearch.addEventListener("input",()=>{const q=adminNavSearch.value.trim().toLowerCase();document.querySelectorAll("#admin-nav [data-module]").forEach(b=>{const authorized=visibleAdminModules.has(b.dataset.module);b.hidden=!authorized||(!!q&&!((b.textContent||"").toLowerCase().includes(q)||(b.dataset.module||"").includes(q)));});document.querySelectorAll("#admin-nav details").forEach(folder=>{const visible=[...folder.querySelectorAll("[data-module]")].some(b=>!b.hidden);folder.hidden=!visible||(!!q&&!visible);if(q&&visible)folder.open=true;});});
 
 supabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){recoveryMode=true;workspace.hidden=true;showRecovery(true);say("Password recovery verified. Dashboard se pehle naya Founder password set karein.");return;}if(event==="SIGNED_OUT"){recoveryMode=false;workspace.hidden=true;}queueMicrotask(()=>verifyAdmin(session));});
 const {data:{session}}=await supabase.auth.getSession();await verifyAdmin(session);

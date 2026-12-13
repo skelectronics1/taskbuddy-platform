@@ -38,3 +38,6 @@ verify_jwt = true
 
 [functions.taskbuddy-error-ingest]
 verify_jwt = true
+
+[functions.department-admin-management]
+verify_jwt = true

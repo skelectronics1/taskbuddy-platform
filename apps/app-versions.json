@@ -19,9 +19,10 @@
       "releaseNotes": "Native in-app Google Sign-In via Android Credential Manager; Supabase ID-token authentication."
     },
     "founderAdmin": {
-      "version": "0.2.17",
-      "versionCode": 18,
-      "platform": "Android"
+      "version": "0.2.18",
+      "versionCode": 19,
+      "platform": "Android",
+      "releaseNotes": "Add Super Admin department-wise Admin management with scoped read-only access and secure User ID login."
     },
     "adminWebsite": {
       "version": "0.1.0",

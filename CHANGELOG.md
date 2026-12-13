@@ -1,5 +1,12 @@
 # TaskBuddy Changelog
 
+## 0.2.18 — Department Admin RBAC preview (2026-12-13)
+- Added Super Admin-only Department Admin invitations, access suspension and revocation.
+- Added department-specific, read-only RLS permissions and aggregate-only Reports endpoint.
+- Added verified-email first setup and User ID/password login for Department Admin accounts.
+- Sensitive actions remain Super Admin-only; payment/payout execution and provider-backed KYC remain pending.
+
+
 All apps use the same release number unless a platform-specific release is recorded below. Each app displays its version on the sign-in/start screen.
 
 ## 0.1.0 — Preview foundation

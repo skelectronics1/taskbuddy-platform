@@ -1,0 +1,4 @@
+-- Aggregate report view was evaluated here and removed in the immediately following
+-- migration after the security advisor identified SECURITY DEFINER behavior.
+-- Aggregate report access is now served by the authenticated Edge Function
+-- department-admin-management (action: reports), which returns counts only.

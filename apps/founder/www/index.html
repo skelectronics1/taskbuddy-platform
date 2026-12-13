@@ -23,6 +23,7 @@
  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button id="admin-login" style="border:0;border-radius:12px;padding:13px 16px;background:#d4ad58;color:#102b46;font-weight:800">Sign in</button><button id="admin-first-setup-open" type="button" class="secondary">First-time setup</button><button id="admin-reset" style="border:1px solid #52708b;border-radius:12px;padding:13px 16px;background:transparent;color:#eaf2fa">Forgot password?</button><button id="admin-logout" hidden style="border:1px solid #52708b;border-radius:12px;padding:13px 16px;background:transparent;color:#eaf2fa">Sign out</button></div></section><section id="admin-workspace" class="workspace" hidden><h2>Founder Control Center</h2><p>Live records from the TaskBuddy Supabase backend. Sensitive actions remain approval-controlled.</p><div class="admin-nav-tools"><input id="admin-nav-search" type="search" placeholder="Search Admin sections…" aria-label="Search Admin sections"></div><nav class="admin-nav" id="admin-nav" aria-label="Admin folders">
 <button data-module="overview" class="active">Overview</button>
 <button data-module="profile">Founder Profile & Password</button>
+<button data-module="admin-users" hidden>Department Admin Management</button>
 <details class="admin-folder" open><summary>Network & Diagnostics</summary><div class="admin-folder-items"><button data-module="diagnostics">Network / API Diagnostics</button></div></details>
 <details class="admin-folder"><summary>Data Management</summary><div class="admin-folder-items"><button data-module="customers">Customers & Records</button><button data-module="partners">Partner Records</button><button data-module="bookings">Booking Data</button><button data-module="services">Service Catalogue</button><button data-module="areas">Service Areas</button></div></details>
 <details class="admin-folder"><summary>Apps & System Controls</summary><div class="admin-folder-items"><button data-module="feature-controls">App & Feature Switches</button><button data-module="booking-controls">Booking Rules & Limits</button></div></details>
@@ -30,7 +31,7 @@
 <details class="admin-folder"><summary>Security & Verification</summary><div class="admin-folder-items"><button data-module="kyc">Partner KYC Review</button><button data-module="approvals">Founder Approvals</button><button data-module="audit">Security / Audit Log</button></div></details>
 <details class="admin-folder"><summary>Finance</summary><div class="admin-folder-items"><button data-module="finance">Finance & Ledger</button></div></details>
 <details class="admin-folder"><summary>Reports</summary><div class="admin-folder-items"><button data-module="reports">Reports & Analytics</button></div></details>
-</nav><div id="admin-module-status" class="admin-muted" aria-live="polite">Loading secure Admin data…</div><div id="admin-content" class="admin-content"></div></section><div class="foot">TaskBuddy · Secure role-based platform · Version 0.2.0 (Preview)</div></main>
+</nav><div id="admin-module-status" class="admin-muted" aria-live="polite">Loading secure Admin data…</div><div id="admin-content" class="admin-content"></div></section><div class="foot">TaskBuddy · Secure role-based platform · Version 0.2.18 (Preview)</div></main>
 <script type="module" src="./admin.js"></script>
 <!-- TaskBuddy OTA updater readiness handshake -->
 <script>
