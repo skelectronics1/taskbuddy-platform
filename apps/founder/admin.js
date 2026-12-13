@@ -589,7 +589,7 @@ async function verifyAdmin(session){
 }
 loginBtn.addEventListener("click",async()=>{
  const login_id=loginIdEl.value.trim(),password=passwordEl.value;
- if(!login_id||!password){say("User ID aur password dono bharein.");return;}
+ if(!login_id||!password){say("Enter both your User ID and password.");return;}
  loginBtn.disabled=true;say("Signing in securely…");
  try{
   const {data,error}=await supabase.functions.invoke("founder-admin-auth",{body:{action:"login",login_id,password}});
@@ -603,7 +603,7 @@ loginBtn.addEventListener("click",async()=>{
 $("admin-complete-setup").addEventListener("click",async()=>{
  const login_id=$("admin-create-login-id").value.trim(),password=$("admin-create-password").value,confirm=$("admin-confirm-password").value;
  if(!/^[A-Za-z0-9][A-Za-z0-9._-]{3,31}$/.test(login_id)){say("User ID 4–32 characters ka ho: letters, numbers, dot, underscore ya hyphen.");return;}
- if(password.length<12){say("Password kam se kam 12 characters ka hona chahiye.");return;}
+ if(password.length<12){say("Password must contain at least 12 characters.");return;}
  if(password!==confirm){say("Password and confirmation do not match.");return;}
  const button=$("admin-complete-setup");button.disabled=true;say("Setting your Admin password securely…");
  try{
@@ -646,7 +646,7 @@ $("admin-send-password-link").addEventListener("click",async()=>{
 });
 $("admin-save-password").addEventListener("click",async()=>{
  const password=newPasswordEl.value;
- if(password.length<12){say("Naya password kam se kam 12 characters ka rakhein.");return;}
+ if(password.length<12){say("Choose a new password with at least 12 characters.");return;}
  const {error}=await supabase.auth.updateUser({password});
  if(error){say("Password update failed: "+error.message);return;}
  recoveryMode=false;newPasswordEl.value="";history.replaceState({},document.title,location.pathname);
