@@ -893,7 +893,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       sessionStorage.setItem("taskbuddy_pending_customer_profile", JSON.stringify(pending));
       const button = $("createCustomerAccount"); busy(button, true);
       try {
-        const attributes = { password, data: { ...pending, taskbuddy_app: "customer" } };
+        const attributes = { password, data: { first_name: pending.first_name, last_name: pending.last_name, date_of_birth: pending.date_of_birth, taskbuddy_app: "customer" } };
         if (!user.email || user.email.toLowerCase() !== email) attributes.email = email;
         const { data, error } = await supabase.auth.updateUser(attributes, { emailRedirectTo: customerEmailRedirect });
         if (error) throw error;
