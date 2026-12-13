@@ -7,22 +7,22 @@
   },
   "apps": {
     "customer": {
-      "version": "0.1.20",
-      "versionCode": 21,
+      "version": "0.1.21",
+      "versionCode": 22,
       "platform": "Android",
-      "releaseNotes": "Email and password authentication, verified mobile signup, shared backend onboarding and customer dashboard refinements."
+      "releaseNotes": "Testing build: verified email and password authentication, shared Main Backend and Customer dashboard fixes."
     },
     "partner": {
-      "version": "0.1.23",
-      "versionCode": 24,
+      "version": "0.1.24",
+      "versionCode": 25,
       "platform": "Android",
-      "releaseNotes": "Email and password authentication, verified mobile signup, camera-only KYC and shared backend profile security."
+      "releaseNotes": "Testing build: email and password authentication, shared Main Backend, camera-only KYC and profile security."
     },
     "founderAdmin": {
-      "version": "0.2.23",
-      "versionCode": 24,
+      "version": "0.2.24",
+      "versionCode": 25,
       "platform": "Android",
-      "releaseNotes": "Shared backend onboarding, English-only Admin interface and release hardening."
+      "releaseNotes": "Testing build: shared Main Backend, Admin controls, KYC review and release hardening."
     },
     "adminWebsite": {
       "version": "0.1.0",
