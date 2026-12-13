@@ -1286,6 +1286,134 @@ export type Database = {
         }
         Relationships: []
       }
+      taskbuddy_business_expenses: {
+        Row: {
+          amount: number
+          category: string
+          created_at: string
+          created_by: string
+          currency: string
+          description: string
+          expense_date: string
+          gst_amount: number
+          id: string
+          paid_at: string | null
+          payment_method: string | null
+          payment_reference: string | null
+          payment_status: string
+          receipt_reference: string | null
+          updated_at: string
+          updated_by: string | null
+          vendor_name: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          category: string
+          created_at?: string
+          created_by: string
+          currency?: string
+          description: string
+          expense_date?: string
+          gst_amount?: number
+          id?: string
+          paid_at?: string | null
+          payment_method?: string | null
+          payment_reference?: string | null
+          payment_status?: string
+          receipt_reference?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          vendor_name?: string | null
+        }
+        Update: {
+          amount?: number
+          category?: string
+          created_at?: string
+          created_by?: string
+          currency?: string
+          description?: string
+          expense_date?: string
+          gst_amount?: number
+          id?: string
+          paid_at?: string | null
+          payment_method?: string | null
+          payment_reference?: string | null
+          payment_status?: string
+          receipt_reference?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          vendor_name?: string | null
+        }
+        Relationships: []
+      }
+      taskbuddy_business_profile: {
+        Row: {
+          brand_name: string
+          business_email: string | null
+          business_phone: string | null
+          city: string | null
+          created_at: string
+          currency: string
+          gstin: string | null
+          id: boolean
+          legal_name: string | null
+          pan_last4: string | null
+          postal_code: string | null
+          registered_address: string | null
+          slogan: string
+          state: string | null
+          timezone: string
+          udyam_registration: string | null
+          updated_at: string
+          updated_by: string | null
+          website_url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          brand_name?: string
+          business_email?: string | null
+          business_phone?: string | null
+          city?: string | null
+          created_at?: string
+          currency?: string
+          gstin?: string | null
+          id?: boolean
+          legal_name?: string | null
+          pan_last4?: string | null
+          postal_code?: string | null
+          registered_address?: string | null
+          slogan?: string
+          state?: string | null
+          timezone?: string
+          udyam_registration?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          website_url?: string | null
+        }
+        Update: {
+          brand_name?: string
+          business_email?: string | null
+          business_phone?: string | null
+          city?: string | null
+          created_at?: string
+          currency?: string
+          gstin?: string | null
+          id?: boolean
+          legal_name?: string | null
+          pan_last4?: string | null
+          postal_code?: string | null
+          registered_address?: string | null
+          slogan?: string
+          state?: string | null
+          timezone?: string
+          udyam_registration?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          website_url?: string | null
+        }
+        Relationships: []
+      }
       taskbuddy_edge_rate_limits: {
         Row: {
           expires_at: string
