@@ -1160,11 +1160,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     console.warn("[TaskBuddy OTA] Native updater plugin is not installed in this build.");
     return;
   }
-  const ready = () => setTimeout(() => {
-    CapacitorUpdater.notifyAppReady().catch((error) => console.warn("[TaskBuddy OTA] Ready confirmation failed:", error));
-  }, 1000);
-  if (document.readyState === "complete") ready();
-  else window.addEventListener("load", ready, { once: true });
+  // Confirm the bundle itself started; do not wait for API/network calls.
+  CapacitorUpdater.notifyAppReady().catch((error) => console.warn("[TaskBuddy OTA] Ready confirmation failed:", error));
 })();
 </script>
 <script>(function(){const s=document.getElementById('taskbuddy-splash');if(!s)return;const hide=()=>setTimeout(()=>s.classList.add('tb-hidden'),650);if(document.readyState==='complete')hide();else window.addEventListener('load',hide,{once:true});setTimeout(hide,2800);})();
