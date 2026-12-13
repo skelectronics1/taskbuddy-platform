@@ -102,6 +102,11 @@ for (const app of ["customer","partner"]) {
 }
 if (read("apps/founder/admin.js").includes("initTaskBuddyDiagnostics") && read("apps/founder/index.html").includes("data-module=\"diagnostics\"")) ok("Founder Admin initializes diagnostics and exposes the private Diagnostics module");
 else fail("Founder Admin diagnostics module is not wired");
+const androidWorkflow = read(".github/workflows/android-debug-build.yml");
+const otaWorkflow = read(".github/workflows/taskbuddy-ota-release.yml");
+if (androidWorkflow.includes("apps/${{ matrix.app }}/notifications.js") && otaWorkflow.includes("apps/customer/notifications.js") && otaWorkflow.includes("apps/partner/notifications.js") && otaWorkflow.includes("apps/founder/notifications.js")) ok("Android and OTA workflows bundle all three notification modules");
+else fail("Android/OTA workflows do not bundle all notification modules");
+
 if (JSON.parse(read("package.json")).scripts?.["build:admin"] === "node scripts/write-web-version.mjs founder" && read("scripts/write-web-version.mjs").includes('founder: { directory: "apps/founder/www", appId: "com.taskbuddy.admin", sourceFiles:')) ok("Founder Pages build command syncs maintained Admin source");
 else fail("Founder Pages build command/source sync is missing");
 
