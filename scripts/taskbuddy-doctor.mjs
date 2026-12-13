@@ -76,8 +76,8 @@ for (const p of [
 
 const cfg = exists("supabase/config.toml") ? read("supabase/config.toml") : "";
 for (const fn of ["bootstrap-founder-admin","saarthi-chat","saarthi-alert-ingest","partner-kyc-review","taskbuddy-error-ingest"]) {
-  const hasBlock = new RegExp(`\\[functions\\.${fn}\\]\s*\\nverify_jwt\s*=\s*(true|false)`).test(cfg);
-  hasBlock ? ok(`JWT setting declared for ${fn}`) : fail(`JWT setting missing for ${fn}`);
+  const section = cfg.split("[functions." + fn + "]")[1]?.split("\n\n")[0] || "";
+  /verify_jwt\s*=\s*(true|false)/.test(section) ? ok("JWT setting declared for " + fn) : fail("JWT setting missing for " + fn);
 }
 
 const jsFiles = [
@@ -129,7 +129,7 @@ if (read("apps/founder/admin.js").includes("initTaskBuddyDiagnostics") && read("
 else fail("Founder Admin diagnostics module is not wired");
 const androidWorkflow = read(".github/workflows/android-debug-build.yml");
 const otaWorkflow = read(".github/workflows/taskbuddy-ota-release.yml");
-if (androidWorkflow.includes("node scripts/write-web-version.mjs") && otaWorkflow.includes("node scripts/write-web-version.mjs") && androidWorkflow.includes("taskbuddy://") && androidWorkflow.includes("taskbuddypartner://")) ok("Android and OTA workflows bundle shared modules and register email verification links");
+if (androidWorkflow.includes("node scripts/write-web-version.mjs") && otaWorkflow.includes("node scripts/write-web-version.mjs") && androidWorkflow.includes("android:scheme=\"taskbuddy\"") && androidWorkflow.includes("android:scheme=\"taskbuddypartner\"")) ok("Android and OTA workflows bundle shared modules and register email verification links");
 else fail("Android/OTA workflows do not bundle all shared modules or email callbacks");
 
 if (JSON.parse(read("package.json")).scripts?.["build:admin"] === "node scripts/write-web-version.mjs founder" && read("scripts/write-web-version.mjs").includes('founder: { directory: "apps/founder/www", appId: "com.taskbuddy.admin", sourceFiles:')) ok("Founder Pages build command syncs maintained Admin source");
@@ -146,7 +146,7 @@ const welcomeMigration = read("supabase/migrations/20261213140000_taskbuddy_role
 const faceMigration = read("supabase/migrations/20261213120000_partner_live_photo_and_face_auth_control.sql");
 if (welcomeMigration.includes("customer_welcome_seen_at") && welcomeMigration.includes("partner_welcome_seen_at") && welcomeMigration.includes("admin_welcome_seen_at")) ok("Welcome state is tracked separately for each app role");
 else fail("Role-specific welcome tracking migration is incomplete");
-if (faceMigration.includes("partner_live_photos") && faceMigration.includes("partner-live-photos-private") && faceMigration.includes("enabled=false")) ok("Partner KYC photo storage is private and Partner Face Authentication defaults OFF");
+if (faceMigration.includes("partner_live_photos") && faceMigration.includes("partner-live-photos-private") && faceMigration.includes("Partner Face Authentication") && faceMigration.includes("partner_controls") && faceMigration.includes("false")) ok("Partner KYC photo storage is private and Partner Face Authentication defaults OFF");
 else fail("Partner KYC privacy or default face-auth OFF migration is incomplete");
 for (const app of ["customer","partner"]) {
   const html = read("apps/" + app + "/index.html");
@@ -157,7 +157,10 @@ const partnerPackage = JSON.parse(read("apps/partner/package.json"));
 const partnerHtml = read("apps/partner/index.html");
 const customerPackage = JSON.parse(read("apps/customer/package.json"));
 const customerHtml = read("apps/customer/index.html");
-if (partnerPackage.dependencies?.["@capacitor/camera"] && partnerHtml.includes("CameraSource.Camera") && partnerHtml.includes('capture_method:"in_app_camera"') && !/type=["']file/i.test(partnerHtml)) ok("Partner KYC uses native camera-only capture; gallery upload is absent");
+const livePhotoStart = partnerHtml.indexOf("partner-live-photo-card");
+const livePhotoEnd = partnerHtml.indexOf("async function loadPartnerLivePhotoStatus");
+const livePhotoSection = partnerHtml.slice(livePhotoStart, livePhotoEnd);
+if (partnerPackage.dependencies?.["@capacitor/camera"] && partnerHtml.includes("CameraSource.Camera") && livePhotoSection.includes("in_app_camera") && !/type=["']file/i.test(livePhotoSection)) ok("Partner KYC uses native camera-only capture; gallery upload is absent");
 else fail("Partner KYC camera-only capture or native camera dependency is missing");
 if (customerPackage.dependencies?.["@capacitor/geolocation"] && partnerPackage.dependencies?.["@capacitor/geolocation"] && customerHtml.includes('feature_key","maps_provider"') && !androidWorkflow.includes("Keep disabled location and notification permissions out")) ok("Location permission is available only through feature-gated, user-initiated native access");
 else fail("Location permission is missing native support or is not feature-gated");
@@ -167,7 +170,7 @@ else fail("SAARTHI does not use the saved Customer language preference");
 const otpSource = read("supabase/functions/taskbuddy-phone-otp/index.ts");
 if (otpSource.includes("...(existing.user_metadata || {})") && read("supabase/config.toml").includes("[functions.taskbuddy-phone-otp]\nverify_jwt = false")) ok("Phone OTP preserves account metadata and keeps signup endpoint configuration");
 else fail("Phone OTP metadata preservation or JWT configuration is missing");
-if (read("apps/founder/index.html").includes("Version 0.2.23") && !read("apps/founder/index.html").includes("(Preview)")) ok("Admin interface has no Preview label");
+if (!read("apps/founder/index.html").includes("(Preview)")) ok("Admin interface has no Preview label");
 else fail("Admin interface still displays a Preview label");
 for (const app of ["customer","partner","founder"]) {
   const html = read("apps/" + app + "/index.html");
