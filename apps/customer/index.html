@@ -838,7 +838,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       finally{busy(button,false,"Submit Support Request");}
     });
 
-    const customerEmailRedirect = isNativeCustomerApp ? "taskbuddy://auth/callback" : window.location.origin + window.location.pathname;
+    const customerEmailRedirect = isNativeCustomerApp ? "taskbuddy://auth/callback" : "https://taskbuddy-customer.pages.dev/";
 
     async function finishCustomerSignup() {
       const pending = restorePendingProfile();
