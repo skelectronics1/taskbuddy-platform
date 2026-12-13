@@ -46,6 +46,7 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405, origin);
 
   let createdUserId: string | null = null;
+  let createdProfileTable: string | null = null;
   let createdInThisRequest = false;
   try {
     const body = await req.json().catch(() => null);
@@ -168,6 +169,7 @@ Deno.serve(async (req: Request) => {
     if (!existingProfile) {
       const { error: profileInsertError } = await supabase.from(table).insert({ user_id: userId, ...profile });
       if (profileInsertError) throw profileInsertError;
+      if (createdInThisRequest) createdProfileTable = table;
     }
     const { error: challengeCompleteError } = await supabase.from("taskbuddy_phone_otp_challenges")
       .update({ status: "signup_completed" }).eq("id", challengeId).eq("status", "consumed");
@@ -187,7 +189,11 @@ Deno.serve(async (req: Request) => {
     } }, 200, origin);
   } catch (error) {
     if (createdUserId) {
-      try { await adminClient().auth.admin.deleteUser(createdUserId); } catch (cleanupError) {
+      try {
+        const cleanup = adminClient();
+        if (createdProfileTable) await cleanup.from(createdProfileTable).delete().eq("user_id", createdUserId);
+        await cleanup.auth.admin.deleteUser(createdUserId);
+      } catch (cleanupError) {
         console.error("Signup rollback failed", cleanupError instanceof Error ? cleanupError.name : "unknown");
       }
     }
