@@ -73,7 +73,7 @@ jobs:
         run: npm run doctor
 
       - name: Prepare maintained app web assets
-        run: node scripts/write-web-version.mjs \${{ matrix.app }}
+        run: node scripts/write-web-version.mjs ${{ matrix.app }}
 
       - name: Generate Android project
         run: npm run android:add:${{ matrix.app }}
