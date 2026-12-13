@@ -255,6 +255,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     import { mountSaarthi } from "./saarthi-widget.js";
     import { mountCustomerWorkspace } from "./customer-workspace.js";
     import { initTaskBuddyDiagnostics } from "./diagnostics.js";
+    import { mountTaskBuddyNotifications } from "./notifications.js";
 
     const SUPABASE_URL = "https://pmfsdxdtaeoahibvcqnx.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG";
@@ -1037,8 +1038,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     // Show chat only after Supabase confirms a real Customer session with a trusted role claim.
     let customerSaarthi = null;
     let customerWorkspace = null;
+    let customerNotifications = null;
     supabase.auth.onAuthStateChange((_event, session) => {
       const allowed = isTaskBuddyAppRole(session?.user, "customer");
+      if (allowed && !customerNotifications) customerNotifications = mountTaskBuddyNotifications({ supabase, expectedRole: "customer" });
+      if (!allowed && customerNotifications) { customerNotifications.destroy(); customerNotifications = null; }
       if (allowed && !customerSaarthi) customerSaarthi = mountSaarthi({ supabase, expectedRole: "customer" });
       if (!allowed && customerSaarthi) { customerSaarthi.destroy(); customerSaarthi = null; }
       if (allowed && !customerWorkspace) customerWorkspace = mountCustomerWorkspace({ supabase, expectedRole: "customer" });
