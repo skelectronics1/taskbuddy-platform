@@ -10,13 +10,13 @@
       "version": "0.1.23",
       "versionCode": 24,
       "platform": "Android",
-      "releaseNotes": "Customer v0.1.23: token-hash email confirmation callback; corrected in-app version label."
+      "releaseNotes": "Customer v0.1.23: PKCE-independent token-hash email verification; synchronized package, web and APK versions."
     },
     "partner": {
       "version": "0.1.26",
       "versionCode": 27,
       "platform": "Android",
-      "releaseNotes": "Partner v0.1.26: token-hash email confirmation callback; corrected in-app version label."
+      "releaseNotes": "Partner v0.1.26: PKCE-independent token-hash email verification; synchronized package, web and APK versions."
     },
     "founderAdmin": {
       "version": "0.2.24",
