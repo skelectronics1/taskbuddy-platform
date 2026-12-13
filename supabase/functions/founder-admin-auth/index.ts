@@ -68,7 +68,7 @@ Deno.serve(async (req: Request) => {
         return reply({ error: "Login service temporarily unavailable. Please retry." }, 503, origin);
       }
       const match = (usersData?.users ?? []).find((u) =>
-        u.app_metadata?.taskbuddy_role === "admin" && normalize(u.app_metadata?.taskbuddy_login_id) === loginId && !!u.email
+        u.app_metadata?.taskbuddy_role === "admin" && normalize(u.app_metadata?.taskbuddy_login_id) === loginId && !!u.email && !!u.email_confirmed_at
       );
       if (!match?.email) return reply({ error: "User ID ya password galat hai." }, 401, origin);
       const { data, error } = await authClient.auth.signInWithPassword({ email: match.email, password });
