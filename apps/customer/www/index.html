@@ -2,42 +2,45 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-<!-- TaskBuddy OTA: confirm JS bundle execution before app/network initialization -->
+<!-- TaskBuddy OTA readiness is acknowledged only after the app's main module initializes. -->
 <script>
-(function () {
-  if (!window.Capacitor || !window.Capacitor.isNativePlatform?.()) return;
+window.taskbuddyConfirmAppReady = async function (appId) {
+  if (!window.Capacitor?.isNativePlatform?.()) return { web: true };
   const updater = window.Capacitor?.Plugins?.CapacitorUpdater;
   if (!updater || typeof updater.notifyAppReady !== "function") {
-    console.warn("[TaskBuddy OTA] Updater bridge unavailable; native bundle remains active.");
-    return;
+    throw new Error("CapacitorUpdater bridge is unavailable; refusing to falsely acknowledge app readiness.");
   }
-  // Capgo checks this on every launch. Call immediately, before app modules and API requests.
-  updater.notifyAppReady().then(async () => {
-    try {
-      const [deviceId, bundle] = await Promise.all([
-        updater.getDeviceId?.(),
-        updater.current?.()
-      ]);
-      if (!deviceId) return;
+  const ready = await updater.notifyAppReady();
+  try {
+    const [deviceResult, currentResult, pluginResult] = await Promise.all([
+      updater.getDeviceId?.(),
+      updater.current?.(),
+      updater.getPluginVersion?.()
+    ]);
+    const deviceId = typeof deviceResult === "string" ? deviceResult : deviceResult?.deviceId;
+    if (deviceId) {
       fetch("https://pmfsdxdtaeoahibvcqnx.supabase.co/functions/v1/taskbuddy-ota-update", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "apikey": "sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG" },
+        headers: { "Content-Type": "application/json", "apikey": "sb_publishable_J_99tH-XeedRtichVqQ_hTsi8OgG" },
         body: JSON.stringify({
           action: "app_ready",
-          app_id: "com.taskbuddy.customer",
+          app_id: appId,
           device_id: deviceId,
-          version_name: bundle?.version || "unknown",
+          version_name: ready?.bundle?.version || currentResult?.version || "builtin",
           version_build: "",
           platform: "android",
-          plugin_version: ""
+          plugin_version: pluginResult?.version || "",
+          is_emulator: false,
+          is_prod: true
         }),
         keepalive: true
-      }).catch(() => {});
-    } catch (error) {
-      console.warn("[TaskBuddy OTA] Ready telemetry unavailable:", error);
+      }).catch(error => console.warn("[TaskBuddy OTA] Ready telemetry unavailable:", error));
     }
-  }).catch((error) => console.warn("[TaskBuddy OTA] Ready acknowledgement failed:", error));
-})();
+  } catch (error) {
+    console.warn("[TaskBuddy OTA] Ready telemetry unavailable:", error);
+  }
+  return ready;
+};
 </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b2450">
@@ -1184,6 +1187,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     document.addEventListener("visibilitychange", () => { if (!document.hidden) syncCustomerNow(); });
     setInterval(syncCustomerNow, 30000);
     supabase.auth.getSession().then(({ data }) => startCustomerLiveSync(data.session?.user || null));
+    try { await window.taskbuddyConfirmAppReady?.("com.taskbuddy.customer"); } catch (error) { console.error("[TaskBuddy OTA] Startup readiness failed:", error); }
 
   </script>
 
