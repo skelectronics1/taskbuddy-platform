@@ -158,7 +158,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       </form>
 
       <section id="dashboard" class="hidden dashboard">
-        
+        <div id="customerEmailVerificationNotice" class="notice hidden" role="status">
+          <strong>Email verification pending.</strong> You can use your Customer dashboard now. Please verify your registered email to complete account verification.
+          <button id="customerVerifyEmailButton" type="button" class="secondary">Resend verification email</button>
+        </div>
         <div class="dash-head"><div><div class="eyebrow">Customer home</div><h2 id="dashGreeting">Welcome to TaskBuddy</h2><p>What do you need help with today?</p></div></div>
         <label for="serviceSearch">Find a service</label>
         <input id="serviceSearch" class="dash-search" type="search" placeholder="Search available services">
@@ -810,6 +813,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
     const customerEmailRedirect = isNativeCustomerApp ? "taskbuddy://auth/callback" : window.location.origin + window.location.pathname;
 
+    function refreshCustomerEmailNotice(user) {
+      const notice = $("customerEmailVerificationNotice");
+      const verified = !!(user?.email_confirmed_at && !user?.email_change);
+      if (verified) {
+        localStorage.removeItem("taskbuddy_customer_pending_email");
+        notice.classList.add("hidden");
+      } else {
+        notice.classList.remove("hidden");
+      }
+    }
+
     async function finishCustomerSignup() {
       const pending = restorePendingProfile();
       if (!pending) return false;
@@ -819,11 +833,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       const { data: { user }, error: userError } = await supabase.auth.getUser();
       if (userError) throw userError;
       if (!hasTaskBuddyRole(user, "customer")) throw new Error("This account is not registered for TaskBuddy Customer.");
-      if (!user.email_confirmed_at || user.email_change || !user.email || user.email.toLowerCase() !== String(pending.email || "").toLowerCase()) {
-        show("profileForm");
-        status("Confirm your email using the verification link we sent you.", "ok");
-        return false;
-      }
       if (!pending.first_name || !pending.last_name || !validDob(pending.date_of_birth)) {
         show("profileForm");
         status("Complete your name and date of birth to finish signup.");
@@ -836,9 +845,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       }, { onConflict: "user_id" });
       if (saveError) throw saveError;
       localStorage.removeItem("taskbuddy_pending_customer_profile");
+      localStorage.setItem("taskbuddy_customer_pending_email", pending.email);
       $("dashGreeting").textContent = "Welcome, " + pending.first_name;
       show("dashboard");
-      status("Account created successfully.", "ok");
+      refreshCustomerEmailNotice(user);
+      status("Mobile verified and Customer account created successfully. Email verification can be completed later from your inbox.", "ok");
       return true;
     }
 
@@ -868,11 +879,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         if (error) throw error;
         $("signupPassword").value = "";
         $("signupPasswordConfirm").value = "";
-        if (!data.user?.email_confirmed_at || data.user.email_change || data.user.email?.toLowerCase() !== email) {
-          $("resendCustomerVerification").classList.remove("hidden");
-          status("Verification email sent. Confirm your email to finish creating your account.", "ok");
-          return;
-        }
+        localStorage.setItem("taskbuddy_customer_pending_email", email);
+        $("resendCustomerVerification").classList.remove("hidden");
         await finishCustomerSignup();
       } catch (error) {
         status(error.message || "Account could not be created.");
@@ -881,14 +889,24 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       }
     });
 
+    async function resendCustomerVerificationEmail() {
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError) throw userError;
+      const email = localStorage.getItem("taskbuddy_customer_pending_email") || user?.new_email || user?.email;
+      if (!email) throw new Error("The registered email address could not be found. Please contact support.");
+      const { error } = await supabase.auth.resend({ type: "email_change", email, options: { emailRedirectTo: customerEmailRedirect } });
+      if (error) throw error;
+      status("A new verification email has been requested. You can continue using your dashboard.", "ok");
+    }
     $("resendCustomerVerification").addEventListener("click", async () => {
-      const email = $("signupEmail").value.trim().toLowerCase();
-      if (!email) return status("Enter your email address first.");
-      try {
-        const { error } = await supabase.auth.resend({ type: "email_change", email, options: { emailRedirectTo: customerEmailRedirect } });
-        if (error) throw error;
-        status("A new verification email has been requested.", "ok");
-      } catch (error) { status(error.message || "Verification email could not be resent."); }
+      try { await resendCustomerVerificationEmail(); }
+      catch (error) { status(error.message || "Verification email could not be resent."); }
+    });
+    $("customerVerifyEmailButton").addEventListener("click", async () => {
+      const button = $("customerVerifyEmailButton"); busy(button, true, "Sending…");
+      try { await resendCustomerVerificationEmail(); }
+      catch (error) { status(error.message || "Verification email could not be resent."); }
+      finally { busy(button, false, "Resend verification email"); }
     });
 
     $("loginStep").addEventListener("submit", async (e) => {
@@ -911,7 +929,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         const { data, error } = await supabase.auth.signInWithPassword(credentials);
         if (error) throw error;
         const user = data.user;
-        if (!user?.email_confirmed_at) { await supabase.auth.signOut(); throw new Error("Confirm your email before signing in."); }
         if (!hasTaskBuddyRole(user, "customer")) { await supabase.auth.signOut(); throw new Error("This account is not registered for TaskBuddy Customer."); }
         const { data: profile, error: profileError } = await supabase.from("customer_profiles")
           .select("user_id, first_name").eq("user_id", user.id).maybeSingle();
@@ -920,6 +937,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         $("dashGreeting").textContent = "Welcome back" + (profile.first_name ? ", " + profile.first_name : "") + "!";
         $("loginPassword").value = "";
         show("dashboard");
+        refreshCustomerEmailNotice(user);
         status("Signed in successfully.", "ok");
       } catch (error) {
         status(error.message || "Sign in failed.");
@@ -971,8 +989,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
     supabase.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY") setTimeout(() => show("resetPasswordForm"), 0);
-      if ((event === "SIGNED_IN" || event === "USER_UPDATED") && session?.user?.email_confirmed_at && !session.user.email_change) {
-        setTimeout(() => finishCustomerSignup().catch(error => status(error.message || "Signup could not be completed.")), 0);
+      if (event === "SIGNED_IN" || event === "USER_UPDATED") {
+        if (session?.user) {
+          refreshCustomerEmailNotice(session.user);
+          if (session.user.email_confirmed_at && !session.user.email_change) {
+            setTimeout(() => finishCustomerSignup().catch(error => status(error.message || "Signup could not be completed.")), 0);
+          }
+        }
       }
     });
 
@@ -988,13 +1011,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           if (completed) return;
           show("profileForm"); return;
         }
-        if (hasTaskBuddyRole(user, "customer") && user.email_confirmed_at) {
+        if (hasTaskBuddyRole(user, "customer")) {
           const { data: profile, error: profileError } = await supabase.from("customer_profiles")
             .select("user_id, first_name").eq("user_id", user.id).maybeSingle();
           if (profileError) throw profileError;
           if (profile) {
             $("dashGreeting").textContent = "Welcome back" + (profile.first_name ? ", " + profile.first_name : "") + "!";
             show("dashboard");
+            refreshCustomerEmailNotice(user);
           } else { await supabase.auth.signOut(); show("loginStep"); }
         } else { await supabase.auth.signOut(); show("loginStep"); }
       } catch (error) { show("loginStep"); status(error.message || "Could not restore your sign-in session."); }
