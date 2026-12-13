@@ -21,14 +21,14 @@ const CSS = `
 `;
 const esc = (v) => String(v ?? "");
 const welcomeCopy = (role, name) => {
-  const person = name ? " " + name + " जी" : "";
-  if (role === "admin") return "नमस्ते" + person + "! 🙏 TaskBuddy के Founder Workspace में आपका स्वागत है। मैं SAARTHI हूँ, आपका AI Business Manager। आज के business operations और जरूरी updates के लिए तैयार हूँ।";
-  if (role === "partner") return "नमस्ते" + person + "! 🙏 TaskBuddy Partner परिवार में आपका स्वागत है। मैं SAARTHI हूँ। आपकी bookings, काम, कमाई और सहायता में आपका साथी हूँ।";
-  return "नमस्ते" + person + "! 🙏 TaskBuddy में आपका स्वागत है। मैं SAARTHI हूँ, आपका Personal Assistant। बताइए, आज आपको किस काम में मदद चाहिए?";
+  const person = name ? " " + name : "";
+  if (role === "admin") return "Welcome" + person + " to the TaskBuddy Founder Workspace. I am SAARTHI, your AI Business Manager. I am ready to help with business operations and important updates.";
+  if (role === "partner") return "Welcome" + person + " to TaskBuddy Partner. I am SAARTHI, your assistant for bookings, work, earnings and support.";
+  return "Welcome" + person + " to TaskBuddy. I am SAARTHI, your personal assistant. How can I help you today?";
 };
 const speak = (text) => {
   if (!("speechSynthesis" in window) || !text) return;
-  try { window.speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(text); utterance.lang = "hi-IN"; window.speechSynthesis.speak(utterance); } catch (_) {}
+  try { window.speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(text); utterance.lang = document.documentElement.lang || "en-IN"; window.speechSynthesis.speak(utterance); } catch (_) {}
 };
 function hasExpectedAppRole(user, role) {
   const meta = user?.app_metadata || {};
@@ -51,12 +51,12 @@ export function mountSaarthi({ supabase, expectedRole, mount = document.body } =
   const log = document.createElement("div"); log.className = "tb-saarthi-log"; log.setAttribute("aria-live", "polite");
   const status = document.createElement("div"); status.className = "tb-saarthi-status"; status.textContent = "Sign in to use SAARTHI.";
   const form = document.createElement("form"); form.className = "tb-saarthi-form";
-  const input = document.createElement("input"); input.type = "text"; input.maxLength = 4000; input.placeholder = "Apna sawal likhein…"; input.autocomplete = "off"; input.setAttribute("aria-label", "Message SAARTHI");
+  const input = document.createElement("input"); input.type = "text"; input.maxLength = 4000; input.placeholder = "Type your question…"; input.autocomplete = "off"; input.setAttribute("aria-label", "Message SAARTHI");
   const send = document.createElement("button"); send.type = "submit"; send.textContent = "Send";
   form.append(input, send);
   const tools = document.createElement("div"); tools.className = "tb-saarthi-tools";
-  const mic = document.createElement("button"); mic.type = "button"; mic.textContent = "🎙 बोलें";
-  const voice = document.createElement("button"); voice.type = "button"; voice.textContent = "🔊 आवाज़";
+  const mic = document.createElement("button"); mic.type = "button"; mic.textContent = "🎙 Speak";
+  const voice = document.createElement("button"); voice.type = "button"; voice.textContent = "🔊 Read aloud";
   const attach = document.createElement("button"); attach.type = "button"; attach.textContent = "📎 Image / PDF";
   const filePicker = document.createElement("input"); filePicker.type = "file"; filePicker.multiple = true; filePicker.accept = "image/jpeg,image/png,image/webp,application/pdf"; filePicker.style.display = "none"; filePicker.setAttribute("aria-label", "Attach images or PDF files");
   const fileList = document.createElement("div"); fileList.className = "tb-saarthi-filelist";
@@ -76,9 +76,9 @@ export function mountSaarthi({ supabase, expectedRole, mount = document.body } =
     launch.hidden = !aiEnabled;
     if (!aiEnabled) {
       panel.classList.remove("open");
-      status.textContent = "SAARTHI is paused by Founder Admin. The app continues without AI.";
+      status.textContent = "SAARTHI is currently unavailable. You can continue using the app.";
     } else {
-      status.textContent = "SAARTHI is enabled · Role-secure assistance.";
+      status.textContent = "SAARTHI is ready.";
     }
   };
   refreshAiAvailability();
@@ -90,28 +90,28 @@ export function mountSaarthi({ supabase, expectedRole, mount = document.body } =
   filePicker.addEventListener("change", () => {
     const picked = Array.from(filePicker.files || []);
     const valid = picked.filter(file => ["image/jpeg","image/png","image/webp","application/pdf"].includes(file.type) && file.size > 0 && file.size <= 12 * 1024 * 1024);
-    if (valid.length !== picked.length) status.textContent = "केवल JPG, PNG, WEBP या PDF (हर फ़ाइल अधिकतम 12 MB) जोड़ें।";
+    if (valid.length !== picked.length) status.textContent = "Attach JPG, PNG, WEBP or PDF files up to 12 MB each.";
     const remainingSlots = Math.max(0, 3 - pendingFiles.length);
     pendingFiles = pendingFiles.concat(valid.slice(0, remainingSlots));
     fileList.textContent = pendingFiles.length ? "Attached: " + pendingFiles.map(file => file.name).join(", ") : "";
-    if (valid.length > remainingSlots || picked.length > 3) status.textContent = "एक संदेश में अधिकतम 3 फ़ाइलें जोड़ सकते हैं।";
+    if (valid.length > remainingSlots || picked.length > 3) status.textContent = "You can attach up to 3 files per message.";
     filePicker.value = "";
   });
   const recognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!recognitionCtor) mic.disabled = true;
   mic.addEventListener("click", () => {
-    if (!recognitionCtor) { status.textContent = "इस browser में voice typing उपलब्ध नहीं है।"; return; }
-    const recognition = new recognitionCtor(); recognition.lang = "hi-IN"; recognition.interimResults = false;
-    mic.disabled = true; status.textContent = "सुन रहा हूँ…";
-    recognition.onresult = (event) => { input.value = event.results?.[0]?.[0]?.transcript || ""; status.textContent = "आपकी आवाज़ text में बदल गई।"; input.focus(); };
-    recognition.onerror = () => { status.textContent = "Voice input नहीं हो पाया। दोबारा कोशिश करें।"; };
+    if (!recognitionCtor) { status.textContent = "Voice typing is not available in this browser."; return; }
+    const recognition = new recognitionCtor(); recognition.lang = document.documentElement.lang || "en-IN"; recognition.interimResults = false;
+    mic.disabled = true; status.textContent = "Listening…";
+    recognition.onresult = (event) => { input.value = event.results?.[0]?.[0]?.transcript || ""; status.textContent = "Voice input added to your message."; input.focus(); };
+    recognition.onerror = () => { status.textContent = "Voice input failed. Please try again."; };
     recognition.onend = () => { mic.disabled = false; };
-    try { recognition.start(); } catch (_) { mic.disabled = false; status.textContent = "Microphone शुरू नहीं हो पाया।"; }
+    try { recognition.start(); } catch (_) { mic.disabled = false; status.textContent = "The microphone could not be started."; }
   });
-  voice.addEventListener("click", () => { if (lastReply) speak(lastReply); else status.textContent = "अभी सुनाने के लिए कोई जवाब नहीं है।"; });
+  voice.addEventListener("click", () => { if (lastReply) speak(lastReply); else status.textContent = "There is no reply to read aloud yet."; });
   const add = (text, who) => { const item = document.createElement("div"); item.className = "tb-saarthi-msg " + who; item.textContent = esc(text); log.append(item); log.scrollTop = log.scrollHeight; };
   launch.addEventListener("click", async () => {
-    if (!aiEnabled) { status.textContent = "SAARTHI is paused by Founder Admin."; return; }
+    if (!aiEnabled) { status.textContent = "SAARTHI is currently unavailable."; return; }
     panel.classList.toggle("open");
     if (!panel.classList.contains("open")) return;
     input.focus();
@@ -131,31 +131,31 @@ export function mountSaarthi({ supabase, expectedRole, mount = document.body } =
       }
       const greeting = welcomeCopy(expectedRole, firstName);
       add(greeting, "bot"); lastReply = greeting; speak(greeting);
-      status.textContent = "TaskBuddy में आपका स्वागत है · SAARTHI";
+      status.textContent = "Welcome to TaskBuddy · SAARTHI";
     } catch (_) {}
   });
   form.addEventListener("submit", async (event) => {
     if (!aiEnabled) { event.preventDefault(); status.textContent = "SAARTHI is paused by Founder Admin."; return; }
     event.preventDefault(); const message = input.value.trim(); if ((!message && !pendingFiles.length) || busy) return;
-    busy = true; send.disabled = true; attach.disabled = true; status.textContent = "Checking secure session…"; add(message || "फ़ाइल भेजी गई", "user"); input.value = "";
+    busy = true; send.disabled = true; attach.disabled = true; status.textContent = "Checking secure session…"; add(message || "File attached", "user"); input.value = "";
     const uploadedPaths = [];
     try {
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       const user = sessionData?.session?.user;
       if (sessionError || !user) throw new Error("Please sign in again to continue.");
       if (!hasExpectedAppRole(user, expectedRole)) throw new Error("This account is not provisioned for this app role. Contact TaskBuddy support.");
-      status.textContent = pendingFiles.length ? "Private upload सुरक्षित किया जा रहा है…" : "SAARTHI is replying…";
+      status.textContent = pendingFiles.length ? "Uploading private attachment…" : "SAARTHI is replying…";
       const attachments = [];
       for (const file of pendingFiles) {
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-90) || "attachment";
         const objectPath = user.id + "/" + crypto.randomUUID() + "-" + safeName;
         const { error: uploadError } = await supabase.storage.from("saarthi-private").upload(objectPath, file, { contentType: file.type, upsert: false });
-        if (uploadError) throw new Error("फ़ाइल upload नहीं हुई: " + uploadError.message);
+        if (uploadError) throw new Error("Attachment upload failed: " + uploadError.message);
         uploadedPaths.push(objectPath);
         attachments.push({ path: objectPath, name: file.name, mime_type: file.type });
       }
       status.textContent = "SAARTHI is replying…";
-      const { data, error } = await supabase.functions.invoke("saarthi-chat", { body: { message: message || "कृपया attached फ़ाइल को समझकर मदद करें।", conversation_id: conversationId, attachments } });
+      const { data, error } = await supabase.functions.invoke("saarthi-chat", { body: { message: message || "Please review the attached file and help me.", conversation_id: conversationId, attachments } });
       if (error) throw new Error(data?.error || error.message || "SAARTHI service is not available.");
       if (!data?.reply || !data?.conversation_id) throw new Error(data?.error || "SAARTHI returned an invalid response.");
       conversationId = data.conversation_id; add(data.reply, "bot"); lastReply = data.reply; status.textContent = "Connected · " + (data.model || "SAARTHI");
