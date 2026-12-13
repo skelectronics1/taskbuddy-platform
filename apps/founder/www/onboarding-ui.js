@@ -39,7 +39,7 @@ function languagePicker(supabase,force=false){
  LANGUAGES.forEach(([code,name])=>{const o=document.createElement("option");o.value=code;o.textContent=name+" — "+code.toUpperCase();select.appendChild(o)});
  const suggested=(navigator.language||"en").split("-")[0];if(LANGUAGES.some(x=>x[0]===suggested))select.value=suggested;else select.value="en";
  const b=document.createElement("button");b.textContent="Continue";
- b.addEventListener("click",async()=>{const chosen=LANGUAGES.find(x=>x[0]===select.value)||LANGUAGES[0];localStorage.setItem("tb-language-selected","yes");localStorage.setItem("tb-language",chosen[0]);localStorage.setItem("tb-language-name",chosen[1]);document.documentElement.lang=chosen[0];document.documentElement.dir=["ar","fa","ur","ps","he","sd"].includes(chosen[0])?"rtl":"ltr";overlay.remove();const {data:{user}}=await supabase.auth.getUser();if(user)await savePreference(supabase,user.id,chosen[0],chosen[1]);});
+ b.addEventListener("click",async()=>{const chosen=LANGUAGES.find(x=>x[0]===select.value)||LANGUAGES[0];localStorage.setItem("tb-language-selected","yes");localStorage.setItem("tb-language",chosen[0]);localStorage.setItem("tb-language-name",chosen[1]);document.documentElement.lang=chosen[0];document.documentElement.dir=["ar","fa","ur","ps","he","sd"].includes(chosen[0])?"rtl":"ltr";overlay.remove();const {data:{user}}=await supabase.auth.getUser();if(user)await savePreference(supabase,user.id,chosen[0],chosen[1]);window.dispatchEvent(new CustomEvent("taskbuddy:language-selected",{detail:{code:chosen[0],name:chosen[1]}}));});
  card.append(h,p,select,b);overlay.appendChild(card);document.body.appendChild(overlay);
 }
 async function savePreference(supabase,userId,code,name){
