@@ -1,7 +1,36 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="taskbuddy-build" content="source">
+<meta charset="utf-8">
+<!-- TaskBuddy OTA readiness is acknowledged only after the app's main module initializes. -->
+<script>
+window.taskbuddyConfirmAppReady = async function (appId) {
+  if (!window.Capacitor?.isNativePlatform?.()) return { web: true };
+  const updater = window.Capacitor?.Plugins?.CapacitorUpdater;
+  if (!updater || typeof updater.notifyAppReady !== "function") {
+    throw new Error("CapacitorUpdater bridge is unavailable; refusing to falsely acknowledge app readiness.");
+  }
+  const ready = await updater.notifyAppReady();
+  try {
+    const [deviceResult, currentResult, pluginResult] = await Promise.all([
+      updater.getDeviceId?.(), updater.current?.(), updater.getPluginVersion?.()
+    ]);
+    const deviceId = typeof deviceResult === "string" ? deviceResult : deviceResult?.deviceId;
+    if (deviceId) fetch("https://pmfsdxdtaeoahibvcqnx.supabase.co/functions/v1/taskbuddy-ota-update", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "apikey": "sb_publishable_J_99tH-XeedRtichVqQ_hTsi8OgG" },
+      body: JSON.stringify({
+        action: "app_ready", app_id: appId, device_id: deviceId,
+        version_name: ready?.bundle?.version || currentResult?.version || "builtin",
+        version_build: "", platform: "android", plugin_version: pluginResult?.version || "",
+        is_emulator: false, is_prod: true
+      }),
+      keepalive: true
+    }).catch(error => console.warn("[TaskBuddy OTA] Ready telemetry unavailable:", error));
+  } catch (error) { console.warn("[TaskBuddy OTA] Ready telemetry unavailable:", error); }
+  return ready;
+};
+</script><meta name="taskbuddy-build" content="source">
 <meta name="taskbuddy-diagnostics" content="central-error-v1"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b2450">
 <title>Unified Admin Workspace | TaskBuddy</title>
 <style>
@@ -49,28 +78,13 @@
 <button data-module="admin-users" hidden>Department Admin Management</button>
 <details class="admin-folder" open><summary>Network & Diagnostics</summary><div class="admin-folder-items"><button data-module="diagnostics">Network / API Diagnostics</button></div></details>
 <details class="admin-folder"><summary>Data Management</summary><div class="admin-folder-items"><button data-module="customers">Customers & Records</button><button data-module="partners">Partner Records</button><button data-module="bookings">Booking Data</button><button data-module="services">Service Catalogue</button><button data-module="areas">Service Areas</button></div></details>
-<details class="admin-folder"><summary>Apps & System Controls</summary><div class="admin-folder-items"><button data-module="feature-controls">App & Feature Switches</button><button data-module="booking-controls">Booking Rules & Limits</button></div></details>
+<details class="admin-folder"><summary>Apps & System Controls</summary><div class="admin-folder-items"><button data-module="feature-controls">App & Feature Switches</button><button data-module="booking-controls">Booking Rules & Limits</button><button data-module="ota-control">App Update Control · OTA</button></div></details>
 <details class="admin-folder"><summary>Operations</summary><div class="admin-folder-items"><button data-module="support">Support Tickets</button><button data-module="feedback">App Feedback</button><button data-module="alerts">SAARTHI Alerts</button></div></details>
 <details class="admin-folder"><summary>Security & Verification</summary><div class="admin-folder-items"><button data-module="kyc">Partner KYC Review</button><button data-module="approvals">Founder Approvals</button><button data-module="audit">Security / Audit Log</button></div></details>
 <details class="admin-folder"><summary>Business Profile</summary><div class="admin-folder-items"><button data-module="business-profile">Business Identity & Details</button></div></details><details class="admin-folder"><summary>Finance</summary><div class="admin-folder-items"><button data-module="finance">Finance & Ledger</button><button data-module="profit-loss">Profit & Loss / Expenses</button></div></details>
 <details class="admin-folder"><summary>Reports</summary><div class="admin-folder-items"><button data-module="reports">Reports & Analytics</button></div></details>
 </nav><div class="admin-mobile-actions" role="group" aria-label="Mobile navigation"><button id="admin-back-button" type="button" class="admin-back-button">← Back</button><button id="admin-home-button" type="button" class="admin-home-button">⌂ Overview / Home</button></div><div id="admin-module-status" class="admin-muted" aria-live="polite">Loading secure Admin data…</div><div id="admin-content" class="admin-content"></div></section><div class="foot">TaskBuddy · Version 0.2.25</div></main>
 <script type="module" src="./admin.js"></script>
-<!-- TaskBuddy OTA updater readiness handshake -->
-<script>
-(function () {
-  if (!window.Capacitor || !window.Capacitor.isNativePlatform?.()) return;
-  const updater = window.Capacitor?.Plugins?.CapacitorUpdater;
-  if (!updater || typeof updater.notifyAppReady !== "function") {
-    console.warn("[TaskBuddy OTA] Native updater plugin is not installed in this build.");
-    return;
-  }
-  const ready = () => setTimeout(() => {
-    updater.notifyAppReady().catch((error) => console.warn("[TaskBuddy OTA] Ready confirmation failed:", error));
-  }, 5000);
-  if (document.readyState === "complete") ready();
-  else window.addEventListener("load", ready, { once: true });
-})();
-</script>
+
 <script src="./taskbuddy-web-updater.js" defer></script>
 </body></html>

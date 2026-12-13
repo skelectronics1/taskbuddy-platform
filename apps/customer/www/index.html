@@ -2,6 +2,46 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+<!-- TaskBuddy OTA readiness is acknowledged only after the app's main module initializes. -->
+<script>
+window.taskbuddyConfirmAppReady = async function (appId) {
+  if (!window.Capacitor?.isNativePlatform?.()) return { web: true };
+  const updater = window.Capacitor?.Plugins?.CapacitorUpdater;
+  if (!updater || typeof updater.notifyAppReady !== "function") {
+    throw new Error("CapacitorUpdater bridge is unavailable; refusing to falsely acknowledge app readiness.");
+  }
+  const ready = await updater.notifyAppReady();
+  try {
+    const [deviceResult, currentResult, pluginResult] = await Promise.all([
+      updater.getDeviceId?.(),
+      updater.current?.(),
+      updater.getPluginVersion?.()
+    ]);
+    const deviceId = typeof deviceResult === "string" ? deviceResult : deviceResult?.deviceId;
+    if (deviceId) {
+      fetch("https://pmfsdxdtaeoahibvcqnx.supabase.co/functions/v1/taskbuddy-ota-update", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "apikey": "sb_publishable_J_99tH-XeedRtichVqQ_hTsi8OgG" },
+        body: JSON.stringify({
+          action: "app_ready",
+          app_id: appId,
+          device_id: deviceId,
+          version_name: ready?.bundle?.version || currentResult?.version || "builtin",
+          version_build: "",
+          platform: "android",
+          plugin_version: pluginResult?.version || "",
+          is_emulator: false,
+          is_prod: true
+        }),
+        keepalive: true
+      }).catch(error => console.warn("[TaskBuddy OTA] Ready telemetry unavailable:", error));
+    }
+  } catch (error) {
+    console.warn("[TaskBuddy OTA] Ready telemetry unavailable:", error);
+  }
+  return ready;
+};
+</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b2450">
   <title>TaskBuddy</title>
@@ -1109,6 +1149,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         ]);
         if (profileError) throw profileError;
         if (bookingError) throw bookingError;
+        const active = document.activeElement;
+        const customerEditing = !!active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) && !!active.closest("#dashboard form");
+        const bookingDraftHasWork = !!$("bookingRequestForm") && [...$("bookingRequestForm").querySelectorAll("input,textarea,select")].some(el => String(el.value || "").trim() !== "");
+        if (customerEditing || bookingDraftHasWork) {
+          customerSyncBadge.textContent = "Live data received · Your current screen and unsaved work are being preserved.";
+          customerSyncBadge.dataset.sync = "deferred";
+          return;
+        }
         if (profile) $("dashGreeting").textContent = "Welcome, " + (profile.first_name || "Customer");
         await loadCustomerCatalog();
         customerSyncBadge.textContent = "Live sync connected · " + (bookingCount ?? 0) + " bookings · Updated " + new Date().toLocaleTimeString();
@@ -1139,26 +1187,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     document.addEventListener("visibilitychange", () => { if (!document.hidden) syncCustomerNow(); });
     setInterval(syncCustomerNow, 30000);
     supabase.auth.getSession().then(({ data }) => startCustomerLiveSync(data.session?.user || null));
+    try { await window.taskbuddyConfirmAppReady?.("com.taskbuddy.customer"); } catch (error) { console.error("[TaskBuddy OTA] Startup readiness failed:", error); }
 
   </script>
 
 
-<!-- TaskBuddy OTA updater readiness handshake -->
-<script>
-(function () {
-  if (!window.Capacitor || !window.Capacitor.isNativePlatform?.()) return;
-  const CapacitorUpdater = window.Capacitor?.Plugins?.CapacitorUpdater;
-  if (!CapacitorUpdater || typeof CapacitorUpdater.notifyAppReady !== "function") {
-    console.warn("[TaskBuddy OTA] Native updater plugin is not installed in this build.");
-    return;
-  }
-  const ready = () => setTimeout(() => {
-    CapacitorUpdater.notifyAppReady().catch((error) => console.warn("[TaskBuddy OTA] Ready confirmation failed:", error));
-  }, 5000);
-  if (document.readyState === "complete") ready();
-  else window.addEventListener("load", ready, { once: true });
-})();
-</script>
+
 <script>(function(){const s=document.getElementById('taskbuddy-splash');if(!s)return;const hide=()=>setTimeout(()=>s.classList.add('tb-hidden'),650);if(document.readyState==='complete')hide();else window.addEventListener('load',hide,{once:true});setTimeout(hide,2800);})();
     const customerBottomNav=$("customer-bottom-nav");
     customerBottomNav?.querySelectorAll("[data-customer-nav]").forEach(button=>button.addEventListener("click",async()=>{

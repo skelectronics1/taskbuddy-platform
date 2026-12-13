@@ -13,6 +13,12 @@ let widget=null,adminNotifications=null,recoveryMode=false,activeModule="overvie
 let adminLiveChannel=null,adminRefreshBusy=false,visibleAdminModules=new Set();
 async function refreshAdminLive(){
  if(adminRefreshBusy||workspace.hidden||!navigator.onLine)return;
+ const active=document.activeElement;
+ if(active&&content.contains(active)&&/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)){
+  moduleStatus.textContent="Live data received · Current Admin screen and unsaved form values are being preserved.";
+  moduleStatus.dataset.refreshDeferred="true";
+  return;
+ }
  adminRefreshBusy=true;
  const scrollTop=content.scrollTop,windowY=window.scrollY;
  const fields=[...content.querySelectorAll("input,textarea,select")].map((el,index)=>({
@@ -49,7 +55,7 @@ async function refreshAdminLive(){
 }
 function startAdminLiveSync(){
  if(adminLiveChannel)supabase.removeChannel(adminLiveChannel);
- const tables=["customer_profiles","partner_profiles","bookings","booking_events","partner_kyc_review_cases","partner_kyc_submissions","partner_identity_verifications","partner_skill_documents","partner_basic_skill_declarations","partner_kyc_access_audit","support_tickets","app_feedback","saarthi_alerts","service_categories","service_areas","booking_control_settings","booking_area_controls","booking_area_service_controls","partner_service_areas","partner_service_categories","admin_audit_log","taskbuddy_error_events","taskbuddy_feature_controls","taskbuddy_feature_control_audit","booking_partner_offers"];
+ const tables=["customer_profiles","partner_profiles","bookings","booking_events","partner_kyc_review_cases","partner_kyc_submissions","partner_identity_verifications","partner_skill_documents","partner_basic_skill_declarations","partner_kyc_access_audit","support_tickets","app_feedback","saarthi_alerts","service_categories","service_areas","booking_control_settings","booking_area_controls","booking_area_service_controls","partner_service_areas","partner_service_categories","admin_audit_log","taskbuddy_error_events","taskbuddy_feature_controls","taskbuddy_feature_control_audit","taskbuddy_ota_releases","taskbuddy_ota_device_events","booking_partner_offers"];
  let channel=supabase.channel("founder-admin-live");
  for(const tableName of tables)channel=channel.on("postgres_changes",{event:"*",schema:"public",table:tableName},refreshAdminLive);
  adminLiveChannel=channel.subscribe(state=>{
@@ -519,6 +525,82 @@ async function loadAreasAdmin(){
  moduleStatus.textContent=(data||[]).length+" service areas loaded · daily booking limits and activation are Founder-controlled.";
 }
 
+
+async function loadOtaControl(){
+ if(currentAdminRole!=="admin")throw new Error("Only the Founder Super Admin can control app releases.");
+ moduleStatus.textContent="Loading OTA release catalogue and device reports…";
+ const {data:catalogData,error:catalogError}=await supabase.functions.invoke("taskbuddy-ota-update",{body:{action:"catalog"}});
+ if(catalogError||catalogData?.error)throw new Error(catalogData?.error||catalogError?.message||"OTA catalogue unavailable.");
+ const candidates=catalogData?.candidates||[];
+ const {data:releases,error:releaseError}=await supabase.from("taskbuddy_ota_releases").select("*").order("created_at",{ascending:false}).limit(100);
+ if(releaseError)throw releaseError;
+ const {data:events,error:eventError}=await supabase.from("taskbuddy_ota_device_events").select("id,app_id,device_id,action,version_name,version_build,platform,plugin_version,percent,event_at").order("event_at",{ascending:false}).limit(250);
+ if(eventError)throw eventError;
+ const appNames={"com.taskbuddy.customer":"Customer App","com.taskbuddy.partner":"Partner App","com.taskbuddy.admin":"Founder / Admin App"};
+ const latestFor=appId=>(releases||[]).find(r=>r.app_id===appId);
+ const summary=(appId,actions)=>events.filter(e=>e.app_id===appId&&actions.includes(e.action)).length;
+ const deviceOutcomes=[];
+ const seenDevices=new Set();
+ const outcomeActions=["app_ready","set","download_complete","update_fail","set_fail","unzip_fail","download_fail","checksum_fail","decrypt_fail","app_crash","app_crash_native","app_initialization_failure","app_anr","app_killed_low_memory","webview_render_process_gone"];
+ for(const event of events){
+  const key=event.app_id+"|"+event.device_id;
+  if(seenDevices.has(key))continue;
+  seenDevices.add(key);
+  const decision=events.find(e=>e.app_id===event.app_id&&e.device_id===event.device_id&&outcomeActions.includes(e.action));
+  const action=decision?.action||event.action;
+  const failed=["update_fail","set_fail","unzip_fail","download_fail","checksum_fail","decrypt_fail","app_crash","app_crash_native","app_initialization_failure","app_anr","app_killed_low_memory","webview_render_process_gone"].includes(action);
+  const releaseVersionConfirmed=(releases||[]).some(r=>r.app_id===event.app_id&&r.version===decision?.version_name&&["approved","paused","completed"].includes(r.status));
+  const success=action==="app_ready"&&releaseVersionConfirmed;
+  const outcome=success?"SUCCESS · Approved bundle ready":failed?"FAILED · "+action:action==="set"?"APPLIED · Awaiting ready confirmation":action==="download_complete"?"DOWNLOADED · Awaiting install":"PENDING · No final confirmation";
+  deviceOutcomes.push({app_id:event.app_id,device_id:event.device_id,version_name:decision?.version_name||event.version_name,last_event:action,outcome,event_at:decision?.event_at||event.event_at});
+ }
+ const cards=candidates.map(c=>{
+  const current=latestFor(c.app_id);
+  const title=appNames[c.app_id]||c.app_id;
+  const candidate=c.available?'<p class="admin-muted">Published candidate: <b>'+esc(c.version)+'</b> · GitHub release '+esc(c.release_tag)+'</p>':'<p class="admin-muted">No published OTA candidate found yet.</p>';
+  let controls='';
+  if(c.available){
+   if(!current||current.version!==c.version){
+    controls='<button type="button" data-ota-action="draft" data-app="'+esc(c.app_id)+'">Create Pending Release</button>';
+   }else if(current.status==="pending"||current.status==="rejected"){
+    controls='<button type="button" data-ota-action="approve" data-id="'+esc(current.id)+'">Approve 5% Test</button> <button type="button" data-ota-action="reject" data-id="'+esc(current.id)+'">Reject</button>';
+   }else if(current.status==="approved"){
+    controls='<button type="button" data-ota-action="rollout" data-id="'+esc(current.id)+'" data-percent="25">Expand to 25%</button> <button type="button" data-ota-action="rollout" data-id="'+esc(current.id)+'" data-percent="100">Release to 100%</button> <button type="button" data-ota-action="pause" data-id="'+esc(current.id)+'">Pause</button>';
+   }else{
+    controls='<button type="button" data-ota-action="approve" data-id="'+esc(current.id)+'">Approve 5% Test</button>';
+   }
+  }
+  const releaseInfo=current?'<p><b>Status:</b> '+esc(current.status)+' · <b>Rollout:</b> '+esc(current.rollout_percent)+'% · <b>Version:</b> '+esc(current.version)+'</p>':'<p class="admin-muted">No release approval record yet.</p>';
+  return '<article class="admin-kpi" style="margin:10px 0;padding:14px"><h4 style="margin:0 0 8px">'+esc(title)+'</h4>'+candidate+releaseInfo+'<p class="admin-muted">Download events: '+summary(c.app_id,["download_complete"])+' · Install failures: '+summary(c.app_id,["update_fail","set_fail","unzip_fail","app_crash","app_crash_native","app_initialization_failure"])+' · Download failures: '+summary(c.app_id,["download_fail","checksum_fail","decrypt_fail"])+' · Ready confirmations: '+summary(c.app_id,["app_ready"])+'</p><div style="display:flex;gap:8px;flex-wrap:wrap">'+controls+'</div></article>';
+ }).join("");
+ content.innerHTML='<h3>App Update Control · OTA</h3><p class="admin-muted">Every app is controlled independently. New bundles remain blocked until Founder approval. Test rollout starts at 5%; expand only after reviewing device results.</p>'+cards+'<h3 style="margin-top:22px">Per-device rollout result</h3><p class="admin-muted">SUCCESS requires the app-ready confirmation. A download or set event alone is not counted as success. Devices with no final event remain pending.</p>'+table(deviceOutcomes,[{key:"app_id",label:"App"},{key:"device_id",label:"Privacy-safe Device ID"},{key:"version_name",label:"Version"},{key:"last_event",label:"Last Event"},{key:"outcome",label:"Result"},{key:"event_at",label:"Last Seen"}])+'<h3 style="margin-top:22px">Latest Raw Device Events</h3>'+table(events,[{key:"event_at",label:"Time"},{key:"app_id",label:"App"},{key:"device_id",label:"Device ID"},{key:"action",label:"Event"},{key:"version_name",label:"Installed version"},{key:"platform",label:"Platform"},{key:"percent",label:"Download %"}]);
+ content.querySelectorAll("[data-ota-action]").forEach(button=>button.addEventListener("click",async()=>{
+  button.disabled=true;const action=button.dataset.otaAction;
+  try{
+   let result;
+   if(action==="draft"){
+    const c=candidates.find(x=>x.app_id===button.dataset.app);
+    if(!c?.available)throw new Error("No published release candidate is available.");
+    const {data:{user}}=await supabase.auth.getUser();
+    result=await supabase.from("taskbuddy_ota_releases").upsert({app_id:c.app_id,version:c.version,release_tag:c.release_tag,manifest_name:c.manifest_name,status:"pending",rollout_percent:0,min_native_version_code:c.min_native_version_code,created_by:user.id},{onConflict:"app_id,version"});
+   }else if(action==="approve"){
+    const {data:{user}}=await supabase.auth.getUser();
+    result=await supabase.from("taskbuddy_ota_releases").update({status:"approved",rollout_percent:5,approved_by:user.id,approved_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",button.dataset.id);
+   }else if(action==="rollout"){
+    result=await supabase.from("taskbuddy_ota_releases").update({status:"approved",rollout_percent:Number(button.dataset.percent),updated_at:new Date().toISOString()}).eq("id",button.dataset.id);
+   }else if(action==="pause"){
+    result=await supabase.from("taskbuddy_ota_releases").update({status:"paused",rollout_percent:0,paused_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",button.dataset.id);
+   }else if(action==="reject"){
+    result=await supabase.from("taskbuddy_ota_releases").update({status:"rejected",rollout_percent:0,updated_at:new Date().toISOString()}).eq("id",button.dataset.id);
+   }
+   if(result?.error)throw result.error;
+   moduleStatus.textContent=action==="approve"?"5% test rollout approved.":action==="rollout"?"Rollout changed to "+button.dataset.percent+"%.":action==="pause"?"OTA delivery paused.":action==="reject"?"Release rejected.":"Pending release record created.";
+   await loadOtaControl();
+  }catch(error){moduleStatus.textContent="OTA action failed: "+(error.message||"Unknown error");button.disabled=false;}
+ }));
+ moduleStatus.textContent="OTA release controls loaded. Showing up to 250 recent device events.";
+}
+
 async function loadModule(name){
  activeModule=name;
  content.inert=currentAdminRole==="department_admin"&&!["profile","customers","partners","profit-loss"].includes(name);
@@ -532,6 +614,7 @@ async function loadModule(name){
    if(name==="diagnostics")return await loadDiagnostics();
   if(name==="booking-controls")return await renderBookingControls({supabase,content,moduleStatus});
   if(name==="feature-controls")return await loadFeatureControls();
+  if(name==="ota-control")return await loadOtaControl();
   if(name==="customers")return await loadCustomerDirectory();
   if(name==="partners")return await loadPartnersAdmin();
   if(name==="bookings")return await loadBookingsAdmin();
@@ -699,8 +782,7 @@ window.addEventListener("popstate",()=>{
  else if(activeModule!=="overview"){adminModuleStack=["overview"];loadModule("overview");}
 });
 $("admin-back-button")?.addEventListener("click",()=>{
- if(adminModuleStack.length>1)history.back();
- else handleAdminBack();
+ handleAdminBack();
 });
 $("admin-home-button")?.addEventListener("click",()=>{
  adminModuleStack=["overview"];
@@ -712,4 +794,5 @@ const adminNavSearch=$("admin-nav-search");
 if(adminNavSearch)adminNavSearch.addEventListener("input",()=>{const q=adminNavSearch.value.trim().toLowerCase();document.querySelectorAll("#admin-nav [data-module]").forEach(b=>{const authorized=visibleAdminModules.has(b.dataset.module);b.hidden=!authorized||(!!q&&!((b.textContent||"").toLowerCase().includes(q)||(b.dataset.module||"").includes(q)));});document.querySelectorAll("#admin-nav details").forEach(folder=>{const visible=[...folder.querySelectorAll("[data-module]")].some(b=>!b.hidden);folder.hidden=!visible||(!!q&&!visible);if(q&&visible)folder.open=true;});});
 
 supabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){recoveryMode=true;workspace.hidden=true;showRecovery(true);say("Password recovery verified. Set a new Founder password before opening the dashboard.");return;}if(event==="SIGNED_OUT"){recoveryMode=false;workspace.hidden=true;loginPanel.hidden=false;showLoginView("login");}queueMicrotask(()=>verifyAdmin(session));});
+try { await window.taskbuddyConfirmAppReady?.("com.taskbuddy.admin"); } catch (error) { console.error("[TaskBuddy OTA] Startup readiness failed:", error); }
 const {data:{session}}=await supabase.auth.getSession();await verifyAdmin(session);

@@ -17,6 +17,12 @@ function cors(origin: string | null) {
     "Content-Type": "application/json",
   };
 }
+function normalizeIndianPhone(value: unknown): string | null {
+  const digits = String(value ?? "").replace(/\\D/g, "");
+  if (/^[6-9][0-9]{9}$/.test(digits)) return "+91" + digits;
+  if (/^91[6-9][0-9]{9}$/.test(digits)) return "+" + digits;
+  return null;
+}
 function json(origin: string | null, status: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), { status, headers: cors(origin) });
 }
@@ -51,7 +57,9 @@ Deno.serve(async (req: Request) => {
     const role = String(body?.role || "");
     if (!["customer", "partner"].includes(role)) return json(origin, 400, { error: "Unsupported app role." });
     if (!user.phone || !user.phone_confirmed_at) return json(origin, 403, { error: "A verified mobile number is required before app activation." });
-    if (!/^\+91[6-9][0-9]{9}$/.test(user.phone)) return json(origin, 403, { error: "Only verified Indian mobile numbers are supported." });
+    // Supabase Auth may return a confirmed Indian phone as +91XXXXXXXXXX or 91XXXXXXXXXX.
+    // Normalize representation while retaining the phone_confirmed_at verification requirement.
+    if (!normalizeIndianPhone(user.phone)) return json(origin, 403, { error: "Only verified Indian mobile numbers are supported." });
     const existingRole = String(user.app_metadata?.taskbuddy_role || "");
     const existingRoles = Array.isArray(user.app_metadata?.taskbuddy_roles)
       ? user.app_metadata.taskbuddy_roles.filter((value: unknown): value is string => typeof value === "string")
