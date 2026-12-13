@@ -8,6 +8,7 @@ on:
       - 'apps/partner/**'
       - 'apps/founder/**'
       - 'apps/app-versions.json'
+      - 'scripts/write-web-version.mjs'
       - '.github/workflows/taskbuddy-ota-release.yml'
   workflow_dispatch:
 
