@@ -108,10 +108,10 @@ jobs:
               "android.permission.POST_NOTIFICATIONS",
           )
           lines = source.splitlines()
-          source = "\\n".join(
+          source = "\n".join(
               line for line in lines
               if not any(permission in line for permission in disabled)
-          ) + "\\n"
+          ) + "\n"
           manifest.write_text(source)
           for permission in disabled:
               if permission in manifest.read_text():
