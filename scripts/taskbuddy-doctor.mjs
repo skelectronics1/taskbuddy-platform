@@ -35,7 +35,8 @@ const required = [
   "apps/customer/notifications.js", "apps/partner/notifications.js", "apps/founder/notifications.js",
   "apps/customer/onboarding-ui.js", "apps/partner/onboarding-ui.js", "apps/founder/onboarding-ui.js",
   "apps/customer/www/onboarding-ui.js", "apps/partner/www/onboarding-ui.js", "apps/founder/www/onboarding-ui.js",
-  "apps/customer/www/notifications.js", "apps/partner/www/notifications.js", "apps/founder/www/notifications.js"
+  "apps/customer/www/notifications.js", "apps/partner/www/notifications.js", "apps/founder/www/notifications.js",
+  "apps/customer/www/saarthi-widget.js", "apps/partner/www/saarthi-widget.js", "apps/founder/www/saarthi-widget.js"
 ];
 for (const p of required) exists(p) ? ok(`file exists: ${p}`) : fail(`missing required file: ${p}`);
 
@@ -95,6 +96,13 @@ for (const app of ["customer","partner","founder"]) {
   const ns = `apps/${app}/notifications.js`, nw = `apps/${app}/www/notifications.js`;
   if (exists(ns) && exists(nw) && read(ns) === read(nw)) ok(`${app} notifications source and web/Android copy match`);
   else fail(`${app} notifications source/www copy missing or out of sync`);
+  const ss = "apps/" + app + "/saarthi-widget.js", sw = "apps/" + app + "/www/saarthi-widget.js";
+  if (exists(ss) && exists(sw) && read(ss) === read(sw)) ok(app + " SAARTHI source and web/Android copy match");
+  else fail(app + " SAARTHI source/www copy missing or out of sync");
+  const saarthi = read(ss);
+  const hasHindiSaarthi = [...saarthi].some(ch => { const cp = ch.codePointAt(0); return cp >= 0x0900 && cp <= 0x097f; });
+  if (!hasHindiSaarthi) ok(app + " SAARTHI interface is English");
+  else fail(app + " SAARTHI interface contains Hindi text");
   const os = "apps/" + app + "/onboarding-ui.js", ow = "apps/" + app + "/www/onboarding-ui.js";
   if (exists(os) && exists(ow) && read(os) === read(ow)) ok(app + " onboarding source and web/Android copy match");
   else fail(app + " onboarding source/www copy missing or out of sync");
@@ -142,6 +150,9 @@ const partnerPackage = JSON.parse(read("apps/partner/package.json"));
 const partnerHtml = read("apps/partner/index.html");
 if (partnerPackage.dependencies?.["@capacitor/camera"] && partnerHtml.includes("CameraSource.Camera") && partnerHtml.includes('capture_method:"in_app_camera"') && !/type=["']file/i.test(partnerHtml)) ok("Partner KYC uses native camera-only capture; gallery upload is absent");
 else fail("Partner KYC camera-only capture or native camera dependency is missing");
+const saarthiSource = read("supabase/functions/saarthi-chat/index.ts");
+if (saarthiSource.includes("taskbuddy_user_preferences") && saarthiSource.includes("languageInstruction")) ok("SAARTHI reads the Customer language preference from the shared backend");
+else fail("SAARTHI does not use the saved Customer language preference");
 const otpSource = read("supabase/functions/taskbuddy-phone-otp/index.ts");
 if (otpSource.includes("...(existing.user_metadata || {})") && read("supabase/config.toml").includes("[functions.taskbuddy-phone-otp]\nverify_jwt = false")) ok("Phone OTP preserves account metadata and keeps signup endpoint configuration");
 else fail("Phone OTP metadata preservation or JWT configuration is missing");
