@@ -67,7 +67,7 @@ for (const p of [
 
 const cfg = exists("supabase/config.toml") ? read("supabase/config.toml") : "";
 for (const fn of ["bootstrap-founder-admin","saarthi-chat","saarthi-alert-ingest","partner-kyc-review","taskbuddy-error-ingest"]) {
-  const hasBlock = new RegExp(`\\[functions\\.${fn}\\]\\s*\\nverify_jwt\\s*=\\s*(true|false)`).test(cfg);
+  const hasBlock = new RegExp(`\\[functions\\.${fn}\\]\s*\\nverify_jwt\s*=\s*(true|false)`).test(cfg);
   hasBlock ? ok(`JWT setting declared for ${fn}`) : fail(`JWT setting missing for ${fn}`);
 }
 
@@ -75,6 +75,7 @@ const jsFiles = [
   "apps/customer/saarthi-widget.js", "apps/partner/saarthi-widget.js", "apps/founder/saarthi-widget.js",
   "apps/customer/diagnostics.js", "apps/partner/diagnostics.js", "apps/founder/diagnostics.js",
   "apps/customer/notifications.js", "apps/partner/notifications.js", "apps/founder/notifications.js",
+  "apps/customer/onboarding-ui.js", "apps/partner/onboarding-ui.js", "apps/founder/onboarding-ui.js",
   "apps/founder/admin.js"
 ].filter(exists);
 for (const file of jsFiles) {
@@ -128,7 +129,7 @@ const partnerHtml = read("apps/partner/index.html");
 if (partnerPackage.dependencies?.["@capacitor/camera"] && partnerHtml.includes("CameraSource.Camera") && partnerHtml.includes('capture_method:"in_app_camera"') && !/type=["']file/i.test(partnerHtml)) ok("Partner KYC uses native camera-only capture; gallery upload is absent");
 else fail("Partner KYC camera-only capture or native camera dependency is missing");
 const otpSource = read("supabase/functions/taskbuddy-phone-otp/index.ts");
-if (otpSource.includes("...(existing.user_metadata || {})") && cfg.includes("[functions.taskbuddy-phone-otp]\\nverify_jwt = false")) ok("Phone OTP preserves account metadata and keeps signup endpoint configuration");
+if (otpSource.includes("...(existing.user_metadata || {})") && cfg.includes("[functions.taskbuddy-phone-otp]\nverify_jwt = false")) ok("Phone OTP preserves account metadata and keeps signup endpoint configuration");
 else fail("Phone OTP metadata preservation or JWT configuration is missing");
 if (read("apps/founder/index.html").includes("Version 0.2.23") && !read("apps/founder/index.html").includes("(Preview)")) ok("Admin interface has no Preview label");
 else fail("Admin interface still displays a Preview label");
@@ -137,7 +138,7 @@ for (const app of ["customer","partner","founder"]) {
   const hasHindi = [...html].some(ch => { const cp = ch.codePointAt(0); return cp >= 0x0900 && cp <= 0x097f; });
   if (html.includes('lang="en"') && !hasHindi) ok(app + " source interface is English");
   else fail(app + " source interface contains non-English text or missing English document language");
-  const scripts = [...html.matchAll(/<script type="module">([\\s\\S]*?)<\\/script>/g)];
+  const scripts = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)];
   for (let i=0;i<scripts.length;i++) {
     const checked = spawnSync(process.execPath, ["--check","--input-type=module"], { encoding:"utf8", input:scripts[i][1] });
     if (checked.status===0) ok(app + " inline module script " + (i+1) + " syntax");
