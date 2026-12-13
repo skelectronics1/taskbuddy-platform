@@ -228,7 +228,7 @@ async function loadBookingsAdmin(){
 async function loadProfileSecurity(){
  const {data:{user},error}=await supabase.auth.getUser();
  if(error||!user)throw error||new Error("Founder session expired. Please sign in again.");
- content.innerHTML='<h3>Founder Profile & Security</h3><p class="admin-muted">Authorized Founder account: '+esc(user.email||"Verified account")+'. Password changes require the current password and a fresh authentication check.</p><form id="founder-password-change" class="admin-form" style="max-width:520px"><label>Current password<input name="current_password" type="password" autocomplete="current-password" required></label><label>New password (minimum 12 characters)<input name="new_password" type="password" autocomplete="new-password" minlength="12" required></label><label>Confirm new password<input name="confirm_password" type="password" autocomplete="new-password" minlength="12" required></label><button type="submit">Verify current password & change password</button></form><p class="admin-muted">Forgot your current password? Sign out and use Forgot password to receive a secure recovery link.</p>';
+ content.innerHTML='<h3>'+(currentAdminRole==="admin"?"Founder Profile & Security":"Department Admin Profile & Security")+'</h3><p class="admin-muted">Authorized Admin account: '+esc(user.email||"Verified account")+'. Password changes require the current password and a fresh authentication check.</p><form id="founder-password-change" class="admin-form" style="max-width:520px"><label>Current password<input name="current_password" type="password" autocomplete="current-password" required></label><label>New password (minimum 12 characters)<input name="new_password" type="password" autocomplete="new-password" minlength="12" required></label><label>Confirm new password<input name="confirm_password" type="password" autocomplete="new-password" minlength="12" required></label><button type="submit">Verify current password & change password</button></form><p class="admin-muted">Forgot your current password? Sign out and use Forgot password to receive a secure recovery link.</p>';
  const form=$("founder-password-change");
  form.addEventListener("submit",async e=>{
   e.preventDefault();
@@ -241,7 +241,7 @@ async function loadProfileSecurity(){
   try{
    const {data:reauth,error:reauthError}=await supabase.auth.signInWithPassword({email:user.email,password:currentPassword});
    if(reauthError)throw new Error("Current password is incorrect. Password was not changed.");
-   if(reauth?.user?.app_metadata?.taskbuddy_role!=="admin")throw new Error("Founder/Admin permission could not be re-verified. Password was not changed.");
+   if(!reauth?.user?.app_metadata?.taskbuddy_role||reauth.user.app_metadata.taskbuddy_role!==user.app_metadata?.taskbuddy_role||!["admin","department_admin"].includes(reauth.user.app_metadata.taskbuddy_role)||(reauth.user.app_metadata.taskbuddy_role==="department_admin"&&reauth.user.app_metadata.taskbuddy_admin_status!=="active"))throw new Error("Admin permission could not be re-verified. Password was not changed.");
    const {error:updateError}=await supabase.auth.updateUser({password:nextPassword});
    if(updateError)throw updateError;
    form.reset();moduleStatus.textContent="Password changed successfully after current-password verification.";
