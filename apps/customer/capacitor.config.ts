@@ -4,8 +4,7 @@ const config: CapacitorConfig = {
   appId: 'com.taskbuddy.customer',
   appName: 'TaskBuddy',
   webDir: 'www',
-  plugins: {      logLevel: 1
-    },
+  plugins: {
     CapacitorUpdater: {
       updateUrl: 'https://pmfsdxdtaeoahibvcqnx.supabase.co/functions/v1/taskbuddy-ota-update',
       autoUpdate: 'atBackground',
