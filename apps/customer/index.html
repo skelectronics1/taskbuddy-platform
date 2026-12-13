@@ -989,7 +989,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     (async () => {
       try {
         const { data: { session } } = await supabase.auth.getSession();
-        if (!session) { show("loginStep"); return; }
+        if (!session) { show("phoneForm"); return; }
         const { data: { user }, error } = await supabase.auth.getUser();
         if (error) throw error;
         if (!user) { show("loginStep"); return; }
