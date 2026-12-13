@@ -68,11 +68,11 @@ Deno.serve(async (req: Request) => {
         return reply({ error: "Login service temporarily unavailable. Please retry." }, 503, origin);
       }
       const match = (usersData?.users ?? []).find((u) =>
-        u.app_metadata?.taskbuddy_role === "admin" && normalize(u.app_metadata?.taskbuddy_login_id) === loginId && !!u.email && !!u.email_confirmed_at
+        ["admin", "department_admin"].includes(String(u.app_metadata?.taskbuddy_role ?? "")) && (u.app_metadata?.taskbuddy_role !== "department_admin" || u.app_metadata?.taskbuddy_admin_status === "active") && normalize(u.app_metadata?.taskbuddy_login_id) === loginId && !!u.email && !!u.email_confirmed_at
       );
       if (!match?.email) return reply({ error: "User ID ya password galat hai." }, 401, origin);
       const { data, error } = await authClient.auth.signInWithPassword({ email: match.email, password });
-      if (error || !data?.session || data.user?.app_metadata?.taskbuddy_role !== "admin") return reply({ error: "User ID ya password galat hai." }, 401, origin);
+      if (error || !data?.session || !["admin", "department_admin"].includes(String(data.user?.app_metadata?.taskbuddy_role ?? "")) || (data.user?.app_metadata?.taskbuddy_role === "department_admin" && data.user?.app_metadata?.taskbuddy_admin_status !== "active")) return reply({ error: "User ID ya password galat hai." }, 401, origin);
       return reply({ success: true, session: { access_token: data.session.access_token, refresh_token: data.session.refresh_token, expires_in: data.session.expires_in, expires_at: data.session.expires_at, token_type: data.session.token_type } }, 200, origin);
     }
 
@@ -83,7 +83,7 @@ Deno.serve(async (req: Request) => {
       const { data: authData, error: authError } = await authClient.auth.getUser(token);
       const user = authData?.user;
       if (authError || !user) return reply({ error: "Founder session invalid. Verify the email again." }, 401, origin);
-      if (user.app_metadata?.taskbuddy_role !== "admin" || !user.email_confirmed_at) return reply({ error: "This verified account is not authorized for Founder/Admin setup." }, 403, origin);
+      if (!["admin", "department_admin"].includes(String(user.app_metadata?.taskbuddy_role ?? "")) || !user.email_confirmed_at) return reply({ error: "This verified account is not authorized for Admin setup." }, 403, origin);
       if (!hasRecentEmailVerification(token)) return reply({ error: "Base email verification is required before first-time setup. Send and open the verification link again." }, 403, origin);
       const loginId = normalize(body?.login_id);
       const password = String(body?.password ?? "");
@@ -100,13 +100,21 @@ Deno.serve(async (req: Request) => {
       if (taken) return reply({ error: "Ye User ID pehle se use ho rahi hai. Dusri ID choose karein." }, 409, origin);
       const { error: updateError } = await adminClient.auth.admin.updateUserById(user.id, {
         password,
-        app_metadata: { ...user.app_metadata, taskbuddy_role: "admin", taskbuddy_login_id: loginId, taskbuddy_login_id_created_at: user.app_metadata?.taskbuddy_login_id_created_at ?? new Date().toISOString() },
+        app_metadata: { ...user.app_metadata, taskbuddy_role: user.app_metadata?.taskbuddy_role === "department_admin" ? "department_admin" : "admin", taskbuddy_admin_status: user.app_metadata?.taskbuddy_role === "department_admin" ? "active" : user.app_metadata?.taskbuddy_admin_status, taskbuddy_login_id: loginId, taskbuddy_login_id_created_at: user.app_metadata?.taskbuddy_login_id_created_at ?? new Date().toISOString() },
       });
       if (updateError) {
         console.error("Founder User ID save failed", updateError.message);
         return reply({ error: "User ID save nahi ho saki. Please retry." }, 500, origin);
       }
-      return reply({ success: true, message: "Founder User ID securely saved." }, 200, origin);
+      if (user.app_metadata?.taskbuddy_role === "department_admin") {
+        const { error: membershipError } = await adminClient.from("taskbuddy_admin_memberships")
+          .update({ status: "active", updated_at: new Date().toISOString() }).eq("user_id", user.id);
+        if (membershipError) {
+          console.error("Department Admin activation failed", membershipError.message);
+          return reply({ error: "Credentials saved, but department activation needs Founder review. Please contact Founder." }, 500, origin);
+        }
+      }
+      return reply({ success: true, message: "Admin User ID securely saved." }, 200, origin);
     }
     return reply({ error: "Unsupported action." }, 400, origin);
   } catch (error) {
