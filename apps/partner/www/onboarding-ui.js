@@ -95,5 +95,5 @@ export function initTaskBuddyOnboarding({supabase,role}){
    const label=role==="customer"?(localStorage.getItem("tb-language-name")||pref?.language_name||"English"):(pref?.language_name||"English");
    try{await supabase.from("taskbuddy_user_preferences").upsert({user_id:user.id,preferred_language:code,language_name:label,welcome_seen_at:pref?.welcome_seen_at||new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:"user_id"});}catch(_){}
   },0);
- });;
+ });
 }
