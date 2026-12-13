@@ -101,7 +101,7 @@ Deno.serve(async (req: Request) => {
   try {
     const body = await req.json().catch(() => ({}));
     // Capgo statsUrl posts lifecycle events to this same endpoint.
-    if (body?.action === "stats") {
+    if (body?.device_id && body?.action) {
       await recordEvent(body);
       return json({ status: "ok" });
     }
