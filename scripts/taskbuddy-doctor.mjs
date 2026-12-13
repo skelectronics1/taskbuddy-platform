@@ -29,6 +29,8 @@ const required = [
   "supabase/migrations/20261212231020_taskbuddy_central_error_diagnostics.sql",
   "apps/founder/www/admin.js", "apps/founder/www/booking-controls.js",
   "apps/customer/notifications.js", "apps/partner/notifications.js", "apps/founder/notifications.js",
+  "apps/customer/onboarding-ui.js", "apps/partner/onboarding-ui.js", "apps/founder/onboarding-ui.js",
+  "apps/customer/www/onboarding-ui.js", "apps/partner/www/onboarding-ui.js", "apps/founder/www/onboarding-ui.js",
   "apps/customer/www/notifications.js", "apps/partner/www/notifications.js", "apps/founder/www/notifications.js"
 ];
 for (const p of required) exists(p) ? ok(`file exists: ${p}`) : fail(`missing required file: ${p}`);
@@ -88,10 +90,13 @@ for (const app of ["customer","partner","founder"]) {
   const ns = `apps/${app}/notifications.js`, nw = `apps/${app}/www/notifications.js`;
   if (exists(ns) && exists(nw) && read(ns) === read(nw)) ok(`${app} notifications source and web/Android copy match`);
   else fail(`${app} notifications source/www copy missing or out of sync`);
+  const os = "apps/" + app + "/onboarding-ui.js", ow = "apps/" + app + "/www/onboarding-ui.js";
+  if (exists(os) && exists(ow) && read(os) === read(ow)) ok(app + " onboarding source and web/Android copy match");
+  else fail(app + " onboarding source/www copy missing or out of sync");
 }
 if (exists("apps/founder/admin.js") && exists("apps/founder/www/admin.js") && read("apps/founder/admin.js") === read("apps/founder/www/admin.js")) ok("Founder Admin JS source and web/Android copy match");
 else fail("Founder Admin JS source/www copy missing or out of sync");
-if (read("scripts/write-web-version.mjs").includes('"diagnostics.js"') && read("scripts/write-web-version.mjs").includes('"notifications.js"')) ok("Pages builds copy diagnostics and notification modules");
+if (read("scripts/write-web-version.mjs").includes('"diagnostics.js"') && read("scripts/write-web-version.mjs").includes('"notifications.js"') && read("scripts/write-web-version.mjs").includes('"onboarding-ui.js"')) ok("Pages builds copy diagnostics, notifications and onboarding modules");
 else fail("Pages builds do not copy all shared runtime modules");
 for (const app of ["customer","partner"]) {
   const html = read(`apps/${app}/index.html`);
@@ -104,12 +109,41 @@ if (read("apps/founder/admin.js").includes("initTaskBuddyDiagnostics") && read("
 else fail("Founder Admin diagnostics module is not wired");
 const androidWorkflow = read(".github/workflows/android-debug-build.yml");
 const otaWorkflow = read(".github/workflows/taskbuddy-ota-release.yml");
-if (androidWorkflow.includes("apps/${{ matrix.app }}/notifications.js") && otaWorkflow.includes("apps/customer/notifications.js") && otaWorkflow.includes("apps/partner/notifications.js") && otaWorkflow.includes("apps/founder/notifications.js")) ok("Android and OTA workflows bundle all three notification modules");
-else fail("Android/OTA workflows do not bundle all notification modules");
+if (androidWorkflow.includes("node scripts/write-web-version.mjs") && otaWorkflow.includes("node scripts/write-web-version.mjs") && androidWorkflow.includes("taskbuddy://") && androidWorkflow.includes("taskbuddypartner://")) ok("Android and OTA workflows bundle shared modules and register email verification links");
+else fail("Android/OTA workflows do not bundle all shared modules or email callbacks");
 
 if (JSON.parse(read("package.json")).scripts?.["build:admin"] === "node scripts/write-web-version.mjs founder" && read("scripts/write-web-version.mjs").includes('founder: { directory: "apps/founder/www", appId: "com.taskbuddy.admin", sourceFiles:')) ok("Founder Pages build command syncs maintained Admin source");
 else fail("Founder Pages build command/source sync is missing");
 
+
+if (versions?.releaseChannel === "testing" || versions?.releaseChannel === "production") ok("Release channel is " + versions.releaseChannel + "; no Preview channel is configured");
+else fail("Release channel must be testing or production, never preview");
+for (const app of ["customer","partner"]) {
+  const html = read("apps/" + app + "/index.html");
+  if (html.includes("signInWithPassword") && html.includes("taskbuddy-phone-otp") && !html.includes("signInWithOAuth") && !html.includes("linkIdentity")) ok(app + " uses email/password login and verified-phone signup only");
+  else fail(app + " authentication is not fully migrated from Google OAuth");
+}
+const partnerPackage = JSON.parse(read("apps/partner/package.json"));
+const partnerHtml = read("apps/partner/index.html");
+if (partnerPackage.dependencies?.["@capacitor/camera"] && partnerHtml.includes("CameraSource.Camera") && partnerHtml.includes('capture_method:"in_app_camera"') && !/type=["']file/i.test(partnerHtml)) ok("Partner KYC uses native camera-only capture; gallery upload is absent");
+else fail("Partner KYC camera-only capture or native camera dependency is missing");
+const otpSource = read("supabase/functions/taskbuddy-phone-otp/index.ts");
+if (otpSource.includes("...(existing.user_metadata || {})") && cfg.includes("[functions.taskbuddy-phone-otp]\\nverify_jwt = false")) ok("Phone OTP preserves account metadata and keeps signup endpoint configuration");
+else fail("Phone OTP metadata preservation or JWT configuration is missing");
+if (read("apps/founder/index.html").includes("Version 0.2.23") && !read("apps/founder/index.html").includes("(Preview)")) ok("Admin interface has no Preview label");
+else fail("Admin interface still displays a Preview label");
+for (const app of ["customer","partner","founder"]) {
+  const html = read("apps/" + app + "/index.html");
+  const hasHindi = [...html].some(ch => { const cp = ch.codePointAt(0); return cp >= 0x0900 && cp <= 0x097f; });
+  if (html.includes('lang="en"') && !hasHindi) ok(app + " source interface is English");
+  else fail(app + " source interface contains non-English text or missing English document language");
+  const scripts = [...html.matchAll(/<script type="module">([\\s\\S]*?)<\\/script>/g)];
+  for (let i=0;i<scripts.length;i++) {
+    const checked = spawnSync(process.execPath, ["--check","--input-type=module"], { encoding:"utf8", input:scripts[i][1] });
+    if (checked.status===0) ok(app + " inline module script " + (i+1) + " syntax");
+    else fail(app + " inline module script " + (i+1) + " syntax error: " + (checked.stderr || checked.stdout));
+  }
+}
 if (!exists("node_modules")) warn("node_modules absent; JavaScript syntax checks ran, dependency checks were not run");
 console.log(`\nResult: ${failed} failure(s), ${warned} warning(s).`);
 if (failed) process.exitCode = 1;
