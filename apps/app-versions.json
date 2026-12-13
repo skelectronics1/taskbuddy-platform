@@ -7,16 +7,16 @@
   },
   "apps": {
     "customer": {
-      "version": "0.1.22",
-      "versionCode": 23,
+      "version": "0.1.23",
+      "versionCode": 24,
       "platform": "Android",
-      "releaseNotes": "Testing build: Customer account is created only after server-verified mobile OTP, complete profile and password; email verification may be completed later."
+      "releaseNotes": "Fix email verification callback using token hash, avoid PKCE storage dependency, and correct displayed app version."
     },
     "partner": {
-      "version": "0.1.25",
-      "versionCode": 26,
+      "version": "0.1.26",
+      "versionCode": 27,
       "platform": "Android",
-      "releaseNotes": "Testing build: Partner account is created only after server-verified mobile OTP, full name, DOB, profile and password; email verification may be completed later."
+      "releaseNotes": "Fix email verification callback using token hash, avoid PKCE storage dependency, and correct displayed app version."
     },
     "founderAdmin": {
       "version": "0.2.24",
