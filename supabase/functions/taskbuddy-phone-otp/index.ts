@@ -66,7 +66,7 @@ Deno.serve(async (req: Request) => {
     if (!providerKey) return json({ error: "OTP provider is not configured." }, 503, origin);
 
     const body = await req.json().catch(() => null);
-    if (!body || !["send", "verify", "verify_signup", "recover"].includes(body.action)) {
+    if (!body || !["send", "verify", "verify_signup", "verify_password_change", "recover"].includes(body.action)) {
       return json({ error: "Use action 'send' or 'verify'." }, 400, origin);
     }
 
@@ -223,7 +223,7 @@ Deno.serve(async (req: Request) => {
           return json({ error: "OTP verification could not be confirmed. Request a new OTP and try again." }, 400, origin);
         }
       }
-      if (body.action === "verify_signup") {
+      if (body.action === "verify_signup" || body.action === "verify") {
         // Signup OTP proves phone ownership only. Do not create or modify auth.users
         // until the user submits every required profile field and password.
         return json({ success: true, verified: true, app: appName, challenge_id: challengeId, request_id: requestId }, 200, origin);
