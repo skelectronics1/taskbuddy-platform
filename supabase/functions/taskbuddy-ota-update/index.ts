@@ -13,7 +13,7 @@ const cors = {
   "Content-Type": "application/json",
 };
 const noUpdate = (message = "No compatible update is currently published.") =>
-  new Response(JSON.stringify({ message }), { status: 200, headers: cors });
+  new Response(JSON.stringify({ error: "no_new_version_available", message }), { status: 200, headers: cors });
 const json = (data: unknown) => new Response(JSON.stringify(data), { status: 200, headers: cors });
 
 function validSemver(value: string): boolean {
