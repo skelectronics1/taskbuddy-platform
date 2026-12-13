@@ -1,7 +1,20 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="taskbuddy-build" content="source">
+<meta charset="utf-8">
+<!-- TaskBuddy OTA: confirm JS bundle execution before app/network initialization -->
+<script>
+(function () {
+  if (!window.Capacitor || !window.Capacitor.isNativePlatform?.()) return;
+  const updater = window.Capacitor?.Plugins?.CapacitorUpdater;
+  if (!updater || typeof updater.notifyAppReady !== "function") {
+    console.warn("[TaskBuddy OTA] Updater bridge unavailable; native bundle remains active.");
+    return;
+  }
+  // Capgo checks this on every launch. Call immediately, before app modules and API requests.
+  updater.notifyAppReady().catch((error) => console.warn("[TaskBuddy OTA] Ready acknowledgement failed:", error));
+})();
+</script><meta name="taskbuddy-build" content="source">
 <meta name="taskbuddy-diagnostics" content="central-error-v1"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b2450">
 <title>Unified Admin Workspace | TaskBuddy</title>
 <style>
@@ -56,18 +69,6 @@
 <details class="admin-folder"><summary>Reports</summary><div class="admin-folder-items"><button data-module="reports">Reports & Analytics</button></div></details>
 </nav><div class="admin-mobile-actions" role="group" aria-label="Mobile navigation"><button id="admin-back-button" type="button" class="admin-back-button">← Back</button><button id="admin-home-button" type="button" class="admin-home-button">⌂ Overview / Home</button></div><div id="admin-module-status" class="admin-muted" aria-live="polite">Loading secure Admin data…</div><div id="admin-content" class="admin-content"></div></section><div class="foot">TaskBuddy · Version 0.2.25</div></main>
 <script type="module" src="./admin.js"></script>
-<!-- TaskBuddy OTA updater readiness handshake -->
-<script>
-(function () {
-  if (!window.Capacitor || !window.Capacitor.isNativePlatform?.()) return;
-  const updater = window.Capacitor?.Plugins?.CapacitorUpdater;
-  if (!updater || typeof updater.notifyAppReady !== "function") {
-    console.warn("[TaskBuddy OTA] Native updater plugin is not installed in this build.");
-    return;
-  }
-  // Confirm the bundle itself started; do not wait for API/network calls.
-  updater.notifyAppReady().catch((error) => console.warn("[TaskBuddy OTA] Ready confirmation failed:", error));
-})();
-</script>
+
 <script src="./taskbuddy-web-updater.js" defer></script>
 </body></html>
