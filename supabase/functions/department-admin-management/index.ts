@@ -512,7 +512,7 @@ Deno.serve(async (req: Request) => {
       const areaReadiness = areas.map((area: any) => {
         const areaPartners = new Set(areaLinks.filter((x: any) => x.service_area_id === area.id && verifiedIds.has(x.partner_user_id)).map((x: any) => x.partner_user_id));
         const eligibleServices = new Set(serviceLinks.filter((x: any) => areaPartners.has(x.partner_user_id)).map((x: any) => x.service_category_id));
-        const activeEligibleServices = services.filter((x: any) => eligibleServices.has(x.id) && ["draft","active"].includes(x.activation_status));
+        const activeEligibleServices = services.filter((x: any) => eligibleServices.has(x.id) && ["draft","active"].includes(x.activation_status) && !/(furniture[ -]?assembly|utility[ -]?bill|materials?[ -]?purchase)/i.test(String(x.slug ?? "") + " " + String(x.name ?? "")));
         return { id: area.id, name: area.name, city: area.city, state: area.state, status: area.activation_status, daily_booking_limit: area.daily_booking_limit, verified_partners: areaPartners.size, eligible_services: activeEligibleServices.length, activation_ready: Number(area.daily_booking_limit) > 0 && areaPartners.size > 0 && activeEligibleServices.length > 0 };
       });
       const activeServices = services.filter((x: any) => x.activation_status === "active").length;
@@ -600,9 +600,9 @@ Deno.serve(async (req: Request) => {
           const verifiedIds = new Set((verified.data ?? []).map((x: any) => x.user_id));
           const linkedServiceIds = [...new Set((serviceLinks.data ?? []).filter((x: any) => verifiedIds.has(x.partner_user_id)).map((x: any) => x.service_category_id))];
           if (linkedServiceIds.length) {
-            const { data: categories, error: categoriesError } = await admin.from("service_categories").select("id").in("id", linkedServiceIds).in("activation_status", ["draft","active"]);
+            const { data: categories, error: categoriesError } = await admin.from("service_categories").select("id,slug,name").in("id", linkedServiceIds).in("activation_status", ["draft","active"]);
             if (categoriesError) throw categoriesError;
-            matchingServiceCount = (categories ?? []).length;
+            matchingServiceCount = (categories ?? []).filter((x: any) => !/(furniture[ -]?assembly|utility[ -]?bill|materials?[ -]?purchase)/i.test(String(x.slug ?? "") + " " + String(x.name ?? ""))).length;
           }
           verifiedPartnerCount = verifiedIds.size;
         }
