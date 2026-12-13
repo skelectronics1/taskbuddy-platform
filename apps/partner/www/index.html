@@ -112,7 +112,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </form>
 
 <form id="loginStep" class="hidden">
-<label for="partnerLoginEmail">Email address</label><input id="partnerLoginEmail" type="email" autocomplete="username" required>
+<label for="partnerLoginEmail">Email address or mobile number</label><input id="partnerLoginEmail" type="text" inputmode="email" autocomplete="username" placeholder="Email or 10-digit mobile number" maxlength="254" required>
 <label for="partnerLoginPassword">Password</label><input id="partnerLoginPassword" type="password" autocomplete="current-password" required>
 <button id="partnerLoginButton" type="submit">Sign in</button>
 <button id="forgotPartnerPassword" type="button" class="secondary">Forgot password?</button>
@@ -280,7 +280,7 @@ function show(step){
   const n=({phoneForm:1,otpForm:2,profileForm:3,loginStep:0,resetPasswordForm:0,home:3})[step]||1;
   $("bar1").classList.toggle("active",n>=1);$("bar2").classList.toggle("active",n>=2);$("bar3").classList.toggle("active",n>=3);
   $("heading").textContent=({phoneForm:"Create your Partner account",otpForm:"Verify your mobile number",profileForm:"Complete your Partner profile",loginStep:"Welcome back",resetPasswordForm:"Choose a new password",home:"Partner Dashboard"})[step];
-  $("description").textContent=({phoneForm:"Enter your Indian mobile number to receive a one-time password.",otpForm:"Enter the 6-digit code sent to your mobile number.",profileForm:"Add your details and create a secure password.",loginStep:"Sign in with your verified email and password.",resetPasswordForm:"Set a new password for your account.",home:"Your Partner workspace is ready. Complete your profile and skills to request activation."})[step];
+  $("description").textContent=({phoneForm:"Enter your Indian mobile number to receive a one-time password.",otpForm:"Enter the 6-digit code sent to your mobile number.",profileForm:"Add your details and create a secure password.",loginStep:"Sign in using your registered email address or mobile number and password.",resetPasswordForm:"Set a new password for your account.",home:"Your Partner workspace is ready. Complete your profile and skills to request activation."})[step];
   clearStatus();
 }
 function savePending(){
@@ -530,7 +530,19 @@ $("loginStep").addEventListener("submit",async e=>{
   e.preventDefault();clearStatus();
   const button=$("partnerLoginButton");busy(button,true);
   try{
-    const {data,error}=await supabase.auth.signInWithPassword({email:$("partnerLoginEmail").value.trim().toLowerCase(),password:$("partnerLoginPassword").value});
+    const identifier=$("partnerLoginEmail").value.trim();
+    const password=$("partnerLoginPassword").value;
+    let credentials;
+    if(identifier.includes("@")){
+      if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(identifier))throw new Error("Enter a valid email address or mobile number.");
+      credentials={email:identifier.toLowerCase(),password};
+    }else{
+      let phone=identifier.replace(/[\\s()-]/g,"");
+      if(/^[6-9]\\d{9}$/.test(phone))phone="+91"+phone;
+      if(!/^\\+[1-9]\\d{7,14}$/.test(phone))throw new Error("Enter a valid email address or 10-digit Indian mobile number.");
+      credentials={phone,password};
+    }
+    const {data,error}=await supabase.auth.signInWithPassword(credentials);
     if(error)throw error;
     const user=data.user;
     if(!user?.email_confirmed_at){await supabase.auth.signOut();throw new Error("Confirm your email before signing in.");}
@@ -544,7 +556,7 @@ $("loginStep").addEventListener("submit",async e=>{
 
 $("forgotPartnerPassword").addEventListener("click",async()=>{
   const email=$("partnerLoginEmail").value.trim().toLowerCase();
-  if(!email)return setStatus("Enter your account email first.");
+  if(!email||!email.includes("@"))return setStatus("Enter your registered email address to receive the password reset link.");
   try{
     const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:partnerEmailRedirect});
     if(error)throw error;
