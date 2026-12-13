@@ -174,6 +174,59 @@ async function loadApprovals(){
  moduleStatus.textContent=list.length+" approval requests loaded.";
 }
 
+
+function directorySearchMarkup(accountType){
+ const label=accountType==="customer"?"Customer":"Partner";
+ return '<section style="padding:14px;margin:0 0 16px;border:1px solid #31536e;border-radius:14px;background:#0c2540"><h3 style="margin:0 0 6px">'+label+' Directory Search</h3><p class="admin-muted">Search by name, email, mobile number or User ID. Full personal details are available only to authorized roles.</p><form id="directory-search-form" style="display:flex;gap:8px;flex-wrap:wrap"><input name="query" type="search" minlength="2" maxlength="100" required placeholder="Name / email / mobile / User ID" style="flex:1;min-width:190px;padding:11px;border-radius:9px;border:1px solid #52708b;background:#081a2a;color:#fff"><button type="submit">Search</button></form><div id="directory-search-status" class="admin-muted" style="margin-top:8px"></div><div id="directory-search-results"></div><div id="directory-detail" style="margin-top:12px"></div></section>';
+}
+function renderDirectoryRows(label,items){
+ if(!Array.isArray(items)||!items.length)return '<h4>'+esc(label)+'</h4><p class="admin-muted">No records found.</p>';
+ const keys=Object.keys(items[0]).filter(k=>!["object_path","latitude","longitude"].includes(k)).slice(0,9);
+ return '<h4>'+esc(label)+'</h4>'+table(items,keys.map(k=>({key:k,label:k.replace(/_/g," ")})));
+}
+async function bindDirectorySearch(accountType){
+ const form=$("directory-search-form");if(!form)return;
+ const status=$("directory-search-status"),results=$("directory-search-results"),detail=$("directory-detail");
+ let lastQuery="";
+ async function search(query){
+  lastQuery=query;status.textContent="Searching secure TaskBuddy directory…";results.innerHTML="";detail.innerHTML="";
+  const {data,error}=await supabase.functions.invoke("department-admin-management",{body:{action:"directory_search",account_type:accountType,query}});
+  if(error||!data?.success)throw new Error(data?.error||error?.message||"Directory search failed.");
+  const rowsLive=data.results||[];
+  status.textContent=rowsLive.length+" matching accounts found."+(data.truncated?" Search is capped to the first 20,000 Auth accounts.":"");
+  if(!rowsLive.length){results.innerHTML='<p class="admin-muted">No matching '+(accountType==="customer"?"Customer":"Partner")+' accounts.</p>';return;}
+  results.innerHTML=rowsLive.map((r,i)=>'<article data-directory-index="'+i+'" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px;margin:8px 0;border:1px solid #31536e;border-radius:11px;background:#102d48"><div style="min-width:190px;flex:1"><strong>'+esc(r.display_name||r.email||r.user_id)+'</strong><div class="admin-muted">'+esc(r.email||"Email unavailable")+' · '+esc(r.phone||"Phone unavailable")+'</div><div class="admin-muted">Status: '+esc(r.account_status)+' · Email verified: '+(r.email_confirmed?"Yes":"No")+' · Mobile verified: '+(r.phone_confirmed?"Yes":"No")+'</div><small class="admin-muted">User ID: '+esc(r.user_id)+'</small></div><button type="button" data-directory-view>View full file</button></article>').join("");
+  results.querySelectorAll("[data-directory-view]").forEach(btn=>btn.addEventListener("click",async()=>{
+   const row=rowsLive[Number(btn.closest("[data-directory-index]").dataset.directoryIndex)];btn.disabled=true;detail.innerHTML='<p class="admin-muted">Loading secure account file…</p>';
+   try{
+    const res=await supabase.functions.invoke("department-admin-management",{body:{action:"directory_detail",account_type:accountType,user_id:row.user_id}});
+    if(res.error||!res.data?.success)throw new Error(res.data?.error||res.error?.message||"Account details unavailable.");
+    const d=res.data,sections=[["Account",d.user? [d.user]:[]],["Profile",d.profile?[d.profile]:[]],["Addresses",d.addresses],["Bookings",d.bookings],["Payment Orders",d.payments],["Service Categories",d.services],["Service Areas",d.areas],["Basic Skills",d.basic_skills],["Identity Checks (masked)",d.identity_checks],["Skill Documents",d.skill_documents],["Partner Ledger",d.ledger],["Support Tickets",d.support_tickets],["Feedback",d.feedback]];
+    detail.innerHTML='<article style="padding:13px;border:1px solid #467092;border-radius:12px;background:#102d48"><h3 style="margin-top:0">'+esc(row.display_name||row.email||row.user_id)+' · Account File</h3>'+sections.filter(x=>x[1]!==undefined).map(x=>renderDirectoryRows(x[0],Array.isArray(x[1])?x[1]:[])).join("")+(currentAdminRole==="admin"?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" data-directory-status="'+(d.user.account_status==="suspended"?"active":"suspended")+'">'+(d.user.account_status==="suspended"?"Reactivate Account":"Suspend Account")+'</button></div>':'<p class="admin-muted">Department Admin access is read-only.</p>')+'</article>';
+    const statusButton=detail.querySelector("[data-directory-status]");
+    if(statusButton)statusButton.addEventListener("click",async()=>{
+     const next=statusButton.dataset.directoryStatus,reason=next==="suspended"?prompt("Suspension reason (required):"):"";
+     if(next==="suspended"&&!String(reason||"").trim())return;
+     statusButton.disabled=true;
+     try{
+      const action=await supabase.functions.invoke("department-admin-management",{body:{action:"directory_set_status",account_type:accountType,user_id:row.user_id,status:next,reason}});
+      if(action.error||!action.data?.success)throw new Error(action.data?.error||action.error?.message||"Account status could not be updated.");
+      status.textContent=action.data.message+(action.data.audit_recorded?" Audit entry recorded.":" Warning: audit entry could not be recorded.");
+      await search(lastQuery);
+     }catch(err){status.textContent="Account control failed: "+err.message;statusButton.disabled=false;}
+    });
+   }catch(err){detail.innerHTML='<p class="admin-error">Account file could not be loaded: '+esc(err.message)+'</p>';}
+   finally{btn.disabled=false;}
+  }));
+ }
+ form.addEventListener("submit",async e=>{e.preventDefault();const query=String(new FormData(form).get("query")||"").trim();if(query.length<2){status.textContent="Enter at least 2 characters.";return;}try{await search(query);}catch(err){status.textContent="Search failed: "+err.message;}});
+}
+async function loadCustomerDirectory(){
+ content.innerHTML=directorySearchMarkup("customer")+'<p class="admin-muted">Customer directory is connected to Supabase Auth and customer profile, address, booking, payment-order, support and feedback records. Customer data is not fabricated.</p>';
+ await bindDirectorySearch("customer");
+ moduleStatus.textContent="Customer directory ready. Search by name, email, mobile number or User ID.";
+}
+
 async function loadPartnersAdmin(){
  const [{data,error},{data:kycFlag,error:flagError}]=await Promise.all([
   supabase.from("partner_profiles").select("user_id,display_name,city,state,onboarding_status,availability_status,vehicle_type,created_at").order("created_at",{ascending:false}).limit(100),
@@ -195,7 +248,9 @@ async function loadPartnersAdmin(){
  const skillSummary=id=>(skills.data||[]).filter(x=>x.partner_user_id===id).map(x=>(skillLabels[x.skill_key]||x.skill_key)+": "+(x.can_perform?"Yes":"No")).join(" · ")||"Not declared";
  const docCounts=id=>{const list=(docs.data||[]).filter(x=>x.partner_user_id===id);return {approved:list.filter(x=>x.status==="approved").length,pending:list.filter(x=>x.status==="pending"||x.status==="under_review").length};};
  const ready=p=>(!!p.display_name?.trim()&&!!p.city?.trim()&&!!p.state?.trim()&&skillCount(p.user_id)===5&&(!kycRequired||verified.has(p.user_id)));
- content.innerHTML='<h3>Partner Operations & Activation</h3><p class="admin-muted">'+(kycRequired?'Partner KYC provider is ON: provider identity checks and all five basic-skill declarations are required before activation.':'Partner KYC provider is OFF: Founder can manually review profile and all five basic-skill declarations, then activate for basic eligible work. Driving and two-wheeler pickup/drop remain restricted until required licence/RC verification is available.')+' All activation and suspension decisions are Founder-controlled.</p>'+((data||[]).map(p=>{const dc=docCounts(p.user_id),count=skillCount(p.user_id),ok=ready(p);return '<article data-partner="'+esc(p.user_id)+'" style="padding:13px;margin:9px 0;border:1px solid #31536e;border-radius:12px;background:#102d48"><strong>'+esc(p.display_name)+'</strong><div class="admin-muted">'+esc(p.city)+', '+esc(p.state)+' · '+esc(p.vehicle_type)+'</div><div class="admin-muted">Onboarding: '+esc(p.onboarding_status)+' · Availability: '+esc(p.availability_status)+'</div><div class="admin-muted">Basic skills declared: '+count+'/5 · '+esc(skillSummary(p.user_id))+' · Skill documents: '+dc.approved+' approved / '+dc.pending+' pending · Provider KYC: '+(kycRequired?(verified.has(p.user_id)?'verified':'pending'):'paused; manual profile review')+'</div>'+(p.onboarding_status!=="verified"&&ok?'<button type="button" data-partner-activate>Founder approve & activate</button>':p.onboarding_status!=="verified"?'<div class="hint">Activation locked: complete profile, all five basic-skill declarations'+(kycRequired?' and required provider identity checks':'')+'.</div>':'')+(p.onboarding_status==="verified"?'<button type="button" data-partner-deactivate class="secondary">Suspend Partner</button>':'')+'</article>';}).join("")||'<p class="admin-muted">No Partner accounts registered yet.</p>');
+ content.innerHTML=directorySearchMarkup("partner")+'<h3>Partner Operations & Activation</h3><p class="admin-muted">'+(kycRequired?'Partner KYC provider is ON: provider identity checks and all five basic-skill declarations are required before activation.':'Partner KYC provider is OFF: Founder can manually review profile and all five basic-skill declarations, then activate for basic eligible work. Driving and two-wheeler pickup/drop remain restricted until required licence/RC verification is available.')+' All activation and suspension decisions are Founder-controlled.</p>'+((data||[]).map(p=>{const dc=docCounts(p.user_id),count=skillCount(p.user_id),ok=ready(p);return '<article data-partner="'+esc(p.user_id)+'" style="padding:13px;margin:9px 0;border:1px solid #31536e;border-radius:12px;background:#102d48"><strong>'+esc(p.display_name)+'</strong><div class="admin-muted">'+esc(p.city)+', '+esc(p.state)+' · '+esc(p.vehicle_type)+'</div><div class="admin-muted">Onboarding: '+esc(p.onboarding_status)+' · Availability: '+esc(p.availability_status)+'</div><div class="admin-muted">Basic skills declared: '+count+'/5 · '+esc(skillSummary(p.user_id))+' · Skill documents: '+dc.approved+' approved / '+dc.pending+' pending · Provider KYC: '+(kycRequired?(verified.has(p.user_id)?'verified':'pending'):'paused; manual profile review')+'</div>'+(p.onboarding_status!=="verified"&&ok?'<button type="button" data-partner-activate>Founder approve & activate</button>':p.onboarding_status!=="verified"?'<div class="hint">Activation locked: complete profile, all five basic-skill declarations'+(kycRequired?' and required provider identity checks':'')+'.</div>':'')+(p.onboarding_status==="verified"?'<button type="button" data-partner-deactivate class="secondary">Suspend Partner</button>':'')+'</article>';}).join("")||'<p class="admin-muted">No Partner accounts registered yet.</p>');
+ await bindDirectorySearch("partner");
+ const superAdmin=currentAdminRole==="admin";
  content.querySelectorAll("[data-partner-activate]").forEach(btn=>btn.addEventListener("click",async()=>{const id=btn.closest("[data-partner]").dataset.partner;btn.disabled=true;try{const {error}=await supabase.from("partner_profiles").update({onboarding_status:"verified",availability_status:"offline",updated_at:new Date().toISOString()}).eq("user_id",id);if(error)throw error;try{const partner=data.find(x=>x.user_id===id);await writeAdminAudit("partner_activated","partner",id,{onboarding_status:partner?.onboarding_status,availability_status:partner?.availability_status},{onboarding_status:"verified",availability_status:"offline"});}catch(auditError){console.error("Partner activation audit failed",auditError);}moduleStatus.textContent=kycRequired?"Partner activated after provider KYC and basic-skill checks; starts OFFLINE.":"Partner manually activated by Founder while provider KYC remains OFF; sensitive vehicle/licence-dependent services stay restricted.";await loadPartnersAdmin();}catch(e){moduleStatus.textContent="Partner activation failed: "+e.message;btn.disabled=false;}}));
  content.querySelectorAll("[data-partner-deactivate]").forEach(btn=>btn.addEventListener("click",async()=>{const id=btn.closest("[data-partner]").dataset.partner;btn.disabled=true;try{const {error}=await supabase.from("partner_profiles").update({onboarding_status:"suspended",availability_status:"offline",updated_at:new Date().toISOString()}).eq("user_id",id);if(error)throw error;try{const partner=data.find(x=>x.user_id===id);await writeAdminAudit("partner_suspended","partner",id,{onboarding_status:partner?.onboarding_status,availability_status:partner?.availability_status},{onboarding_status:"suspended",availability_status:"offline"});}catch(auditError){console.error("Partner suspension audit failed",auditError);}moduleStatus.textContent="Partner suspended and forced offline.";await loadPartnersAdmin();}catch(e){moduleStatus.textContent="Partner suspension failed: "+e.message;btn.disabled=false;}}));
  moduleStatus.textContent=(data||[]).length+" Partner profiles loaded · "+(kycRequired?"provider KYC activation mode":"manual activation mode (KYC provider paused)")+".";
@@ -317,6 +372,7 @@ async function loadModule(name){
    if(name==="diagnostics")return await loadDiagnostics();
   if(name==="booking-controls")return await renderBookingControls({supabase,content,moduleStatus});
   if(name==="feature-controls")return await loadFeatureControls();
+  if(name==="customers")return await loadCustomerDirectory();
   if(name==="partners")return await loadPartnersAdmin();
   if(name==="bookings")return await loadBookingsAdmin();
   if(name==="finance")return await loadFinance();
@@ -385,7 +441,6 @@ async function verifyAdmin(session){
    history.replaceState({},document.title,location.pathname);
   }
   if(recoveryMode){workspace.hidden=true;showRecovery(true);say("Naya password set karein; recovery ke dauran dashboard access band hai.");return;}
-  if(firstSetup)firstSetup.hidden=true;
   if(firstSetup)firstSetup.hidden=true;
   const isSuperAdmin=role==="admin";
   currentAdminRole=role;

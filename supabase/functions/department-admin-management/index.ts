@@ -3,6 +3,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const ORIGINS = new Set([
   "https://taskbuddy-founder-private.pages.dev",
+  "https://taskbuddy-customer.pages.dev",
+  "https://taskbuddy-partner.pages.dev",
   "https://taskbuddy-platform.pages.dev",
   "capacitor://localhost",
   "http://localhost",
@@ -119,6 +121,203 @@ Deno.serve(async (req: Request) => {
         { metric: "Approvals pending", total: approvals.filter((row) => row.status === "pending").length },
       ];
       return response({ success: true, totals, status_stats: statusStats }, 200, c.headers);
+    }
+
+
+    if (action === "directory_search") {
+      const accountType = String(body.account_type ?? "");
+      if (!["customer", "partner"].includes(accountType)) return response({ error: "Choose Customer or Partner." }, 400, c.headers);
+      const requiredPermission = accountType === "customer" ? "customers.read" : "partners.read";
+      if (role !== "admin" && !(role === "department_admin" && caller.app_metadata?.taskbuddy_admin_status === "active" && permissions.includes(requiredPermission))) {
+        return response({ error: "Directory permission required." }, 403, c.headers);
+      }
+      const query = normalize(body.query).replace(/[^a-z0-9@.+ _-]/g, "").slice(0, 100);
+      if (query.length < 2) return response({ error: "Enter at least 2 characters to search." }, 400, c.headers);
+      let profileRows: any[] = [];
+      if (accountType === "customer") {
+        const [first, last] = await Promise.all([
+          admin.from("customer_profiles").select("user_id,first_name,last_name,date_of_birth,created_at").ilike("first_name", "%" + query + "%").limit(50),
+          admin.from("customer_profiles").select("user_id,first_name,last_name,date_of_birth,created_at").ilike("last_name", "%" + query + "%").limit(50),
+        ]);
+        if (first.error) throw first.error;
+        if (last.error) throw last.error;
+        profileRows = [...(first.data ?? []), ...(last.data ?? [])];
+      } else {
+        const { data, error } = await admin.from("partner_profiles").select("user_id,display_name,city,state,onboarding_status,availability_status,vehicle_type,pet_care_opt_in,created_at").ilike("display_name", "%" + query + "%").limit(50);
+        if (error) throw error;
+        profileRows = data ?? [];
+      }
+      const profileMap = new Map<string, any>();
+      for (const row of profileRows) profileMap.set(row.user_id, row);
+      const authMatches = new Map<string, any>();
+      let truncated = false;
+      if (/^[0-9a-f-]{36}$/i.test(query)) {
+        const { data, error } = await admin.auth.admin.getUserById(query);
+        if (!error && data?.user) authMatches.set(data.user.id, data.user);
+      } else {
+        for (let page = 1; page <= 20; page++) {
+          const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+          if (error) throw error;
+          const batch = data?.users ?? [];
+          for (const u of batch) {
+            const meta = u.user_metadata ?? {};
+            const haystack = [u.id, u.email, u.phone, meta.display_name, meta.first_name, meta.last_name, meta.name].map((v) => String(v ?? "").toLowerCase()).join(" ");
+            if (haystack.includes(query)) authMatches.set(u.id, u);
+          }
+          if (batch.length < 1000) break;
+          if (page === 20) truncated = true;
+        }
+      }
+      const ids = new Set<string>([...profileMap.keys(), ...authMatches.keys()]);
+      const results: any[] = [];
+      for (const id of ids) {
+        let u = authMatches.get(id);
+        if (!u) {
+          const { data, error } = await admin.auth.admin.getUserById(id);
+          if (error || !data?.user) continue;
+          u = data.user;
+        }
+        const roles = Array.isArray(u.app_metadata?.taskbuddy_roles) ? u.app_metadata.taskbuddy_roles : [];
+        const primaryRole = String(u.app_metadata?.taskbuddy_role ?? "");
+        const hasRole = roles.includes(accountType) || primaryRole === accountType || profileMap.has(id);
+        if (!hasRole) continue;
+        const meta = u.user_metadata ?? {};
+        const profile = profileMap.get(id) ?? null;
+        const email = String(u.email ?? "");
+        const phone = String(u.phone ?? "");
+        const isSuperAdmin = role === "admin";
+        results.push({
+          user_id: id,
+          account_type: accountType,
+          display_name: accountType === "customer" ? [profile?.first_name, profile?.last_name].filter(Boolean).join(" ") || meta.display_name || meta.name || "" : profile?.display_name || meta.display_name || meta.name || "",
+          email: isSuperAdmin ? email : (email.includes("@") ? email[0] + "***@" + email.split("@").pop() : ""),
+          phone: isSuperAdmin ? phone : (phone.length >= 4 ? "******" + phone.slice(-4) : ""),
+          created_at: u.created_at,
+          last_sign_in_at: u.last_sign_in_at ?? null,
+          email_confirmed: !!u.email_confirmed_at,
+          phone_confirmed: !!u.phone_confirmed_at,
+          account_status: String(u.app_metadata?.taskbuddy_account_status ?? (u.banned_until && new Date(u.banned_until).getTime() > Date.now() ? "suspended" : "active")),
+          profile,
+        });
+      }
+      results.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+      return response({ success: true, results: results.slice(0, 50), truncated }, 200, c.headers);
+    }
+
+    if (action === "directory_detail") {
+      const userId = String(body.user_id ?? "");
+      const accountType = String(body.account_type ?? "");
+      if (!/^[0-9a-f-]{36}$/i.test(userId) || !["customer", "partner"].includes(accountType)) return response({ error: "Invalid account selection." }, 400, c.headers);
+      const requiredPermission = accountType === "customer" ? "customers.read" : "partners.read";
+      if (role !== "admin" && !(role === "department_admin" && caller.app_metadata?.taskbuddy_admin_status === "active" && permissions.includes(requiredPermission))) {
+        return response({ error: "Directory permission required." }, 403, c.headers);
+      }
+      const { data: authResult, error: authError } = await admin.auth.admin.getUserById(userId);
+      if (authError || !authResult?.user) return response({ error: "Account not found." }, 404, c.headers);
+      const target = authResult.user;
+      const roles = Array.isArray(target.app_metadata?.taskbuddy_roles) ? target.app_metadata.taskbuddy_roles : [];
+      const primaryRole = String(target.app_metadata?.taskbuddy_role ?? "");
+      const { data: profile, error: profileError } = accountType === "customer"
+        ? await admin.from("customer_profiles").select("user_id,first_name,last_name,date_of_birth,created_at,updated_at").eq("user_id", userId).maybeSingle()
+        : await admin.from("partner_profiles").select("user_id,display_name,city,state,onboarding_status,availability_status,pet_care_opt_in,vehicle_type,created_at,updated_at").eq("user_id", userId).maybeSingle();
+      if (profileError) throw profileError;
+      if (!profile && !roles.includes(accountType) && primaryRole !== accountType) return response({ error: "Account does not belong to the selected directory." }, 404, c.headers);
+      const [bookingsRes, supportRes, feedbackRes] = await Promise.all([
+        admin.from("bookings").select("id,booking_number,task_description,requested_date,requested_time,booking_status,payment_status,estimated_total,created_at").eq(accountType === "customer" ? "customer_user_id" : "partner_user_id", userId).order("created_at", { ascending: false }).limit(100),
+        admin.from("support_tickets").select("id,subject,description,status,priority,booking_id,created_at,updated_at").eq("requester_user_id", userId).order("created_at", { ascending: false }).limit(50),
+        admin.from("app_feedback").select("id,app_version,feature_area,feedback_type,details,status,created_at").eq("reporter_user_id", userId).order("created_at", { ascending: false }).limit(50),
+      ]);
+      for (const r of [bookingsRes, supportRes, feedbackRes]) if (r.error) throw r.error;
+      const summary = {
+        user_id: userId,
+        email: role === "admin" ? target.email ?? null : (target.email ? String(target.email)[0] + "***@" + String(target.email).split("@").pop() : null),
+        phone: role === "admin" ? target.phone ?? null : (target.phone ? "******" + String(target.phone).slice(-4) : null),
+        created_at: target.created_at,
+        last_sign_in_at: target.last_sign_in_at ?? null,
+        email_confirmed_at: target.email_confirmed_at ?? null,
+        phone_confirmed_at: target.phone_confirmed_at ?? null,
+        roles: roles.length ? roles : (primaryRole ? [primaryRole] : []),
+        account_status: String(target.app_metadata?.taskbuddy_account_status ?? (target.banned_until && new Date(target.banned_until).getTime() > Date.now() ? "suspended" : "active")),
+      };
+      if (accountType === "customer") {
+        const [addressesRes, paymentsRes] = await Promise.all([
+          admin.from("customer_addresses").select("id,label,address_text,locality,city,state,postal_code,is_default,created_at").eq("customer_user_id", userId).order("created_at", { ascending: false }).limit(50),
+          admin.from("taskbuddy_payment_orders").select("id,booking_id,amount,currency,status,created_at").eq("customer_user_id", userId).order("created_at", { ascending: false }).limit(50),
+        ]);
+        if (addressesRes.error) throw addressesRes.error;
+        if (paymentsRes.error) throw paymentsRes.error;
+        return response({ success: true, user: summary, profile, bookings: bookingsRes.data ?? [], addresses: addressesRes.data ?? [], payments: paymentsRes.data ?? [], support_tickets: supportRes.data ?? [], feedback: feedbackRes.data ?? [] }, 200, c.headers);
+      }
+      const [skillsRes, identityRes, docsRes, serviceLinksRes, areaLinksRes, ledgerRes] = await Promise.all([
+        admin.from("partner_basic_skill_declarations").select("skill_key,can_perform").eq("partner_user_id", userId),
+        admin.from("partner_identity_verifications").select("identity_type,provider,verification_method,status,masked_identifier,verified_at,admin_note").eq("partner_user_id", userId).order("created_at", { ascending: false }).limit(30),
+        admin.from("partner_skill_documents").select("skill_name,document_type,status,admin_note,submitted_at").eq("partner_user_id", userId).order("submitted_at", { ascending: false }).limit(50),
+        admin.from("partner_service_categories").select("service_category_id,created_at").eq("partner_user_id", userId),
+        admin.from("partner_service_areas").select("service_area_id,created_at").eq("partner_user_id", userId),
+        admin.from("taskbuddy_finance_ledger").select("entry_type,direction,amount,currency,status,booking_id,created_at").eq("partner_user_id", userId).order("created_at", { ascending: false }).limit(100),
+      ]);
+      for (const r of [skillsRes, identityRes, docsRes, serviceLinksRes, areaLinksRes, ledgerRes]) if (r.error) throw r.error;
+      const serviceIds = (serviceLinksRes.data ?? []).map((x: any) => x.service_category_id);
+      const areaIds = (areaLinksRes.data ?? []).map((x: any) => x.service_area_id);
+      const [servicesRes, areasRes] = await Promise.all([
+        serviceIds.length ? admin.from("service_categories").select("id,name,slug,activation_status").in("id", serviceIds) : Promise.resolve({ data: [], error: null }),
+        areaIds.length ? admin.from("service_areas").select("id,name,city,state,activation_status").in("id", areaIds) : Promise.resolve({ data: [], error: null }),
+      ]);
+      if (servicesRes.error) throw servicesRes.error;
+      if (areasRes.error) throw areasRes.error;
+      return response({ success: true, user: summary, profile, bookings: bookingsRes.data ?? [], services: servicesRes.data ?? [], areas: areasRes.data ?? [], basic_skills: skillsRes.data ?? [], identity_checks: identityRes.data ?? [], skill_documents: docsRes.data ?? [], ledger: ledgerRes.data ?? [], support_tickets: supportRes.data ?? [], feedback: feedbackRes.data ?? [] }, 200, c.headers);
+    }
+
+    if (action === "directory_set_status") {
+      if (role !== "admin") return response({ error: "Only Super Admin can suspend or reactivate Customer and Partner accounts." }, 403, c.headers);
+      const userId = String(body.user_id ?? "");
+      const accountType = String(body.account_type ?? "");
+      const status = String(body.status ?? "");
+      const reason = String(body.reason ?? "").trim().slice(0, 300);
+      if (!/^[0-9a-f-]{36}$/i.test(userId) || !["customer", "partner"].includes(accountType) || !["active", "suspended"].includes(status)) {
+        return response({ error: "Invalid account status request." }, 400, c.headers);
+      }
+      const { data: authResult, error: authError } = await admin.auth.admin.getUserById(userId);
+      if (authError || !authResult?.user) return response({ error: "Account not found." }, 404, c.headers);
+      const target = authResult.user;
+      const roles = Array.isArray(target.app_metadata?.taskbuddy_roles) ? target.app_metadata.taskbuddy_roles : [];
+      const primaryRole = String(target.app_metadata?.taskbuddy_role ?? "");
+      if (roles.includes("admin") || roles.includes("department_admin") || primaryRole === "admin" || primaryRole === "department_admin") {
+        return response({ error: "Admin accounts cannot be suspended from the Customer/Partner directory." }, 403, c.headers);
+      }
+      if (!roles.includes(accountType) && primaryRole !== accountType) {
+        const { data: profileCheck, error: profileCheckError } = accountType === "customer"
+          ? await admin.from("customer_profiles").select("user_id").eq("user_id", userId).maybeSingle()
+          : await admin.from("partner_profiles").select("user_id").eq("user_id", userId).maybeSingle();
+        if (profileCheckError) throw profileCheckError;
+        if (!profileCheck) return response({ error: "Account does not belong to the selected directory." }, 404, c.headers);
+      }
+      const beforeStatus = String(target.app_metadata?.taskbuddy_account_status ?? "active");
+      const nextMetadata = {
+        ...(target.app_metadata ?? {}),
+        taskbuddy_account_status: status,
+        taskbuddy_account_status_updated_at: new Date().toISOString(),
+        taskbuddy_account_status_updated_by: caller.id,
+        taskbuddy_account_status_reason: reason || null,
+      };
+      const { error: updateError } = await admin.auth.admin.updateUserById(userId, {
+        ban_duration: status === "suspended" ? "876000h" : "0s",
+        app_metadata: nextMetadata,
+      });
+      if (updateError) throw updateError;
+      if (accountType === "partner" && status === "suspended") {
+        const { error: partnerError } = await admin.from("partner_profiles").update({ onboarding_status: "suspended", availability_status: "offline", updated_at: new Date().toISOString() }).eq("user_id", userId);
+        if (partnerError) throw partnerError;
+      }
+      const { error: auditError } = await admin.from("admin_audit_log").insert({
+        actor_user_id: caller.id,
+        action: status === "suspended" ? "account_suspended" : "account_reactivated",
+        target_type: accountType + "_account",
+        target_id: userId,
+        before_state: { account_status: beforeStatus },
+        after_state: { account_status: status, reason: reason || null },
+      });
+      return response({ success: true, audit_recorded: !auditError, account_status: status, message: status === "suspended" ? "Account suspended. Existing sessions must refresh; sign-in is blocked." : "Account reactivated. Partner activation remains subject to the normal Founder review and skill checks." }, 200, c.headers);
     }
 
     if (role !== "admin") return response({ error: "Only Super Admin can manage department admins." }, 403, c.headers);
