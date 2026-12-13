@@ -280,7 +280,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
     function isGoogleCredentialReauthFailure(err) {
       const message = String(err?.message || err?.errorMessage || err || "");
-      return /\\[16\\]|account reauth failed/i.test(message);
+      return /\[16\]|account reauth failed/i.test(message);
     }
     async function startCustomerGoogleBrowserFallback(mode) {
       const options = { redirectTo: customerOAuthRedirect, queryParams: { prompt: "select_account", access_type: "offline" } };
