@@ -16,7 +16,7 @@
       "version": "0.1.24",
       "versionCode": 25,
       "platform": "Android",
-      "releaseNotes": "Testing build: email and password authentication, shared Main Backend, camera-only KYC and profile security."
+      "releaseNotes": "Testing build: camera-only KYC, private photo review, shared Main Backend and email/password authentication."
     },
     "founderAdmin": {
       "version": "0.2.24",
