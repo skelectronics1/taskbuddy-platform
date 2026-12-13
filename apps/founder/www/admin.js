@@ -255,12 +255,26 @@ async function loadProfileSecurity(){
  moduleStatus.textContent="Founder profile loaded. Current password is required for every password change.";
 }
 
+
+async function loadDepartmentAdmins(){
+ moduleStatus.textContent="Department Admin directory load ho rahi hai…";
+ const {data,error}=await supabase.functions.invoke("department-admin-management",{body:{action:"list"}});
+ if(error||!data?.success)throw new Error(data?.error||error?.message||"Admin directory unavailable.");
+ const admins=data.admins||[];
+ const departments=[["customer_care","Customer Care"],["partner_operations","Partner Operations"],["booking_operations","Booking Operations"],["kyc","KYC"],["services_areas","Services & Areas"],["finance","Finance"],["reports","Reports"],["technical_operations","Technical Operations"],["security_audit","Security & Audit"]];
+ content.innerHTML='<h3>Department Admin Management</h3><p class="admin-muted">Only Super Admin can add, suspend or revoke department access. Department Admins receive read-only access to their assigned data. Founder-only approvals, payouts, refunds, service activation and system controls remain restricted.</p><form id="department-admin-invite" class="admin-form"><label>Admin email<input name="email" type="email" required maxlength="254" placeholder="department.admin@example.com"></label><label>Display name<input name="display_name" maxlength="100" placeholder="Full name"></label><label>Department<select name="department" required>'+departments.map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join("")+'</select></label><button type="submit">Send secure invitation</button></form><h4 style="margin-top:18px">Department Admin accounts</h4>'+admins.map(a=>'<article data-department-admin="'+esc(a.user_id)+'" style="border:1px solid #31536e;border-radius:12px;padding:12px;margin:9px 0"><strong>'+esc(a.display_name||a.email)+'</strong><div class="admin-muted">'+esc(a.email)+' · '+esc(a.department)+' · '+esc(a.status)+'</div><div class="admin-muted">Permissions: '+esc((a.permissions||[]).join(", "))+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+(a.status==="active"?'<button type="button" data-admin-status="suspended" class="secondary">Suspend access</button>':'')+(a.status==="suspended"?'<button type="button" data-admin-status="active">Reactivate access</button>':'')+(a.status!=="revoked"?'<button type="button" data-admin-status="revoked" class="secondary">Revoke access</button>':'')+'</div></article>').join("")||'<p class="admin-muted">No Department Admins added yet.</p>';
+ $("department-admin-invite").addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget,fd=new FormData(form),button=form.querySelector("button[type=submit]");button.disabled=true;try{const res=await supabase.functions.invoke("department-admin-management",{body:{action:"invite",email:String(fd.get("email")).trim(),display_name:String(fd.get("display_name")||"").trim(),department:String(fd.get("department"))}});if(res.error||!res.data?.success)throw new Error(res.data?.error||res.error?.message||"Invitation failed.");moduleStatus.textContent=res.data.message||"Invitation sent.";await loadDepartmentAdmins();}catch(err){moduleStatus.textContent="Invitation failed: "+err.message;button.disabled=false;}});
+ content.querySelectorAll("[data-admin-status]").forEach(button=>button.addEventListener("click",async()=>{const card=button.closest("[data-department-admin]");button.disabled=true;try{const res=await supabase.functions.invoke("department-admin-management",{body:{action:"set_status",user_id:card.dataset.departmentAdmin,status:button.dataset.adminStatus}});if(res.error||!res.data?.success)throw new Error(res.data?.error||res.error?.message||"Access update failed.");moduleStatus.textContent=res.data.message;await loadDepartmentAdmins();}catch(err){moduleStatus.textContent="Access update failed: "+err.message;button.disabled=false;}}));
+ moduleStatus.textContent=admins.length+" Department Admin accounts loaded.";
+}
+
 async function loadModule(name){
  activeModule=name;
  content.inert=currentAdminRole==="department_admin"&&name!=="profile";
  document.querySelectorAll("#admin-nav [data-module]").forEach(b=>b.classList.toggle("active",b.dataset.module===name));
  try{
   if(name==="profile")return await loadProfileSecurity();
+  if(name==="admin-users")return await loadDepartmentAdmins();
   if(name==="overview")return await loadOverview();
    if(name==="diagnostics")return await loadDiagnostics();
   if(name==="booking-controls")return await renderBookingControls({supabase,content,moduleStatus});
@@ -296,10 +310,11 @@ async function verifyAdmin(session){
  verifyInFlight=true;
  try{
   const user=session?.user;
-  if(!user){if(widget){widget.destroy();widget=null;}workspace.hidden=true;loginBtn.hidden=false;resetBtn.hidden=false;logoutBtn.hidden=true;loginFields.hidden=false;recoveryFields.hidden=true;if(firstSetup)firstSetup.hidden=true;showRecovery(false);say("Founder User ID aur password se sign in karein.");return;}
-  if(recoveryMode){workspace.hidden=true;showRecovery(true);say("Recovery session verified. Dashboard kholne se pehle naya Founder password set karein.");return;}
+  if(!user){if(widget){widget.destroy();widget=null;}workspace.hidden=true;loginBtn.hidden=false;resetBtn.hidden=false;logoutBtn.hidden=true;loginFields.hidden=false;recoveryFields.hidden=true;if(firstSetup)firstSetup.hidden=true;showRecovery(false);say("Admin User ID aur password se sign in karein.");return;}
+  if(recoveryMode){workspace.hidden=true;showRecovery(true);say("Recovery session verified. Dashboard kholne se pehle naya password set karein.");return;}
   loginBtn.hidden=true;resetBtn.hidden=true;logoutBtn.hidden=false;
-  if(user.app_metadata?.taskbuddy_role!=="admin"){
+  let role=user.app_metadata?.taskbuddy_role;
+  if(role!=="admin"&&role!=="department_admin"){
    say("Founder account ki permission verify ho rahi hai…");
    const {data,error}=await supabase.functions.invoke("bootstrap-founder-admin",{body:{}});
    if(error||!data?.success){say(data?.error||error?.message||"Is account ko Admin permission nahi hai.");await supabase.auth.signOut();return;}
@@ -307,22 +322,37 @@ async function verifyAdmin(session){
    if(refreshError){say("Permission set ho gayi. Sign out karke dobara sign in karein.");return;}
   }
   const {data:{user:verified},error}=await supabase.auth.getUser();
-  if(error||verified?.app_metadata?.taskbuddy_role!=="admin"){say("Founder/Admin permission verify nahi hui. Dobara sign in karein.");return;}
-  if(recoveryMode){workspace.hidden=true;showRecovery(true);say("Naya Founder password set karein; recovery ke dauran dashboard access band hai.");return;}
+  role=verified?.app_metadata?.taskbuddy_role;
+  if(error||!["admin","department_admin"].includes(String(role))){say("Admin permission verify nahi hui. Dobara sign in karein.");return;}
+  if(role==="department_admin"&&verified.app_metadata?.taskbuddy_admin_status==="suspended"||role==="department_admin"&&verified.app_metadata?.taskbuddy_admin_status==="revoked"){say("Department Admin access suspend/revoke hai. Super Admin se sampark karein.");await supabase.auth.signOut();return;}
+  if(recoveryMode){workspace.hidden=true;showRecovery(true);say("Naya password set karein; recovery ke dauran dashboard access band hai.");return;}
   if(!verified.app_metadata?.taskbuddy_login_id){
    workspace.hidden=true;loginFields.hidden=true;recoveryFields.hidden=true;loginBtn.hidden=true;resetBtn.hidden=true;logoutBtn.hidden=false;firstSetup.hidden=false;
-   const verifyLinkReturned=emailSetupVerified&&new URLSearchParams(location.search).get("founder_email_setup")==="1";
+   const verifyLinkReturned=emailSetupVerified&&(new URLSearchParams(location.search).get("founder_email_setup")==="1"||new URLSearchParams(location.search).get("department_admin_setup")==="1");
    verifyEmailFields.hidden=verifyLinkReturned;createCredentialsFields.hidden=!verifyLinkReturned;
    if(setupEmailEl)setupEmailEl.value=verified.email||"";
-   say(verifyLinkReturned?"Base email verified. Ab apna Founder User ID aur Password create karein.":"One-time setup: authorized Base email verify karna zaroori hai.");
+   say(verifyLinkReturned?"Email verified. Ab apna Admin User ID aur Password create karein.":"One-time setup: invitation email verify karna zaroori hai.");
    return;
   }
   if(firstSetup)firstSetup.hidden=true;
-  if(!widget)widget=mountSaarthi({supabase,expectedRole:"admin"});
+  const isSuperAdmin=role==="admin";
+  currentAdminRole=role;
+  const permissions=Array.isArray(verified.app_metadata?.taskbuddy_permissions)?verified.app_metadata.taskbuddy_permissions:[];
+  const modulePermissions={customers:"customers.read",partners:"partners.read",bookings:"bookings.read",services:"services.read",areas:"services.read",support:"support.read",feedback:"support.read",kyc:"kyc.read",finance:"finance.read",diagnostics:"diagnostics.read",alerts:"diagnostics.read",audit:"security.read",reports:"reports.read"};
+  document.querySelectorAll("#admin-nav [data-module]").forEach(button=>{
+    const mod=button.dataset.module;
+    const allowed=isSuperAdmin||mod==="profile"||(mod==="admin-users"&&isSuperAdmin)||(modulePermissions[mod]&&permissions.includes(modulePermissions[mod]));
+    button.hidden=!allowed;
+  });
+  if(!isSuperAdmin&&(!modulePermissions[activeModule]||!permissions.includes(modulePermissions[activeModule]))) {
+    activeModule=Object.keys(modulePermissions).find(mod=>permissions.includes(modulePermissions[mod]))||"profile";
+  }
+  if(isSuperAdmin&&!widget)widget=mountSaarthi({supabase,expectedRole:"admin"});
+
   loginFields.hidden=true;recoveryFields.hidden=true;loginBtn.hidden=true;resetBtn.hidden=true;logoutBtn.hidden=false;
   workspace.hidden=false;
   if(!adminLiveChannel)startAdminLiveSync();
-  say("Founder/Admin session verified. Secure live modules are loading.");
+  say(role==="admin"?"Super Admin session verified. Secure live modules are loading.":"Department Admin session verified. Assigned read-only modules are loading.");
   await loadModule(activeModule);
  }finally{verifyInFlight=false;}
 }
