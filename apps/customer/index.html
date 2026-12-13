@@ -964,29 +964,40 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     $("resetPasswordForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const password = $("resetCustomerPassword").value, confirm = $("resetCustomerPasswordConfirm").value;
+      if (!passwordRecoveryReady) return status("Open the latest password reset link from your email in the TaskBuddy app first.");
       if (password.length < 12 || password !== confirm) return status("Use a password of at least 12 characters and confirm it correctly.");
       const button = $("saveCustomerPassword"); busy(button, true);
       try {
         const { error } = await supabase.auth.updateUser({ password });
         if (error) throw error;
         await supabase.auth.signOut();
+        passwordRecoveryReady = false;
         $("resetCustomerPassword").value = ""; $("resetCustomerPasswordConfirm").value = "";
-        show("loginStep"); status("Password updated. Sign in with your new password.", "ok");
+        show("loginStep"); status("Password updated successfully. Sign in with your new password.", "ok");
       } catch (error) { status(error.message || "Password could not be updated."); }
       finally { busy(button, false, "Save password"); }
     });
 
+    let passwordRecoveryReady = false;
     if (isNativeCustomerApp) {
       try {
         const { App } = await import("https://cdn.jsdelivr.net/npm/@capacitor/app@9.0.0/+esm");
         const completeEmailCallback = async (url) => {
           if (!url || !url.startsWith("taskbuddy://auth/callback")) return;
           try {
+            const callbackUrl = new URL(url);
+            const recoveryRequested = callbackUrl.searchParams.get("type") === "recovery" || callbackUrl.hash.includes("type=recovery");
             const { error } = await supabase.auth.exchangeCodeForSession(url);
             if (error) throw error;
             const { data: { session } } = await supabase.auth.getSession();
+            if (recoveryRequested || passwordRecoveryReady) {
+              passwordRecoveryReady = true;
+              show("resetPasswordForm");
+              status("Password reset link verified. Enter and confirm your new password.", "ok");
+              return;
+            }
             if (session) await finishCustomerSignup();
-          } catch (error) { show("loginStep"); status(error?.message || "Email verification could not be completed."); }
+          } catch (error) { show("loginStep"); status(error?.message || "The password reset or verification link could not be opened. Request a fresh link and try again."); }
         };
         await App.addListener("appUrlOpen", ({ url }) => completeEmailCallback(url));
         const launch = await App.getLaunchUrl();
@@ -995,7 +1006,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     }
 
     supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "PASSWORD_RECOVERY") setTimeout(() => show("resetPasswordForm"), 0);
+      if (event === "PASSWORD_RECOVERY") {
+        passwordRecoveryReady = true;
+        setTimeout(() => { show("resetPasswordForm"); status("Enter and confirm your new password.", "ok"); }, 0);
+      }
       if (event === "SIGNED_IN" || event === "USER_UPDATED") {
         if (session?.user) {
           refreshCustomerEmailNotice(session.user);
