@@ -117,12 +117,14 @@ Deno.serve(async (req: Request) => {
 
     const { data: verifiedChallenge, error: challengeError } = await supabase
       .from("taskbuddy_phone_otp_challenges")
-      .select("id,phone_e164,purpose,request_id,app_name,status,verified_at")
+      .select("id,phone_e164,purpose,request_id,app_name,status,verified_at,expires_at,consumed_at,invalidated_at")
       .eq("id", challengeId).maybeSingle();
     const verifiedAt = verifiedChallenge?.verified_at ? new Date(verifiedChallenge.verified_at).getTime() : 0;
     if (challengeError || !verifiedChallenge || verifiedChallenge.phone_e164 !== phone ||
         verifiedChallenge.purpose !== app + "_signup" || verifiedChallenge.request_id !== requestId ||
         verifiedChallenge.app_name !== app || verifiedChallenge.status !== "consumed" ||
+        !verifiedChallenge.consumed_at || verifiedChallenge.invalidated_at ||
+        !verifiedChallenge.expires_at || new Date(verifiedChallenge.expires_at).getTime() <= Date.now() ||
         !verifiedAt || verifiedAt < Date.now() - 30 * 60_000) {
       return json({ error: "Mobile OTP verification has expired. Please request and verify a new OTP." }, 400, origin);
     }
@@ -162,10 +164,14 @@ Deno.serve(async (req: Request) => {
     const { data: existingProfile, error: profileReadError } = await supabase.from(table)
       .select("user_id").eq("user_id", userId).maybeSingle();
     if (profileReadError) throw profileReadError;
+    if (existing && !existingProfile) { createdUserId = userId; createdInThisRequest = true; }
     if (!existingProfile) {
       const { error: profileInsertError } = await supabase.from(table).insert({ user_id: userId, ...profile });
       if (profileInsertError) throw profileInsertError;
     }
+    const { error: challengeCompleteError } = await supabase.from("taskbuddy_phone_otp_challenges")
+      .update({ status: "signup_completed" }).eq("id", challengeId).eq("status", "consumed");
+    if (challengeCompleteError) throw challengeCompleteError;
 
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
