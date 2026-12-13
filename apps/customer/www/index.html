@@ -362,11 +362,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     }
     function savePendingProfile() {
       const p = { first_name:$("first").value.trim(), last_name:$("last").value.trim(), date_of_birth:$("dob").value };
-      sessionStorage.setItem("taskbuddy_pending_customer_profile", JSON.stringify(p));
+      localStorage.setItem("taskbuddy_pending_customer_profile", JSON.stringify(p));
     }
     function restorePendingProfile() {
       try {
-        const p = JSON.parse(sessionStorage.getItem("taskbuddy_pending_customer_profile") || "null");
+        const p = JSON.parse(localStorage.getItem("taskbuddy_pending_customer_profile") || "null");
         if(p){ $("first").value=p.first_name||""; $("last").value=p.last_name||""; $("dob").value=p.date_of_birth||""; return p; }
       } catch {}
       return null;
@@ -835,7 +835,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         date_of_birth: pending.date_of_birth
       }, { onConflict: "user_id" });
       if (saveError) throw saveError;
-      sessionStorage.removeItem("taskbuddy_pending_customer_profile");
+      localStorage.removeItem("taskbuddy_pending_customer_profile");
       $("dashGreeting").textContent = "Welcome, " + pending.first_name;
       show("dashboard");
       status("Account created successfully.", "ok");
@@ -859,7 +859,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       if (userError) return status(userError.message);
       if (!user?.phone_confirmed_at || !hasTaskBuddyRole(user, "customer")) return status("Verify your mobile number before creating your account.");
       const pending = { first_name: $("first").value.trim(), last_name: $("last").value.trim(), date_of_birth: $("dob").value, email };
-      sessionStorage.setItem("taskbuddy_pending_customer_profile", JSON.stringify(pending));
+      localStorage.setItem("taskbuddy_pending_customer_profile", JSON.stringify(pending));
       const button = $("createCustomerAccount"); busy(button, true);
       try {
         const attributes = { password, data: { first_name: pending.first_name, last_name: pending.last_name, date_of_birth: pending.date_of_birth, taskbuddy_app: "customer" } };
@@ -885,7 +885,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       const email = $("signupEmail").value.trim().toLowerCase();
       if (!email) return status("Enter your email address first.");
       try {
-        const { error } = await supabase.auth.resend({ type: "email_change", email });
+        const { error } = await supabase.auth.resend({ type: "email_change", email, options: { emailRedirectTo: customerEmailRedirect } });
         if (error) throw error;
         status("A new verification email has been requested.", "ok");
       } catch (error) { status(error.message || "Verification email could not be resent."); }
@@ -984,7 +984,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         const { data: { user }, error } = await supabase.auth.getUser();
         if (error) throw error;
         if (!user) { show("loginStep"); return; }
-        if (sessionStorage.getItem("taskbuddy_pending_customer_profile")) {
+        if (localStorage.getItem("taskbuddy_pending_customer_profile")) {
           const completed = await finishCustomerSignup();
           if (completed) return;
           show("profileForm"); return;
