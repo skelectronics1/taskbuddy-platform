@@ -491,12 +491,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       });
     });
     // Customer booking intake: validates active service coverage before saving a requested booking.
-    // Add a restricted Google Maps browser key here after enabling Maps JavaScript API + Geocoding API.
-    // Keep HTTP referrer restrictions limited to the TaskBuddy production domain.
-    const GOOGLE_MAPS_API_KEY = "";
-    let googleMap = null, googleMarker = null, googleGeocoder = null;
     let selectedLocation = null;
-    let googleMapsLoading = null;
 
     function showPermissionIntroOnce() {
       try {
