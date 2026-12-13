@@ -615,10 +615,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         $("serviceSelection").innerHTML = "<strong>Bookings are currently paused</strong>TaskBuddy is not accepting new bookings right now. Your existing bookings remain available in My Bookings.";
         bookingDraft.classList.add("hidden");
       } else if (!visible) {
-        $("serviceSelection").innerHTML = "<strong>TaskBuddy launch is being prepared</strong>Services appear here only after Founder activates the category, service area and area-wise service booking controls.";
+        $("serviceSelection").innerHTML = "<strong>No services available yet</strong>Services will appear here when they are available in your area.";
         bookingDraft.classList.add("hidden");
       } else {
-        $("serviceSelection").innerHTML = "<strong>Live services available</strong>Only services enabled by Founder for at least one active area are shown. Final availability is checked again by the secure booking backend.";
+        $("serviceSelection").innerHTML = "<strong>Available services</strong>Choose a service to check availability in your area.";
       }
     }
     document.querySelectorAll(".service-card").forEach(card => {
@@ -695,18 +695,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           payment_status: "pending"
         }).select("id,booking_number,booking_status,created_at").single();
         if (bookingError) throw bookingError;
-        let dispatchMessage="Partner matching is awaiting Founder/Admin review.";
+        let dispatchMessage="Partner matching is pending.";
         try{
           const {data:dispatch,error:dispatchError}=await supabase.functions.invoke("taskbuddy-booking-dispatch",{body:{booking_id:booking.id}});
           if(dispatchError)throw dispatchError;
           dispatchMessage=dispatch?.message||((dispatch?.matched_count||0)+" matching Partners notified.");
-        }catch(dispatchError){console.warn("[TaskBuddy] Booking saved but automatic Partner dispatch did not complete:",dispatchError);dispatchMessage="Your request is saved. Founder/Admin can dispatch it to eligible Partners.";}
+        }catch(dispatchError){console.warn("[TaskBuddy] Booking saved but automatic Partner dispatch did not complete:",dispatchError);dispatchMessage="Your request is saved. Partner matching is pending.";}
         bookingReview.replaceChildren();
         const heading=document.createElement("strong");
         heading.textContent="Request successfully submitted";
         bookingReview.appendChild(heading);
         const detail=document.createElement("p");
-        detail.textContent="TaskBuddy request #" + booking.booking_number + " is saved. "+dispatchMessage+" Final scope and price are confirmed by Founder/Admin before payment.";
+        detail.textContent="TaskBuddy request #" + booking.booking_number + " is saved. "+dispatchMessage+" Final scope and price will be confirmed before payment.";
         bookingReview.appendChild(detail);
         bookingReview.classList.remove("hidden");
         $("bookingRequestForm").reset();
@@ -758,7 +758,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           const title=document.createElement("strong");title.textContent="#"+row.booking_number+" · "+(names.get(row.service_category_id)||"TaskBuddy service");
           const detail=document.createElement("small");detail.textContent=new Date(row.created_at).toLocaleString()+" · "+row.requested_date+" "+String(row.requested_time||"").slice(0,5);
           const desc=document.createElement("p");desc.textContent=row.task_description||"";
-          if(row.required_skill_name){const skill=document.createElement("small");skill.textContent="Specialist skill requested: "+row.required_skill_name+" · Admin-approved Partner document required";item.appendChild(skill);}
+          if(row.required_skill_name){const skill=document.createElement("small");skill.textContent="Specialist skill requested: "+row.required_skill_name+" · Verified Partner document required";item.appendChild(skill);}
           const state=document.createElement("span");state.className="demo-pill";state.textContent=String(row.booking_status||"requested").replaceAll("_"," ").toUpperCase();
           const pay=document.createElement("small");pay.textContent="Payment: "+String(row.payment_status||"pending").replaceAll("_"," ")+" · Total: ₹"+Number(row.estimated_total||0).toFixed(2)+" (Base ₹"+Number(row.estimated_subtotal||0).toFixed(2)+" + Platform Fee ₹"+Number(row.platform_fee||0).toFixed(2)+" + GST ₹"+Number(row.gst_amount||0).toFixed(2)+")";
           item.append(title,detail,desc,state,pay);
@@ -779,16 +779,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           }
           if(["requested","matching","assigned"].includes(row.booking_status)){
             const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Cancel request";
-            cancel.addEventListener("click",async()=>{if(!window.confirm("Cancel this TaskBuddy booking request?"))return;cancel.disabled=true;try{const {error}=await supabase.from("bookings").update({booking_status:"cancelled",cancellation_reason:"Cancelled by Customer in the app.",updated_at:new Date().toISOString()}).eq("id",row.id);if(error)throw error;status("Booking cancelled. Admin and Partner receive the update.","ok");await loadMyBookings();}catch(e){status(e.message||"Booking could not be cancelled.");cancel.disabled=false;}});
+            cancel.addEventListener("click",async()=>{if(!window.confirm("Cancel this TaskBuddy booking request?"))return;cancel.disabled=true;try{const {error}=await supabase.from("bookings").update({booking_status:"cancelled",cancellation_reason:"Cancelled by Customer in the app.",updated_at:new Date().toISOString()}).eq("id",row.id);if(error)throw error;status("Booking cancelled. Your Partner receives the update.","ok");await loadMyBookings();}catch(e){status(e.message||"Booking could not be cancelled.");cancel.disabled=false;}});
             item.appendChild(cancel);
           }
           if(Number(row.estimated_total||0)>0 && row.booking_status!=="cancelled"){
             const quote=document.createElement("div");quote.className="notice";quote.style.marginTop="8px";
-            quote.textContent="Founder quote: Base ₹"+Number(row.estimated_subtotal||0).toFixed(2)+" + Platform fee ₹"+Number(row.platform_fee||0).toFixed(2)+" + GST ₹"+Number(row.gst_amount||0).toFixed(2)+" = Total ₹"+Number(row.estimated_total||0).toFixed(2)+". Advance: "+Number(row.advance_percent||50)+"%.";
+            quote.textContent="TaskBuddy quote: Base ₹"+Number(row.estimated_subtotal||0).toFixed(2)+" + Platform fee ₹"+Number(row.platform_fee||0).toFixed(2)+" + GST ₹"+Number(row.gst_amount||0).toFixed(2)+" = Total ₹"+Number(row.estimated_total||0).toFixed(2)+". Advance: "+Number(row.advance_percent||50)+"%.";
             item.appendChild(quote);
             if(!row.quote_approved_at){
               const approve=document.createElement("button");approve.type="button";approve.textContent="Review & approve final quote";approve.style.marginTop="8px";
-              approve.addEventListener("click",async()=>{if(!window.confirm("I have reviewed and approve the final TaskBuddy scope and price of ₹"+Number(row.estimated_total||0).toFixed(2)+". Continue?"))return;approve.disabled=true;try{const {error}=await supabase.from("bookings").update({quote_approved_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",row.id).is("quote_approved_at",null);if(error)throw error;status("Final quote approved. Payment remains disabled until Founder enables the gateway.","ok");await loadMyBookings();}catch(e){status(e.message||"Quote approval could not be saved.");approve.disabled=false;}});
+              approve.addEventListener("click",async()=>{if(!window.confirm("I have reviewed and approve the final TaskBuddy scope and price of ₹"+Number(row.estimated_total||0).toFixed(2)+". Continue?"))return;approve.disabled=true;try{const {error}=await supabase.from("bookings").update({quote_approved_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",row.id).is("quote_approved_at",null);if(error)throw error;status("Final quote approved. Payment is not available yet.","ok");await loadMyBookings();}catch(e){status(e.message||"Quote approval could not be saved.");approve.disabled=false;}});
               item.appendChild(approve);
             }else{const approved=document.createElement("small");approved.textContent="Quote approved by you on "+new Date(row.quote_approved_at).toLocaleString()+".";item.appendChild(approved);}
           }
