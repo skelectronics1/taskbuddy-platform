@@ -3,7 +3,7 @@
   "short_name": "TaskBuddy Admin",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#07172b",
-  "theme_color": "#07172b",
+  "background_color": "#0b2450",
+  "theme_color": "#0b2450",
   "icons": [{"src":"./taskbuddy-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
 }
