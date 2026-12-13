@@ -973,7 +973,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         const recoveryRequested = type === "recovery" || callbackUrl.hash.includes("type=recovery");
         const tokenHash = callbackUrl.searchParams.get("token_hash");
         if (tokenHash) {
-          const verifyType = type === "signup" ? "signup" : type === "email_change" ? "email_change" : type;
+          const verifyType = type;
           if (!verifyType) throw new Error("Verification link type is missing. Request a fresh email.");
           const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: verifyType });
           if (error) throw error;
