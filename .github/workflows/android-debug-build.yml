@@ -115,7 +115,7 @@ jobs:
           path = Path("apps/customer/android/app/src/main/AndroidManifest.xml")
           manifest = path.read_text()
           if 'android:scheme="taskbuddy"' not in manifest:
-              pattern = r'(<activity\\b[^>]*android:name="\\.MainActivity"[^>]*>)'
+              pattern = r'(<activity\b[^>]*android:name="\.MainActivity"[^>]*>)'
               match = re.search(pattern, manifest)
               if not match:
                   raise SystemExit("Customer MainActivity not found in AndroidManifest.xml")
@@ -139,7 +139,7 @@ jobs:
           path = Path("apps/partner/android/app/src/main/AndroidManifest.xml")
           manifest = path.read_text()
           if 'android:scheme="taskbuddypartner"' not in manifest:
-              pattern = r'(<activity\\b[^>]*android:name="\\.MainActivity"[^>]*>)'
+              pattern = r'(<activity\b[^>]*android:name="\.MainActivity"[^>]*>)'
               match = re.search(pattern, manifest)
               if not match:
                   raise SystemExit("Partner MainActivity not found in AndroidManifest.xml")
