@@ -97,20 +97,36 @@ async function requireSuperAdmin(req: Request) {
 }
 async function recordEvent(event: Record<string, unknown>) {
   const appId = String(event.app_id ?? "");
-  const deviceId = String(event.device_id ?? "");
+  const deviceValue = event.device_id;
+  const deviceId = typeof deviceValue === "string" ? deviceValue : String((deviceValue as { deviceId?: unknown } | null)?.deviceId ?? "");
   const action = String(event.action ?? "");
-  if (!APP_ASSETS[appId] || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(deviceId) || !CAPGO_ACTIONS.has(action)) return;
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (!APP_ASSETS[appId] || !uuidPattern.test(deviceId) || !CAPGO_ACTIONS.has(action)) {
+    console.warn("[TaskBuddy OTA] Rejected malformed updater telemetry.", { app_id: appId, action, has_device_id: Boolean(deviceId) });
+    return false;
+  }
   const safe = {
-    app_id: appId, device_id: deviceId, action,
+    app_id: appId,
+    device_id: deviceId,
+    action,
     version_name: String(event.version_name ?? "").slice(0,80) || null,
     version_build: String(event.version_build ?? "").slice(0,80) || null,
     platform: String(event.platform ?? "").slice(0,24) || null,
     plugin_version: String(event.plugin_version ?? "").slice(0,40) || null,
     percent: Number.isFinite(Number(event.percent)) ? Math.max(0,Math.min(100,Number(event.percent))) : null,
-    metadata: { is_emulator: Boolean(event.is_emulator), is_prod: Boolean(event.is_prod) },
+    metadata: {
+      is_emulator: Boolean(event.is_emulator),
+      is_prod: Boolean(event.is_prod),
+      version_os: String(event.version_os ?? "").slice(0,40) || null,
+    },
   };
   const response = await db("taskbuddy_ota_device_events", { method: "POST", body: JSON.stringify(safe) });
-  if (!response.ok) throw new Error("Could not store OTA device event.");
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    console.error("[TaskBuddy OTA] Device event insert failed.", { app_id: appId, action, status: response.status, detail: detail.slice(0,500) });
+    throw new Error("Could not store OTA device event.");
+  }
+  return true;
 }
 
 Deno.serve(async (req: Request) => {
@@ -120,8 +136,8 @@ Deno.serve(async (req: Request) => {
     const body = await req.json().catch(() => ({}));
     // Capgo statsUrl posts lifecycle events to this same endpoint.
     if (body?.device_id && body?.action) {
-      await recordEvent(body);
-      return json({ status: "ok" });
+      const stored = await recordEvent(body);
+      return stored ? json({ status: "ok" }) : new Response(JSON.stringify({ error: "invalid_telemetry_event" }), { status: 400, headers: cors });
     }
     // The private Admin UI uses this action to discover published, but not yet approved, bundles.
     if (body?.action === "catalog") {
@@ -161,7 +177,10 @@ Deno.serve(async (req: Request) => {
     const percent = Math.max(0, Math.min(100, Number(approved.rollout_percent ?? 0)));
     if (percent <= 0 || cohort(deviceId) >= percent) return noUpdate("This device is not in the currently approved rollout cohort.");
     return json({ version, url, checksum });
-  } catch (_error) {
+  } catch (error) {
+    console.error("[TaskBuddy OTA] Request failed safely.", {
+      message: error instanceof Error ? error.message : String(error),
+    });
     return noUpdate("Update check failed safely; the installed app will continue to work.");
   }
 });
