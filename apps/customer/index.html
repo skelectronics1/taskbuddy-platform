@@ -1109,6 +1109,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         ]);
         if (profileError) throw profileError;
         if (bookingError) throw bookingError;
+        const active = document.activeElement;
+        const customerEditing = !!active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) && !!active.closest("#dashboard form");
+        const bookingDraftHasWork = !!$("bookingRequestForm") && [...$("bookingRequestForm").querySelectorAll("input,textarea,select")].some(el => String(el.value || "").trim() !== "");
+        if (customerEditing || bookingDraftHasWork) {
+          customerSyncBadge.textContent = "Live data received · Your current screen and unsaved work are being preserved.";
+          customerSyncBadge.dataset.sync = "deferred";
+          return;
+        }
         if (profile) $("dashGreeting").textContent = "Welcome, " + (profile.first_name || "Customer");
         await loadCustomerCatalog();
         customerSyncBadge.textContent = "Live sync connected · " + (bookingCount ?? 0) + " bookings · Updated " + new Date().toLocaleTimeString();
