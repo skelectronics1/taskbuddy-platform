@@ -27,7 +27,9 @@ const required = [
   "apps/customer/diagnostics.js", "apps/partner/diagnostics.js", "apps/founder/diagnostics.js",
   "supabase/functions/taskbuddy-error-ingest/index.ts",
   "supabase/migrations/20261212231020_taskbuddy_central_error_diagnostics.sql",
-  "apps/founder/www/admin.js", "apps/founder/www/booking-controls.js"
+  "apps/founder/www/admin.js", "apps/founder/www/booking-controls.js",
+  "apps/customer/notifications.js", "apps/partner/notifications.js", "apps/founder/notifications.js",
+  "apps/customer/www/notifications.js", "apps/partner/www/notifications.js", "apps/founder/www/notifications.js"
 ];
 for (const p of required) exists(p) ? ok(`file exists: ${p}`) : fail(`missing required file: ${p}`);
 
@@ -70,6 +72,7 @@ for (const fn of ["bootstrap-founder-admin","saarthi-chat","saarthi-alert-ingest
 const jsFiles = [
   "apps/customer/saarthi-widget.js", "apps/partner/saarthi-widget.js", "apps/founder/saarthi-widget.js",
   "apps/customer/diagnostics.js", "apps/partner/diagnostics.js", "apps/founder/diagnostics.js",
+  "apps/customer/notifications.js", "apps/partner/notifications.js", "apps/founder/notifications.js",
   "apps/founder/admin.js"
 ].filter(exists);
 for (const file of jsFiles) {
@@ -82,15 +85,20 @@ for (const app of ["customer","partner","founder"]) {
   const source = `apps/${app}/diagnostics.js`, web = `apps/${app}/www/diagnostics.js`;
   if (exists(source) && exists(web) && read(source) === read(web)) ok(`${app} diagnostics source and web/Android copy match`);
   else fail(`${app} diagnostics source/www copy missing or out of sync`);
+  const ns = `apps/${app}/notifications.js`, nw = `apps/${app}/www/notifications.js`;
+  if (exists(ns) && exists(nw) && read(ns) === read(nw)) ok(`${app} notifications source and web/Android copy match`);
+  else fail(`${app} notifications source/www copy missing or out of sync`);
 }
 if (exists("apps/founder/admin.js") && exists("apps/founder/www/admin.js") && read("apps/founder/admin.js") === read("apps/founder/www/admin.js")) ok("Founder Admin JS source and web/Android copy match");
 else fail("Founder Admin JS source/www copy missing or out of sync");
-if (read("scripts/write-web-version.mjs").includes('"diagnostics.js"')) ok("Customer Pages build copies the diagnostics module");
-else fail("Customer Pages build does not copy diagnostics.js");
+if (read("scripts/write-web-version.mjs").includes('"diagnostics.js"') && read("scripts/write-web-version.mjs").includes('"notifications.js"')) ok("Pages builds copy diagnostics and notification modules");
+else fail("Pages builds do not copy all shared runtime modules");
 for (const app of ["customer","partner"]) {
   const html = read(`apps/${app}/index.html`);
   if (html.includes("initTaskBuddyDiagnostics")) ok(`${app} app initializes central diagnostics`);
   else fail(`${app} app does not initialize central diagnostics`);
+  if (html.includes("mountTaskBuddyNotifications")) ok(`${app} app initializes secure notifications`);
+  else fail(`${app} app does not initialize secure notifications`);
 }
 if (read("apps/founder/admin.js").includes("initTaskBuddyDiagnostics") && read("apps/founder/index.html").includes("data-module=\"diagnostics\"")) ok("Founder Admin initializes diagnostics and exposes the private Diagnostics module");
 else fail("Founder Admin diagnostics module is not wired");
