@@ -7,22 +7,22 @@
   },
   "apps": {
     "customer": {
-      "version": "0.1.23",
-      "versionCode": 24,
-      "platform": "Android",
-      "releaseNotes": "Customer v0.1.23: PKCE-independent token-hash email verification; synchronized package, web and APK versions."
-    },
-    "partner": {
-      "version": "0.1.26",
-      "versionCode": 27,
-      "platform": "Android",
-      "releaseNotes": "Partner v0.1.26: PKCE-independent token-hash email verification; synchronized package, web and APK versions."
-    },
-    "founderAdmin": {
-      "version": "0.2.24",
+      "version": "0.1.24",
       "versionCode": 25,
       "platform": "Android",
-      "releaseNotes": "Testing build: shared Main Backend, Admin controls, KYC review and release hardening."
+      "releaseNotes": "Customer v0.1.24: OTA auto-apply disabled to prevent stale bundle rollback; native APK is authoritative."
+    },
+    "partner": {
+      "version": "0.1.27",
+      "versionCode": 28,
+      "platform": "Android",
+      "releaseNotes": "Partner v0.1.27: OTA auto-apply disabled to prevent stale bundle rollback; native APK is authoritative."
+    },
+    "founderAdmin": {
+      "version": "0.2.25",
+      "versionCode": 26,
+      "platform": "Android",
+      "releaseNotes": "Founder/Admin v0.2.25: OTA auto-apply disabled to prevent stale bundle rollback; native APK is authoritative."
     },
     "adminWebsite": {
       "version": "0.1.0",
