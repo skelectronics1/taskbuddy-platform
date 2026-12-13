@@ -1027,6 +1027,13 @@ async function syncPartnerNow(){
  try{
   const {data:{session}}=await supabase.auth.getSession(),user=session?.user;
   if(!user||!isTaskBuddyAppRole(user,"partner"))return;
+  const active=document.activeElement;
+  const partnerEditing=!!active&&/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)&&!!active.closest("#partner-workspace");
+  if(partnerEditing){
+   partnerSyncBadge.textContent="Live data received · Your current screen and unsaved profile details are being preserved.";
+   partnerSyncBadge.dataset.sync="deferred";
+   return;
+  }
   const flags=await loadPartnerFeatureFlags();
   if(!flags.partner_app){$("partner-workspace").hidden=true;$("personalKycCard").hidden=true;$("essentialSkillsSection").classList.add("hidden");$("partner-profile-card").hidden=true;$("homeNotice").textContent="Partner services are temporarily unavailable. Contact TaskBuddy support for updates.";return;}
   $("personalKycCard").hidden=false;
