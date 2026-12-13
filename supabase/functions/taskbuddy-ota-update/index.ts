@@ -31,6 +31,24 @@ function compareSemver(a: string, b: string): number {
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+const CAPGO_ACTIONS = new Set([
+  "app_ready","delete","reset","set","get","set_fail","update_fail","download_fail",
+  "windows_path_fail","canonical_path_fail","directory_path_fail","unzip_fail","low_mem_fail",
+  "download_0","download_10","download_20","download_30","download_40","download_50","download_60","download_70","download_80","download_90","download_complete","decrypt_fail",
+  "app_moved_to_foreground","app_moved_to_background","uninstall","needPlanUpgrade","missingBundle","noNew",
+  "disablePlatformIos","disablePlatformAndroid","disableAutoUpdateToMajor","cannotUpdateViaPrivateChannel",
+  "disableAutoUpdateToMinor","disableAutoUpdateToPatch","channelMisconfigured","disableAutoUpdateMetadata",
+  "disableAutoUpdateUnderNative","disableDevBuild","disableEmulator","disablePlatformElectron","disableProdBuild",
+  "disableDevice","customIdBlocked","cannotGetBundle","checksum_fail","checksum_required","NoChannelOrOverride",
+  "setChannel","getChannel","rateLimited","disableAutoUpdate","keyMismatch","ping","InvalidIp",
+  "blocked_by_server_url","download_manifest_start","download_manifest_complete","download_zip_start",
+  "download_zip_complete","download_manifest_file_fail","download_manifest_checksum_fail",
+  "download_manifest_brotli_fail","backend_refusal","app_crash","app_crash_native","app_anr",
+  "app_killed_low_memory","app_killed_excessive_resource_usage","app_initialization_failure","app_memory_warning",
+  "webview_javascript_error","webview_unhandled_rejection","webview_resource_error","webview_security_policy_violation",
+  "webview_unclean_restart","webview_render_process_gone","webview_content_process_terminated",
+  "os_version_changed","native_app_version_changed"
+]);
 async function db(path: string, init: RequestInit = {}) {
   if (!supabaseUrl || !serviceKey) throw new Error("OTA database service is not configured.");
   return fetch(`${supabaseUrl}/rest/v1/${path}`, {
@@ -81,7 +99,7 @@ async function recordEvent(event: Record<string, unknown>) {
   const appId = String(event.app_id ?? "");
   const deviceId = String(event.device_id ?? "");
   const action = String(event.action ?? "");
-  if (!APP_ASSETS[appId] || !/^[A-Za-z0-9._:-]{8,128}$/.test(deviceId) || !/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(action)) return;
+  if (!APP_ASSETS[appId] || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(deviceId) || !CAPGO_ACTIONS.has(action)) return;
   const safe = {
     app_id: appId, device_id: deviceId, action,
     version_name: String(event.version_name ?? "").slice(0,80) || null,
@@ -121,7 +139,7 @@ Deno.serve(async (req: Request) => {
     const appId = String(body?.app_id ?? "");
     if (!APP_ASSETS[appId]) return noUpdate("Unknown TaskBuddy app ID.");
     const deviceId = String(body?.device_id ?? "");
-    if (!/^[A-Za-z0-9._:-]{8,128}$/.test(deviceId)) return noUpdate("Device identity is unavailable; update check safely skipped.");
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(deviceId)) return noUpdate("Device identity is unavailable; update check safely skipped.");
     const nativeVersionCode = Number(body?.version_code ?? 0);
     const currentVersion = String(body?.version_name ?? "builtin");
     if (currentVersion === "builtin") return noUpdate("OTA updates are paused for embedded native bundles. The installed APK is authoritative.");
