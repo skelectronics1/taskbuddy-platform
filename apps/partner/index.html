@@ -127,19 +127,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <div id="home" class="hidden home">
 <div class="notice" id="homeNotice">Partner account authenticated.</div>
 <h2 id="welcome">Partner Dashboard</h2>
-<div class="home-card"><strong>Account & activation</strong><p id="registrationStatus">Partner KYC provider is paused. Complete your profile and skills; live availability and jobs unlock only after Admin verification and activation.</p></div>
+<div class="home-card"><strong>Account & activation</strong><p id="registrationStatus">Complete your profile and skills. Live jobs become available after verification and activation.</p></div>
 <div class="home-card" id="personalKycCard">
  <strong>1. Personal KYC</strong><p id="personalKycStatus">Checking your private KYC status…</p>
  <div id="personalKycForm" class="notice hidden">
   <strong>API-based Personal KYC</strong>
   <p>Aadhaar, PAN and Driving Licence will be verified through the APITxT DigiLocker consent flow. Manual identity-document uploads are disabled. You can continue using your Partner Dashboard while verification is pending.</p>
-  <p class="hint">DigiLocker provider connection is being configured. Do not upload or send identity documents through chat.</p>
+  <p class="hint">Use the secure verification flow when it becomes available. Never share identity documents in chat.</p>
  </div>
 </div>
 
 <div class="home-card" id="partner-live-photo-card">
  <strong>2. KYC Live Photo</strong>
- <p>Take a current photo using your camera. Gallery and file upload are not available. Admin reviews this photo with your KYC.</p>
+ <p>Take a current photo using your camera. Gallery and file upload are not available. Your KYC review includes this photo.</p>
  <video id="partner-live-photo-video" playsinline autoplay muted class="hidden" style="width:100%;max-height:280px;object-fit:cover;border-radius:14px;background:#000"></video>
  <canvas id="partner-live-photo-canvas" class="hidden"></canvas>
  <img id="partner-live-photo-preview" class="hidden" alt="Captured KYC live photo" style="width:100%;max-height:280px;object-fit:contain;border-radius:14px">
@@ -150,7 +150,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 <div class="home-card hidden" id="essentialSkillsSection">
  <strong>2. Essential Skills</strong>
- <p>All Partners must declare which core tasks they can safely perform. This declaration is separate from Personal KYC and is reviewed by Founder/Admin before activation.</p>
+ <p>All Partners must declare which core tasks they can safely perform. This declaration is separate from Personal KYC and is reviewed by before activation.</p>
  <form id="basicSkillsForm" class="notice">
   <strong>Mandatory basic skill declaration</strong>
   <label class="check"><input type="checkbox" data-basic-skill="cleaning_support"> Cleaning support (Customer supplies all cleaning materials/tools)</label>
@@ -185,7 +185,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <strong style="font-size:18px">Partner Live Workstation</strong>
  <p>Live job requests, accepted bookings, availability, service coverage and your TaskBuddy rules.</p>
  <div id="partner-work-status" class="notice">Connecting secure Partner workspace…</div>
- <div class="home-card" id="partner-profile-card"><strong>My Partner Profile</strong><p class="hint">Keep your service city, vehicle and opt-in details current. Founder controls activation separately.</p>
+ <div class="home-card" id="partner-profile-card"><strong>My Partner Profile</strong><p class="hint">Keep your service city, vehicle and preferences up to date. Activation is completed after verification.</p>
   <form id="partner-profile-edit-form">
    <label for="partnerProfileName">Full name</label><input id="partnerProfileName" maxlength="120" required>
    <label for="partnerProfileCity">City</label><input id="partnerProfileCity" maxlength="100" required>
@@ -221,10 +221,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <div class="home-card"><strong>Availability</strong><p id="partner-availability-label">Availability is controlled by verified onboarding and Founder policy.</p><button id="partner-availability-toggle" type="button" class="secondary" disabled>Go Online</button></div>
  <div class="home-card"><strong>New job requests</strong><p class="hint">Only bookings matching your approved service, active area and eligibility are shown. First eligible acceptance wins.</p><div id="partner-offers-list" class="hint">Loading requests…</div></div>
  <div class="home-card" id="partner-job-history-card"><strong>My assigned bookings</strong><div id="partner-assigned-list" class="hint">Loading bookings…</div></div>
- <div class="home-card" id="partner-preferences-card"><strong>Work preferences</strong><p class="hint">Select only services you can safely perform and areas you can serve. Founder activates the public coverage.</p><div id="partner-preferences" class="hint">Loading active services and areas…</div></div>
+ <div class="home-card" id="partner-preferences-card"><strong>Work preferences</strong><p class="hint">Select only services you can safely perform and areas you can serve. Available services and areas appear here when enabled.</p><div id="partner-preferences" class="hint">Loading active services and areas…</div></div>
  <div class="home-card" id="partner-earnings-card"><strong>My earnings ledger</strong><div id="partner-earnings" class="hint">No verified payout data loaded.</div></div>
  <div class="home-card" id="partner-rules-card"><strong>Partner rules & safety</strong><ul class="hint" style="padding-left:20px;line-height:1.7"><li>Accept only tasks you can complete safely and honestly.</li><li>Customer must approve scope, time, price or Partner changes before work changes.</li><li>Cleaning materials are supplied by Customer; shifting truck/tempo is arranged by Customer.</li><li>Pickup/drop launch eligibility is cycle or 2-wheeler only; no 3/4-wheeler.</li><li>Driving is only in the Customer-owned vehicle with matching valid licence.</li><li>Pet care is opt-in only. Bank tasks, utility bills and materials-purchase errands are excluded.</li><li>Never ask Customer for off-platform payment; record every approved cash transaction.</li><li>Do not mark work complete before Customer completion confirmation/OTP.</li></ul></div>
- <div class="home-card" id="partner-about-card"><strong>About TaskBuddy</strong><p>TaskBuddy — Everyday help. Trusted local partners. We connect Customers with eligible local Partners for Founder-approved everyday services. Booking availability, Partner activation, pricing and sensitive decisions remain under Founder/Admin control.</p><p><b>MSME / Udyam registration:</b> TASK BUDDY · Udyam No. UDYAM-BR-26-0108832 · Registered 14/12/2023 · Certificate classification: Micro · Major activity: Trading. Listed activities include household maintenance, cleaning, movers and packers, courier, web portal and pet care. Contact details and street address are kept private. Certificate details are added for testing; independent portal verification is pending.</p><a href="https://udyamregistration.gov.in/" target="_blank" rel="noopener noreferrer">Open official Udyam Registration portal</a><p class="hint">Never share Udyam OTP, Aadhaar OTP or portal password with anyone. TaskBuddy will not ask for them in chat.</p></div>
+ <div class="home-card" id="partner-about-card"><strong>About TaskBuddy</strong><p>TaskBuddy connects customers with trusted local Partners for everyday services.</p></div>
  <div class="home-card" id="partner-support-card"><strong>Partner Help & Feedback</strong><form id="partner-support-form"><label>Support subject</label><input name="subject" maxlength="160" required><label>Details</label><input name="description" maxlength="2000" required><button type="submit">Send support request</button></form><div><strong>My support requests</strong><div id="partner-support-history" class="hint">Loading support history…</div></div><form id="partner-feedback-form"><label>Feedback</label><input name="details" maxlength="2000" required><button type="submit" class="secondary">Submit feedback</button></form><div><strong>My feedback history</strong><div id="partner-feedback-history" class="hint">Loading feedback history…</div></div></div>
 </div>
 <nav id="partner-bottom-nav" class="tb-bottom-nav" aria-label="Partner main navigation"><button type="button" class="active" data-partner-nav="home"><span class="tb-nav-icon">⌂</span>Home</button><button type="button" data-partner-nav="jobs"><span class="tb-nav-icon">⚡</span>Jobs</button><button type="button" data-partner-nav="bookings"><span class="tb-nav-icon">▣</span>Bookings</button><button type="button" data-partner-nav="earnings"><span class="tb-nav-icon">₹</span>Earnings</button><button type="button" data-partner-nav="profile"><span class="tb-nav-icon">●</span>Profile</button><button type="button" data-partner-nav="support"><span class="tb-nav-icon">♡</span>Support</button></nav>
@@ -397,11 +397,11 @@ function partnerOtpErrorMessage(err,context="verify"){
   if(code.includes("otp_expired")||code.includes("token_expired")||/otp.*expired|expired.*otp/.test(message))return "OTP expire ho gaya hai. Naya OTP mangayein.";
   if(code==="wrong_code"){
     const remaining=Number(err?.attempts_remaining);
-    return Number.isFinite(remaining)?"Galat OTP hai. Sahi 6-digit OTP dobara dalein. "+remaining+" attempts baaki hain.":"Galat OTP hai. SMS mein aaya sahi 6-digit OTP dobara dalein.";
+    return Number.isFinite(remaining)?"Incorrect OTP. Enter the latest 6-digit code. "+remaining+" attempts baaki hain.":"Incorrect OTP. Enter the correct 6-digit code from your SMS.";
   }
-  if(code.includes("invalid_otp")||code.includes("otp_invalid")||/invalid.*(otp|token|code)|incorrect.*(otp|code)/.test(message))return "Galat OTP hai. SMS mein aaya sahi 6-digit OTP dalein.";
-  if(code.includes("rate_limit")||/rate.?limit|too many requests|too many attempts/.test(message))return context==="verify"?"OTP verification limit poori ho gayi. Thodi der baad naya OTP mangayein.":"OTP bhejne ki limit poori ho gayi. Kuch der baad try karein.";
-  return err?.message|| (context==="verify"?"OTP verify nahi ho paya. Dobara try karein.":"OTP bheja nahi ja saka. Thodi der baad try karein.");
+  if(code.includes("invalid_otp")||code.includes("otp_invalid")||/invalid.*(otp|token|code)|incorrect.*(otp|code)/.test(message))return "Incorrect OTP. Enter the correct 6-digit code from your SMS.";
+  if(code.includes("rate_limit")||/rate.?limit|too many requests|too many attempts/.test(message))return context==="verify"?"OTP verification limit reached. Wait a while, request a new code and try again.":"OTP send limit reached. Wait before requesting another SMS.";
+  return err?.message|| (context==="verify"?"OTP could not be verified. Check the code and try again.":"OTP could not be sent. Please try again shortly.");
 }
 $("phoneForm").addEventListener("submit",async e=>{
   e.preventDefault();clearStatus();
@@ -426,7 +426,7 @@ $("phoneForm").addEventListener("submit",async e=>{
       $("sentTo").textContent="OTP sent to "+phone;
       show("otpForm");
       startPartnerResendCooldown(30);
-      setStatus("OTP SMS mil gaya hai. Neeche aaya 6-digit OTP dalein.","ok");
+      setStatus("OTP SMS was delivered. Enter the 6-digit code.","ok");
     }catch{setStatus(partnerOtpErrorMessage(err,"send"));}
   }
   finally{busy($("sendOtp"),false,"Send OTP");}
@@ -450,7 +450,7 @@ $("resendOtp").addEventListener("click",async()=>{
       sessionStorage.setItem("taskbuddy_partner_otp_challenge_id",recovered.challenge_id);
       $("otp").value="";
       startPartnerResendCooldown(30);
-      setStatus("OTP SMS mil gaya hai. Neeche aaya 6-digit OTP dalein.","ok");
+      setStatus("OTP SMS was delivered. Enter the 6-digit code.","ok");
     }catch{setStatus(partnerOtpErrorMessage(err,"send"));}
   }
   finally{
@@ -649,7 +649,7 @@ async function loadPartnerOnboarding(){
  vehicleRcCard.hidden=!flags.partner_kyc_provider;
  $("personalKycStatus").textContent=flags.partner_kyc_provider
   ? "Partner KYC provider is enabled. Complete its configured verification flow when available; Admin activation remains separate."
-  : "Partner KYC provider is paused by Founder Admin. No Aadhaar/PAN/DL upload or provider check is required in this test build. Profile, skills and support remain available; live jobs require separate Admin verification and activation.";
+  : "Personal identity verification is currently unavailable. Complete your profile and skills; live jobs require activation.";
  if(!flags.partner_kyc_provider){$("complianceDocumentList").textContent="Vehicle RC verification is paused by Founder Admin.";}
  $("registrationStatus").textContent="Partner KYC provider: "+(flags.partner_kyc_provider?"enabled":"paused")+". Profile and skill setup are available; Admin verification/activation is required before receiving live jobs.";
  const rcRows=rows.filter(r=>r.identity_type==="vehicle_rc");
@@ -687,7 +687,7 @@ $("skillDocumentForm").addEventListener("submit",async e=>{
   });
   if(error)throw error;
   $("skillName").value="";$("skillFile").value="";
-  setStatus("Skill document uploaded. Admin review is pending.","ok");
+  setStatus("Skill document uploaded. Review is pending.","ok");
   await loadPartnerOnboarding();
  }catch(err){setStatus(err.message||"Skill document could not be uploaded.");}
  finally{busy($("submitSkillDocument"),false,"Upload Skill Document");}
