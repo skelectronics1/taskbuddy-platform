@@ -940,7 +940,7 @@ $("partner-password-send-otp").addEventListener("click",async()=>{
   const user=await currentPartnerUser();
   if(!user.phone||!user.phone_confirmed_at)throw new Error("Registered mobile number is not verified. Contact Support.");
   const next=$("partner-password-new").value,confirm=$("partner-password-confirm").value;
-  if(next.length<12)throw new Error("Password must contain at least 8 characters.");
+  if(next.length<12)throw new Error("Password must contain at least 12 characters.");
   if(next!==confirm)throw new Error("New password and confirmation do not match.");
   partnerPasswordOtpPhone=user.phone;partnerPasswordOtpRequestId=newOtpRequestId();
   const result=await taskBuddyPhoneOtp("send",partnerPasswordOtpPhone,partnerPasswordOtpRequestId);
@@ -957,7 +957,7 @@ $("partner-password-change").addEventListener("click",async()=>{
   const next=$("partner-password-new").value,confirm=$("partner-password-confirm").value;
   if(!partnerPasswordOtpRequestId||!partnerPasswordOtpChallengeId||!partnerPasswordOtpPhone)throw new Error("Request a fresh mobile OTP first.");
   if(!/^\\d{6}$/.test(otp))throw new Error("Enter the 6-digit OTP.");
-  if(next.length<8||next!==confirm)throw new Error("Enter matching passwords with at least 8 characters.");
+  if(next.length<12||next!==confirm)throw new Error("Enter matching passwords with at least 12 characters.");
   const verified=await taskBuddyPhoneOtp("verify",partnerPasswordOtpPhone,partnerPasswordOtpRequestId,{challenge_id:partnerPasswordOtpChallengeId,otp});
   if(!verified.session?.access_token||!verified.session?.refresh_token)throw new Error("OTP verified but secure account session was not returned.");
   const {error:sessionError}=await supabase.auth.setSession({access_token:verified.session.access_token,refresh_token:verified.session.refresh_token});
