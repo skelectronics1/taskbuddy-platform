@@ -149,28 +149,20 @@ async function loadFinance(){
 }
 
 async function loadReports(){
+ moduleStatus.textContent="Operational reports secure backend se calculate ho rahe hain…";
+ const {data,error}=await supabase.functions.invoke("department-admin-management",{body:{action:"reports"}});
+ if(error||!data?.success)throw new Error(data?.error||error?.message||"Reports unavailable.");
+ const totals=data.totals||[];
  if(currentAdminRole==="department_admin"){
-  moduleStatus.textContent="Aggregate-only reports load ho rahe hain…";
-  const {data,error}=await supabase.functions.invoke("department-admin-management",{body:{action:"reports"}});
-  if(error||!data?.success)throw new Error(data?.error||error?.message||"Aggregate report unavailable.");
-  content.innerHTML='<h3>Reports & Analytics</h3><p class="admin-muted">This department receives aggregate totals only. Customer, Partner, Booking and payment-level personal records are not exposed in this report view.</p>'+table(data.totals||[],[{key:"metric",label:"Metric"},{key:"total",label:"Total"}]);
+  content.innerHTML='<h3>Reports & Analytics</h3><p class="admin-muted">This department receives aggregate totals only. Customer, Partner, Booking and payment-level personal records are not exposed.</p>'+table(totals,[{key:"metric",label:"Metric"},{key:"total",label:"Total"}]);
   moduleStatus.textContent="Aggregate-only reports loaded.";
   return;
  }
- moduleStatus.textContent="Operational reports calculate ho rahe hain…";
- const defs=[["Customers","customer_profiles"],["Partners","partner_profiles"],["Bookings","bookings"],["Support tickets","support_tickets"],["Services","service_categories"],["Areas","service_areas"],["Personal KYC","partner_kyc_submissions"],["Provider verification records","partner_identity_verifications"],["Skill documents","partner_skill_documents"]];
- const counts=await Promise.all(defs.map(async ([label,t])=>({label,count:await count(t)})));
- const [bookingRes,kycRes,approvalRes]=await Promise.all([
-  supabase.from("bookings").select("booking_status,payment_status,estimated_total").limit(1000),
-  supabase.from("partner_identity_verifications").select("status").limit(1000),
-  supabase.from("taskbuddy_founder_approvals").select("status").limit(1000)
- ]);
- for(const r of [bookingRes,kycRes,approvalRes])if(r.error)throw r.error;
- const bookings=bookingRes.data||[],kycs=kycRes.data||[],approvals=approvalRes.data||[];
- const stats=[["Completed bookings",bookings.filter(x=>x.booking_status==="completed").length],["Cancelled bookings",bookings.filter(x=>x.booking_status==="cancelled").length],["Payment marked paid",bookings.filter(x=>x.payment_status==="paid").length],["KYC verified",kycs.filter(x=>x.status==="verified").length],["KYC pending",kycs.filter(x=>["not_started","consent_pending","otp_pending","provider_processing","needs_admin_review"].includes(x.status)).length],["Approvals pending",approvals.filter(x=>x.status==="pending").length]];
- content.innerHTML='<h3>Reports & Analytics</h3><p class="admin-muted">Calculated from live Supabase records visible to Founder/Admin. Lists are capped at 1,000 for status breakdowns.</p><div class="admin-kpis">'+stats.map(x=>'<div class="admin-kpi"><strong>'+esc(x[1])+'</strong><span>'+esc(x[0])+'</span></div>').join("")+'</div><h4 style="margin-top:18px">Platform totals</h4>'+table(counts,[{key:"label",label:"Metric"},{key:"count",label:"Live records"}])+'<p class="admin-muted">Revenue is not estimated from booking totals. Only the verified Finance Ledger is used for financial reporting.</p>';
+ const stats=data.status_stats||[];
+ content.innerHTML='<h3>Reports & Analytics</h3><p class="admin-muted">Calculated from live Supabase records through the secure backend. Status breakdowns are capped at 5,000 records per source. Revenue is not estimated from booking totals; use the verified Finance Ledger.</p><div class="admin-kpis">'+stats.map(x=>'<div class="admin-kpi"><strong>'+esc(x.total)+'</strong><span>'+esc(x.metric)+'</span></div>').join("")+'</div><h4 style="margin-top:18px">Platform totals</h4>'+table(totals,[{key:"metric",label:"Metric"},{key:"total",label:"Live records"}]);
  moduleStatus.textContent="Reports calculated from live database.";
 }
+
 async function loadApprovals(){
  moduleStatus.textContent="Founder approval queue load ho rahi hai…";
  const {data,error}=await supabase.functions.invoke("department-admin-management",{body:{action:"approvals_list"}});
