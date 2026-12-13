@@ -339,7 +339,7 @@ $("admin-send-verification").addEventListener("click",async()=>{
  if(!email){say("Authorized Base email enter karein.");return;}
  const button=$("admin-send-verification");button.disabled=true;say("Base email par one-time verification link bheja ja raha hai…");
  try{
-  const {error}=await supabase.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:"https://taskbuddy-founder-private.pages.dev/?founder_email_setup=1"}});
+  const redirectOrigin=/^https?:\\/\\//.test(location.origin)?location.origin:"https://taskbuddy-founder-private.pages.dev";\n  const emailRedirectTo=redirectOrigin+location.pathname+"?founder_email_setup=1";\n  const {error}=await supabase.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo}});
   if(error)throw error;
   say("Agar ye authorized existing Founder email hai, verification link bhej diya gaya hai. Email link isi Admin website par kholein.");
  }catch(error){say("Email verification request failed: "+(error.message||"Please retry."));}
