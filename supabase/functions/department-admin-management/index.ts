@@ -136,8 +136,8 @@ Deno.serve(async (req: Request) => {
       let profileRows: any[] = [];
       if (accountType === "customer") {
         const [first, last] = await Promise.all([
-          admin.from("customer_profiles").select("user_id,first_name,last_name,date_of_birth,created_at").ilike("first_name", "%" + query + "%").limit(50),
-          admin.from("customer_profiles").select("user_id,first_name,last_name,date_of_birth,created_at").ilike("last_name", "%" + query + "%").limit(50),
+          admin.from("customer_profiles").select(role === "admin" ? "user_id,first_name,last_name,date_of_birth,created_at" : "user_id,first_name,last_name,created_at").ilike("first_name", "%" + query + "%").limit(50),
+          admin.from("customer_profiles").select(role === "admin" ? "user_id,first_name,last_name,date_of_birth,created_at" : "user_id,first_name,last_name,created_at").ilike("last_name", "%" + query + "%").limit(50),
         ]);
         if (first.error) throw first.error;
         if (last.error) throw last.error;
@@ -218,10 +218,37 @@ Deno.serve(async (req: Request) => {
       const roles = Array.isArray(target.app_metadata?.taskbuddy_roles) ? target.app_metadata.taskbuddy_roles : [];
       const primaryRole = String(target.app_metadata?.taskbuddy_role ?? "");
       const { data: profile, error: profileError } = accountType === "customer"
-        ? await admin.from("customer_profiles").select("user_id,first_name,last_name,date_of_birth,created_at,updated_at").eq("user_id", userId).maybeSingle()
+        ? await admin.from("customer_profiles").select(role === "admin" ? "user_id,first_name,last_name,date_of_birth,created_at,updated_at" : "user_id,first_name,last_name,created_at,updated_at").eq("user_id", userId).maybeSingle()
         : await admin.from("partner_profiles").select("user_id,display_name,city,state,onboarding_status,availability_status,pet_care_opt_in,vehicle_type,created_at,updated_at").eq("user_id", userId).maybeSingle();
       if (profileError) throw profileError;
       if (!profile && !roles.includes(accountType) && primaryRole !== accountType) return response({ error: "Account does not belong to the selected directory." }, 404, c.headers);
+
+      if (role === "department_admin") {
+        const supportAllowed = permissions.includes("support.read");
+        if (accountType === "customer") {
+          const supportResult = supportAllowed
+            ? await admin.from("support_tickets").select("id,subject,description,status,priority,booking_id,created_at,updated_at").eq("requester_user_id", userId).order("created_at", { ascending: false }).limit(50)
+            : { data: [], error: null };
+          if (supportResult.error) throw supportResult.error;
+          return response({ success: true, user: summary, profile, support_tickets: supportResult.data ?? [], addresses: [], bookings: [], payments: [], feedback: [] }, 200, c.headers);
+        }
+        const [skillsRes, docsRes, serviceLinksRes, areaLinksRes] = await Promise.all([
+          admin.from("partner_basic_skill_declarations").select("skill_key,can_perform").eq("partner_user_id", userId),
+          admin.from("partner_skill_documents").select("skill_name,document_type,status,admin_note,submitted_at").eq("partner_user_id", userId).order("submitted_at", { ascending: false }).limit(50),
+          admin.from("partner_service_categories").select("service_category_id").eq("partner_user_id", userId),
+          admin.from("partner_service_areas").select("service_area_id").eq("partner_user_id", userId),
+        ]);
+        for (const r of [skillsRes, docsRes, serviceLinksRes, areaLinksRes]) if (r.error) throw r.error;
+        const serviceIds = (serviceLinksRes.data ?? []).map((x: any) => x.service_category_id);
+        const areaIds = (areaLinksRes.data ?? []).map((x: any) => x.service_area_id);
+        const [servicesRes, areasRes] = await Promise.all([
+          serviceIds.length ? admin.from("service_categories").select("id,name,slug,activation_status").in("id", serviceIds) : Promise.resolve({ data: [], error: null }),
+          areaIds.length ? admin.from("service_areas").select("id,name,city,state,activation_status").in("id", areaIds) : Promise.resolve({ data: [], error: null }),
+        ]);
+        if (servicesRes.error) throw servicesRes.error;
+        if (areasRes.error) throw areasRes.error;
+        return response({ success: true, user: summary, profile, basic_skills: skillsRes.data ?? [], skill_documents: docsRes.data ?? [], services: servicesRes.data ?? [], areas: areasRes.data ?? [], bookings: [], ledger: [], identity_checks: [], support_tickets: [], feedback: [] }, 200, c.headers);
+      }
       const [bookingsRes, supportRes, feedbackRes] = await Promise.all([
         admin.from("bookings").select("id,booking_number,task_description,requested_date,requested_time,booking_status,payment_status,estimated_total,created_at").eq(accountType === "customer" ? "customer_user_id" : "partner_user_id", userId).order("created_at", { ascending: false }).limit(100),
         admin.from("support_tickets").select("id,subject,description,status,priority,booking_id,created_at,updated_at").eq("requester_user_id", userId).order("created_at", { ascending: false }).limit(50),
