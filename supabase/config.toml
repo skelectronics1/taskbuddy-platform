@@ -44,3 +44,6 @@ verify_jwt = true
 
 [functions.department-admin-management]
 verify_jwt = true
+
+[functions.taskbuddy-ota-update]
+verify_jwt = false
