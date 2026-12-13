@@ -10,13 +10,13 @@
       "version": "0.1.22",
       "versionCode": 23,
       "platform": "Android",
-      "releaseNotes": "Testing build: Customer account is created only after mobile OTP, complete profile and password; email verification may be completed later."
+      "releaseNotes": "Testing build: Customer account is created only after server-verified mobile OTP, complete profile and password; email verification may be completed later."
     },
     "partner": {
       "version": "0.1.25",
       "versionCode": 26,
       "platform": "Android",
-      "releaseNotes": "Testing build: Partner account is created only after mobile OTP, full name, DOB, profile and password; email verification may be completed later."
+      "releaseNotes": "Testing build: Partner account is created only after server-verified mobile OTP, full name, DOB, profile and password; email verification may be completed later."
     },
     "founderAdmin": {
       "version": "0.2.24",
