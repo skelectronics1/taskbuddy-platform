@@ -29,8 +29,8 @@ function showPopup(title, message, buttonText="Continue"){
  overlay.querySelector("h2").textContent=title;overlay.querySelector("p").textContent=message;overlay.querySelector("button").textContent=buttonText;
  overlay.querySelector("button").addEventListener("click",()=>overlay.remove());document.body.appendChild(overlay);
 }
-function languagePicker(supabase){
- if(localStorage.getItem("tb-language-selected")==="yes") return;
+function languagePicker(supabase,force=false){
+ if(!force&&localStorage.getItem("tb-language-selected")==="yes") return;
  addStyles();const overlay=document.createElement("div");overlay.className="tb-language-overlay";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
  const card=document.createElement("div");card.className="tb-language-card";
  const h=document.createElement("h2");h.textContent="Choose your language";
@@ -66,7 +66,11 @@ export function showTaskBuddyWelcome(name,role,mode="login"){
 export function showTaskBuddyStatus(title,message){showPopup(title,message,"Got it");}
 export function initTaskBuddyOnboarding({supabase,role}){
  if(!supabase||!role)return;
- if(role==="customer")languagePicker(supabase);
+ if(role==="customer"){
+  languagePicker(supabase);
+  const brand=document.querySelector(".brand");
+  if(brand&&!$("tb-language-switch")){const b=document.createElement("button");b.id="tb-language-switch";b.type="button";b.textContent="Language";b.style.cssText="width:auto;min-height:34px;margin:0 0 0 auto;padding:6px 10px;font-size:11px;border-radius:10px;background:linear-gradient(110deg,#f6dc91,#c18a2c);color:#2d200c;border:1px solid #ffe5a0;font-weight:800";b.addEventListener("click",()=>languagePicker(supabase,true));brand.appendChild(b);}
+ }
  if(role==="partner"||role==="admin")permissionIntro();
  supabase.auth.onAuthStateChange((event,session)=>{
   if(event!=="SIGNED_IN"||!session?.user)return;
