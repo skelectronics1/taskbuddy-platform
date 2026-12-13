@@ -22,6 +22,10 @@ console.log("Scope: source/config consistency only; not a live Supabase or devic
 const required = [
   "apps/customer/package.json", "apps/partner/package.json", "apps/founder/package.json",
   "supabase/config.toml",
+  "supabase/migrations/20261213120000_partner_live_photo_and_face_auth_control.sql",
+  "supabase/migrations/20261213120100_require_reviewed_partner_live_photo_for_activation.sql",
+  "supabase/migrations/20261213130000_taskbuddy_shared_user_preferences.sql",
+  "supabase/migrations/20261213140000_taskbuddy_role_specific_welcome_timestamps.sql",
   "apps/app-versions.json", "CHANGELOG.md", "docs/architecture/CONNECTION_MAP.md",
   "docs/operations/DEBUGGING_PLAYBOOK.md",
   "apps/customer/diagnostics.js", "apps/partner/diagnostics.js", "apps/founder/diagnostics.js",
@@ -124,8 +128,11 @@ const backendClients = ["apps/customer/index.html","apps/partner/index.html","ap
 if (backendClients.every(path => read(path).includes(expectedSupabaseUrl))) ok("Customer, Partner and Admin clients use the same Main Supabase backend");
 else fail("App and Admin website Supabase backend URLs do not match the shared project");
 const welcomeMigration = read("supabase/migrations/20261213140000_taskbuddy_role_specific_welcome_timestamps.sql");
+const faceMigration = read("supabase/migrations/20261213120000_partner_live_photo_and_face_auth_control.sql");
 if (welcomeMigration.includes("customer_welcome_seen_at") && welcomeMigration.includes("partner_welcome_seen_at") && welcomeMigration.includes("admin_welcome_seen_at")) ok("Welcome state is tracked separately for each app role");
 else fail("Role-specific welcome tracking migration is incomplete");
+if (faceMigration.includes("partner_live_photos") && faceMigration.includes("partner-live-photos-private") && faceMigration.includes("enabled=false")) ok("Partner KYC photo storage is private and Partner Face Authentication defaults OFF");
+else fail("Partner KYC privacy or default face-auth OFF migration is incomplete");
 for (const app of ["customer","partner"]) {
   const html = read("apps/" + app + "/index.html");
   if (html.includes("signInWithPassword") && html.includes("taskbuddy-phone-otp") && !html.includes("signInWithOAuth") && !html.includes("linkIdentity")) ok(app + " uses email/password login and verified-phone signup only");
@@ -136,7 +143,7 @@ const partnerHtml = read("apps/partner/index.html");
 if (partnerPackage.dependencies?.["@capacitor/camera"] && partnerHtml.includes("CameraSource.Camera") && partnerHtml.includes('capture_method:"in_app_camera"') && !/type=["']file/i.test(partnerHtml)) ok("Partner KYC uses native camera-only capture; gallery upload is absent");
 else fail("Partner KYC camera-only capture or native camera dependency is missing");
 const otpSource = read("supabase/functions/taskbuddy-phone-otp/index.ts");
-if (otpSource.includes("...(existing.user_metadata || {})") && cfg.includes("[functions.taskbuddy-phone-otp]\nverify_jwt = false")) ok("Phone OTP preserves account metadata and keeps signup endpoint configuration");
+if (otpSource.includes("...(existing.user_metadata || {})") && read("supabase/config.toml").includes("[functions.taskbuddy-phone-otp]\nverify_jwt = false")) ok("Phone OTP preserves account metadata and keeps signup endpoint configuration");
 else fail("Phone OTP metadata preservation or JWT configuration is missing");
 if (read("apps/founder/index.html").includes("Version 0.2.23") && !read("apps/founder/index.html").includes("(Preview)")) ok("Admin interface has no Preview label");
 else fail("Admin interface still displays a Preview label");
