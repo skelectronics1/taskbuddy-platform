@@ -107,7 +107,6 @@ jobs:
           permissions = [
               "android.permission.ACCESS_COARSE_LOCATION",
               "android.permission.ACCESS_FINE_LOCATION",
-              "android.permission.POST_NOTIFICATIONS",
           ]
           for permission in permissions:
               tag = f'<uses-permission android:name="{permission}" />'
@@ -175,7 +174,6 @@ jobs:
                       """import com.getcapacitor.BridgeActivity
           import android.Manifest
           import android.content.pm.PackageManager
-          import android.os.Build
           import android.os.Bundle"""
                   )
                   source = source.replace(
@@ -192,8 +190,6 @@ jobs:
                       missing.add(Manifest.permission.ACCESS_COARSE_LOCATION)
                   if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED)
                       missing.add(Manifest.permission.ACCESS_FINE_LOCATION)
-                  if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
-                      missing.add(Manifest.permission.POST_NOTIFICATIONS)
                   if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), 7401)
               }"""
                   )
