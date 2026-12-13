@@ -10,13 +10,13 @@
       "version": "0.1.23",
       "versionCode": 24,
       "platform": "Android",
-      "releaseNotes": "Fix email verification callback using token hash, avoid PKCE storage dependency, and correct displayed app version."
+      "releaseNotes": "Customer v0.1.23: token-hash email confirmation callback; corrected in-app version label."
     },
     "partner": {
       "version": "0.1.26",
       "versionCode": 27,
       "platform": "Android",
-      "releaseNotes": "Fix email verification callback using token hash, avoid PKCE storage dependency, and correct displayed app version."
+      "releaseNotes": "Partner v0.1.26: token-hash email confirmation callback; corrected in-app version label."
     },
     "founderAdmin": {
       "version": "0.2.24",
