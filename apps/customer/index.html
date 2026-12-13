@@ -231,19 +231,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       </section>
       <div id="status" class="status" role="status"></div>
     </section>
-    <section id="languageIntro" class="permission-intro hidden" role="dialog" aria-modal="true" aria-labelledby="languageTitle">
-      <div class="permission-card">
-        <div class="eyebrow">Welcome to TaskBuddy</div>
-        <h2 id="languageTitle">Choose your language</h2>
-        <p>Choose the language SAARTHI should use. TaskBuddy screens remain in English in this testing release.</p>
-        <label for="customerLanguageSelect">App language</label>
-        <select id="customerLanguageSelect" style="width:100%;padding:13px;border:1px solid #d5e0ea;border-radius:12px;margin-top:8px">
-          <option value="en" data-name="English">English</option><option value="hi" data-name="Hindi">हिन्दी — Hindi</option><option value="bn" data-name="Bengali">বাংলা — Bengali</option><option value="te" data-name="Telugu">తెలుగు — Telugu</option><option value="mr" data-name="Marathi">मराठी — Marathi</option><option value="ta" data-name="Tamil">தமிழ் — Tamil</option><option value="ur" data-name="Urdu">اردو — Urdu</option><option value="gu" data-name="Gujarati">ગુજરાતી — Gujarati</option><option value="kn" data-name="Kannada">ಕನ್ನಡ — Kannada</option><option value="ml" data-name="Malayalam">മലയാളം — Malayalam</option><option value="pa" data-name="Punjabi">ਪੰਜਾਬੀ — Punjabi</option><option value="or" data-name="Odia">ଓଡ଼ିଆ — Odia</option><option value="as" data-name="Assamese">অসমীয়া — Assamese</option><option value="ne" data-name="Nepali">नेपाली — Nepali</option><option value="sd" data-name="Sindhi">سنڌي — Sindhi</option><option value="sa" data-name="Sanskrit">संस्कृतम् — Sanskrit</option><option value="kok" data-name="Konkani">कोंकणी — Konkani</option><option value="mai" data-name="Maithili">मैथिली — Maithili</option><option value="doi" data-name="Dogri">डोगरी — Dogri</option><option value="mni" data-name="Meitei">মৈতৈলোন্ — Meitei</option><option value="brx" data-name="Bodo">बड़ो — Bodo</option><option value="sat" data-name="Santali">ᱥᱟᱱᱛᱟᱲᱤ — Santali</option><option value="ks" data-name="Kashmiri">कॉशुर — Kashmiri</option>
-          <option value="ar" data-name="Arabic">العربية — Arabic</option><option value="fa" data-name="Persian">فارسی — Persian</option><option value="fr" data-name="French">Français — French</option><option value="es" data-name="Spanish">Español — Spanish</option><option value="pt" data-name="Portuguese">Português — Portuguese</option><option value="de" data-name="German">Deutsch — German</option><option value="it" data-name="Italian">Italiano — Italian</option><option value="nl" data-name="Dutch">Nederlands — Dutch</option><option value="ru" data-name="Russian">Русский — Russian</option><option value="uk" data-name="Ukrainian">Українська — Ukrainian</option><option value="zh" data-name="Chinese">中文 — Chinese</option><option value="ja" data-name="Japanese">日本語 — Japanese</option><option value="ko" data-name="Korean">한국어 — Korean</option><option value="id" data-name="Indonesian">Bahasa Indonesia — Indonesian</option><option value="ms" data-name="Malay">Bahasa Melayu — Malay</option><option value="th" data-name="Thai">ไทย — Thai</option><option value="vi" data-name="Vietnamese">Tiếng Việt — Vietnamese</option><option value="tr" data-name="Turkish">Türkçe — Turkish</option><option value="sw" data-name="Swahili">Kiswahili — Swahili</option><option value="am" data-name="Amharic">አማርኛ — Amharic</option><option value="he" data-name="Hebrew">עברית — Hebrew</option><option value="el" data-name="Greek">Ελληνικά — Greek</option><option value="pl" data-name="Polish">Polski — Polish</option><option value="sv" data-name="Swedish">Svenska — Swedish</option><option value="no" data-name="Norwegian">Norsk — Norwegian</option><option value="da" data-name="Danish">Dansk — Danish</option><option value="fi" data-name="Finnish">Suomi — Finnish</option>
-        </select>
-        <button type="button" id="languageContinue" style="width:100%;margin-top:14px">Continue</button>
-      </div>
-    </section>
     <section id="permissionIntro" class="permission-intro hidden" role="dialog" aria-modal="true" aria-labelledby="permissionTitle">
       <div class="permission-card">
         <div class="eyebrow">Your privacy matters</div>
@@ -508,44 +495,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     // Customer booking intake: validates active service coverage before saving a requested booking.
     let selectedLocation = null;
 
-    const customerLanguageOptions = $("customerLanguageSelect").options;
-    function getCustomerLanguage() {
-      try {
-        const code = localStorage.getItem("taskbuddy_customer_language_v1") || "en";
-        const option = [...customerLanguageOptions].find(item => item.value === code);
-        return {code:option?.value || "en",name:option?.dataset.name || "English"};
-      } catch { return {code:"en",name:"English"}; }
-    }
-    async function saveCustomerLanguagePreference(user) {
-      if (!user?.id) return;
-      const language = getCustomerLanguage();
-      const {error} = await supabase.from("taskbuddy_user_preferences").upsert({
-        user_id:user.id,preferred_language:language.code,language_name:language.name,updated_at:new Date().toISOString()
-      },{onConflict:"user_id"});
-      if (error) console.warn("[TaskBuddy Language] Preference sync failed:",error.message);
-    }
-    function showLanguageIntroOnce() {
-      let selected = false;
-      try { selected = !!localStorage.getItem("taskbuddy_customer_language_v1"); } catch {}
-      if (selected) return false;
-      $("languageIntro").classList.remove("hidden");
-      return true;
-    }
-    $("languageContinue").addEventListener("click",async()=>{
-      const option=$("customerLanguageSelect").selectedOptions[0];
-      const language={code:option.value,name:option.dataset.name||"English"};
-      try{localStorage.setItem("taskbuddy_customer_language_v1",language.code);}catch{}
-      document.documentElement.lang=language.code;
-      $("languageIntro").classList.add("hidden");
-      const {data:{user}}=await supabase.auth.getUser();
-      if(user)await saveCustomerLanguagePreference(user);
-      showPermissionIntroOnce();
-    });
     function showPermissionIntroOnce() {
-      let selected = false;
-      try { selected = !!localStorage.getItem("taskbuddy_customer_language_v1"); } catch {}
-      if (!selected) return;
       try {
+        if (localStorage.getItem("tb-language-selected") !== "yes") return;
         if (!localStorage.getItem("taskbuddy_permission_intro_seen_v1")) {
           $("permissionIntro").classList.remove("hidden");
         }
@@ -555,15 +507,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       $("permissionIntro").classList.add("hidden");
       try { localStorage.setItem("taskbuddy_permission_intro_seen_v1", "yes"); } catch {}
     });
-    const savedCustomerLanguage=getCustomerLanguage();
-    $("customerLanguageSelect").value=savedCustomerLanguage.code;
-    document.documentElement.lang=savedCustomerLanguage.code;
-    if(!showLanguageIntroOnce())showPermissionIntroOnce();
-    supabase.auth.onAuthStateChange((event,session)=>{
-      if((event==="SIGNED_IN"||event==="INITIAL_SESSION"||event==="USER_UPDATED")&&session?.user){
-        setTimeout(()=>saveCustomerLanguagePreference(session.user).catch(error=>console.warn("[TaskBuddy Language]",error)),0);
-      }
-    });
+    window.addEventListener("taskbuddy:language-selected", showPermissionIntroOnce);
+    showPermissionIntroOnce();
 
     function setSelectedLocation(lat,lng,source) {
       selectedLocation = {lat:Number(lat),lng:Number(lng),source};
