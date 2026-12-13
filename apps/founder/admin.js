@@ -145,9 +145,9 @@ async function loadFinance(){
 async function loadReports(){
  if(currentAdminRole==="department_admin"){
   moduleStatus.textContent="Aggregate-only reports load ho rahe hain…";
-  const {data,error}=await supabase.from("taskbuddy_admin_report_summary").select("metric,total").order("metric");
-  if(error)throw error;
-  content.innerHTML='<h3>Reports & Analytics</h3><p class="admin-muted">This department receives aggregate totals only. Customer, Partner, Booking and payment-level personal records are not exposed in this report view.</p>'+table(data||[],[{key:"metric",label:"Metric"},{key:"total",label:"Total"}]);
+  const {data,error}=await supabase.functions.invoke("department-admin-management",{body:{action:"reports"}});
+  if(error||!data?.success)throw new Error(data?.error||error?.message||"Aggregate report unavailable.");
+  content.innerHTML='<h3>Reports & Analytics</h3><p class="admin-muted">This department receives aggregate totals only. Customer, Partner, Booking and payment-level personal records are not exposed in this report view.</p>'+table(data.totals||[],[{key:"metric",label:"Metric"},{key:"total",label:"Total"}]);
   moduleStatus.textContent="Aggregate-only reports loaded.";
   return;
  }
