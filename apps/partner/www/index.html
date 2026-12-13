@@ -557,7 +557,7 @@ $("loginStep").addEventListener("submit",async e=>{
     $("partnerLoginPassword").value="";
     const opened=await openPartnerWorkspace(user);
     if(opened)setStatus("Signed in successfully.","ok");
-  }catch(error){setStatus(error.message||"Sign in failed.");}
+  }catch(error){const message=error.message||"Sign in failed.";setStatus(/email not confirmed/i.test(message)?"Email verification is pending. Sign in with your registered mobile number and the same password; you can verify your email later.":message);}
   finally{busy(button,false,"Sign in");}
 });
 
