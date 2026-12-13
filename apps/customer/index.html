@@ -913,8 +913,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       e.preventDefault();
       clearStatus();
       const button = $("customerLoginButton"); busy(button, true);
+      let loginIdentifier = "";
       try {
         const identifier = $("loginEmail").value.trim();
+        loginIdentifier = identifier;
         const password = $("loginPassword").value;
         let credentials;
         if (identifier.includes("@")) {
@@ -940,7 +942,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         refreshCustomerEmailNotice(user);
         status("Signed in successfully.", "ok");
       } catch (error) {
-        status(error.message || "Sign in failed.");
+        const message = error.message || "Sign in failed.";
+        if (loginIdentifier.includes("@") && /email not confirmed/i.test(message)) {
+          status("Email verification is still pending. Sign in with your registered mobile number and the same password; you can verify your email later from the dashboard.");
+        } else {
+          status(message);
+        }
       } finally { busy(button, false, "Sign in"); }
     });
 
