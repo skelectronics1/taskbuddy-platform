@@ -160,7 +160,7 @@ const customerHtml = read("apps/customer/index.html");
 const livePhotoStart = partnerHtml.indexOf("partner-live-photo-card");
 const livePhotoEnd = partnerHtml.indexOf('<div class="home-card hidden" id="essentialSkillsSection">');
 const livePhotoSection = partnerHtml.slice(livePhotoStart, livePhotoEnd);
-if (partnerPackage.dependencies?.["@capacitor/camera"] && partnerHtml.includes("CameraSource.Camera") && livePhotoSection.includes("in_app_camera") && !/type=["']file/i.test(livePhotoSection)) ok("Partner KYC uses native camera-only capture; gallery upload is absent");
+if (partnerPackage.dependencies?.["@capacitor/camera"] && partnerHtml.includes("CameraSource.Camera") && partnerHtml.includes("capture_method:\"in_app_camera\"") && !/type=["']file/i.test(livePhotoSection)) ok("Partner KYC uses native camera-only capture; gallery upload is absent");
 else fail("Partner KYC camera-only capture or native camera dependency is missing");
 if (customerPackage.dependencies?.["@capacitor/geolocation"] && partnerPackage.dependencies?.["@capacitor/geolocation"] && customerHtml.includes('feature_key","maps_provider"') && !androidWorkflow.includes("Keep disabled location and notification permissions out")) ok("Location permission is available only through feature-gated, user-initiated native access");
 else fail("Location permission is missing native support or is not feature-gated");
