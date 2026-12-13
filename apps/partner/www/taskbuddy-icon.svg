@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">TaskBuddy</title><desc id="desc">TaskBuddy monogram combining a trusted home, a location pin and a check mark.</desc>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#07152f"/><stop offset=".55" stop-color="#123f8a"/><stop offset="1" stop-color="#087db7"/></linearGradient>
+ <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#a8ddff"/></linearGradient>
+ <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffd06a"/><stop offset="1" stop-color="#ff6a00"/></linearGradient>
+ <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".24"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="12"/></filter>
+</defs>
+<rect x="16" y="16" width="480" height="480" rx="132" fill="#06142b"/>
+<rect x="25" y="25" width="462" height="462" rx="122" fill="url(#bg)" stroke="#8dcfff" stroke-opacity=".28" stroke-width="4"/>
+<path d="M55 112Q256 12 457 112V250Q256 355 55 250Z" fill="url(#shine)"/>
+<circle cx="370" cy="130" r="105" fill="#42bfff" opacity=".22" filter="url(#shadow)"/>
+<path d="M96 224 245 105 394 224" fill="none" stroke="url(#blue)" stroke-width="35" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M133 216v158q0 16 16 16h94V277h72v113h49q16 0 16-16V216" fill="none" stroke="url(#blue)" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M206 304h55" stroke="#ff9b27" stroke-width="28" stroke-linecap="round"/>
+<path d="M327 90c-49 0-88 39-88 88 0 68 88 155 88 155s88-87 88-155c0-49-39-88-88-88Z" fill="url(#orange)" stroke="#fff2d2" stroke-width="7"/>
+<circle cx="327" cy="178" r="47" fill="#092a58" opacity=".95"/>
+<path d="m302 179 18 18 36-40" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M77 416q176 78 358-3" fill="none" stroke="#ff9a2e" stroke-width="12" stroke-linecap="round"/>
+<circle cx="96" cy="405" r="9" fill="#fff" opacity=".85"/>
+</svg>
