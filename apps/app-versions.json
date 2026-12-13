@@ -10,7 +10,7 @@
       "version": "0.1.21",
       "versionCode": 22,
       "platform": "Android",
-      "releaseNotes": "Testing build: verified email and mobile signup, shared Main Backend, first-launch language choice and synchronized app assets."
+      "releaseNotes": "Testing build: shared first-launch language picker, post-selection permissions, verified signup and common Supabase backend."
     },
     "partner": {
       "version": "0.1.24",
