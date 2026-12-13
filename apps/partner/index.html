@@ -799,6 +799,126 @@ function renderPartnerProfileEditor(profile,flags){
  [...form.elements].forEach(el=>{el.disabled=!flags.partner_profile_setup;});
 }
 
+
+let partnerLivePhotoStream=null,partnerLivePhotoBlob=null,partnerLivePhotoCapturedAt=null;
+function stopPartnerLivePhotoCamera(){
+ if(partnerLivePhotoStream){partnerLivePhotoStream.getTracks().forEach(t=>t.stop());partnerLivePhotoStream=null;}
+ $("partner-live-photo-video").srcObject=null;
+ $("partner-live-photo-video").classList.add("hidden");
+ $("partner-live-photo-capture").classList.add("hidden");
+}
+$("partner-live-photo-start").addEventListener("click",async()=>{
+ try{
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error("Camera access is not available. Update Android app permissions and try again.");
+  stopPartnerLivePhotoCamera();
+  partnerLivePhotoStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:1280},height:{ideal:1280}}});
+  const video=$("partner-live-photo-video");video.srcObject=partnerLivePhotoStream;video.classList.remove("hidden");
+  $("partner-live-photo-capture").classList.remove("hidden");
+  $("partner-live-photo-preview").classList.add("hidden");
+  $("partner-live-photo-submit").classList.add("hidden");
+  $("partner-live-photo-status").textContent="Camera is active. Capture a clear current photo.";
+ }catch(error){$("partner-live-photo-status").textContent=error.message||"Camera could not be opened.";}
+});
+$("partner-live-photo-capture").addEventListener("click",()=>{
+ const video=$("partner-live-photo-video"),canvas=$("partner-live-photo-canvas");
+ if(!partnerLivePhotoStream||!video.videoWidth) return;
+ canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+ const ctx=canvas.getContext("2d");ctx.drawImage(video,0,0,canvas.width,canvas.height);
+ canvas.toBlob(blob=>{
+  if(!blob){$("partner-live-photo-status").textContent="Photo capture failed. Please try again.";return;}
+  partnerLivePhotoBlob=blob;partnerLivePhotoCapturedAt=new Date().toISOString();
+  $("partner-live-photo-preview").src=URL.createObjectURL(blob);
+  $("partner-live-photo-preview").classList.remove("hidden");
+  $("partner-live-photo-submit").classList.remove("hidden");
+  $("partner-live-photo-retake").classList.remove("hidden");
+  $("partner-live-photo-status").textContent="Photo captured from the live camera. Review it and submit.";
+  stopPartnerLivePhotoCamera();
+ },"image/jpeg",0.88);
+});
+$("partner-live-photo-retake").addEventListener("click",()=>{
+ partnerLivePhotoBlob=null;partnerLivePhotoCapturedAt=null;
+ $("partner-live-photo-preview").classList.add("hidden");$("partner-live-photo-submit").classList.add("hidden");
+ $("partner-live-photo-retake").classList.add("hidden");$("partner-live-photo-status").textContent="Retake a fresh photo using the camera.";
+ $("partner-live-photo-start").click();
+});
+$("partner-live-photo-submit").addEventListener("click",async()=>{
+ const btn=$("partner-live-photo-submit");btn.disabled=true;
+ try{
+  if(!partnerLivePhotoBlob||!partnerLivePhotoCapturedAt)throw new Error("Take a live camera photo first.");
+  const user=await currentPartnerUser();
+  const {data:existing,error:existingError}=await supabase.from("partner_live_photos").select("id,status").eq("partner_user_id",user.id).maybeSingle();
+  if(existingError)throw existingError;
+  if(existing&&existing.status!=="rejected")throw new Error("Your live photo is already submitted. Contact Support if it needs correction.");
+  const path=user.id+"/"+crypto.randomUUID()+".jpg";
+  const {data:uploaded,error:uploadError}=await supabase.storage.from("partner-live-photos-private").upload(path,partnerLivePhotoBlob,{contentType:"image/jpeg",upsert:false});
+  if(uploadError)throw uploadError;
+  const payload={partner_user_id:user.id,object_path:uploaded.path,mime_type:"image/jpeg",captured_at:partnerLivePhotoCapturedAt,capture_method:"in_app_camera",status:"pending",admin_note:null,reviewed_at:null,reviewed_by:null,updated_at:new Date().toISOString()};
+  const result=existing
+   ? await supabase.from("partner_live_photos").update(payload).eq("id",existing.id)
+   : await supabase.from("partner_live_photos").insert(payload);
+  if(result.error)throw result.error;
+  partnerLivePhotoBlob=null;
+  $("partner-live-photo-status").textContent="Live photo securely submitted. Admin review is pending.";
+  btn.classList.add("hidden");$("partner-live-photo-retake").classList.add("hidden");
+ }catch(error){$("partner-live-photo-status").textContent=error.message||"Live photo submission failed.";}
+ finally{btn.disabled=false;}
+});
+async function loadPartnerLivePhotoStatus(user){
+ const {data,error}=await supabase.from("partner_live_photos").select("status,captured_at").eq("partner_user_id",user.id).maybeSingle();
+ if(error)throw error;
+ if(data){
+  $("partner-live-photo-status").textContent="Live photo status: "+data.status.replaceAll("_"," ")+" · Captured "+new Date(data.captured_at).toLocaleString();
+  if(data.status!=="rejected"){$("partner-live-photo-start").disabled=true;$("partner-live-photo-submit").classList.add("hidden");}
+ }else{$("partner-live-photo-status").textContent="No live photo submitted yet. Camera capture is required for KYC.";}
+}
+function renderPartnerAccountDetails(user){
+ $("partner-account-id").textContent=user.id;
+ $("partner-account-phone").textContent=user.phone||"Not available";
+ $("partner-account-email").textContent=user.email||"Not added";
+ $("partner-account-created").textContent=user.created_at?new Date(user.created_at).toLocaleDateString():"—";
+ $("partner-account-verification").textContent=user.phone_confirmed_at?"Mobile verified":"Mobile verification pending";
+}
+let partnerPasswordOtpRequestId=null,partnerPasswordOtpChallengeId=null,partnerPasswordOtpPhone=null;
+$("partner-password-send-otp").addEventListener("click",async()=>{
+ const btn=$("partner-password-send-otp");btn.disabled=true;
+ try{
+  const user=await currentPartnerUser();
+  if(!user.phone||!user.phone_confirmed_at)throw new Error("Registered mobile number is not verified. Contact Support.");
+  const next=$("partner-password-new").value,confirm=$("partner-password-confirm").value;
+  if(next.length<8)throw new Error("Password must contain at least 8 characters.");
+  if(next!==confirm)throw new Error("New password and confirmation do not match.");
+  partnerPasswordOtpPhone=user.phone;partnerPasswordOtpRequestId=newOtpRequestId();
+  const result=await taskBuddyPhoneOtp("send",partnerPasswordOtpPhone,partnerPasswordOtpRequestId);
+  partnerPasswordOtpChallengeId=result.challenge_id;
+  $("partner-password-otp-area").classList.remove("hidden");
+  $("partner-password-status").textContent="OTP sent to your registered mobile. Verify it to change your password.";
+ }catch(error){$("partner-password-status").textContent=error.message||"OTP could not be sent.";}
+ finally{btn.disabled=false;}
+});
+$("partner-password-change").addEventListener("click",async()=>{
+ const btn=$("partner-password-change");btn.disabled=true;
+ try{
+  const user=await currentPartnerUser(),otp=$("partner-password-otp").value.trim();
+  const next=$("partner-password-new").value,confirm=$("partner-password-confirm").value;
+  if(!partnerPasswordOtpRequestId||!partnerPasswordOtpChallengeId||!partnerPasswordOtpPhone)throw new Error("Request a fresh mobile OTP first.");
+  if(!/^\\d{6}$/.test(otp))throw new Error("Enter the 6-digit OTP.");
+  if(next.length<8||next!==confirm)throw new Error("Enter matching passwords with at least 8 characters.");
+  const verified=await taskBuddyPhoneOtp("verify",partnerPasswordOtpPhone,partnerPasswordOtpRequestId,{challenge_id:partnerPasswordOtpChallengeId,otp});
+  if(!verified.session?.access_token||!verified.session?.refresh_token)throw new Error("OTP verified but secure account session was not returned.");
+  const {error:sessionError}=await supabase.auth.setSession({access_token:verified.session.access_token,refresh_token:verified.session.refresh_token});
+  if(sessionError)throw sessionError;
+  const {error}=await supabase.auth.updateUser({password:next});
+  if(error)throw error;
+  $("partner-password-new").value="";$("partner-password-confirm").value="";$("partner-password-otp").value="";
+  $("partner-password-otp-area").classList.add("hidden");partnerPasswordOtpRequestId=null;partnerPasswordOtpChallengeId=null;partnerPasswordOtpPhone=null;
+  $("partner-password-status").textContent="Password changed successfully after mobile OTP verification.";
+ }catch(error){$("partner-password-status").textContent=error.message||"Password could not be changed.";}
+ finally{btn.disabled=false;}
+});
+$("partner-notification-settings").addEventListener("click",async()=>{
+ try{if(window.Capacitor?.isNativePlatform?.()){const {App}=await import("https://cdn.jsdelivr.net/npm/@capacitor/app@9.0.0/+esm");await App.openUrl({url:"app-settings:"});}else $("partner-password-status").textContent="Open your device Settings → Apps → TaskBuddy Partner → Notifications.";}catch{$("partner-password-status").textContent="Open Android Settings → Apps → TaskBuddy Partner → Notifications.";}
+});
+
 async function syncPartnerNow(){
  if(partnerSyncBusy||!navigator.onLine)return;
  partnerSyncBusy=true;
@@ -814,7 +934,7 @@ async function syncPartnerNow(){
    supabase.from("bookings").select("id",{count:"exact",head:true}).eq("partner_user_id",user.id)
   ]);
   if(profileError)throw profileError;if(bookingError)throw bookingError;
-  if(profile){$("welcome").textContent="Welcome"+(profile.display_name?", "+profile.display_name:"")+"!";$("registrationStatus").textContent="Current status: "+profile.onboarding_status+". Availability: "+profile.availability_status+". KYC provider: "+(flags.partner_kyc_provider?"enabled":"paused")+". Founder activation is separate.";renderPartnerProfileEditor(profile,flags);}
+  if(profile){renderPartnerAccountDetails(user);loadPartnerLivePhotoStatus(user).catch(e=>{$("partner-live-photo-status").textContent=e.message||"Could not load live photo status.";});$("welcome").textContent="Welcome"+(profile.display_name?", "+profile.display_name:"")+"!";$("registrationStatus").textContent="Current status: "+profile.onboarding_status+". Availability: "+profile.availability_status+". KYC provider: "+(flags.partner_kyc_provider?"enabled":"paused")+". Founder activation is separate.";renderPartnerProfileEditor(profile,flags);}
   await loadPartnerOnboarding();
   $("partner-job-history-card").hidden=!flags.partner_app||!flags.partner_job_history;
   $("partner-preferences-card").hidden=!flags.partner_app||!flags.partner_preferences;
