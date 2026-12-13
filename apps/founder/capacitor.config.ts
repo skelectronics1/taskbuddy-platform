@@ -8,7 +8,9 @@ const config: CapacitorConfig = {
     CapacitorUpdater: {
       updateUrl: 'https://pmfsdxdtaeoahibvcqnx.supabase.co/functions/v1/taskbuddy-ota-update',
       autoUpdate: 'atBackground',
-      appReadyTimeout: 30000,
+      appReadyTimeout: 10000,
+      autoDeleteFailed: true,
+      autoDeletePrevious: false,
       resetWhenUpdate: true,
       allowModifyUrl: false
     }
