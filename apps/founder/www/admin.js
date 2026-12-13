@@ -133,15 +133,21 @@ const modules={
 };
 
 async function loadFinance(){
- moduleStatus.textContent="Finance ledger live records load ho rahe hain…";
- const {data,error}=await supabase.from("taskbuddy_finance_ledger").select("id,booking_id,partner_user_id,entry_type,direction,amount,currency,status,external_reference,description,created_at").order("created_at",{ascending:false}).limit(200);
- if(error)throw error;
- const rowsLive=data||[];
- const sum=(types,dir)=>rowsLive.filter(x=>types.includes(x.entry_type)&&x.direction===dir&&x.status==="recorded").reduce((n,x)=>n+Number(x.amount||0),0);
- const cards=[["Ledger entries",rowsLive.length],["Recorded credits","₹"+sum(["customer_payment","platform_fee","partner_earning","adjustment"],"credit").toFixed(2)],["Recorded debits","₹"+sum(["refund","payout","adjustment"],"debit").toFixed(2)],["Pending entries",rowsLive.filter(x=>x.status==="pending").length]];
- content.innerHTML='<h3>Finance & Ledger</h3><p class="admin-muted">Verified ledger entries only. This screen does not transfer money or initiate payouts. No sample transactions are generated.</p><div class="admin-kpis">'+cards.map(x=>'<div class="admin-kpi"><strong>'+esc(x[1])+'</strong><span>'+esc(x[0])+'</span></div>').join("")+'</div><h4 style="margin-top:18px">Recent ledger entries</h4>'+table(rowsLive,[["created_at","Date"],["entry_type","Entry"],["direction","Direction"],["amount","Amount"],["currency","Currency"],["status","Status"],["booking_id","Booking"],["partner_user_id","Partner"],["external_reference","Reference"],["description","Description"]].map(([key,label])=>({key,label})))+'<p class="admin-muted">Ledger is ready for verified payment/payout events. Gateway and bank transfers remain disconnected until a provider and reconciliation flow are configured.</p>';
- moduleStatus.textContent="Finance ledger connected · "+rowsLive.length+" real entries loaded.";
+ moduleStatus.textContent="Secure Finance ledger load ho raha hai…";
+ const {data,error}=await supabase.functions.invoke("department-admin-management",{body:{action:"finance"}});
+ if(error||!data?.success)throw new Error(data?.error||error?.message||"Finance ledger unavailable.");
+ const summary=data.summary||{};
+ const cards=[["Ledger entries",summary.ledger_entries??0],["Recorded credits","₹"+Number(summary.recorded_credits||0).toFixed(2)],["Recorded debits","₹"+Number(summary.recorded_debits||0).toFixed(2)],["Pending entries",summary.pending_entries??0]];
+ if(currentAdminRole==="department_admin"){
+  content.innerHTML='<h3>Finance & Ledger</h3><p class="admin-muted">Department Finance access is aggregate-only. Individual customer payments, partner earnings, payout references and transaction descriptions remain Super Admin-only.</p><div class="admin-kpis">'+cards.map(x=>'<div class="admin-kpi"><strong>'+esc(x[1])+'</strong><span>'+esc(x[0])+'</span></div>').join("")+'</div>';
+  moduleStatus.textContent="Aggregate Finance summary loaded from secure backend.";
+  return;
+ }
+ const rowsLive=data.entries||[];
+ content.innerHTML='<h3>Finance & Ledger</h3><p class="admin-muted">Verified ledger entries from the secure backend. This screen does not transfer money or initiate payouts. No sample transactions are generated.</p><div class="admin-kpis">'+cards.map(x=>'<div class="admin-kpi"><strong>'+esc(x[1])+'</strong><span>'+esc(x[0])+'</span></div>').join("")+'</div><h4 style="margin-top:18px">Recent ledger entries</h4>'+table(rowsLive,[["created_at","Date"],["entry_type","Entry"],["direction","Direction"],["amount","Amount"],["currency","Currency"],["status","Status"],["booking_id","Booking"],["partner_user_id","Partner"],["external_reference","Reference"],["description","Description"]].map(([key,label])=>({key,label})))+'<p class="admin-muted">Gateway and bank transfers remain disconnected until provider credentials and reconciliation flow are configured.</p>';
+ moduleStatus.textContent="Secure Finance ledger connected · "+rowsLive.length+" recent entries loaded.";
 }
+
 async function loadReports(){
  if(currentAdminRole==="department_admin"){
   moduleStatus.textContent="Aggregate-only reports load ho rahe hain…";
