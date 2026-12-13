@@ -53,3 +53,15 @@ create policy "Super admins read OTA device events" on public.taskbuddy_ota_devi
 grant select,insert,update,delete on public.taskbuddy_ota_releases to authenticated;
 grant select on public.taskbuddy_ota_device_events to authenticated;
 grant usage,select on sequence public.taskbuddy_ota_device_events_id_seq to service_role;
+
+-- Realtime keeps the Founder OTA dashboard current without navigating away.
+do $$
+begin
+  alter publication supabase_realtime add table public.taskbuddy_ota_releases;
+exception when duplicate_object then null;
+end $$;
+do $$
+begin
+  alter publication supabase_realtime add table public.taskbuddy_ota_device_events;
+exception when duplicate_object then null;
+end $$;
