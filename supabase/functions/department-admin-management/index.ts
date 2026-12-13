@@ -100,7 +100,25 @@ Deno.serve(async (req: Request) => {
         if (error) throw error;
         return { metric, total: count ?? 0 };
       }));
-      return response({ success: true, totals }, 200, c.headers);
+      if (role === "department_admin") return response({ success: true, totals }, 200, c.headers);
+      const [bookingRows, kycRows, approvalRows] = await Promise.all([
+        admin.from("bookings").select("booking_status,payment_status").limit(5000),
+        admin.from("partner_identity_verifications").select("status").limit(5000),
+        admin.from("taskbuddy_founder_approvals").select("status").limit(5000),
+      ]);
+      for (const result of [bookingRows, kycRows, approvalRows]) if (result.error) throw result.error;
+      const bookings = bookingRows.data ?? [];
+      const kycs = kycRows.data ?? [];
+      const approvals = approvalRows.data ?? [];
+      const statusStats = [
+        { metric: "Completed bookings", total: bookings.filter((row) => row.booking_status === "completed").length },
+        { metric: "Cancelled bookings", total: bookings.filter((row) => row.booking_status === "cancelled").length },
+        { metric: "Payment marked paid", total: bookings.filter((row) => row.payment_status === "paid").length },
+        { metric: "KYC verified", total: kycs.filter((row) => row.status === "verified").length },
+        { metric: "KYC pending", total: kycs.filter((row) => ["not_started","consent_pending","otp_pending","provider_processing","needs_admin_review"].includes(row.status)).length },
+        { metric: "Approvals pending", total: approvals.filter((row) => row.status === "pending").length },
+      ];
+      return response({ success: true, totals, status_stats: statusStats }, 200, c.headers);
     }
 
     if (role !== "admin") return response({ error: "Only Super Admin can manage department admins." }, 403, c.headers);
