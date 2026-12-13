@@ -356,9 +356,7 @@ $("admin-complete-setup").addEventListener("click",async()=>{
  try{
   const {data:{user},error:userError}=await supabase.auth.getUser();
   if(userError||user?.app_metadata?.taskbuddy_role!=="admin"||!user.email_confirmed_at)throw new Error("Verified authorized Founder session nahi mila. Email dobara verify karein.");
-  const {error:passwordError}=await supabase.auth.updateUser({password});
-  if(passwordError)throw passwordError;
-  const {data,error}=await supabase.functions.invoke("founder-admin-auth",{body:{action:"set_login_id",login_id}});
+  const {data,error}=await supabase.functions.invoke("founder-admin-auth",{body:{action:"set_login_id",login_id,password}});
   if(error||!data?.success)throw new Error(data?.error||error?.message||"User ID save nahi ho saki.");
   say("User ID aur Password create ho gaye. Ab in credentials se login karein.");
   await supabase.auth.signOut();
