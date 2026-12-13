@@ -400,10 +400,10 @@ async function taskBuddyPhoneOtp(action,phone,requestId,extra={}){
 function partnerOtpErrorMessage(err,context="verify"){
   const code=String(err?.code||"").toLowerCase();
   const message=String(err?.message||"").toLowerCase();
-  if(code.includes("otp_expired")||code.includes("token_expired")||/otp.*expired|expired.*otp/.test(message))return "OTP expire ho gaya hai. Naya OTP mangayein.";
+  if(code.includes("otp_expired")||code.includes("token_expired")||/otp.*expired|expired.*otp/.test(message))return "Your OTP has expired. Request a new code.";
   if(code==="wrong_code"){
     const remaining=Number(err?.attempts_remaining);
-    return Number.isFinite(remaining)?"Incorrect OTP. Enter the latest 6-digit code. "+remaining+" attempts baaki hain.":"Incorrect OTP. Enter the correct 6-digit code from your SMS.";
+    return Number.isFinite(remaining)?"Incorrect OTP. Enter the latest 6-digit code. "+remaining+" attempts remaining.":"Incorrect OTP. Enter the correct 6-digit code from your SMS.";
   }
   if(code.includes("invalid_otp")||code.includes("otp_invalid")||/invalid.*(otp|token|code)|incorrect.*(otp|code)/.test(message))return "Incorrect OTP. Enter the correct 6-digit code from your SMS.";
   if(code.includes("rate_limit")||/rate.?limit|too many requests|too many attempts/.test(message))return context==="verify"?"OTP verification limit reached. Wait a while, request a new code and try again.":"OTP send limit reached. Wait before requesting another SMS.";
@@ -485,7 +485,7 @@ $("otpForm").addEventListener("submit",async e=>{
     setStatus("Mobile verified. Complete your Partner profile.","ok");
   }catch(err){
     const message=partnerOtpErrorMessage(err,"verify");
-    if(/expire|galat otp|limit poori/i.test(message))$("otp").value="";
+    if(/expire|incorrect otp|limit reached/i.test(message))$("otp").value="";
     setStatus(message);
   }
   finally{busy($("verifyOtp"),false,"Verify mobile number");}
@@ -736,7 +736,7 @@ async function loadPartnerOffers(){
  if(error)throw error;
  if(!data?.success)throw new Error(data?.error||"Live Partner offers could not be loaded.");
  const offers=data.offers||[];
- if(!offers.length){list.textContent=data.message||"Abhi koi matching live request nahi hai.";return;}
+ if(!offers.length){list.textContent=data.message||"No matching live requests right now.";return;}
  list.innerHTML=offers.map(o=>'<article data-offer="'+safeText(o.offer_id)+'" style="padding:12px;margin:9px 0;border:1px solid #3e7193;border-radius:14px;background:linear-gradient(145deg,#153b5d,#0a2035);box-shadow:0 10px 24px #0004"><strong>Request #'+safeText(o.booking_number)+' · '+safeText(o.service_name)+'</strong><p>'+safeText(o.task_description)+'</p><div class="hint">'+safeText(o.requested_date)+' · '+safeText(o.requested_time)+' · '+safeText(o.service_area)+'</div><div class="hint">Indicative amount: ₹'+safeText(o.estimated_total)+' · Offer expires '+new Date(o.expires_at).toLocaleTimeString()+'</div>'+(o.required_skill_name?'<div class="hint"><b>Specialist skill:</b> '+safeText(o.required_skill_name)+' · Matching verified skill document required.</div>':'')+'<div class="hint">Customer exact address is shared only after job assignment.</div><button type="button" data-offer-action="accepted">Accept job</button><button type="button" class="secondary" data-offer-action="rejected">Decline</button></article>').join("");
  list.querySelectorAll("[data-offer-action]").forEach(btn=>btn.addEventListener("click",async()=>{const card=btn.closest("[data-offer]"),id=card.dataset.offer,decision=btn.dataset.offerAction;btn.disabled=true;try{const {error}=await supabase.from("booking_partner_offers").update({offer_status:decision}).eq("id",id).eq("offer_status","pending");if(error)throw error;setStatus(decision==="accepted"?"Job accepted. Booking is now assigned to you.":"Request declined.","ok");await loadPartnerOffers();await loadPartnerAssignedBookings();}catch(e){setStatus(e.message||"Could not update job request.");btn.disabled=false;}}));
 }
