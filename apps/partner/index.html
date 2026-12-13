@@ -500,7 +500,7 @@ $("profileForm").addEventListener("submit",async e=>{
   if(!user?.phone_confirmed_at||!hasTaskBuddyRole(user,"partner"))return setStatus("Verify your mobile number before creating your account.");
   const pending=savePending(),button=$("createPartnerAccount");busy(button,true);
   try{
-    const attributes={password,data:{taskbuddy_app:"partner"}};
+    const attributes={password,data:{taskbuddy_app:"partner",display_name:pending.display_name,city:pending.city,state:pending.state}};
     if(!user.email||user.email.toLowerCase()!==email)attributes.email=email;
     const {data,error}=await supabase.auth.updateUser(attributes,{emailRedirectTo:partnerEmailRedirect});
     if(error)throw error;
