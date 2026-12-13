@@ -484,6 +484,42 @@ Deno.serve(async (req: Request) => {
     }
 
 
+
+    if (action === "launch_readiness") {
+      if (role !== "admin" && !(role === "department_admin" && caller.app_metadata?.taskbuddy_admin_status === "active" && (permissions.includes("services.read") || permissions.includes("partners.read")))) {
+        return response({ error: "Service and Partner coverage read permission required." }, 403, c.headers);
+      }
+      const [servicesRes, areasRes, partnersRes, serviceLinksRes, areaLinksRes] = await Promise.all([
+        admin.from("service_categories").select("id,slug,name,activation_status,pricing_mode").order("name"),
+        admin.from("service_areas").select("id,name,city,state,activation_status,daily_booking_limit").order("name"),
+        admin.from("partner_profiles").select("user_id").eq("onboarding_status", "verified"),
+        admin.from("partner_service_categories").select("partner_user_id,service_category_id"),
+        admin.from("partner_service_areas").select("partner_user_id,service_area_id"),
+      ]);
+      for (const r of [servicesRes, areasRes, partnersRes, serviceLinksRes, areaLinksRes]) if (r.error) throw r.error;
+      const services = servicesRes.data ?? [];
+      const areas = areasRes.data ?? [];
+      const verifiedIds = new Set((partnersRes.data ?? []).map((x: any) => x.user_id));
+      const serviceLinks = serviceLinksRes.data ?? [];
+      const areaLinks = areaLinksRes.data ?? [];
+      const activeAreaIds = new Set(areas.filter((x: any) => x.activation_status === "active" && Number(x.daily_booking_limit) > 0).map((x: any) => x.id));
+      const serviceReadiness = services.map((service: any) => {
+        const servicePartners = new Set(serviceLinks.filter((x: any) => x.service_category_id === service.id).map((x: any) => x.partner_user_id));
+        const matched = new Set(areaLinks.filter((x: any) => activeAreaIds.has(x.service_area_id) && servicePartners.has(x.partner_user_id) && verifiedIds.has(x.partner_user_id)).map((x: any) => x.partner_user_id));
+        const excluded = /(furniture[ -]?assembly|utility[ -]?bill|materials?[ -]?purchase)/i.test(String(service.slug ?? "") + " " + String(service.name ?? ""));
+        return { id: service.id, slug: service.slug, name: service.name, status: service.activation_status, active_areas: activeAreaIds.size, verified_matching_partners: matched.size, activation_ready: activeAreaIds.size > 0 && matched.size > 0 && !excluded && service.activation_status !== "future" };
+      });
+      const areaReadiness = areas.map((area: any) => {
+        const areaPartners = new Set(areaLinks.filter((x: any) => x.service_area_id === area.id && verifiedIds.has(x.partner_user_id)).map((x: any) => x.partner_user_id));
+        const eligibleServices = new Set(serviceLinks.filter((x: any) => areaPartners.has(x.partner_user_id)).map((x: any) => x.service_category_id));
+        const activeEligibleServices = services.filter((x: any) => eligibleServices.has(x.id) && ["draft","active"].includes(x.activation_status));
+        return { id: area.id, name: area.name, city: area.city, state: area.state, status: area.activation_status, daily_booking_limit: area.daily_booking_limit, verified_partners: areaPartners.size, eligible_services: activeEligibleServices.length, activation_ready: Number(area.daily_booking_limit) > 0 && areaPartners.size > 0 && activeEligibleServices.length > 0 };
+      });
+      const activeServices = services.filter((x: any) => x.activation_status === "active").length;
+      const activeAreas = areas.filter((x: any) => x.activation_status === "active" && Number(x.daily_booking_limit) > 0).length;
+      return response({ success: true, summary: { total_services: services.length, active_services: activeServices, total_areas: areas.length, active_areas: activeAreas, verified_partners: verifiedIds.size, can_accept_new_bookings: serviceReadiness.some((x: any) => x.status === "active" && x.activation_ready) }, services: serviceReadiness, areas: areaReadiness }, 200, c.headers);
+    }
+
     if (action === "service_control") {
       if (role !== "admin") return response({ error: "Only Super Admin can activate or deactivate services." }, 403, c.headers);
       const serviceId = String(body.service_id ?? "");
