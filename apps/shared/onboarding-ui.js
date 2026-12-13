@@ -75,12 +75,18 @@ export function initTaskBuddyOnboarding({supabase,role}){
  supabase.auth.onAuthStateChange((event,session)=>{
   if(!["SIGNED_IN","USER_UPDATED"].includes(event)||!session?.user)return;
   const user=session.user,meta=user.user_metadata||{};
-  if(!user.email_confirmed_at)return;
+  if(!user.email_confirmed_at||user.email_change)return;
   const displayName=[meta.first_name,meta.last_name].filter(Boolean).join(" ")||meta.display_name||meta.full_name||meta.name||"";
   if(role!=="admin"&&!displayName)return;
   const name=displayName||user.email?.split("@")[0]||"there";
   const roleLabel=role==="admin"?"Admin":role==="partner"?"Partner":"Customer";
   setTimeout(async()=>{
+   if(role==="partner"){
+    try{
+     const gate=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","partner_face_verification").maybeSingle();
+     if(gate.error||gate.data?.enabled===true)return;
+    }catch(_){return;}
+   }
    let pref=null;
    try{const result=await supabase.from("taskbuddy_user_preferences").select("preferred_language,language_name,welcome_seen_at").eq("user_id",user.id).maybeSingle();pref=result.data||null;}catch(_){}
    const firstLogin=!pref?.welcome_seen_at;
