@@ -46,6 +46,8 @@ Deno.serve(async(req:Request)=>{
    const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,"0");
    const {error:insertError}=await admin.from("booking_completion_challenges").insert({booking_id:bookingId,customer_user_id:user.id,partner_user_id:booking.partner_user_id,code_hash:await digest(bookingId+":"+code),expires_at:new Date(Date.now()+10*60*1000).toISOString()});
    if(insertError)throw insertError;
+   const {error:eventError}=await admin.from("booking_events").insert({booking_id:bookingId,actor_user_id:user.id,actor_role:"customer",event_type:"completion_otp_generated",details:{expires_in_seconds:600}});
+   if(eventError)throw eventError;
    return json({success:true,code,expires_in_seconds:600,message:"Share this one-time code with your Partner only after you have checked the completed work."});
   }
   if(booking.partner_user_id!==user.id)return json({success:false,error:"Only the assigned Partner can verify completion."},403);
