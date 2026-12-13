@@ -15,6 +15,9 @@ verify_jwt = false
 [functions.bootstrap-founder-admin]
 verify_jwt = true
 
+[functions.founder-admin-auth]
+verify_jwt = false
+
 [functions.taskbuddy-phone-otp]
 verify_jwt = false
 
