@@ -81,10 +81,15 @@ Deno.serve(async (req: Request) => {
     if (!/^[a-f0-9]{64}$/i.test(checksum)) return noUpdate("Update checksum is missing or invalid.");
     if (!Number.isFinite(nativeVersionCode) || nativeVersionCode < minNativeVersionCode) return noUpdate("This update requires a newer TaskBuddy app. Install the latest APK.");
 
-    // Capgo sends "builtin" for the embedded bundle, otherwise the installed OTA semver.
-    if (currentVersion !== "builtin") {
-      if (!validSemver(currentVersion)) return noUpdate("Installed bundle version could not be verified.");
-      if (compareSemver(version, currentVersion) <= 0) return noUpdate("The installed app already has the latest update.");
+    // During native-version stabilization, never replace the embedded APK bundle
+    // when the updater reports "builtin". This prevents a stale OTA release from
+    // becoming the first active bundle after a fresh APK install.
+    if (currentVersion === "builtin") {
+      return noUpdate("OTA updates are paused for embedded native bundles. The installed APK is authoritative.");
+    }
+    if (!validSemver(currentVersion)) return noUpdate("Installed bundle version could not be verified.");
+    if (compareSemver(version, currentVersion) <= 0) {
+      return noUpdate("The installed app already has this version or a newer update.");
     }
 
     return new Response(JSON.stringify({ version, url, checksum }), { status: 200, headers: cors });
