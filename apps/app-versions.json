@@ -7,16 +7,16 @@
   },
   "apps": {
     "customer": {
-      "version": "0.1.21",
-      "versionCode": 22,
+      "version": "0.1.22",
+      "versionCode": 23,
       "platform": "Android",
-      "releaseNotes": "Testing build: shared first-launch language picker, post-selection permissions, verified signup and common Supabase backend."
+      "releaseNotes": "Testing build: Customer account is created only after mobile OTP, complete profile and password; email verification may be completed later."
     },
     "partner": {
-      "version": "0.1.24",
-      "versionCode": 25,
+      "version": "0.1.25",
+      "versionCode": 26,
       "platform": "Android",
-      "releaseNotes": "Testing build: camera-only KYC, private photo review, shared Main Backend and email/password authentication."
+      "releaseNotes": "Testing build: Partner account is created only after mobile OTP, full name, DOB, profile and password; email verification may be completed later."
     },
     "founderAdmin": {
       "version": "0.2.24",
