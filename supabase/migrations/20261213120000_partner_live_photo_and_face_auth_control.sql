@@ -49,6 +49,10 @@ alter table public.partner_kyc_access_audit drop constraint if exists partner_ky
 alter table public.partner_kyc_access_audit add constraint partner_kyc_access_audit_resource_type_check
 check(resource_type in ('personal_kyc','skill_document','live_photo'));
 
+alter table public.partner_kyc_access_audit drop constraint if exists partner_kyc_access_audit_action_check;
+alter table public.partner_kyc_access_audit add constraint partner_kyc_access_audit_action_check
+check(action in ('view_metadata','open_document','approve','reject'));
+
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values('partner-live-photos-private','partner-live-photos-private',false,5242880,array['image/jpeg','image/webp']::text[])
 on conflict(id) do update set public=false,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
