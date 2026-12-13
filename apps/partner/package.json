@@ -4,7 +4,8 @@
   "version": "0.1.18",
   "scripts": {
     "android:add": "cap add android",
-    "android:sync": "cap sync android"
+    "android:sync": "cap sync android",
+    "build:pages": "cd ../.. && node scripts/write-web-version.mjs partner"
   },
   "dependencies": {
     "@capacitor/android": "^9.0.0",

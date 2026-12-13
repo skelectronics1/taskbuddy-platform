@@ -1,7 +1,9 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm";
 import { mountSaarthi } from "./saarthi-widget.js";
 import { renderBookingControls } from "./booking-controls.js";
+import { initTaskBuddyDiagnostics } from "./diagnostics.js";
 const supabase=createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG",{auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
+initTaskBuddyDiagnostics({supabase,appId:"admin",appVersion:document.querySelector(".foot")?.textContent.match(/Version\s+([0-9.]+)/)?.[1]||"0.2.17"});
 const $=id=>document.getElementById(id);
 const statusEl=$("admin-status"),loginBtn=$("admin-login"),logoutBtn=$("admin-logout"),resetBtn=$("admin-reset"),emailEl=$("admin-email"),passwordEl=$("admin-password"),newPasswordEl=$("admin-new-password"),loginFields=$("admin-login-fields"),recoveryFields=$("admin-recovery-fields"),workspace=$("admin-workspace"),content=$("admin-content"),moduleStatus=$("admin-module-status");
 let widget=null,recoveryMode=false,activeModule="overview",verifyInFlight=false;
@@ -14,7 +16,7 @@ async function refreshAdminLive(){
 }
 function startAdminLiveSync(){
  if(adminLiveChannel)supabase.removeChannel(adminLiveChannel);
- const tables=["customer_profiles","partner_profiles","bookings","booking_events","partner_kyc_review_cases","partner_kyc_submissions","partner_identity_verifications","partner_skill_documents","partner_basic_skill_declarations","partner_kyc_access_audit","support_tickets","app_feedback","saarthi_alerts","service_categories","service_areas","booking_control_settings","booking_area_controls","booking_area_service_controls","partner_service_areas","partner_service_categories","admin_audit_log","taskbuddy_feature_controls","taskbuddy_feature_control_audit","booking_partner_offers"];
+ const tables=["customer_profiles","partner_profiles","bookings","booking_events","partner_kyc_review_cases","partner_kyc_submissions","partner_identity_verifications","partner_skill_documents","partner_basic_skill_declarations","partner_kyc_access_audit","support_tickets","app_feedback","saarthi_alerts","service_categories","service_areas","booking_control_settings","booking_area_controls","booking_area_service_controls","partner_service_areas","partner_service_categories","admin_audit_log","taskbuddy_error_events","taskbuddy_feature_controls","taskbuddy_feature_control_audit","booking_partner_offers"];
  let channel=supabase.channel("founder-admin-live");
  for(const tableName of tables)channel=channel.on("postgres_changes",{event:"*",schema:"public",table:tableName},refreshAdminLive);
  adminLiveChannel=channel.subscribe(state=>{
@@ -223,6 +225,7 @@ async function loadModule(name){
  document.querySelectorAll("#admin-nav [data-module]").forEach(b=>b.classList.toggle("active",b.dataset.module===name));
  try{
   if(name==="overview")return await loadOverview();
+   if(name==="diagnostics")return await loadDiagnostics();
   if(name==="booking-controls")return await renderBookingControls({supabase,content,moduleStatus});
   if(name==="feature-controls")return await loadFeatureControls();
   if(name==="partners")return await loadPartnersAdmin();
@@ -249,7 +252,7 @@ async function loadModule(name){
   const data=await rows(m.table,m.select);
   content.innerHTML='<h3>'+esc(m.title)+'</h3>'+table(data,m.cols.map(([key,label])=>({key,label})));
   moduleStatus.textContent=m.title+" loaded from Supabase. Showing up to 100 recent records.";
- }catch(e){content.innerHTML='<p class="admin-error">Could not load this module: '+esc(e.message||"Unknown error")+'</p>';moduleStatus.textContent="Module load failed. Check the authorized role and RLS permissions.";}
+ }catch(e){window.TaskBuddyDiagnostics?.capture(e,{source:"admin-module",errorCode:"TB-ADMIN-MODULE",feature:name});content.innerHTML='<p class="admin-error">Could not load this module: '+esc(e.message||"Unknown error")+'</p>';moduleStatus.textContent="Module load failed. Check the authorized role and RLS permissions.";}
 }
 async function verifyAdmin(session){
  if(verifyInFlight)return;

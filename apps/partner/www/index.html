@@ -62,9 +62,11 @@
 <script type="module">
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm";
 import { mountSaarthi } from "./saarthi-widget.js";
+import { initTaskBuddyDiagnostics } from "./diagnostics.js";
 const supabase = createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG",{
   auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
 });
+initTaskBuddyDiagnostics({ supabase, appId: "partner", appVersion: document.querySelector(".foot")?.textContent.match(/Version\s+([0-9.]+)/)?.[1] || "0.1.18" });
 const $=id=>document.getElementById(id);
 const steps=["phoneForm","otpForm","profileForm","googleStep","home"];
 let partnerSaarthi=null;

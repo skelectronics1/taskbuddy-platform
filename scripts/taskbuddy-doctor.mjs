@@ -23,7 +23,11 @@ const required = [
   "apps/customer/package.json", "apps/partner/package.json", "apps/founder/package.json",
   "supabase/config.toml",
   "apps/app-versions.json", "CHANGELOG.md", "docs/architecture/CONNECTION_MAP.md",
-  "docs/operations/DEBUGGING_PLAYBOOK.md"
+  "docs/operations/DEBUGGING_PLAYBOOK.md",
+  "apps/customer/diagnostics.js", "apps/partner/diagnostics.js", "apps/founder/diagnostics.js",
+  "supabase/functions/taskbuddy-error-ingest/index.ts",
+  "supabase/migrations/20261212231020_taskbuddy_central_error_diagnostics.sql",
+  "apps/founder/www/admin.js", "apps/founder/www/booking-controls.js"
 ];
 for (const p of required) exists(p) ? ok(`file exists: ${p}`) : fail(`missing required file: ${p}`);
 
@@ -53,23 +57,45 @@ for (const p of [
   "supabase/functions/bootstrap-founder-admin/index.ts",
   "supabase/functions/saarthi-chat/index.ts",
   "supabase/functions/saarthi-alert-ingest/index.ts",
-  "supabase/functions/partner-kyc-review/index.ts"
+  "supabase/functions/partner-kyc-review/index.ts",
+  "supabase/functions/taskbuddy-error-ingest/index.ts"
 ]) exists(p) ? ok(`Edge Function source exists: ${p}`) : fail(`missing Edge Function source: ${p}`);
 
 const cfg = exists("supabase/config.toml") ? read("supabase/config.toml") : "";
-for (const fn of ["bootstrap-founder-admin","saarthi-chat","saarthi-alert-ingest","partner-kyc-review"]) {
+for (const fn of ["bootstrap-founder-admin","saarthi-chat","saarthi-alert-ingest","partner-kyc-review","taskbuddy-error-ingest"]) {
   const hasBlock = new RegExp(`\\[functions\\.${fn}\\]\\s*\\nverify_jwt\\s*=\\s*(true|false)`).test(cfg);
   hasBlock ? ok(`JWT setting declared for ${fn}`) : fail(`JWT setting missing for ${fn}`);
 }
 
 const jsFiles = [
-  "apps/customer/saarthi-widget.js", "apps/partner/saarthi-widget.js", "apps/founder/saarthi-widget.js"
+  "apps/customer/saarthi-widget.js", "apps/partner/saarthi-widget.js", "apps/founder/saarthi-widget.js",
+  "apps/customer/diagnostics.js", "apps/partner/diagnostics.js", "apps/founder/diagnostics.js",
+  "apps/founder/admin.js"
 ].filter(exists);
 for (const file of jsFiles) {
   const r = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
   if (r.status === 0) ok(`JavaScript syntax: ${file}`);
   else fail(`JavaScript syntax error: ${file}\n${r.stderr || r.stdout}`);
 }
+
+for (const app of ["customer","partner","founder"]) {
+  const source = `apps/${app}/diagnostics.js`, web = `apps/${app}/www/diagnostics.js`;
+  if (exists(source) && exists(web) && read(source) === read(web)) ok(`${app} diagnostics source and web/Android copy match`);
+  else fail(`${app} diagnostics source/www copy missing or out of sync`);
+}
+if (exists("apps/founder/admin.js") && exists("apps/founder/www/admin.js") && read("apps/founder/admin.js") === read("apps/founder/www/admin.js")) ok("Founder Admin JS source and web/Android copy match");
+else fail("Founder Admin JS source/www copy missing or out of sync");
+if (read("scripts/write-web-version.mjs").includes('"diagnostics.js"')) ok("Customer Pages build copies the diagnostics module");
+else fail("Customer Pages build does not copy diagnostics.js");
+for (const app of ["customer","partner"]) {
+  const html = read(`apps/${app}/index.html`);
+  if (html.includes("initTaskBuddyDiagnostics")) ok(`${app} app initializes central diagnostics`);
+  else fail(`${app} app does not initialize central diagnostics`);
+}
+if (read("apps/founder/admin.js").includes("initTaskBuddyDiagnostics") && read("apps/founder/index.html").includes("data-module=\"diagnostics\"")) ok("Founder Admin initializes diagnostics and exposes the private Diagnostics module");
+else fail("Founder Admin diagnostics module is not wired");
+if (JSON.parse(read("package.json")).scripts?.["build:admin"] === "node scripts/write-web-version.mjs founder" && read("scripts/write-web-version.mjs").includes('founder: { directory: "apps/founder/www", appId: "com.taskbuddy.admin", sourceFiles:')) ok("Founder Pages build command syncs maintained Admin source");
+else fail("Founder Pages build command/source sync is missing");
 
 if (!exists("node_modules")) warn("node_modules absent; JavaScript syntax checks ran, dependency checks were not run");
 console.log(`\nResult: ${failed} failure(s), ${warned} warning(s).`);

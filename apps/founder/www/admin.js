@@ -1,6 +1,9 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm";
 import { mountSaarthi } from "./saarthi-widget.js";
+import { renderBookingControls } from "./booking-controls.js";
+import { initTaskBuddyDiagnostics } from "./diagnostics.js";
 const supabase=createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG",{auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
+initTaskBuddyDiagnostics({supabase,appId:"admin",appVersion:document.querySelector(".foot")?.textContent.match(/Version\s+([0-9.]+)/)?.[1]||"0.2.17"});
 const $=id=>document.getElementById(id);
 const statusEl=$("admin-status"),loginBtn=$("admin-login"),logoutBtn=$("admin-logout"),resetBtn=$("admin-reset"),emailEl=$("admin-email"),passwordEl=$("admin-password"),newPasswordEl=$("admin-new-password"),loginFields=$("admin-login-fields"),recoveryFields=$("admin-recovery-fields"),workspace=$("admin-workspace"),content=$("admin-content"),moduleStatus=$("admin-module-status");
 let widget=null,recoveryMode=false,activeModule="overview",verifyInFlight=false;
@@ -13,7 +16,7 @@ async function refreshAdminLive(){
 }
 function startAdminLiveSync(){
  if(adminLiveChannel)supabase.removeChannel(adminLiveChannel);
- const tables=["customer_profiles","partner_profiles","bookings","booking_events","partner_kyc_review_cases","support_tickets","app_feedback","saarthi_alerts","service_categories","service_areas","partner_service_areas","partner_service_categories","admin_audit_log"];
+ const tables=["customer_profiles","partner_profiles","bookings","booking_events","partner_kyc_review_cases","partner_kyc_submissions","partner_identity_verifications","partner_skill_documents","partner_basic_skill_declarations","partner_kyc_access_audit","support_tickets","app_feedback","saarthi_alerts","service_categories","service_areas","booking_control_settings","booking_area_controls","booking_area_service_controls","partner_service_areas","partner_service_categories","admin_audit_log","taskbuddy_error_events","taskbuddy_feature_controls","taskbuddy_feature_control_audit","booking_partner_offers"];
  let channel=supabase.channel("founder-admin-live");
  for(const tableName of tables)channel=channel.on("postgres_changes",{event:"*",schema:"public",table:tableName},refreshAdminLive);
  adminLiveChannel=channel.subscribe(state=>{
@@ -43,11 +46,81 @@ async function count(tableName){
 }
 async function loadOverview(){
  moduleStatus.textContent="Live Supabase counts load ho rahe hain…";
- const names=[["Customers","customer_profiles"],["Partners","partner_profiles"],["Bookings","bookings"],["Support Tickets","support_tickets"],["KYC Cases","partner_kyc_review_cases"],["Open Alerts","saarthi_alerts"],["Services","service_categories"],["Areas","service_areas"]];
+ const names=[["Customers","customer_profiles"],["Partners","partner_profiles"],["Bookings","bookings"],["Support Tickets","support_tickets"],["Personal KYC","partner_kyc_submissions"],["Provider KYC","partner_identity_verifications"],["Skill Documents","partner_skill_documents"],["Basic Skill Declarations","partner_basic_skill_declarations"],["KYC Cases","partner_kyc_review_cases"],["Open Alerts","saarthi_alerts"],["Services","service_categories"],["Areas","service_areas"]];
  const results=await Promise.all(names.map(async ([label,t])=>({label,count:await count(t)})));
  content.innerHTML='<h3>Operational Overview</h3><div class="admin-kpis">'+results.map(x=>'<div class="admin-kpi"><strong>'+x.count+'</strong><span>'+esc(x.label)+'</span></div>').join("")+'</div><p class="admin-muted" style="margin-top:14px">Counts reflect records visible to the authorized Founder/Admin session. Zero means no records have been created yet; it does not mean the module is fully operational.</p>';
  moduleStatus.textContent="Live database overview loaded.";
 }
+
+async function writeKycAudit(partnerId,resourceType,resourceId,action){
+ const {data:{user},error:userError}=await supabase.auth.getUser();
+ if(userError||!user)throw new Error("Admin session could not be verified.");
+ const {error}=await supabase.from("partner_kyc_access_audit").insert({
+  actor_user_id:user.id,partner_user_id:partnerId,resource_type:resourceType,resource_id:resourceId,action
+ });
+ if(error)throw error;
+}
+async function loadPartnerKyc(){
+  moduleStatus.textContent="Provider KYC and skill documents are loading…";
+  const [personalRes,identityRes,skillRes,complianceRes,auditRes]=await Promise.all([
+   supabase.from("partner_kyc_submissions").select("id,partner_user_id,legal_name,date_of_birth,residential_address,masked_aadhaar,identity_document_type,identity_object_path,status,admin_note,submitted_at").order("submitted_at",{ascending:false}).limit(100),
+   supabase.from("partner_identity_verifications").select("id,partner_user_id,identity_type,provider,verification_method,status,provider_reference,masked_identifier,provider_status_code,provider_message,consent_at,verified_at,admin_note,created_at").order("created_at",{ascending:false}).limit(100),
+   supabase.from("partner_skill_documents").select("id,partner_user_id,service_category_id,skill_name,document_type,object_path,status,ai_analysis,admin_note,submitted_at").order("submitted_at",{ascending:false}).limit(100),
+   supabase.from("partner_compliance_documents").select("id,partner_user_id,document_kind,document_label,masked_identifier,vehicle_type,object_path,status,verification_method,admin_note,submitted_at").order("submitted_at",{ascending:false}).limit(100),
+   supabase.from("partner_kyc_access_audit").select("id,actor_user_id,partner_user_id,resource_type,resource_id,action,created_at").order("created_at",{ascending:false}).limit(50)
+  ]);
+  for(const r of [personalRes,identityRes,skillRes,complianceRes,auditRes])if(r.error)throw r.error;
+  const all=[...(personalRes.data||[]),...(identityRes.data||[]),...(skillRes.data||[]),...(complianceRes.data||[])];
+  const ids=[...new Set(all.map(x=>x.partner_user_id))];
+  let profiles=[];
+  if(ids.length){const p=await supabase.from("partner_profiles").select("user_id,display_name,city,state").in("user_id",ids);if(p.error)throw p.error;profiles=p.data||[];}
+  const byId=new Map(profiles.map(p=>[p.user_id,p]));
+  const card=(r,kind)=>{
+   const p=byId.get(r.partner_user_id)||{};
+   const identity=kind==="identity",personal=kind==="personal",compliance=kind==="compliance";
+   const title=identity?(String(r.identity_type).replaceAll("_"," ").toUpperCase()+" · APITxT"):personal?"Legacy Personal KYC":compliance?(r.document_kind==="pan_card"?"Legacy PAN":r.document_kind==="vehicle_rc"?"Legacy Vehicle RC":"Legacy Compliance Document"):r.skill_name+" · "+r.document_type;
+   const details=identity
+    ? '<div><b>Provider:</b> '+esc(r.provider)+' · <b>Method:</b> '+esc(r.verification_method)+'</div><div><b>Masked ID:</b> '+esc(r.masked_identifier||"Not supplied")+' · <b>Provider result:</b> '+esc(r.provider_status_code||"Pending")+'</div><div><b>Reference:</b> '+esc(r.provider_reference||"—")+'</div><div>'+esc(r.provider_message||"No provider message")+'</div><div><b>Consent:</b> '+esc(r.consent_at||"—")+' · <b>Provider verified:</b> '+esc(r.verified_at||"—")+'</div>'
+    : personal
+     ? '<div><b>DOB:</b> '+esc(r.date_of_birth)+' · <b>Masked Aadhaar:</b> '+esc(r.masked_aadhaar||"Not supplied")+'</div><div><b>Address:</b> '+fmt(r.residential_address)+'</div><div><b>Identity type:</b> '+esc(r.identity_document_type)+'</div>'
+     : compliance
+      ? '<div><b>Document:</b> '+esc(r.document_label)+' · <b>Kind:</b> '+esc(r.document_kind)+'</div><div><b>Masked ID:</b> '+esc(r.masked_identifier||"Not provided")+' · <b>Vehicle:</b> '+esc(r.vehicle_type||"N/A")+'</div><div><b>Verification method:</b> '+esc(r.verification_method||"admin_review")+'</div>'
+      : '<div><b>Skill:</b> '+esc(r.skill_name)+' · <b>Document:</b> '+esc(r.document_type)+'</div><div><b>AI pre-check:</b> '+fmt(r.ai_analysis||{})+'</div>';
+   const bucket=personal?"partner-kyc-private":"partner-skills-private";
+   const documentControls=identity?"":'<button type="button" data-kyc-action="prepare" style="margin:5px 6px 5px 0">View uploaded document</button><a data-kyc-open hidden target="_blank" rel="noopener noreferrer">Open secure document (short-lived link)</a>';
+   return '<article class="admin-kpi" style="margin:12px 0;padding:16px" data-kyc-card data-kind="'+kind+'" data-id="'+esc(r.id)+'" data-partner="'+esc(r.partner_user_id)+'" data-bucket="'+bucket+'" data-path="'+esc(r.identity_object_path||r.object_path||"")+'"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><strong style="font-size:16px;color:#f4f8fc">'+esc(title)+'</strong><span>'+esc(r.status)+'</span></div><p style="margin:7px 0"><b>Partner:</b> '+esc(p.display_name||"Partner")+" · "+esc(r.partner_user_id)+'</p>'+details+'<p class="admin-muted">Submitted: '+esc(r.submitted_at||r.created_at)+'</p>'+documentControls+'<label style="display:block;margin-top:8px">Admin review note<textarea data-kyc-note rows="2" style="display:block;width:100%;margin-top:5px;background:#081a2a;color:#fff;border:1px solid #52708b;border-radius:8px;padding:9px">'+esc(r.admin_note||"")+'</textarea></label><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-kyc-action="approve">Approve</button><button type="button" data-kyc-action="reject" style="background:#7d3035;color:#fff">Reject</button></div></article>';
+  };
+  content.innerHTML='<h3>Private Partner KYC & Skill Verification</h3><section class="admin-kpi" style="margin:10px 0 16px"><strong style="font-size:16px">Supabase KYC Portal: Connected</strong><span>Admin review is connected to live identity-verification, personal-KYC, compliance and skill-document records. Provider: APITxT. New live APITxT verification initiation is not enabled yet because the IFSC/identity API endpoint contract and production credentials are not verified. Existing provider responses continue to appear below.</span><button id="kyc-refresh" type="button" style="margin-top:10px">Refresh KYC records</button></section><p class="admin-muted">Provider identity results are shown as masked metadata only. Manual uploads are retained only for skill certificates. AI analysis is advisory only; Admin makes the final decision.</p><h4>Provider Identity Verification ('+(identityRes.data||[]).length+')</h4>'+((identityRes.data||[]).map(r=>card(r,"identity")).join("")||'<p class="admin-muted">No provider identity verifications yet.</p>')+'<h4 style="margin-top:22px">Legacy Personal KYC ('+(personalRes.data||[]).length+')</h4>'+((personalRes.data||[]).map(r=>card(r,"personal")).join("")||'<p class="admin-muted">No legacy personal KYC submissions.</p>')+'<h4 style="margin-top:22px">Skill & Qualification Documents ('+(skillRes.data||[]).length+')</h4>'+((skillRes.data||[]).map(r=>card(r,"skill")).join("")||'<p class="admin-muted">No skill documents uploaded yet.</p>')+'<h4 style="margin-top:22px">Legacy PAN / RC Documents ('+(complianceRes.data||[]).length+')</h4>'+((complianceRes.data||[]).map(r=>card(r,"compliance")).join("")||'<p class="admin-muted">No legacy manual PAN / RC records.</p>')+'<h4 style="margin-top:22px">KYC Access & Decision Audit</h4>'+table(auditRes.data||[],[["actor_user_id","Admin"],["partner_user_id","Partner"],["resource_type","Record type"],["action","Action"],["resource_id","Record ID"],["created_at","Time"]].map(([key,label])=>({key,label})));
+  $("kyc-refresh").addEventListener("click",()=>loadModule("kyc"));
+  content.querySelectorAll("[data-kyc-action]").forEach(btn=>btn.addEventListener("click",async()=>{
+   const c=btn.closest("[data-kyc-card]"),kind=c.dataset.kind,resourceId=c.dataset.id,partnerId=c.dataset.partner;
+   const tableName=kind==="identity"?"partner_identity_verifications":kind==="personal"?"partner_kyc_submissions":kind==="compliance"?"partner_compliance_documents":"partner_skill_documents";
+   const resourceType=kind==="identity"?"identity_verification":kind==="personal"?"personal_kyc":kind==="compliance"?"compliance_document":"skill_document";
+   const note=c.querySelector("[data-kyc-note]").value.trim();
+   btn.disabled=true;
+   try{
+    if(btn.dataset.kycAction==="prepare"){
+     await writeKycAudit(partnerId,resourceType,resourceId,"open_document");
+     const {data,error}=await supabase.storage.from(c.dataset.bucket).createSignedUrl(c.dataset.path,120);
+     if(error)throw error;
+     const a=c.querySelector("[data-kyc-open]");a.href=data.signedUrl;a.hidden=false;
+     moduleStatus.textContent="Document access logged. Link expires in 2 minutes; select Open secure document.";
+    }else{
+     const decision=btn.dataset.kycAction==="approve"?(kind==="identity"||kind==="compliance"?"verified":"approved"):(kind==="identity"?"failed":"rejected");
+     if((decision==="rejected"||decision==="failed")&&!note)throw new Error("Rejection ke liye reason/review note zaroor likhein.");
+     const {data:{user},error:userError}=await supabase.auth.getUser();if(userError||!user)throw new Error("Admin session expired.");
+     const {error}=await supabase.from(tableName).update({status:decision,admin_note:note,reviewed_by:user.id,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",resourceId);
+     if(error)throw error;
+     if(kind==="identity")await writeKycAudit(partnerId,resourceType,resourceId,decision==="verified"?"approve":"reject");
+     moduleStatus.textContent=(kind==="identity"?"Provider identity verification":kind==="personal"?"Legacy Personal KYC":kind==="compliance"?"Legacy PAN / RC document":"Skill document")+" "+decision+". Partner activation remains a separate Admin action.";
+     await loadPartnerKyc();
+    }
+   }catch(error){moduleStatus.textContent="KYC action failed: "+(error.message||"Unknown error");}
+   finally{btn.disabled=false;}
+  }));
+  moduleStatus.textContent="Provider KYC and Skill Review loaded. Admin access is restricted and audited.";
+ }
+
 const modules={
  bookings:{title:"Bookings",table:"bookings",select:"booking_number,id,customer_user_id,partner_user_id,service_category_id,service_area_id,booking_status,payment_status,requested_date,requested_time,estimated_total,created_at",cols:[["booking_number","Booking #"],["id","Booking ID"],["customer_user_id","Customer ID"],["partner_user_id","Partner ID"],["service_category_id","Service"],["service_area_id","Area"],["booking_status","Status"],["payment_status","Payment"],["requested_date","Date"],["requested_time","Time"],["estimated_total","Total"],["created_at","Created"]]},
  customers:{title:"Customers",table:"customer_profiles",select:"user_id,first_name,last_name,date_of_birth,created_at",cols:[["user_id","User ID"],["first_name","First name"],["last_name","Last name"],["date_of_birth","DOB"],["created_at","Created"]]},
@@ -58,11 +131,109 @@ const modules={
  alerts:{title:"SAARTHI Alerts",table:"saarthi_alerts",select:"id,category,severity,title,status,created_at",cols:[["id","Alert ID"],["category","Category"],["severity","Severity"],["title","Title"],["status","Status"],["created_at","Created"]]},
  audit:{title:"Admin Audit Log",table:"admin_audit_log",select:"id,actor_user_id,action,target_type,target_id,created_at",cols:[["id","ID"],["actor_user_id","Actor"],["action","Action"],["target_type","Target"],["target_id","Target ID"],["created_at","Time"]]}
 };
+
+async function loadFinance(){
+ moduleStatus.textContent="Finance ledger live records load ho rahe hain…";
+ const {data,error}=await supabase.from("taskbuddy_finance_ledger").select("id,booking_id,partner_user_id,entry_type,direction,amount,currency,status,external_reference,description,created_at").order("created_at",{ascending:false}).limit(200);
+ if(error)throw error;
+ const rowsLive=data||[];
+ const sum=(types,dir)=>rowsLive.filter(x=>types.includes(x.entry_type)&&x.direction===dir&&x.status==="recorded").reduce((n,x)=>n+Number(x.amount||0),0);
+ const cards=[["Ledger entries",rowsLive.length],["Recorded credits","₹"+sum(["customer_payment","platform_fee","partner_earning","adjustment"],"credit").toFixed(2)],["Recorded debits","₹"+sum(["refund","payout","adjustment"],"debit").toFixed(2)],["Pending entries",rowsLive.filter(x=>x.status==="pending").length]];
+ content.innerHTML='<h3>Finance & Ledger</h3><p class="admin-muted">Verified ledger entries only. This screen does not transfer money or initiate payouts. No sample transactions are generated.</p><div class="admin-kpis">'+cards.map(x=>'<div class="admin-kpi"><strong>'+esc(x[1])+'</strong><span>'+esc(x[0])+'</span></div>').join("")+'</div><h4 style="margin-top:18px">Recent ledger entries</h4>'+table(rowsLive,[["created_at","Date"],["entry_type","Entry"],["direction","Direction"],["amount","Amount"],["currency","Currency"],["status","Status"],["booking_id","Booking"],["partner_user_id","Partner"],["external_reference","Reference"],["description","Description"]].map(([key,label])=>({key,label})))+'<p class="admin-muted">Ledger is ready for verified payment/payout events. Gateway and bank transfers remain disconnected until a provider and reconciliation flow are configured.</p>';
+ moduleStatus.textContent="Finance ledger connected · "+rowsLive.length+" real entries loaded.";
+}
+async function loadReports(){
+ moduleStatus.textContent="Operational reports calculate ho rahe hain…";
+ const defs=[["Customers","customer_profiles"],["Partners","partner_profiles"],["Bookings","bookings"],["Support tickets","support_tickets"],["Services","service_categories"],["Areas","service_areas"],["Personal KYC","partner_kyc_submissions"],["Provider verification records","partner_identity_verifications"],["Skill documents","partner_skill_documents"]];
+ const counts=await Promise.all(defs.map(async ([label,t])=>({label,count:await count(t)})));
+ const [bookingRes,kycRes,approvalRes]=await Promise.all([
+  supabase.from("bookings").select("booking_status,payment_status,estimated_total").limit(1000),
+  supabase.from("partner_identity_verifications").select("status").limit(1000),
+  supabase.from("taskbuddy_founder_approvals").select("status").limit(1000)
+ ]);
+ for(const r of [bookingRes,kycRes,approvalRes])if(r.error)throw r.error;
+ const bookings=bookingRes.data||[],kycs=kycRes.data||[],approvals=approvalRes.data||[];
+ const stats=[["Completed bookings",bookings.filter(x=>x.booking_status==="completed").length],["Cancelled bookings",bookings.filter(x=>x.booking_status==="cancelled").length],["Payment marked paid",bookings.filter(x=>x.payment_status==="paid").length],["KYC verified",kycs.filter(x=>x.status==="verified").length],["KYC pending",kycs.filter(x=>["not_started","consent_pending","otp_pending","provider_processing","needs_admin_review"].includes(x.status)).length],["Approvals pending",approvals.filter(x=>x.status==="pending").length]];
+ content.innerHTML='<h3>Reports & Analytics</h3><p class="admin-muted">Calculated from live Supabase records visible to Founder/Admin. Lists are capped at 1,000 for status breakdowns.</p><div class="admin-kpis">'+stats.map(x=>'<div class="admin-kpi"><strong>'+esc(x[1])+'</strong><span>'+esc(x[0])+'</span></div>').join("")+'</div><h4 style="margin-top:18px">Platform totals</h4>'+table(counts,[{key:"label",label:"Metric"},{key:"count",label:"Live records"}])+'<p class="admin-muted">Revenue is not estimated from booking totals. Only the verified Finance Ledger is used for financial reporting.</p>';
+ moduleStatus.textContent="Reports calculated from live database.";
+}
+async function loadApprovals(){
+ moduleStatus.textContent="Founder approval queue load ho rahi hai…";
+ const {data,error}=await supabase.from("taskbuddy_founder_approvals").select("id,action_key,title,details,target_type,target_id,proposed_payload,status,requested_by,decided_by,decision_note,decided_at,created_at").order("created_at",{ascending:false}).limit(100);
+ if(error)throw error;
+ const list=data||[];
+ content.innerHTML='<h3>Founder Approvals</h3><p class="admin-muted">Approval decisions are recorded here. Approving a request does not itself execute a payment, refund, suspension, or policy change; those actions need their own verified backend handler.</p><form class="admin-form" id="approval-form"><label>Action key<input name="action_key" required maxlength="100" placeholder="e.g. activate_service_area"></label><label>Request title<input name="title" required maxlength="160"></label><label>Details<textarea name="details" required maxlength="2000" style="min-height:74px"></textarea></label><label>Target type<input name="target_type" maxlength="80" placeholder="optional"></label><label>Target ID<input name="target_id" maxlength="120" placeholder="optional"></label><button type="submit">Create approval request</button></form><h4>Approval queue</h4>'+table(list,[["created_at","Created"],["title","Request"],["action_key","Action"],["target_type","Target type"],["target_id","Target ID"],["status","Status"],["decision_note","Decision note"],["decided_at","Decision time"]].map(([key,label])=>({key,label})))+'<div id="approval-actions" style="display:grid;gap:8px;margin-top:12px">'+list.filter(x=>x.status==="pending").map(x=>'<div style="border:1px solid #31536e;border-radius:12px;padding:12px" data-approval-id="'+esc(x.id)+'"><strong>'+esc(x.title)+'</strong><p class="admin-muted">'+esc(x.details)+'</p><input data-decision-note placeholder="Decision note (required for reject)" maxlength="500" style="width:100%;padding:10px;margin:6px 0"><div style="display:flex;gap:8px"><button data-approval-decision="approved" type="button">Approve request</button><button class="secondary" data-approval-decision="rejected" type="button">Reject request</button></div></div>').join("")+'</div>';
+ $("approval-form").addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(e.currentTarget);const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error("Admin session expired.");const payload={action_key:String(fd.get("action_key")).trim(),title:String(fd.get("title")).trim(),details:String(fd.get("details")).trim(),target_type:String(fd.get("target_type")||"").trim()||null,target_id:String(fd.get("target_id")||"").trim()||null,requested_by:user.id};const res=await supabase.from("taskbuddy_founder_approvals").insert(payload);if(res.error)throw res.error;await loadApprovals();});
+ content.querySelectorAll("[data-approval-decision]").forEach(btn=>btn.addEventListener("click",async()=>{const wrap=btn.closest("[data-approval-id]"),id=wrap.dataset.approvalId,note=wrap.querySelector("[data-decision-note]").value.trim(),decision=btn.dataset.approvalDecision;if(decision==="rejected"&&!note){moduleStatus.textContent="Reject karne ke liye decision note zaroori hai.";return;}btn.disabled=true;try{const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error("Admin session expired.");const {error}=await supabase.from("taskbuddy_founder_approvals").update({status:decision,decided_by:user.id,decision_note:note||null,decided_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",id).eq("status","pending");if(error)throw error;await loadApprovals();}catch(err){moduleStatus.textContent="Decision save failed: "+err.message;btn.disabled=false;}}));
+ moduleStatus.textContent=list.length+" approval requests loaded.";
+}
+
+
+
+async function loadPartnersAdmin(){
+ const [{data,error},{data:kycFlag,error:flagError}]=await Promise.all([
+  supabase.from("partner_profiles").select("user_id,display_name,city,state,onboarding_status,availability_status,vehicle_type,created_at").order("created_at",{ascending:false}).limit(100),
+  supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","partner_kyc_provider").maybeSingle()
+ ]);
+ if(error)throw error;if(flagError)throw flagError;
+ const ids=(data||[]).map(x=>x.user_id),kycRequired=!!kycFlag?.enabled;
+ const [vr,skills,docs]=await Promise.all([
+  ids.length?supabase.from("partner_identity_verifications").select("partner_user_id,identity_type,status").in("partner_user_id",ids):Promise.resolve({data:[],error:null}),
+  ids.length?supabase.from("partner_basic_skill_declarations").select("partner_user_id,skill_key,can_perform").in("partner_user_id",ids):Promise.resolve({data:[],error:null}),
+  ids.length?supabase.from("partner_skill_documents").select("partner_user_id,status").in("partner_user_id",ids):Promise.resolve({data:[],error:null})
+ ]);
+ for(const r of [vr,skills,docs])if(r.error)throw r.error;
+ const required=["aadhaar","pan","driving_license"];
+ const verified=new Set();
+ for(const id of ids){if(required.every(t=>(vr.data||[]).some(x=>x.partner_user_id===id&&x.identity_type===t&&x.status==="verified")))verified.add(id);}
+ const skillLabels={cleaning_support:"Cleaning",parcel_pickup_drop:"Pickup/drop",delivery:"Delivery",carrying_items:"Carrying",basic_household_tasks:"Household"};
+ const skillCount=id=>(skills.data||[]).filter(x=>x.partner_user_id===id&&x.can_perform).length;
+ const skillSummary=id=>(skills.data||[]).filter(x=>x.partner_user_id===id).map(x=>(skillLabels[x.skill_key]||x.skill_key)+": "+(x.can_perform?"Yes":"No")).join(" · ")||"Not declared";
+ const docCounts=id=>{const list=(docs.data||[]).filter(x=>x.partner_user_id===id);return {approved:list.filter(x=>x.status==="approved").length,pending:list.filter(x=>x.status==="pending"||x.status==="under_review").length};};
+ const ready=p=>(!!p.display_name?.trim()&&!!p.city?.trim()&&!!p.state?.trim()&&skillCount(p.user_id)===5&&(!kycRequired||verified.has(p.user_id)));
+ content.innerHTML='<h3>Partner Operations & Activation</h3><p class="admin-muted">'+(kycRequired?'Partner KYC provider is ON: provider identity checks and all five basic-skill declarations are required before activation.':'Partner KYC provider is OFF: Founder can manually review profile and all five basic-skill declarations, then activate for basic eligible work. Driving and two-wheeler pickup/drop remain restricted until required licence/RC verification is available.')+' All activation and suspension decisions are Founder-controlled.</p>'+((data||[]).map(p=>{const dc=docCounts(p.user_id),count=skillCount(p.user_id),ok=ready(p);return '<article data-partner="'+esc(p.user_id)+'" style="padding:13px;margin:9px 0;border:1px solid #31536e;border-radius:12px;background:#102d48"><strong>'+esc(p.display_name)+'</strong><div class="admin-muted">'+esc(p.city)+', '+esc(p.state)+' · '+esc(p.vehicle_type)+'</div><div class="admin-muted">Onboarding: '+esc(p.onboarding_status)+' · Availability: '+esc(p.availability_status)+'</div><div class="admin-muted">Basic skills declared: '+count+'/5 · '+esc(skillSummary(p.user_id))+' · Skill documents: '+dc.approved+' approved / '+dc.pending+' pending · Provider KYC: '+(kycRequired?(verified.has(p.user_id)?'verified':'pending'):'paused; manual profile review')+'</div>'+(p.onboarding_status!=="verified"&&ok?'<button type="button" data-partner-activate>Founder approve & activate</button>':p.onboarding_status!=="verified"?'<div class="hint">Activation locked: complete profile, all five basic-skill declarations'+(kycRequired?' and required provider identity checks':'')+'.</div>':'')+(p.onboarding_status==="verified"?'<button type="button" data-partner-deactivate class="secondary">Suspend Partner</button>':'')+'</article>';}).join("")||'<p class="admin-muted">No Partner accounts registered yet.</p>');
+ content.querySelectorAll("[data-partner-activate]").forEach(btn=>btn.addEventListener("click",async()=>{const id=btn.closest("[data-partner]").dataset.partner;btn.disabled=true;try{const {error}=await supabase.from("partner_profiles").update({onboarding_status:"verified",availability_status:"offline",updated_at:new Date().toISOString()}).eq("user_id",id);if(error)throw error;moduleStatus.textContent=kycRequired?"Partner activated after provider KYC and basic-skill checks; starts OFFLINE.":"Partner manually activated by Founder while provider KYC remains OFF; sensitive vehicle/licence-dependent services stay restricted.";await loadPartnersAdmin();}catch(e){moduleStatus.textContent="Partner activation failed: "+e.message;btn.disabled=false;}}));
+ content.querySelectorAll("[data-partner-deactivate]").forEach(btn=>btn.addEventListener("click",async()=>{const id=btn.closest("[data-partner]").dataset.partner;btn.disabled=true;try{const {error}=await supabase.from("partner_profiles").update({onboarding_status:"suspended",availability_status:"offline",updated_at:new Date().toISOString()}).eq("user_id",id);if(error)throw error;moduleStatus.textContent="Partner suspended and forced offline.";await loadPartnersAdmin();}catch(e){moduleStatus.textContent="Partner suspension failed: "+e.message;btn.disabled=false;}}));
+ moduleStatus.textContent=(data||[]).length+" Partner profiles loaded · "+(kycRequired?"provider KYC activation mode":"manual activation mode (KYC provider paused)")+".";
+}
+
+async function loadFeatureControls(){
+ moduleStatus.textContent="Platform feature switches load ho rahe hain…";
+ const {data,error}=await supabase.from("taskbuddy_feature_controls").select("feature_key,display_name,description,enabled,category,is_locked,updated_at").order("category").order("display_name");
+ if(error)throw error;
+ const groups={apps:"Apps & Access",operations:"Operations",partner_controls:"Partner Controls",ai_controls:"SAARTHI AI Permissions",integrations:"Pending Integrations",platform:"Platform"};
+ content.innerHTML='<h3>Platform Feature Control Center</h3><p class="admin-muted">Har switch shared Supabase backend mein save hota hai. Customer Website aur Partner Website ko alag-alag ON/OFF kar sakte hain. Website OFF hone par Cloudflare edge par public website block hoti hai; Android app, accounts, bookings aur shared database chalte rehte hain. Booking switch ke saath area/service limits bhi apply hoti hain. AI, Cashfree, Partner KYC aur Maps default OFF hain; provider credentials aur end-to-end checks ke bina inhe ON na karein.</p><label style="display:block;margin:12px 0">Admin action note <input id="feature-control-note" maxlength="300" placeholder="Reason for this change (required)" style="width:100%;padding:11px;margin-top:6px;border-radius:9px;border:1px solid #52708b;background:#081a2a;color:#fff"></label>'+Object.entries(groups).map(([key,label])=>{const list=(data||[]).filter(x=>x.category===key);return list.length?'<h4 style="margin:18px 0 8px">'+label+'</h4>'+list.map(x=>'<article data-feature="'+esc(x.feature_key)+'" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px;margin:8px 0;border:1px solid #31536e;border-radius:13px;background:#102d48"><div style="flex:1;min-width:190px"><strong>'+esc(x.display_name)+'</strong><div class="admin-muted">'+esc(x.description)+'</div><small class="admin-muted">Key: '+esc(x.feature_key)+' · Updated: '+esc(x.updated_at||"—")+'</small></div><label style="display:flex;align-items:center;gap:8px;color:#fff"><input type="checkbox" data-feature-toggle '+(x.enabled?'checked':'')+' style="width:20px;height:20px" '+(x.is_locked?'disabled':'')+'><b>'+(x.enabled?'ON':'OFF')+'</b></label></article>').join(""):''}).join("")+'<h4 style="margin-top:20px">Recent switch audit</h4><div id="feature-audit-list" class="admin-muted">Loading audit…</div>';
+ content.querySelectorAll("[data-feature-toggle]").forEach(toggle=>toggle.addEventListener("change",async()=>{const card=toggle.closest("[data-feature]"),key=card.dataset.feature,row=(data||[]).find(x=>x.feature_key===key),next=toggle.checked,note=$("feature-control-note").value.trim();if(!note){toggle.checked=!next;moduleStatus.textContent="Feature switch badalne ke liye action note zaroori hai.";return;}if(row?.is_locked){toggle.checked=!next;return;}toggle.disabled=true;try{const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error("Admin session expired.");const {data:change,error:changeError}=await supabase.rpc("admin_set_taskbuddy_feature_control",{p_feature_key:key,p_enabled:next,p_note:note});if(changeError)throw changeError;if(!change?.success)throw new Error("Feature switch was not saved.");moduleStatus.textContent=row.display_name+" "+(next?"enabled":"disabled")+". Change and audit saved atomically.";await loadFeatureControls();}catch(e){toggle.checked=!next;moduleStatus.textContent="Feature control update failed: "+e.message;}finally{toggle.disabled=false;}}));
+ const audit=await supabase.from("taskbuddy_feature_control_audit").select("feature_key,old_enabled,new_enabled,note,actor_user_id,created_at").order("created_at",{ascending:false}).limit(30);
+ if(audit.error)throw audit.error;
+ $("feature-audit-list").innerHTML=table(audit.data||[],[["created_at","Time"],["feature_key","Feature"],["old_enabled","Old"],["new_enabled","New"],["note","Admin note"],["actor_user_id","Admin"]].map(([key,label])=>({key,label})));
+ moduleStatus.textContent=(data||[]).length+" backend feature switches loaded. Changes are audited.";
+}
+async function loadBookingsAdmin(){
+ const {data,error}=await supabase.from("bookings").select("id,booking_number,customer_user_id,partner_user_id,service_category_id,service_area_id,task_description,required_skill_name,requested_date,requested_time,booking_status,payment_status,estimated_subtotal,platform_fee,gst_amount,estimated_total,advance_percent,quote_approved_at,created_at").order("created_at",{ascending:false}).limit(100);
+ if(error)throw error;
+ const rowsLive=data||[];
+ content.innerHTML='<h3>Bookings, Quotes & Partner Dispatch</h3><p class="admin-muted">Founder can set a manual quote and send eligible booking offers to active, online Partners who selected the exact service and area. Partner acceptance is atomic: only the first eligible acceptance gets the booking. Customer scope/time/price changes still require approval.</p>'+rowsLive.map(b=>'<article data-booking="'+esc(b.id)+'" style="border:1px solid #31536e;border-radius:13px;padding:13px;margin:10px 0;background:#102d48"><strong>Booking #'+esc(b.booking_number)+'</strong><div class="admin-muted">'+esc(b.task_description)+' · '+esc(b.requested_date)+' '+esc(b.requested_time)+'</div><div class="admin-muted">Specialist skill: '+esc(b.required_skill_name||"None — general matching") +'</div><div class="admin-muted">Status: '+esc(b.booking_status)+' · Partner: '+esc(b.partner_user_id||"Unassigned")+' · Quote: ₹'+esc(b.estimated_total)+' · Customer approval: '+(b.quote_approved_at?'Approved':'Pending')+'</div><form data-quote-form style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px"><label class="admin-muted">Base amount<input name="subtotal" type="number" min="0" step="0.01" value="'+esc(b.estimated_subtotal)+'" style="width:100%;padding:8px"></label><label class="admin-muted">Platform fee<input name="fee" type="number" min="0" step="0.01" value="'+esc(b.platform_fee)+'" style="width:100%;padding:8px"></label><label class="admin-muted">GST amount<input name="gst" type="number" min="0" step="0.01" value="'+esc(b.gst_amount)+'" style="width:100%;padding:8px"></label><label class="admin-muted">Advance %<select name="advance" style="width:100%;padding:8px"><option value="50" '+(Number(b.advance_percent)===50?'selected':'')+'>50%</option><option value="100" '+(Number(b.advance_percent)===100?'selected':'')+'>100% (Gift)</option></select></label><button type="submit">Save Founder Quote</button></form><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><select data-admin-status style="flex:1;min-width:170px;padding:9px"><option value="requested" '+(b.booking_status==="requested"?'selected':'')+'>Requested</option><option value="matching" '+(b.booking_status==="matching"?'selected':'')+'>Matching</option><option value="assigned" '+(b.booking_status==="assigned"?'selected':'')+'>Assigned</option><option value="partner_en_route" '+(b.booking_status==="partner_en_route"?'selected':'')+'>Partner en route</option><option value="in_progress" '+(b.booking_status==="in_progress"?'selected':'')+'>In progress</option><option value="awaiting_customer_approval" '+(b.booking_status==="awaiting_customer_approval"?'selected':'')+'>Awaiting Customer approval</option><option value="completed" '+(b.booking_status==="completed"?'selected':'')+'>Completed</option><option value="cancelled" '+(b.booking_status==="cancelled"?'selected':'')+'>Cancelled</option><option value="disputed" '+(b.booking_status==="disputed"?'selected':'')+'>Disputed</option></select><button type="button" data-admin-save-status>Save status</button></div>'+(b.partner_user_id?'':'<button type="button" data-dispatch-booking style="margin-top:10px">Send to eligible Partners</button>')+'</article>').join("")||'<p class="admin-muted">No booking records yet.</p>';
+ content.querySelectorAll("[data-quote-form]").forEach(form=>form.addEventListener("submit",async e=>{e.preventDefault();const card=form.closest("[data-booking]"),booking=rowsLive.find(x=>x.id===card.dataset.booking),fd=new FormData(form),subtotal=Number(fd.get("subtotal")),fee=Number(fd.get("fee")),gst=Number(fd.get("gst")),advance=Number(fd.get("advance"));if([subtotal,fee,gst].some(x=>!Number.isFinite(x)||x<0))return moduleStatus.textContent="Quote amounts must be valid non-negative numbers.";const total=Number((subtotal+fee+gst).toFixed(2));const {error}=await supabase.from("bookings").update({estimated_subtotal:subtotal,platform_fee:fee,gst_amount:gst,estimated_total:total,advance_percent:advance,quote_approved_at:null,updated_at:new Date().toISOString()}).eq("id",booking.id);if(error){moduleStatus.textContent="Quote save failed: "+error.message;return;}moduleStatus.textContent="Founder quote saved: ₹"+total.toFixed(2)+". Payment gateway remains disabled.";await loadBookingsAdmin();}));
+ content.querySelectorAll("[data-admin-save-status]").forEach(btn=>btn.addEventListener("click",async()=>{const card=btn.closest("[data-booking]"),booking=rowsLive.find(x=>x.id===card.dataset.booking),next=card.querySelector("[data-admin-status]").value;btn.disabled=true;try{const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error("Admin session expired.");const payload={booking_status:next,updated_at:new Date().toISOString()};if(next==="cancelled")payload.cancellation_reason="Cancelled by Founder Admin.";const {error}=await supabase.from("bookings").update(payload).eq("id",booking.id);if(error)throw error;const {error:eventError}=await supabase.from("booking_events").insert({booking_id:booking.id,actor_user_id:user.id,actor_role:"admin",event_type:"admin_status_changed",details:{from:booking.booking_status,to:next}});if(eventError)throw eventError;moduleStatus.textContent="Founder status update saved and logged.";await loadBookingsAdmin();}catch(e){moduleStatus.textContent="Status update failed: "+e.message;btn.disabled=false;}}));
+ content.querySelectorAll("[data-dispatch-booking]").forEach(btn=>btn.addEventListener("click",async()=>{const card=btn.closest("[data-booking]"),booking=rowsLive.find(x=>x.id===card.dataset.booking);btn.disabled=true;try{const {data,error}=await supabase.functions.invoke("taskbuddy-booking-dispatch",{body:{booking_id:booking.id,manual_admin:true}});if(error)throw error;if(!data?.success)throw new Error(data?.error||"Partner dispatch failed.");moduleStatus.textContent=data.message||((data.matched_count||0)+" eligible Partner offers dispatched for booking #"+booking.booking_number+".");await loadBookingsAdmin();}catch(e){moduleStatus.textContent="Partner dispatch failed: "+e.message;btn.disabled=false;}}));
+ moduleStatus.textContent=rowsLive.length+" bookings loaded. Dispatch is Founder-controlled.";
+}
+
 async function loadModule(name){
  activeModule=name;
  document.querySelectorAll("#admin-nav [data-module]").forEach(b=>b.classList.toggle("active",b.dataset.module===name));
  try{
   if(name==="overview")return await loadOverview();
+   if(name==="diagnostics")return await loadDiagnostics();
+  if(name==="booking-controls")return await renderBookingControls({supabase,content,moduleStatus});
+  if(name==="feature-controls")return await loadFeatureControls();
+  if(name==="partners")return await loadPartnersAdmin();
+  if(name==="bookings")return await loadBookingsAdmin();
+  if(name==="finance")return await loadFinance();
+  if(name==="reports")return await loadReports();
+  if(name==="approvals")return await loadApprovals();
+  if(name==="kyc")return await loadPartnerKyc();
   if(name==="services"){
    const data=await rows("service_categories","id,slug,name,description,pricing_mode,activation_status,requires_partner_opt_in","created_at");
    content.innerHTML='<h3>Service Catalogue</h3><p class="admin-muted">New services are saved as Draft. Public activation is intentionally not offered until verified Partner coverage and launch readiness are confirmed.</p><form class="admin-form" id="service-form"><label>Service name<input name="name" required maxlength="100"></label><label>Slug<input name="slug" required pattern="[a-z0-9-]+" maxlength="100"></label><label>Pricing model<select name="pricing_mode"><option value="scope">Scope based</option><option value="fixed">Fixed</option><option value="hourly">Hourly</option><option value="quote">Quote</option></select></label><label>Partner opt-in<select name="requires_partner_opt_in"><option value="false">No</option><option value="true">Yes</option></select></label><button type="submit">Save as Draft</button></form>'+table(data,[["name","Name"],["slug","Slug"],["pricing_mode","Pricing"],["activation_status","Status"],["requires_partner_opt_in","Opt-in"]].map(([key,label])=>({key,label})));
@@ -81,7 +252,7 @@ async function loadModule(name){
   const data=await rows(m.table,m.select);
   content.innerHTML='<h3>'+esc(m.title)+'</h3>'+table(data,m.cols.map(([key,label])=>({key,label})));
   moduleStatus.textContent=m.title+" loaded from Supabase. Showing up to 100 recent records.";
- }catch(e){content.innerHTML='<p class="admin-error">Could not load this module: '+esc(e.message||"Unknown error")+'</p>';moduleStatus.textContent="Module load failed. Check the authorized role and RLS permissions.";}
+ }catch(e){window.TaskBuddyDiagnostics?.capture(e,{source:"admin-module",errorCode:"TB-ADMIN-MODULE",feature:name});content.innerHTML='<p class="admin-error">Could not load this module: '+esc(e.message||"Unknown error")+'</p>';moduleStatus.textContent="Module load failed. Check the authorized role and RLS permissions.";}
 }
 async function verifyAdmin(session){
  if(verifyInFlight)return;

@@ -1,9 +1,9 @@
 import { readFile, writeFile, copyFile, mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 const apps = {
-  customer: { directory: "apps/customer/www", appId: "com.taskbuddy.customer", sourceFiles: ["index.html","customer-workspace.js","manifest.webmanifest","saarthi-widget.js","taskbuddy-icon.svg"] },
-  partner: { directory: "apps/partner/www", appId: "com.taskbuddy.partner" },
-  founder: { directory: "apps/founder/www", appId: "com.taskbuddy.admin" }
+  customer: { directory: "apps/customer/www", appId: "com.taskbuddy.customer", sourceFiles: ["index.html","customer-workspace.js","manifest.webmanifest","saarthi-widget.js","diagnostics.js","taskbuddy-icon.svg"] },
+  partner: { directory: "apps/partner/www", appId: "com.taskbuddy.partner", sourceFiles: ["index.html","manifest.webmanifest","saarthi-widget.js","diagnostics.js","taskbuddy-icon.svg"] },
+  founder: { directory: "apps/founder/www", appId: "com.taskbuddy.admin", sourceFiles: ["index.html","manifest.webmanifest","admin.js","booking-controls.js","diagnostics.js","saarthi-widget.js","taskbuddy-icon.svg"] }
 };
 const name = process.argv[2], app = apps[name];
 if (!app) throw new Error("Usage: node scripts/write-web-version.mjs <customer|partner|founder>");
