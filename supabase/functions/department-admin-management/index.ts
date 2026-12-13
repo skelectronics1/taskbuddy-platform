@@ -117,6 +117,15 @@ Deno.serve(async (req: Request) => {
         permissions, status: "invited", invited_by: caller.id, updated_at: new Date().toISOString(),
       }, { onConflict: "user_id" });
       if (insertError) throw insertError;
+      const { error: auditError } = await admin.from("admin_audit_log").insert({
+        actor_user_id: caller.id,
+        action: "department_admin_invited",
+        target_type: "department_admin",
+        target_id: user.id,
+        before_state: {},
+        after_state: { email, department, permissions, status: "invited" },
+      });
+      if (auditError) throw auditError;
       return response({ success: true, message: "Invitation email sent. Department access activates after email verification and User ID/password setup.", admin: { user_id: user.id, email, department, permissions, status: "invited" } }, 200, c.headers);
     }
 
@@ -127,7 +136,7 @@ Deno.serve(async (req: Request) => {
         return response({ error: "Invalid admin or status." }, 400, c.headers);
       }
       const { data: member, error: memberError } = await admin.from("taskbuddy_admin_memberships")
-        .select("user_id,department,permissions").eq("user_id", userId).maybeSingle();
+        .select("user_id,department,permissions,status").eq("user_id", userId).maybeSingle();
       if (memberError || !member) return response({ error: "Department Admin record not found." }, 404, c.headers);
       const { data: targetData, error: targetError } = await admin.auth.admin.getUserById(userId);
       if (targetError || !targetData.user) return response({ error: "Auth account not found." }, 404, c.headers);
@@ -145,6 +154,15 @@ Deno.serve(async (req: Request) => {
       const { error: dbError } = await admin.from("taskbuddy_admin_memberships")
         .update({ status, updated_at: new Date().toISOString() }).eq("user_id", userId);
       if (dbError) throw dbError;
+      const { error: auditError } = await admin.from("admin_audit_log").insert({
+        actor_user_id: caller.id,
+        action: "department_admin_status_changed",
+        target_type: "department_admin",
+        target_id: userId,
+        before_state: { status: member.status },
+        after_state: { status, department: member.department, permissions: member.permissions },
+      });
+      if (auditError) throw auditError;
       return response({ success: true, message: "Department Admin access updated. Existing sessions must refresh to receive the new permissions." }, 200, c.headers);
     }
 
