@@ -19,10 +19,10 @@
       "releaseNotes": "New TaskBuddy brand identity, secure account directory integration and partner experience refresh."
     },
     "founderAdmin": {
-      "version": "0.2.20",
-      "versionCode": 21,
+      "version": "0.2.21",
+      "versionCode": 22,
       "platform": "Android",
-      "releaseNotes": "Secure Customer/Partner directory, account suspension controls, Founder business profile, live Profit & Loss and expense register."
+      "releaseNotes": "Founder-gated service and area activation controls, daily booking limits, launch readiness and coverage checks."
     },
     "adminWebsite": {
       "version": "0.1.0",
