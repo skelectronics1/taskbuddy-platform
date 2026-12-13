@@ -78,15 +78,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <section class="panel" aria-live="polite">
 <div class="tag">Partner App · Secure Signup</div>
 <h1 id="heading">Create your Partner account</h1>
-<p id="description">Verify your Indian mobile number with OTP. Then connect your Google account to finish registration.</p>
+<p id="description">Verify your Indian mobile number with OTP, then create your account with email and password.</p>
 <div class="steps"><span id="bar1" class="active"></span><span id="bar2"></span><span id="bar3"></span></div>
 
 <form id="phoneForm">
 <label for="phone">Mobile number</label>
 <input id="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10" pattern="[6-9][0-9]{9}" placeholder="10-digit Indian mobile number" required>
-<div class="hint">OTP is required once during Partner registration. Returning Partners can sign in with their linked Google account.</div>
+<div class="hint">Verify your mobile number once during signup. Sign in later with email and password.</div>
 <button id="sendOtp" type="submit">Send OTP</button>
-<button id="loginGoogle" type="button" class="secondary google"><b>G</b> Continue with Google (existing Partner)</button>
+<button id="showPartnerLogin" type="button" class="secondary">Already have an account? Sign in</button>
 </form>
 
 <form id="otpForm" class="hidden">
@@ -104,29 +104,54 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <label for="vehicle">Vehicle available for eligible tasks</label>
 <select id="vehicle"><option value="none">No vehicle</option><option value="cycle">Cycle</option><option value="two_wheeler">Two-wheeler</option></select>
 <label class="check"><input id="petOptIn" type="checkbox"> I voluntarily opt in to eligible pet-care tasks</label>
-<button type="submit">Continue to Google</button>
+<label for="partnerSignupEmail">Email address</label><input id="partnerSignupEmail" type="email" autocomplete="email" maxlength="254" required>
+<label for="partnerSignupPassword">Create password</label><input id="partnerSignupPassword" type="password" autocomplete="new-password" minlength="12" required>
+<label for="partnerSignupPasswordConfirm">Confirm password</label><input id="partnerSignupPasswordConfirm" type="password" autocomplete="new-password" minlength="12" required>
+<button id="createPartnerAccount" type="submit">Create account</button>
+<button id="resendPartnerVerification" type="button" class="secondary hidden">Resend verification email</button>
 </form>
 
-<div id="googleStep" class="hidden">
-<div class="notice">Link a verified Google account to this same OTP-verified Partner account. This helps secure future sign-in.</div>
-<button id="googleLink" class="google" type="button"><b>G</b> Authorize with Google</button>
-</div>
+<form id="loginStep" class="hidden">
+<label for="partnerLoginEmail">Email address</label><input id="partnerLoginEmail" type="email" autocomplete="username" required>
+<label for="partnerLoginPassword">Password</label><input id="partnerLoginPassword" type="password" autocomplete="current-password" required>
+<button id="partnerLoginButton" type="submit">Sign in</button>
+<button id="forgotPartnerPassword" type="button" class="secondary">Forgot password?</button>
+<button id="backPartnerSignup" type="button" class="secondary">Create a new account</button>
+</form>
+
+<form id="resetPasswordForm" class="hidden">
+<label for="partnerResetPassword">New password</label><input id="partnerResetPassword" type="password" autocomplete="new-password" minlength="12" required>
+<label for="partnerResetPasswordConfirm">Confirm new password</label><input id="partnerResetPasswordConfirm" type="password" autocomplete="new-password" minlength="12" required>
+<button id="savePartnerResetPassword" type="submit">Save password</button>
+</form>
 
 <div id="home" class="hidden home">
 <div class="notice" id="homeNotice">Partner account authenticated.</div>
 <h2 id="welcome">Partner Dashboard</h2>
-<div class="home-card"><strong>Account & activation</strong><p id="registrationStatus">Partner KYC provider is paused. Complete your profile and skills; live availability and jobs unlock only after Admin verification and activation.</p></div>
+<div class="home-card"><strong>Account & activation</strong><p id="registrationStatus">Complete your profile and skills. Live jobs become available after verification and activation.</p></div>
 <div class="home-card" id="personalKycCard">
  <strong>1. Personal KYC</strong><p id="personalKycStatus">Checking your private KYC status…</p>
  <div id="personalKycForm" class="notice hidden">
   <strong>API-based Personal KYC</strong>
   <p>Aadhaar, PAN and Driving Licence will be verified through the APITxT DigiLocker consent flow. Manual identity-document uploads are disabled. You can continue using your Partner Dashboard while verification is pending.</p>
-  <p class="hint">DigiLocker provider connection is being configured. Do not upload or send identity documents through chat.</p>
+  <p class="hint">Use the secure verification flow when it becomes available. Never share identity documents in chat.</p>
  </div>
 </div>
+
+<div class="home-card" id="partner-live-photo-card">
+ <strong>2. KYC Live Photo</strong>
+ <p>Take a current photo using your camera. Gallery and file upload are not available. Your KYC review includes this photo.</p>
+ <video id="partner-live-photo-video" playsinline autoplay muted class="hidden" style="width:100%;max-height:280px;object-fit:cover;border-radius:14px;background:#000"></video>
+ <canvas id="partner-live-photo-canvas" class="hidden"></canvas>
+ <img id="partner-live-photo-preview" class="hidden" alt="Captured KYC live photo" style="width:100%;max-height:280px;object-fit:contain;border-radius:14px">
+ <div class="demo-actions"><button id="partner-live-photo-start" type="button">Open camera</button><button id="partner-live-photo-capture" type="button" class="secondary hidden">Capture live photo</button><button id="partner-live-photo-retake" type="button" class="secondary hidden">Retake</button></div>
+ <p id="partner-live-photo-status" class="hint">No live photo submitted yet.</p>
+ <button id="partner-live-photo-submit" type="button" class="hidden">Submit live photo for KYC</button>
+</div>
+
 <div class="home-card hidden" id="essentialSkillsSection">
  <strong>2. Essential Skills</strong>
- <p>All Partners must declare which core tasks they can safely perform. This declaration is separate from Personal KYC and is reviewed by Founder/Admin before activation.</p>
+ <p>All Partners must declare which core tasks they can safely perform. This declaration is separate from Personal KYC and is reviewed before activation.</p>
  <form id="basicSkillsForm" class="notice">
   <strong>Mandatory basic skill declaration</strong>
   <label class="check"><input type="checkbox" data-basic-skill="cleaning_support"> Cleaning support (Customer supplies all cleaning materials/tools)</label>
@@ -137,7 +162,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <button type="submit" id="saveBasicSkills">Save basic skill declaration</button>
   <div class="hint">Only declare tasks you can safely perform. All five are required for standard Partner activation.</div>
  </form>
- <div class="notice">Optional skilled services (such as electrician, plumber or licensed driving) need supporting documents and separate Admin approval. Personal KYC provider is currently paused; skill review works independently.</div>
+ <div class="notice">Some skilled services require supporting documents and verification before you can accept those jobs.</div>
  <form id="skillDocumentForm">
   <label for="skillName">Additional skilled service</label><input id="skillName" list="partnerSkillSuggestions" maxlength="120" placeholder="e.g. Electrician, Plumber, Driving" required><datalist id="partnerSkillSuggestions"><option value="Electrician"><option value="Plumber"><option value="Carpenter"><option value="AC Technician"><option value="Appliance Repair"><option value="Computer Support"><option value="Driving"></datalist>
   <label for="skillDocType">Document type</label><select id="skillDocType" required><option value="certificate">Certificate</option><option value="license">Licence</option><option value="qualification">Qualification</option><option value="experience">Experience proof</option><option value="other">Other</option></select>
@@ -161,7 +186,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <strong style="font-size:18px">Partner Live Workstation</strong>
  <p>Live job requests, accepted bookings, availability, service coverage and your TaskBuddy rules.</p>
  <div id="partner-work-status" class="notice">Connecting secure Partner workspace…</div>
- <div class="home-card" id="partner-profile-card"><strong>My Partner Profile</strong><p class="hint">Keep your service city, vehicle and opt-in details current. Founder controls activation separately.</p>
+ <div class="home-card" id="partner-profile-card"><strong>My Partner Profile</strong><p class="hint">Keep your service city, vehicle and preferences up to date. Activation is completed after verification.</p>
   <form id="partner-profile-edit-form">
    <label for="partnerProfileName">Full name</label><input id="partnerProfileName" maxlength="120" required>
    <label for="partnerProfileCity">City</label><input id="partnerProfileCity" maxlength="100" required>
@@ -170,14 +195,37 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
    <label class="check"><input id="partnerProfilePet" type="checkbox"> Opt in to eligible pet-care tasks</label>
    <button type="submit" id="savePartnerProfile">Save profile</button>
   </form>
+
+ <div class="home-card" id="partner-account-details">
+  <strong>Account details</strong>
+  <div class="notice"><b>Partner ID:</b> <span id="partner-account-id">Loading…</span></div>
+  <div class="notice"><b>Verified mobile:</b> <span id="partner-account-phone">—</span></div>
+  <div class="notice"><b>Login email:</b> <span id="partner-account-email">—</span></div>
+  <div class="notice"><b>Account created:</b> <span id="partner-account-created">—</span></div>
+  <div class="notice"><b>Verification:</b> <span id="partner-account-verification">—</span></div>
  </div>
- <div class="home-card"><strong>Availability</strong><p id="partner-availability-label">Availability is controlled by verified onboarding and Founder policy.</p><button id="partner-availability-toggle" type="button" class="secondary" disabled>Go Online</button></div>
+ <div class="home-card" id="partner-password-security">
+  <strong>Password & security</strong>
+  <p>A fresh OTP sent to your registered mobile is required to change your password.</p>
+  <label for="partner-password-new">New password</label><input id="partner-password-new" type="password" minlength="12" autocomplete="new-password" placeholder="At least 12 characters">
+  <label for="partner-password-confirm">Confirm new password</label><input id="partner-password-confirm" type="password" minlength="12" autocomplete="new-password">
+  <button id="partner-password-send-otp" type="button">Send mobile OTP</button>
+  <div id="partner-password-otp-area" class="hidden">
+   <label for="partner-password-otp">Enter mobile OTP</label><input id="partner-password-otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+   <button id="partner-password-change" type="button">Verify OTP & change password</button>
+  </div>
+  <p id="partner-password-status" class="hint">Password updates are protected by registered-mobile OTP.</p>
+ </div>
+ <div class="home-card"><strong>App preferences</strong><p>Enable notifications to receive job offers and booking updates.</p><button type="button" class="secondary" id="partner-notification-settings">Notification settings</button></div>
+
+ </div>
+ <div class="home-card"><strong>Availability</strong><p id="partner-availability-label">Availability unlocks after your profile is verified and activated.</p><button id="partner-availability-toggle" type="button" class="secondary" disabled>Go Online</button></div>
  <div class="home-card"><strong>New job requests</strong><p class="hint">Only bookings matching your approved service, active area and eligibility are shown. First eligible acceptance wins.</p><div id="partner-offers-list" class="hint">Loading requests…</div></div>
  <div class="home-card" id="partner-job-history-card"><strong>My assigned bookings</strong><div id="partner-assigned-list" class="hint">Loading bookings…</div></div>
- <div class="home-card" id="partner-preferences-card"><strong>Work preferences</strong><p class="hint">Select only services you can safely perform and areas you can serve. Founder activates the public coverage.</p><div id="partner-preferences" class="hint">Loading active services and areas…</div></div>
+ <div class="home-card" id="partner-preferences-card"><strong>Work preferences</strong><p class="hint">Select only services you can safely perform and areas you can serve. Available services and areas appear here when enabled.</p><div id="partner-preferences" class="hint">Loading active services and areas…</div></div>
  <div class="home-card" id="partner-earnings-card"><strong>My earnings ledger</strong><div id="partner-earnings" class="hint">No verified payout data loaded.</div></div>
  <div class="home-card" id="partner-rules-card"><strong>Partner rules & safety</strong><ul class="hint" style="padding-left:20px;line-height:1.7"><li>Accept only tasks you can complete safely and honestly.</li><li>Customer must approve scope, time, price or Partner changes before work changes.</li><li>Cleaning materials are supplied by Customer; shifting truck/tempo is arranged by Customer.</li><li>Pickup/drop launch eligibility is cycle or 2-wheeler only; no 3/4-wheeler.</li><li>Driving is only in the Customer-owned vehicle with matching valid licence.</li><li>Pet care is opt-in only. Bank tasks, utility bills and materials-purchase errands are excluded.</li><li>Never ask Customer for off-platform payment; record every approved cash transaction.</li><li>Do not mark work complete before Customer completion confirmation/OTP.</li></ul></div>
- <div class="home-card" id="partner-about-card"><strong>About TaskBuddy</strong><p>TaskBuddy — Everyday help. Trusted local partners. We connect Customers with eligible local Partners for Founder-approved everyday services. Booking availability, Partner activation, pricing and sensitive decisions remain under Founder/Admin control.</p><p><b>MSME / Udyam registration:</b> TASK BUDDY · Udyam No. UDYAM-BR-26-0108832 · Registered 14/12/2023 · Certificate classification: Micro · Major activity: Trading. Listed activities include household maintenance, cleaning, movers and packers, courier, web portal and pet care. Contact details and street address are kept private. Certificate details are added for testing; independent portal verification is pending.</p><a href="https://udyamregistration.gov.in/" target="_blank" rel="noopener noreferrer">Open official Udyam Registration portal</a><p class="hint">Never share Udyam OTP, Aadhaar OTP or portal password with anyone. TaskBuddy will not ask for them in chat.</p></div>
+ <div class="home-card" id="partner-about-card"><strong>About TaskBuddy</strong><p>TaskBuddy connects customers with trusted local Partners for everyday services.</p></div>
  <div class="home-card" id="partner-support-card"><strong>Partner Help & Feedback</strong><form id="partner-support-form"><label>Support subject</label><input name="subject" maxlength="160" required><label>Details</label><input name="description" maxlength="2000" required><button type="submit">Send support request</button></form><div><strong>My support requests</strong><div id="partner-support-history" class="hint">Loading support history…</div></div><form id="partner-feedback-form"><label>Feedback</label><input name="details" maxlength="2000" required><button type="submit" class="secondary">Submit feedback</button></form><div><strong>My feedback history</strong><div id="partner-feedback-history" class="hint">Loading feedback history…</div></div></div>
 </div>
 <nav id="partner-bottom-nav" class="tb-bottom-nav" aria-label="Partner main navigation"><button type="button" class="active" data-partner-nav="home"><span class="tb-nav-icon">⌂</span>Home</button><button type="button" data-partner-nav="jobs"><span class="tb-nav-icon">⚡</span>Jobs</button><button type="button" data-partner-nav="bookings"><span class="tb-nav-icon">▣</span>Bookings</button><button type="button" data-partner-nav="earnings"><span class="tb-nav-icon">₹</span>Earnings</button><button type="button" data-partner-nav="profile"><span class="tb-nav-icon">●</span>Profile</button><button type="button" data-partner-nav="support"><span class="tb-nav-icon">♡</span>Support</button></nav>
@@ -186,7 +234,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </div>
 <div id="status" class="status" role="status" aria-live="polite"></div>
 </section>
-<div class="foot">Partner Android App · Secure OTP + Google identity · Version 0.1.19</div>
+<div class="foot">TaskBuddy Partner · Version 0.1.23</div>
 </main>
 
 <script>
@@ -204,10 +252,12 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { mountSaarthi } from "./saarthi-widget.js";
 import { initTaskBuddyDiagnostics } from "./diagnostics.js";
 import { mountTaskBuddyNotifications } from "./notifications.js";
+import { initTaskBuddyOnboarding, showTaskBuddyStatus } from "./onboarding-ui.js";
 const supabase = createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG",{
   auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
 });
-initTaskBuddyDiagnostics({ supabase, appId: "partner", appVersion: document.querySelector(".foot")?.textContent.match(/Version\s+([0-9.]+)/)?.[1] || "0.1.18" });
+initTaskBuddyDiagnostics({ supabase, appId: "partner", appVersion: document.querySelector(".foot")?.textContent.match(/Version\s+([0-9.]+)/)?.[1] || "0.1.23" });
+initTaskBuddyOnboarding({ supabase, role: "partner" });
 function hasTaskBuddyRole(user,role){
  const meta=user?.app_metadata||{};
  const roles=Array.isArray(meta.taskbuddy_roles)?meta.taskbuddy_roles:[meta.taskbuddy_role];
@@ -218,24 +268,8 @@ function isTaskBuddyAppRole(user,role){
  return hasTaskBuddyRole(user,role)&&selected===role;
 }
 const isNativePartnerApp = !!window.Capacitor?.isNativePlatform?.();
-async function getNativePartnerGoogleCredential(){
-  const module=await import("./native-google-auth.bundle.js");
-  return module.getTaskBuddyGoogleCredential();
-}
-async function finishNativePartnerGoogleLogin(credential){
-  const {data,error}=await supabase.auth.signInWithIdToken({
-    provider:"google",token:credential.idToken,access_token:credential.accessToken,nonce:credential.nonce
-  });
-  if(error)throw error;
-  const completed=await finishGoogleLinkOrLogin();
-  if(!completed)throw new Error("This Google account is not linked to a verified TaskBuddy Partner account. Please complete Partner signup first.");
-  return data;
-}
-const partnerOAuthRedirect = isNativePartnerApp
-  ? "taskbuddypartner://auth/callback"
-  : window.location.origin + window.location.pathname;
 const $=id=>document.getElementById(id);
-const steps=["phoneForm","otpForm","profileForm","googleStep","home"];
+const steps=["phoneForm","otpForm","profileForm","loginStep","resetPasswordForm","home"];
 let partnerSaarthi=null;
 let partnerNotifications=null;
 function setStatus(message,type="error"){ $("status").textContent=message;$("status").className="status show "+type; }
@@ -243,10 +277,10 @@ function clearStatus(){ $("status").textContent="";$("status").className="status
 function busy(button,yes,label){button.disabled=yes;if(label)button.textContent=yes?"Please wait…":label;}
 function show(step){
   steps.forEach(id=>$(id).classList.toggle("hidden",id!==step));
-  const n=({phoneForm:1,otpForm:2,profileForm:3,googleStep:3,home:3})[step]||1;
+  const n=({phoneForm:1,otpForm:2,profileForm:3,loginStep:0,resetPasswordForm:0,home:3})[step]||1;
   $("bar1").classList.toggle("active",n>=1);$("bar2").classList.toggle("active",n>=2);$("bar3").classList.toggle("active",n>=3);
-  $("heading").textContent=({phoneForm:"Create your Partner account",otpForm:"Verify your mobile number",profileForm:"Partner profile details",googleStep:"Secure your account with Google",home:"Partner Dashboard"})[step];
-  $("description").textContent=({phoneForm:"Enter your Indian mobile number to receive a one-time password.",otpForm:"Enter the 6-digit code sent to your mobile number.",profileForm:"These details create your initial Partner profile. Final activation requires separate verification.",googleStep:"Link your Google identity to this verified phone account.",home:"Your Partner workspace is ready. Set up your profile and skills without AI. Live jobs unlock only after Admin verification and activation."})[step];
+  $("heading").textContent=({phoneForm:"Create your Partner account",otpForm:"Verify your mobile number",profileForm:"Complete your Partner profile",loginStep:"Welcome back",resetPasswordForm:"Choose a new password",home:"Partner Dashboard"})[step];
+  $("description").textContent=({phoneForm:"Enter your Indian mobile number to receive a one-time password.",otpForm:"Enter the 6-digit code sent to your mobile number.",profileForm:"Add your details and create a secure password.",loginStep:"Sign in with your verified email and password.",resetPasswordForm:"Set a new password for your account.",home:"Your Partner workspace is ready. Complete your profile and skills to request activation."})[step];
   clearStatus();
 }
 function savePending(){
@@ -283,46 +317,53 @@ async function savePartnerProfile(user,p){
   }else if(error)throw error;
   sessionStorage.removeItem("taskbuddy_pending_partner_profile");
   $("welcome").textContent="Welcome, "+p.display_name;
-  $("homeNotice").textContent="Phone verified · Google identity linked · Partner profile saved.";
-  show("home");
+  $("homeNotice").textContent="Partner account created and email verified.";
 }
-async function finishGoogleLinkOrLogin(){
+async function enforcePartnerFaceAuthenticationGate(){
+ const {data:flag,error}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","partner_face_verification").maybeSingle();
+ if(error)throw new Error("Partner security settings could not be verified. Login is blocked for safety.");
+ if(flag?.enabled===true)throw new Error("Partner face authentication is currently unavailable. Please contact TaskBuddy Support.");
+}
+const partnerEmailRedirect = isNativePartnerApp ? "taskbuddypartner://auth/callback" : window.location.origin + window.location.pathname;
+
+async function openPartnerWorkspace(user){
+  try{
+    await enforcePartnerFaceAuthenticationGate();
+    await provisionPartnerRole();
+    const {data:profile,error}=await supabase.from("partner_profiles")
+      .select("display_name,onboarding_status").eq("user_id",user.id).maybeSingle();
+    if(error)throw error;
+    if(!profile){show("profileForm");return false;}
+    $("welcome").textContent="Welcome"+(profile.display_name?", "+profile.display_name:"")+"!";
+    $("registrationStatus").textContent="Status: "+profile.onboarding_status+". Activation is required before live jobs are available.";
+    $("homeNotice").textContent="Your account is signed in.";
+    show("home");
+    return true;
+  }catch(error){
+    await supabase.auth.signOut();
+    show("loginStep");
+    throw error;
+  }
+}
+async function finishPartnerSignup(){
+  const pending=restorePending();
+  if(!pending)return false;
   const {data:{session},error:sessionError}=await supabase.auth.getSession();
   if(sessionError)throw sessionError;
   if(!session)return false;
   const {data:{user},error:userError}=await supabase.auth.getUser();
   if(userError)throw userError;
-  const hasGoogle=(user.identities||[]).some(i=>i.provider==="google");
-  if(!hasGoogle)return false;
-  if(!user.phone_confirmed_at)throw new Error("Partner mobile verification is required. Please verify your mobile number first.");
-  const pending=restorePending();
-  if(pending){
-    const identity=(user.identities||[]).find(i=>i.provider==="google");
-    const email=identity?.identity_data?.email||user.email;
-    const emailVerified=identity?.identity_data?.email_verified===true||!!user.email_confirmed_at;
-    if(!email||!emailVerified)throw new Error("Google email verification could not be confirmed.");
-    // The trusted phone-OTP Edge Function already provisions the Partner role.
-    // Do not repeat role activation here; its stale JWT guard can return 403.
-    await savePartnerProfile(user,pending);
-    return true;
-  }
-  if(hasTaskBuddyRole(user,"partner")){
-    // Select this app's role on the trusted backend before opening the Partner workspace.
-    await provisionPartnerRole();
-    const {data:profile,error}=await supabase.from("partner_profiles").select("display_name,onboarding_status").eq("user_id",user.id).maybeSingle();
-    if(error)throw error;
-    if(profile){
-      $("welcome").textContent="Welcome"+(profile.display_name?", "+profile.display_name:"")+"!";
-      $("registrationStatus").textContent="Current status: "+profile.onboarding_status+". Final activation requires Admin KYC approval.";
-      $("homeNotice").textContent="Signed in with your linked Google account.";
-      show("home");
-      return true;
-    }
+  if(!hasTaskBuddyRole(user,"partner"))throw new Error("This account is not registered for TaskBuddy Partner.");
+  if(!user.phone_confirmed_at)throw new Error("Verify your mobile number before completing signup.");
+  if(!user.email_confirmed_at||user.email_change||!user.email||user.email.toLowerCase()!==String(pending.email||"").toLowerCase()){
     show("profileForm");
-    return true;
+    setStatus("Confirm your email using the verification link we sent you.","ok");
+    return false;
   }
-  return false;
+  await savePartnerProfile(user,pending);
+  return await openPartnerWorkspace(user);
 }
+
 
 let partnerResendTimer=null;
 let partnerResendUntil=0;
@@ -359,14 +400,14 @@ async function taskBuddyPhoneOtp(action,phone,requestId,extra={}){
 function partnerOtpErrorMessage(err,context="verify"){
   const code=String(err?.code||"").toLowerCase();
   const message=String(err?.message||"").toLowerCase();
-  if(code.includes("otp_expired")||code.includes("token_expired")||/otp.*expired|expired.*otp/.test(message))return "OTP expire ho gaya hai. Naya OTP mangayein.";
+  if(code.includes("otp_expired")||code.includes("token_expired")||/otp.*expired|expired.*otp/.test(message))return "Your OTP has expired. Request a new code.";
   if(code==="wrong_code"){
     const remaining=Number(err?.attempts_remaining);
-    return Number.isFinite(remaining)?"Galat OTP hai. Sahi 6-digit OTP dobara dalein. "+remaining+" attempts baaki hain.":"Galat OTP hai. SMS mein aaya sahi 6-digit OTP dobara dalein.";
+    return Number.isFinite(remaining)?"Incorrect OTP. Enter the latest 6-digit code. "+remaining+" attempts remaining.":"Incorrect OTP. Enter the correct 6-digit code from your SMS.";
   }
-  if(code.includes("invalid_otp")||code.includes("otp_invalid")||/invalid.*(otp|token|code)|incorrect.*(otp|code)/.test(message))return "Galat OTP hai. SMS mein aaya sahi 6-digit OTP dalein.";
-  if(code.includes("rate_limit")||/rate.?limit|too many requests|too many attempts/.test(message))return context==="verify"?"OTP verification limit poori ho gayi. Thodi der baad naya OTP mangayein.":"OTP bhejne ki limit poori ho gayi. Kuch der baad try karein.";
-  return err?.message|| (context==="verify"?"OTP verify nahi ho paya. Dobara try karein.":"OTP bheja nahi ja saka. Thodi der baad try karein.");
+  if(code.includes("invalid_otp")||code.includes("otp_invalid")||/invalid.*(otp|token|code)|incorrect.*(otp|code)/.test(message))return "Incorrect OTP. Enter the correct 6-digit code from your SMS.";
+  if(code.includes("rate_limit")||/rate.?limit|too many requests|too many attempts/.test(message))return context==="verify"?"OTP verification limit reached. Wait a while, request a new code and try again.":"OTP send limit reached. Wait before requesting another SMS.";
+  return err?.message|| (context==="verify"?"OTP could not be verified. Check the code and try again.":"OTP could not be sent. Please try again shortly.");
 }
 $("phoneForm").addEventListener("submit",async e=>{
   e.preventDefault();clearStatus();
@@ -391,7 +432,7 @@ $("phoneForm").addEventListener("submit",async e=>{
       $("sentTo").textContent="OTP sent to "+phone;
       show("otpForm");
       startPartnerResendCooldown(30);
-      setStatus("OTP SMS mil gaya hai. Neeche aaya 6-digit OTP dalein.","ok");
+      setStatus("OTP SMS was delivered. Enter the 6-digit code.","ok");
     }catch{setStatus(partnerOtpErrorMessage(err,"send"));}
   }
   finally{busy($("sendOtp"),false,"Send OTP");}
@@ -415,7 +456,7 @@ $("resendOtp").addEventListener("click",async()=>{
       sessionStorage.setItem("taskbuddy_partner_otp_challenge_id",recovered.challenge_id);
       $("otp").value="";
       startPartnerResendCooldown(30);
-      setStatus("OTP SMS mil gaya hai. Neeche aaya 6-digit OTP dalein.","ok");
+      setStatus("OTP SMS was delivered. Enter the 6-digit code.","ok");
     }catch{setStatus(partnerOtpErrorMessage(err,"send"));}
   }
   finally{
@@ -444,76 +485,127 @@ $("otpForm").addEventListener("submit",async e=>{
     setStatus("Mobile verified. Complete your Partner profile.","ok");
   }catch(err){
     const message=partnerOtpErrorMessage(err,"verify");
-    if(/expire|galat otp|limit poori/i.test(message))$("otp").value="";
+    if(/expire|incorrect otp|limit reached/i.test(message))$("otp").value="";
     setStatus(message);
   }
   finally{busy($("verifyOtp"),false,"Verify mobile number");}
 });
-$("profileForm").addEventListener("submit",e=>{
-  e.preventDefault();
+$("showPartnerLogin").addEventListener("click",()=>show("loginStep"));
+$("backPartnerSignup").addEventListener("click",()=>show("phoneForm"));
+
+$("profileForm").addEventListener("submit",async e=>{
+  e.preventDefault();clearStatus();
+  const email=$("partnerSignupEmail").value.trim().toLowerCase();
+  const password=$("partnerSignupPassword").value;
+  const confirm=$("partnerSignupPasswordConfirm").value;
   if(!$("displayName").value.trim()||!$("city").value.trim()||!$("state").value.trim())return setStatus("Enter your name, city and state.");
-  savePending();show("googleStep");
-});
-$("googleLink").addEventListener("click",async()=>{
-  busy($("googleLink"),true);
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return setStatus("Enter a valid email address.");
+  if(password.length<12||password!==confirm)return setStatus("Use a password of at least 12 characters and confirm it correctly.");
+  const {data:{user},error:userError}=await supabase.auth.getUser();
+  if(userError)return setStatus(userError.message);
+  if(!user?.phone_confirmed_at||!hasTaskBuddyRole(user,"partner"))return setStatus("Verify your mobile number before creating your account.");
+  const pending=savePending();pending.email=email;sessionStorage.setItem("taskbuddy_pending_partner_profile",JSON.stringify(pending));const button=$("createPartnerAccount");busy(button,true);
   try{
-    const {data:{user},error:userError}=await supabase.auth.getUser();
-    if(userError)throw userError;
-    if(!user?.phone_confirmed_at)throw new Error("Verified mobile session expired. Please verify your mobile again.");
-    const hasGoogle=(user.identities||[]).some(identity=>identity.provider==="google");
-    if(hasGoogle){
-      const completed=await finishGoogleLinkOrLogin();
-      if(completed)return;
-    }
-    if(isNativePartnerApp){
-      const credential=await getNativePartnerGoogleCredential();
-      const {error}=await supabase.auth.linkIdentity({provider:"google",token:credential.idToken,access_token:credential.accessToken,nonce:credential.nonce});
-      if(error)throw error;
-      const completed=await finishGoogleLinkOrLogin();
-      if(!completed)throw new Error("Google identity was linked, but Partner profile setup could not be completed.");
-    }else{
-      const {error}=await supabase.auth.linkIdentity({provider:"google",options:{redirectTo:partnerOAuthRedirect,queryParams:{prompt:"select_account"}}});
-      if(error)throw error;
-    }
-  }catch(err){setStatus(err.message||"Google linking could not start.");busy($("googleLink"),false,"Authorize with Google");}
+    const attributes={password,data:{taskbuddy_app:"partner",display_name:pending.display_name,city:pending.city,state:pending.state}};
+    if(!user.email||user.email.toLowerCase()!==email)attributes.email=email;
+    const {data,error}=await supabase.auth.updateUser(attributes,{emailRedirectTo:partnerEmailRedirect});
+    if(error)throw error;
+    $("partnerSignupPassword").value="";$("partnerSignupPasswordConfirm").value="";
+    if(!data.user?.email_confirmed_at||data.user.email_change||data.user.email?.toLowerCase()!==email){$("resendPartnerVerification").classList.remove("hidden");setStatus("Verification email sent. Confirm your email to finish creating your account.","ok");return;}
+    await finishPartnerSignup();
+  }catch(error){setStatus(error.message||"Partner account could not be created.");}
+  finally{busy(button,false,"Create account");}
 });
-$("loginGoogle").addEventListener("click",async()=>{
-  busy($("loginGoogle"),true);
+
+$("resendPartnerVerification").addEventListener("click",async()=>{
+ const email=$("partnerSignupEmail").value.trim().toLowerCase();
+ if(!email)return setStatus("Enter your email address first.");
+ try{const {error}=await supabase.auth.resend({type:"email_change",email});if(error)throw error;setStatus("A new verification email has been requested.","ok");}
+ catch(error){setStatus(error.message||"Verification email could not be resent.");}
+});
+
+$("loginStep").addEventListener("submit",async e=>{
+  e.preventDefault();clearStatus();
+  const button=$("partnerLoginButton");busy(button,true);
   try{
-    if(isNativePartnerApp){
-      const credential=await getNativePartnerGoogleCredential();
-      await finishNativePartnerGoogleLogin(credential);
-    }else{
-      const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:partnerOAuthRedirect,queryParams:{prompt:"select_account"}}});
-      if(error)throw error;
-    }
-  }catch(err){setStatus(err.message||"Google sign-in could not start.");busy($("loginGoogle"),false,"Continue with Google (existing Partner)");}
+    const {data,error}=await supabase.auth.signInWithPassword({email:$("partnerLoginEmail").value.trim().toLowerCase(),password:$("partnerLoginPassword").value});
+    if(error)throw error;
+    const user=data.user;
+    if(!user?.email_confirmed_at){await supabase.auth.signOut();throw new Error("Confirm your email before signing in.");}
+    if(!user?.phone_confirmed_at||!hasTaskBuddyRole(user,"partner")){await supabase.auth.signOut();throw new Error("This account is not registered for TaskBuddy Partner.");}
+    $("partnerLoginPassword").value="";
+    const opened=await openPartnerWorkspace(user);
+    if(opened)setStatus("Signed in successfully.","ok");
+  }catch(error){setStatus(error.message||"Sign in failed.");}
+  finally{busy(button,false,"Sign in");}
 });
-// Android OAuth callback: exchange the PKCE code inside the Partner app, then route to Partner home.
+
+$("forgotPartnerPassword").addEventListener("click",async()=>{
+  const email=$("partnerLoginEmail").value.trim().toLowerCase();
+  if(!email)return setStatus("Enter your account email first.");
+  try{
+    const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:partnerEmailRedirect});
+    if(error)throw error;
+    setStatus("If the account is eligible, a password reset email has been sent.","ok");
+  }catch(error){setStatus(error.message||"Password reset could not be requested.");}
+});
+
+$("resetPasswordForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const password=$("partnerResetPassword").value,confirm=$("partnerResetPasswordConfirm").value;
+  if(password.length<12||password!==confirm)return setStatus("Use a password of at least 12 characters and confirm it correctly.");
+  const button=$("savePartnerResetPassword");busy(button,true);
+  try{
+    const {error}=await supabase.auth.updateUser({password});
+    if(error)throw error;
+    await supabase.auth.signOut();
+    $("partnerResetPassword").value="";$("partnerResetPasswordConfirm").value="";
+    show("loginStep");setStatus("Password updated. Sign in with your new password.","ok");
+  }catch(error){setStatus(error.message||"Password could not be updated.");}
+  finally{busy(button,false,"Save password");}
+});
+
 if(isNativePartnerApp){
   try{
     const {App}=await import("https://cdn.jsdelivr.net/npm/@capacitor/app@9.0.0/+esm");
-    const completeNativePartnerOAuth=async(url)=>{
+    const completeEmailCallback=async(url)=>{
       if(!url||!url.startsWith("taskbuddypartner://auth/callback"))return;
       try{
         const {error}=await supabase.auth.exchangeCodeForSession(url);
         if(error)throw error;
-        const completed=await finishGoogleLinkOrLogin();
-        if(!completed)throw new Error("This Google account is not linked to a verified TaskBuddy Partner account. Please complete Partner signup first.");
-      }catch(error){
-        show("phoneForm");
-        setStatus(error?.message||"Google login could not return to the Partner app. Please try again.");
-      }
+        const {data:{session}}=await supabase.auth.getSession();
+        if(session)await finishPartnerSignup();
+      }catch(error){show("loginStep");setStatus(error?.message||"Email verification could not be completed.");}
     };
-    await App.addListener("appUrlOpen",({url})=>completeNativePartnerOAuth(url));
+    await App.addListener("appUrlOpen",({url})=>completeEmailCallback(url));
     const launch=await App.getLaunchUrl();
-    if(launch?.url)await completeNativePartnerOAuth(launch.url);
-  }catch(error){console.error("[TaskBuddy Partner OAuth] Native callback listener unavailable:",error);}
+    if(launch?.url)await completeEmailCallback(launch.url);
+  }catch(error){console.error("[TaskBuddy Auth] Native email callback listener unavailable:",error);}
 }
-$("signOut").addEventListener("click",async()=>{await supabase.auth.signOut();sessionStorage.removeItem("taskbuddy_partner_signup_phone");sessionStorage.removeItem("taskbuddy_pending_partner_profile");show("phoneForm");});
+
+$("signOut").addEventListener("click",async()=>{await supabase.auth.signOut();sessionStorage.removeItem("taskbuddy_partner_signup_phone");sessionStorage.removeItem("taskbuddy_pending_partner_profile");show("loginStep");});
+supabase.auth.onAuthStateChange((event,session)=>{
+  if(event==="PASSWORD_RECOVERY")setTimeout(()=>show("resetPasswordForm"),0);
+  if((event==="SIGNED_IN"||event==="USER_UPDATED")&&session?.user?.email_confirmed_at&&!session.user.email_change&&sessionStorage.getItem("taskbuddy_pending_partner_profile")){
+    setTimeout(()=>finishPartnerSignup().catch(error=>setStatus(error.message||"Signup could not be completed.")),0);
+  }
+});
 (async()=>{
-  try{const completed=await finishGoogleLinkOrLogin();if(completed)return;show("phoneForm");}
-  catch(err){show("phoneForm");setStatus(err.message||"Could not restore Partner session.");}
+  try{
+    const {data:{session}}=await supabase.auth.getSession();
+    if(!session){show("phoneForm");return;}
+    const {data:{user},error}=await supabase.auth.getUser();
+    if(error)throw error;
+    if(!user){show("phoneForm");return;}
+    if(sessionStorage.getItem("taskbuddy_pending_partner_profile")){
+      const done=await finishPartnerSignup();
+      if(done)return;
+      show("profileForm");return;
+    }
+    if(hasTaskBuddyRole(user,"partner")&&user.email_confirmed_at){
+      await openPartnerWorkspace(user);
+    }else{await supabase.auth.signOut();show("phoneForm");}
+  }catch(error){show("phoneForm");setStatus(error.message||"Could not restore your sign-in session.");}
 })();
 supabase.auth.onAuthStateChange((_event,session)=>{
   const allowed=isTaskBuddyAppRole(session?.user,"partner");
@@ -569,28 +661,28 @@ async function loadPartnerOnboarding(){
  skillDocumentForm.hidden=!flags.partner_skills||!flags.partner_skill_documents;
  vehicleRcCard.hidden=!flags.partner_kyc_provider;
  $("personalKycStatus").textContent=flags.partner_kyc_provider
-  ? "Partner KYC provider is enabled. Complete its configured verification flow when available; Admin activation remains separate."
-  : "Partner KYC provider is paused by Founder Admin. No Aadhaar/PAN/DL upload or provider check is required in this test build. Profile, skills and support remain available; live jobs require separate Admin verification and activation.";
- if(!flags.partner_kyc_provider){$("complianceDocumentList").textContent="Vehicle RC verification is paused by Founder Admin.";}
- $("registrationStatus").textContent="Partner KYC provider: "+(flags.partner_kyc_provider?"enabled":"paused")+". Profile and skill setup are available; Admin verification/activation is required before receiving live jobs.";
+  ? "Complete the secure identity verification flow. Profile activation is completed separately."
+  : "Personal identity verification is currently unavailable. Complete your profile and skills; live jobs require activation.";
+ if(!flags.partner_kyc_provider){$("complianceDocumentList").textContent="Vehicle RC verification is currently unavailable.";}
+ $("registrationStatus").textContent=flags.partner_kyc_provider?"Complete the secure identity verification flow. Activation follows review.":"Personal identity verification is currently unavailable. Complete your profile and skills before requesting activation.";
  const rcRows=rows.filter(r=>r.identity_type==="vehicle_rc");
  $("vehicleRcCard").classList.toggle("hidden",profile?.vehicle_type!=="two_wheeler");
  $("complianceDocumentList").innerHTML=rcRows.length
   ? rcRows.map(r=>"<div class='notice'><b>Vehicle RC</b> · "+String(r.status).replace(/[&<>"]/g,"")+(r.masked_identifier?" · "+String(r.masked_identifier).replace(/[&<>"]/g,""):"")+(r.provider_message?" · "+String(r.provider_message).replace(/[&<>"]/g,""):"")+"</div>").join("")
   : (profile?.vehicle_type==="two_wheeler"?"No RC verification submitted yet.":"Cycle Partners do not need RC verification.");
  $("skillDocumentList").innerHTML=(docs||[]).length
-  ? docs.map(d=>"<div class='notice'><b>"+String(d.skill_name).replace(/[&<>"]/g,"")+"</b> · "+String(d.document_type).replace(/[&<>"]/g,"")+" · Status: "+String(d.status).replace(/[&<>"]/g,"")+(d.admin_note?" · Admin note: "+String(d.admin_note).replace(/[&<>"]/g,""):"")+"</div>").join("")
+  ? docs.map(d=>"<div class='notice'><b>"+String(d.skill_name).replace(/[&<>"]/g,"")+"</b> · "+String(d.document_type).replace(/[&<>"]/g,"")+" · Status: "+String(d.status).replace(/[&<>"]/g,"")+(d.admin_note?" · Review note: "+String(d.admin_note).replace(/[&<>"]/g,""):"")+"</div>").join("")
   : "No optional skill documents uploaded yet.";
 }
 $("basicSkillsForm").addEventListener("submit",async e=>{
  e.preventDefault();clearStatus();busy($("saveBasicSkills"),true);
  try{
   const user=await currentPartnerUser(),flags=await loadPartnerFeatureFlags();
-  if(!flags.partner_app||!flags.partner_skills)throw new Error("Partner skills are paused by Founder Admin.");
+  if(!flags.partner_app||!flags.partner_skills)throw new Error("Partner skill declarations are currently unavailable.");
   const declarations=[...document.querySelectorAll("[data-basic-skill]")].map(el=>({partner_user_id:user.id,skill_key:el.dataset.basicSkill,can_perform:el.checked,acknowledged_at:new Date().toISOString(),updated_at:new Date().toISOString()}));
   const {error}=await supabase.from("partner_basic_skill_declarations").upsert(declarations,{onConflict:"partner_user_id,skill_key"});
   if(error)throw error;
-  setStatus("Basic skill declarations saved. Founder/Admin can review them before activation.", "ok");
+  setStatus("Your skill declarations are saved for review before activation.", "ok");
  }catch(err){setStatus(err.message||"Basic skill declaration could not be saved.");}
  finally{busy($("saveBasicSkills"),false,"Save basic skill declaration");}
 });
@@ -599,7 +691,7 @@ $("skillDocumentForm").addEventListener("submit",async e=>{
  e.preventDefault();clearStatus();busy($("submitSkillDocument"),true);
  try{
   const user=await currentPartnerUser(),flags=await loadPartnerFeatureFlags();
-  if(!flags.partner_app||!flags.partner_skills||!flags.partner_skill_documents)throw new Error("Partner skill-document uploads are paused by Founder Admin.");
+  if(!flags.partner_app||!flags.partner_skills||!flags.partner_skill_documents)throw new Error("Skill document uploads are currently unavailable.");
   if(!$("skillName").value.trim())throw new Error("Enter the skilled service name.");
   // Skill documents are independent of optional provider KYC; Admin reviews each skill before matching.
   const path=await uploadPrivatePartnerFile("partner-skills-private",$("skillFile").files[0],15*1024*1024,user.id);
@@ -608,7 +700,7 @@ $("skillDocumentForm").addEventListener("submit",async e=>{
   });
   if(error)throw error;
   $("skillName").value="";$("skillFile").value="";
-  setStatus("Skill document uploaded. Admin review is pending.","ok");
+  setStatus("Skill document uploaded. Review is pending.","ok");
   await loadPartnerOnboarding();
  }catch(err){setStatus(err.message||"Skill document could not be uploaded.");}
  finally{busy($("submitSkillDocument"),false,"Upload Skill Document");}
@@ -625,7 +717,7 @@ $("rcVerifyForm").addEventListener("submit",async e=>{
   if(error)throw new Error(data?.error||error.message||"RC verification could not be completed.");
   if(!data?.success)throw new Error(data?.error||"RC verification did not pass.");
   $("rcVehicleNumber").value="";$("rcConsent").checked=false;
-  setStatus(data.message||"Vehicle RC verification completed. Admin activation is still required.","ok");
+  setStatus(data.message||"Vehicle verification completed. Profile activation is still required.","ok");
   await loadPartnerOnboarding();
  }catch(err){setStatus(err.message||"Vehicle RC verification could not be completed.");}
  finally{busy($("verifyRcBtn"),false,"Verify Vehicle RC");}
@@ -639,30 +731,29 @@ async function loadPartnerFeatureFlags(){
 const safeText=v=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 async function loadPartnerOffers(){
  const flags=await loadPartnerFeatureFlags(),list=$("partner-offers-list");
- if(!flags.partner_app||!flags.partner_live_offers||!flags.partner_matching||!flags.partner_job_acceptance){list.textContent="Founder Admin ne Partner matching ya acceptance OFF kiya hai.";return;}
+ if(!flags.partner_app||!flags.partner_live_offers||!flags.partner_matching||!flags.partner_job_acceptance){list.textContent="Job matching is currently unavailable.";return;}
  const {data,error}=await supabase.functions.invoke("taskbuddy-partner-offers",{body:{}});
  if(error)throw error;
  if(!data?.success)throw new Error(data?.error||"Live Partner offers could not be loaded.");
  const offers=data.offers||[];
- if(!offers.length){list.textContent=data.message||"Abhi koi matching live request nahi hai.";return;}
- list.innerHTML=offers.map(o=>'<article data-offer="'+safeText(o.offer_id)+'" style="padding:12px;margin:9px 0;border:1px solid #3e7193;border-radius:14px;background:linear-gradient(145deg,#153b5d,#0a2035);box-shadow:0 10px 24px #0004"><strong>Request #'+safeText(o.booking_number)+' · '+safeText(o.service_name)+'</strong><p>'+safeText(o.task_description)+'</p><div class="hint">'+safeText(o.requested_date)+' · '+safeText(o.requested_time)+' · '+safeText(o.service_area)+'</div><div class="hint">Indicative amount: ₹'+safeText(o.estimated_total)+' · Offer expires '+new Date(o.expires_at).toLocaleTimeString()+'</div>'+(o.required_skill_name?'<div class="hint"><b>Specialist skill:</b> '+safeText(o.required_skill_name)+' · Matching Admin-approved document required.</div>':'')+'<div class="hint">Customer exact address is shared only after job assignment.</div><button type="button" data-offer-action="accepted">Accept job</button><button type="button" class="secondary" data-offer-action="rejected">Decline</button></article>').join("");
+ if(!offers.length){list.textContent=data.message||"No matching live requests right now.";return;}
+ list.innerHTML=offers.map(o=>'<article data-offer="'+safeText(o.offer_id)+'" style="padding:12px;margin:9px 0;border:1px solid #3e7193;border-radius:14px;background:linear-gradient(145deg,#153b5d,#0a2035);box-shadow:0 10px 24px #0004"><strong>Request #'+safeText(o.booking_number)+' · '+safeText(o.service_name)+'</strong><p>'+safeText(o.task_description)+'</p><div class="hint">'+safeText(o.requested_date)+' · '+safeText(o.requested_time)+' · '+safeText(o.service_area)+'</div><div class="hint">Indicative amount: ₹'+safeText(o.estimated_total)+' · Offer expires '+new Date(o.expires_at).toLocaleTimeString()+'</div>'+(o.required_skill_name?'<div class="hint"><b>Specialist skill:</b> '+safeText(o.required_skill_name)+' · Matching verified skill document required.</div>':'')+'<div class="hint">Customer exact address is shared only after job assignment.</div><button type="button" data-offer-action="accepted">Accept job</button><button type="button" class="secondary" data-offer-action="rejected">Decline</button></article>').join("");
  list.querySelectorAll("[data-offer-action]").forEach(btn=>btn.addEventListener("click",async()=>{const card=btn.closest("[data-offer]"),id=card.dataset.offer,decision=btn.dataset.offerAction;btn.disabled=true;try{const {error}=await supabase.from("booking_partner_offers").update({offer_status:decision}).eq("id",id).eq("offer_status","pending");if(error)throw error;setStatus(decision==="accepted"?"Job accepted. Booking is now assigned to you.":"Request declined.","ok");await loadPartnerOffers();await loadPartnerAssignedBookings();}catch(e){setStatus(e.message||"Could not update job request.");btn.disabled=false;}}));
 }
 async function loadPartnerAssignedBookings(){
  const user=await currentPartnerUser(),target=$("partner-assigned-list"),flags=await loadPartnerFeatureFlags();
- if(!flags.partner_app||!flags.partner_job_history){target.textContent="Assigned jobs/history are paused by Founder Admin.";return;}
+ if(!flags.partner_app||!flags.partner_job_history){target.textContent="Assigned jobs are currently unavailable.";return;}
  const allowStatus=!!flags.partner_booking_status_updates&&!!flags.booking_status_updates;
  const allowCompletion=!!flags.partner_completion_verification&&!!flags.booking_completion_otp;
  const {data,error}=await supabase.from("bookings").select("id,booking_number,task_description,required_skill_name,requested_date,requested_time,booking_status,payment_status,estimated_total,address_snapshot,scope_snapshot").eq("partner_user_id",user.id).order("created_at",{ascending:false}).limit(30);
  if(error)throw error;if(!data?.length){target.textContent="No assigned bookings yet.";return;}
- target.innerHTML=data.map(b=>{const next=b.booking_status==="assigned"?"partner_en_route":b.booking_status==="in_progress"?"awaiting_customer_approval":null;const label=next==="partner_en_route"?"Start route":next==="awaiting_customer_approval"?"Submit for Customer approval":"";const addr=b.address_snapshot||{},addressText=[addr.address_text,addr.postal_code,addr.city,addr.state].filter(Boolean).join(", "),customerName=b.scope_snapshot?.customer_name||"";const stageIndex=({assigned:0,partner_en_route:1,in_progress:2,awaiting_customer_approval:3,completed:4})[b.booking_status]??0;const routeLabels=["Assigned","On the way","Work in progress","Customer confirmation","Completed"];const routeVisual='<div class="tb-live-route" aria-label="Booking progress"><span class="tb-route-node">✓</span><span class="tb-route-label">'+routeLabels[stageIndex]+'</span><span class="tb-route-node">'+(stageIndex>=2?"✓":"●")+'</span><span class="tb-route-label">Task</span><span class="tb-route-node">'+(stageIndex>=3?"✓":"○")+'</span></div><div class="hint">Live booking status · Map/GPS tracking is paused until Founder enables Maps.</div>';return '<div class="notice" data-assigned-booking="'+safeText(b.id)+'"><b>Booking #'+safeText(b.booking_number)+'</b>'+routeVisual+'<p>'+safeText(b.task_description)+'</p>'+(b.required_skill_name?'<div class="hint"><b>Specialist skill:</b> '+safeText(b.required_skill_name)+'</div>':'')+(customerName?'<div class="hint">Customer: '+safeText(customerName)+'</div>':'')+(addressText?'<div class="hint"><b>Assigned address:</b> '+safeText(addressText)+'</div>':'')+'<span>'+safeText(b.booking_status)+' · '+safeText(b.requested_date)+' '+safeText(b.requested_time)+' · ₹'+safeText(b.estimated_total)+'</span>'+(next&&allowStatus?'<button type="button" data-next-status="'+next+'">'+label+'</button>':'')+(b.booking_status==="partner_en_route"&&allowStatus?'<form data-start-booking="'+safeText(b.id)+'" style="display:flex;gap:7px;margin-top:9px"><input name="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="Customer work-start OTP" required><button type="submit">Verify & start work</button></form>':'')+(b.booking_status==="awaiting_customer_approval"&&allowCompletion?'<form data-completion-booking="'+safeText(b.id)+'" style="display:flex;gap:7px;margin-top:9px"><input name="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="Customer 6-digit OTP" required><button type="submit">Verify & complete</button></form>':'')+'</div>';}).join("");
+ target.innerHTML=data.map(b=>{const next=b.booking_status==="assigned"?"partner_en_route":b.booking_status==="partner_en_route"?"in_progress":b.booking_status==="in_progress"?"awaiting_customer_approval":null;const label=next==="partner_en_route"?"Start route":next==="in_progress"?"Start work":next==="awaiting_customer_approval"?"Submit for Customer approval":"";const addr=b.address_snapshot||{},addressText=[addr.address_text,addr.postal_code,addr.city,addr.state].filter(Boolean).join(", "),customerName=b.scope_snapshot?.customer_name||"";const stageIndex=({assigned:0,partner_en_route:1,in_progress:2,awaiting_customer_approval:3,completed:4})[b.booking_status]??0;const routeLabels=["Assigned","On the way","Work in progress","Customer confirmation","Completed"];const routeVisual='<div class="tb-live-route" aria-label="Booking progress"><span class="tb-route-node">✓</span><span class="tb-route-label">'+routeLabels[stageIndex]+'</span><span class="tb-route-node">'+(stageIndex>=2?"✓":"●")+'</span><span class="tb-route-label">Task</span><span class="tb-route-node">'+(stageIndex>=3?"✓":"○")+'</span></div><div class="hint">Live location tracking is not available yet.</div>';return '<div class="notice" data-assigned-booking="'+safeText(b.id)+'"><b>Booking #'+safeText(b.booking_number)+'</b>'+routeVisual+'<p>'+safeText(b.task_description)+'</p>'+(b.required_skill_name?'<div class="hint"><b>Specialist skill:</b> '+safeText(b.required_skill_name)+'</div>':'')+(customerName?'<div class="hint">Customer: '+safeText(customerName)+'</div>':'')+(addressText?'<div class="hint"><b>Assigned address:</b> '+safeText(addressText)+'</div>':'')+'<span>'+safeText(b.booking_status)+' · '+safeText(b.requested_date)+' '+safeText(b.requested_time)+' · ₹'+safeText(b.estimated_total)+'</span>'+(next&&allowStatus?'<button type="button" data-next-status="'+next+'">'+label+'</button>':'')+(b.booking_status==="awaiting_customer_approval"&&allowCompletion?'<form data-completion-booking="'+safeText(b.id)+'" style="display:flex;gap:7px;margin-top:9px"><input name="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="Customer 6-digit OTP" required><button type="submit">Verify & complete</button></form>':'')+'</div>';}).join("");
  target.querySelectorAll("[data-completion-booking]").forEach(form=>form.addEventListener("submit",async e=>{e.preventDefault();const btn=form.querySelector("button"),bookingId=form.dataset.completionBooking,code=form.querySelector("input").value.trim();btn.disabled=true;try{const {data,error}=await supabase.functions.invoke("taskbuddy-booking-completion",{body:{booking_id:bookingId,code}});if(error)throw error;if(!data?.success)throw new Error(data?.error||"Completion code verification failed.");setStatus("Booking completed after Customer OTP verification.","ok");await loadPartnerAssignedBookings();}catch(err){setStatus(err.message||"Completion code could not be verified.");btn.disabled=false;}}));
- target.querySelectorAll("[data-start-booking]").forEach(form=>form.addEventListener("submit",async e=>{e.preventDefault();const btn=form.querySelector("button"),bookingId=form.dataset.startBooking,code=form.querySelector("input").value.trim();btn.disabled=true;try{const {data,error}=await supabase.functions.invoke("taskbuddy-booking-start",{body:{action:"verify",booking_id:bookingId,code}});if(error)throw error;if(!data?.success)throw new Error(data?.error||"Work-start code verification failed.");setStatus("Customer work-start OTP verified. Work is now in progress.","ok");await loadPartnerAssignedBookings();}catch(err){setStatus(err.message||"Work-start code could not be verified.");btn.disabled=false;}}));
- target.querySelectorAll("[data-next-status]").forEach(btn=>btn.addEventListener("click",async()=>{const card=btn.closest("[data-assigned-booking]");btn.disabled=true;try{const {error}=await supabase.from("bookings").update({booking_status:btn.dataset.nextStatus,updated_at:new Date().toISOString()}).eq("id",card.dataset.assignedBooking);if(error)throw error;setStatus("Booking status updated. Customer and Admin receive the live update.","ok");await loadPartnerAssignedBookings();}catch(e){setStatus(e.message||"Booking status could not be updated.");btn.disabled=false;}}));
+ target.querySelectorAll("[data-next-status]").forEach(btn=>btn.addEventListener("click",async()=>{const card=btn.closest("[data-assigned-booking]");btn.disabled=true;try{const {error}=await supabase.from("bookings").update({booking_status:btn.dataset.nextStatus,updated_at:new Date().toISOString()}).eq("id",card.dataset.assignedBooking);if(error)throw error;setStatus("Booking status updated. Your Customer receives the update.","ok");await loadPartnerAssignedBookings();}catch(e){setStatus(e.message||"Booking status could not be updated.");btn.disabled=false;}}));
 }
 async function loadPartnerPreferences(){
  const user=await currentPartnerUser(),flags=await loadPartnerFeatureFlags(),host=$("partner-preferences");
- if(!flags.partner_app||!flags.partner_preferences){host.textContent="Founder Admin ne service/area preferences temporarily OFF kiye hain.";return;}
+ if(!flags.partner_app||!flags.partner_preferences){host.textContent="Service and area preferences are currently unavailable.";return;}
  const [services,areas,selectedServices,selectedAreas]=await Promise.all([
   supabase.from("service_categories").select("id,name,slug").eq("activation_status","active").order("name"),
   supabase.from("service_areas").select("id,name,city").eq("activation_status","active").order("name"),
@@ -671,13 +762,13 @@ async function loadPartnerPreferences(){
  ]);
  for(const x of [services,areas,selectedServices,selectedAreas])if(x.error)throw x.error;
  const ss=new Set((selectedServices.data||[]).map(x=>x.service_category_id)),aa=new Set((selectedAreas.data||[]).map(x=>x.service_area_id));
- host.innerHTML='<h4>Services</h4>'+((services.data||[]).map(x=>'<label class="check"><input type="checkbox" data-pref-service="'+x.id+'" '+(ss.has(x.id)?'checked':'')+'> '+safeText(x.name)+'</label>').join("")||'<p>No active services configured by Founder.</p>')+'<h4>Areas</h4>'+((areas.data||[]).map(x=>'<label class="check"><input type="checkbox" data-pref-area="'+x.id+'" '+(aa.has(x.id)?'checked':'')+'> '+safeText(x.name+', '+x.city)+'</label>').join("")||'<p>No active service areas configured by Founder.</p>');
+ host.innerHTML='<h4>Services</h4>'+((services.data||[]).map(x=>'<label class="check"><input type="checkbox" data-pref-service="'+x.id+'" '+(ss.has(x.id)?'checked':'')+'> '+safeText(x.name)+'</label>').join("")||'<p>No active services are available yet.</p>')+'<h4>Areas</h4>'+((areas.data||[]).map(x=>'<label class="check"><input type="checkbox" data-pref-area="'+x.id+'" '+(aa.has(x.id)?'checked':'')+'> '+safeText(x.name+', '+x.city)+'</label>').join("")||'<p>No service areas are available yet.</p>');
  host.querySelectorAll("[data-pref-service]").forEach(el=>el.addEventListener("change",async()=>{el.disabled=true;try{const payload={partner_user_id:user.id,service_category_id:el.dataset.prefService};const r=el.checked?await supabase.from("partner_service_categories").insert(payload):await supabase.from("partner_service_categories").delete().eq("partner_user_id",user.id).eq("service_category_id",el.dataset.prefService);if(r.error)throw r.error;setStatus("Service preference saved.","ok");}catch(e){el.checked=!el.checked;setStatus(e.message);}finally{el.disabled=false;}}));
  host.querySelectorAll("[data-pref-area]").forEach(el=>el.addEventListener("change",async()=>{el.disabled=true;try{const payload={partner_user_id:user.id,service_area_id:el.dataset.prefArea};const r=el.checked?await supabase.from("partner_service_areas").insert(payload):await supabase.from("partner_service_areas").delete().eq("partner_user_id",user.id).eq("service_area_id",el.dataset.prefArea);if(r.error)throw r.error;setStatus("Service area preference saved.","ok");}catch(e){el.checked=!el.checked;setStatus(e.message);}finally{el.disabled=false;}}));
 }
 async function loadPartnerEarnings(){
  const user=await currentPartnerUser(),target=$("partner-earnings"),flags=await loadPartnerFeatureFlags();
- if(!flags.partner_app||!flags.partner_earnings_view){target.textContent="Founder Admin ne Partner earnings view temporarily OFF kiya hai.";return;}
+ if(!flags.partner_app||!flags.partner_earnings_view){target.textContent="Earnings view is currently unavailable.";return;}
  const {data,error}=await supabase.from("taskbuddy_finance_ledger").select("entry_type,direction,amount,status,created_at,description").eq("partner_user_id",user.id).order("created_at",{ascending:false}).limit(50);
  if(error){target.textContent="Earnings ledger is not available yet; payment/payout integration remains pending.";return;}
  const earned=(data||[]).filter(x=>x.direction==="credit"&&x.status==="recorded").reduce((n,x)=>n+Number(x.amount||0),0);
@@ -689,7 +780,7 @@ async function setPartnerAvailability(){
  const btn=$("partner-availability-toggle"),label=$("partner-availability-label");
  const flags=await loadPartnerFeatureFlags(),eligible=profile?.onboarding_status==="verified"&&flags.partner_app&&flags.partner_availability;
  btn.disabled=!eligible;btn.textContent=profile?.availability_status==="available"?"Go Offline":"Go Online";
- label.textContent=eligible?"Current status: "+profile.availability_status+". Only go online when ready to accept work.":(!flags.partner_app||!flags.partner_availability?"Founder Admin has disabled Partner App or availability.":"Availability is locked until Founder activates your verified Partner profile.");
+ label.textContent=eligible?"Current status: "+profile.availability_status+". Only go online when ready to accept work.":(!flags.partner_app||!flags.partner_availability?"Partner availability is currently unavailable.":"Availability unlocks after your Partner profile is verified and activated.");
  btn.onclick=async()=>{btn.disabled=true;try{const next=profile.availability_status==="available"?"offline":"available";const {error}=await supabase.from("partner_profiles").update({availability_status:next,updated_at:new Date().toISOString()}).eq("user_id",user.id);if(error)throw error;await setPartnerAvailability();await syncPartnerNow();}catch(e){setStatus(e.message||"Availability could not be changed.");btn.disabled=false;}};
 }
 async function loadPartnerSupportForms(){
@@ -700,7 +791,7 @@ async function loadPartnerSupportForms(){
  supportHistory.hidden=!flags.partner_app||!flags.partner_support;
  feedbackHistory.hidden=!flags.partner_app||!flags.partner_feedback;
  if(!supportForm.dataset.bound){supportForm.dataset.bound="1";supportForm.addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(e.currentTarget),btn=e.submitter;btn.disabled=true;try{const {error}=await supabase.from("support_tickets").insert({requester_user_id:user.id,requester_role:"partner",subject:String(fd.get("subject")).trim(),description:String(fd.get("description")).trim()});if(error)throw error;e.currentTarget.reset();setStatus("Support request sent to TaskBuddy Support.","ok");await loadPartnerSupportForms();}catch(err){setStatus(err.message||"Support request failed.");}finally{btn.disabled=false;}});}
- if(!feedbackForm.dataset.bound){feedbackForm.dataset.bound="1";feedbackForm.addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(e.currentTarget),btn=e.submitter;btn.disabled=true;try{const {error}=await supabase.from("app_feedback").insert({reporter_user_id:user.id,reporter_role:"partner",app_version:"0.1.17",feature_area:"partner_app",feedback_type:"usability",details:String(fd.get("details")).trim()});if(error)throw error;e.currentTarget.reset();setStatus("Feedback submitted.","ok");await loadPartnerSupportForms();}catch(err){setStatus(err.message||"Feedback submission failed.");}finally{btn.disabled=false;}});}
+ if(!feedbackForm.dataset.bound){feedbackForm.dataset.bound="1";feedbackForm.addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(e.currentTarget),btn=e.submitter;btn.disabled=true;try{const {error}=await supabase.from("app_feedback").insert({reporter_user_id:user.id,reporter_role:"partner",app_version:"0.1.23",feature_area:"partner_app",feedback_type:"usability",details:String(fd.get("details")).trim()});if(error)throw error;e.currentTarget.reset();setStatus("Feedback submitted.","ok");await loadPartnerSupportForms();}catch(err){setStatus(err.message||"Feedback submission failed.");}finally{btn.disabled=false;}});}
  const [tickets,feedback]=await Promise.all([
   flags.partner_app&&flags.partner_support?supabase.from("support_tickets").select("id,subject,description,status,priority,created_at,updated_at").eq("requester_user_id",user.id).eq("requester_role","partner").order("created_at",{ascending:false}).limit(20):Promise.resolve({data:[],error:null}),
   flags.partner_app&&flags.partner_feedback?supabase.from("app_feedback").select("id,feedback_type,status,details,created_at,updated_at").eq("reporter_user_id",user.id).eq("reporter_role","partner").order("created_at",{ascending:false}).limit(20):Promise.resolve({data:[],error:null})
@@ -719,7 +810,7 @@ $("partner-profile-edit-form").addEventListener("submit",async e=>{
  e.preventDefault();clearStatus();busy($("savePartnerProfile"),true);
  try{
   const user=await currentPartnerUser(),flags=await loadPartnerFeatureFlags();
-  if(!flags.partner_app||!flags.partner_profile_setup)throw new Error("Partner profile editing is paused by Founder Admin.");
+  if(!flags.partner_app||!flags.partner_profile_setup)throw new Error("Profile editing is currently unavailable.");
   const payload={display_name:$("partnerProfileName").value.trim(),city:$("partnerProfileCity").value.trim(),state:$("partnerProfileState").value.trim(),vehicle_type:$("partnerProfileVehicle").value,pet_care_opt_in:$("partnerProfilePet").checked,updated_at:new Date().toISOString()};
   if(!payload.display_name||!payload.city||!payload.state)throw new Error("Name, city and state are required.");
   const {error}=await supabase.from("partner_profiles").update(payload).eq("user_id",user.id);
@@ -741,6 +832,148 @@ function renderPartnerProfileEditor(profile,flags){
  [...form.elements].forEach(el=>{el.disabled=!flags.partner_profile_setup;});
 }
 
+
+let partnerLivePhotoStream=null,partnerLivePhotoBlob=null,partnerLivePhotoCapturedAt=null,partnerLivePhotoPreviewUrl=null;
+function stopPartnerLivePhotoCamera(){
+ if(partnerLivePhotoStream){partnerLivePhotoStream.getTracks().forEach(t=>t.stop());partnerLivePhotoStream=null;}
+ $("partner-live-photo-video").srcObject=null;
+ $("partner-live-photo-video").classList.add("hidden");
+ $("partner-live-photo-capture").classList.add("hidden");
+}
+$("partner-live-photo-start").addEventListener("click",async()=>{
+ try{
+  stopPartnerLivePhotoCamera();
+  $("partner-live-photo-status").textContent="Opening camera…";
+  if(window.Capacitor?.isNativePlatform?.()){
+   const {Camera,CameraResultType,CameraSource}=await import("https://cdn.jsdelivr.net/npm/@capacitor/camera@9.0.0/+esm");
+   const photo=await Camera.getPhoto({quality:88,width:1280,height:1280,allowEditing:false,resultType:CameraResultType.DataUrl,source:CameraSource.Camera,saveToGallery:false,correctOrientation:true});
+   if(!photo.dataUrl)throw new Error("No camera photo was returned. Please try again.");
+   const blob=await (await fetch(photo.dataUrl)).blob();
+   if(!blob.size||blob.size>5*1024*1024)throw new Error("Photo must be smaller than 5 MB. Retake the photo.");
+   partnerLivePhotoBlob=blob;partnerLivePhotoCapturedAt=new Date().toISOString();
+   if(partnerLivePhotoPreviewUrl)URL.revokeObjectURL(partnerLivePhotoPreviewUrl);
+   partnerLivePhotoPreviewUrl=URL.createObjectURL(blob);
+   $("partner-live-photo-preview").src=partnerLivePhotoPreviewUrl;
+   $("partner-live-photo-preview").classList.remove("hidden");
+   $("partner-live-photo-submit").classList.remove("hidden");
+   $("partner-live-photo-retake").classList.remove("hidden");
+   $("partner-live-photo-video").classList.add("hidden");
+   $("partner-live-photo-capture").classList.add("hidden");
+   $("partner-live-photo-status").textContent="Photo captured using the in-app camera. Review and submit it.";
+   return;
+  }
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error("Camera access is not available on this device.");
+  partnerLivePhotoStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:1280},height:{ideal:1280}}});
+  const video=$("partner-live-photo-video");video.srcObject=partnerLivePhotoStream;video.classList.remove("hidden");
+  $("partner-live-photo-capture").classList.remove("hidden");
+  $("partner-live-photo-preview").classList.add("hidden");$("partner-live-photo-submit").classList.add("hidden");
+  $("partner-live-photo-status").textContent="Camera is active. Capture a clear current photo.";
+ }catch(error){$("partner-live-photo-status").textContent=error.message||"Camera could not be opened.";}
+});
+$("partner-live-photo-capture").addEventListener("click",()=>{
+ const video=$("partner-live-photo-video"),canvas=$("partner-live-photo-canvas");
+ if(!partnerLivePhotoStream||!video.videoWidth) return;
+ canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+ const ctx=canvas.getContext("2d");ctx.drawImage(video,0,0,canvas.width,canvas.height);
+ canvas.toBlob(blob=>{
+  if(!blob){$("partner-live-photo-status").textContent="Photo capture failed. Please try again.";return;}
+  partnerLivePhotoBlob=blob;partnerLivePhotoCapturedAt=new Date().toISOString();
+  if(partnerLivePhotoPreviewUrl)URL.revokeObjectURL(partnerLivePhotoPreviewUrl);
+  partnerLivePhotoPreviewUrl=URL.createObjectURL(blob);
+  $("partner-live-photo-preview").src=partnerLivePhotoPreviewUrl;
+  $("partner-live-photo-preview").classList.remove("hidden");
+  $("partner-live-photo-submit").classList.remove("hidden");
+  $("partner-live-photo-retake").classList.remove("hidden");
+  $("partner-live-photo-status").textContent="Photo captured from the live camera. Review it and submit.";
+  stopPartnerLivePhotoCamera();
+ },"image/jpeg",0.88);
+});
+$("partner-live-photo-retake").addEventListener("click",()=>{
+ partnerLivePhotoBlob=null;partnerLivePhotoCapturedAt=null;
+ if(partnerLivePhotoPreviewUrl){URL.revokeObjectURL(partnerLivePhotoPreviewUrl);partnerLivePhotoPreviewUrl=null;}
+ $("partner-live-photo-preview").classList.add("hidden");$("partner-live-photo-submit").classList.add("hidden");
+ $("partner-live-photo-retake").classList.add("hidden");$("partner-live-photo-status").textContent="Retake a fresh photo using the camera.";
+ $("partner-live-photo-start").click();
+});
+$("partner-live-photo-submit").addEventListener("click",async()=>{
+ const btn=$("partner-live-photo-submit");btn.disabled=true;
+ try{
+  if(!partnerLivePhotoBlob||!partnerLivePhotoCapturedAt)throw new Error("Take a live camera photo first.");
+  const user=await currentPartnerUser();
+  const {data:existing,error:existingError}=await supabase.from("partner_live_photos").select("id,status").eq("partner_user_id",user.id).maybeSingle();
+  if(existingError)throw existingError;
+  if(existing&&existing.status!=="rejected")throw new Error("Your live photo is already submitted. Contact Support if it needs correction.");
+  const path=user.id+"/"+crypto.randomUUID()+".jpg";
+  const {data:uploaded,error:uploadError}=await supabase.storage.from("partner-live-photos-private").upload(path,partnerLivePhotoBlob,{contentType:"image/jpeg",upsert:false});
+  if(uploadError)throw uploadError;
+  const payload={partner_user_id:user.id,object_path:uploaded.path,mime_type:"image/jpeg",captured_at:partnerLivePhotoCapturedAt,capture_method:"in_app_camera",status:"pending",admin_note:null,reviewed_at:null,reviewed_by:null,updated_at:new Date().toISOString()};
+  const result=existing
+   ? await supabase.from("partner_live_photos").update(payload).eq("id",existing.id)
+   : await supabase.from("partner_live_photos").insert(payload);
+  if(result.error)throw result.error;
+  partnerLivePhotoBlob=null;
+  $("partner-live-photo-status").textContent="Your live photo has been submitted. Waiting for approval.";
+  showTaskBuddyStatus("KYC Submitted Successfully","Your documents and live photo are submitted. Waiting for approval — usually up to 3 days.");
+  btn.classList.add("hidden");$("partner-live-photo-retake").classList.add("hidden");
+ }catch(error){$("partner-live-photo-status").textContent=error.message||"Live photo submission failed.";}
+ finally{btn.disabled=false;}
+});
+async function loadPartnerLivePhotoStatus(user){
+ const {data,error}=await supabase.from("partner_live_photos").select("status,captured_at").eq("partner_user_id",user.id).maybeSingle();
+ if(error)throw error;
+ if(data){
+  $("partner-live-photo-status").textContent="Live photo status: "+data.status.replaceAll("_"," ")+" · Captured "+new Date(data.captured_at).toLocaleString();
+  if(data.status!=="rejected"){$("partner-live-photo-start").disabled=true;$("partner-live-photo-submit").classList.add("hidden");}
+ }else{$("partner-live-photo-status").textContent="No live photo submitted yet. Camera capture is required for KYC.";}
+}
+function renderPartnerAccountDetails(user){
+ $("partner-account-id").textContent=user.id;
+ $("partner-account-phone").textContent=user.phone||"Not available";
+ $("partner-account-email").textContent=user.email||"Not added";
+ $("partner-account-created").textContent=user.created_at?new Date(user.created_at).toLocaleDateString():"—";
+ $("partner-account-verification").textContent=user.phone_confirmed_at?"Mobile verified":"Mobile verification pending";
+}
+let partnerPasswordOtpRequestId=null,partnerPasswordOtpChallengeId=null,partnerPasswordOtpPhone=null;
+$("partner-password-send-otp").addEventListener("click",async()=>{
+ const btn=$("partner-password-send-otp");btn.disabled=true;
+ try{
+  const user=await currentPartnerUser();
+  if(!user.phone||!user.phone_confirmed_at)throw new Error("Registered mobile number is not verified. Contact Support.");
+  const next=$("partner-password-new").value,confirm=$("partner-password-confirm").value;
+  if(next.length<12)throw new Error("Password must contain at least 12 characters.");
+  if(next!==confirm)throw new Error("New password and confirmation do not match.");
+  partnerPasswordOtpPhone=user.phone;partnerPasswordOtpRequestId=newOtpRequestId();
+  const result=await taskBuddyPhoneOtp("send",partnerPasswordOtpPhone,partnerPasswordOtpRequestId);
+  partnerPasswordOtpChallengeId=result.challenge_id;
+  $("partner-password-otp-area").classList.remove("hidden");
+  $("partner-password-status").textContent="OTP sent to your registered mobile. Verify it to change your password.";
+ }catch(error){$("partner-password-status").textContent=error.message||"OTP could not be sent.";}
+ finally{btn.disabled=false;}
+});
+$("partner-password-change").addEventListener("click",async()=>{
+ const btn=$("partner-password-change");btn.disabled=true;
+ try{
+  const user=await currentPartnerUser(),otp=$("partner-password-otp").value.trim();
+  const next=$("partner-password-new").value,confirm=$("partner-password-confirm").value;
+  if(!partnerPasswordOtpRequestId||!partnerPasswordOtpChallengeId||!partnerPasswordOtpPhone)throw new Error("Request a fresh mobile OTP first.");
+  if(!/^\\d{6}$/.test(otp))throw new Error("Enter the 6-digit OTP.");
+  if(next.length<12||next!==confirm)throw new Error("Enter matching passwords with at least 12 characters.");
+  const verified=await taskBuddyPhoneOtp("verify",partnerPasswordOtpPhone,partnerPasswordOtpRequestId,{challenge_id:partnerPasswordOtpChallengeId,otp});
+  if(!verified.session?.access_token||!verified.session?.refresh_token)throw new Error("OTP verified but secure account session was not returned.");
+  const {error:sessionError}=await supabase.auth.setSession({access_token:verified.session.access_token,refresh_token:verified.session.refresh_token});
+  if(sessionError)throw sessionError;
+  const {error}=await supabase.auth.updateUser({password:next});
+  if(error)throw error;
+  $("partner-password-new").value="";$("partner-password-confirm").value="";$("partner-password-otp").value="";
+  $("partner-password-otp-area").classList.add("hidden");partnerPasswordOtpRequestId=null;partnerPasswordOtpChallengeId=null;partnerPasswordOtpPhone=null;
+  $("partner-password-status").textContent="Password changed successfully after mobile OTP verification.";
+ }catch(error){$("partner-password-status").textContent=error.message||"Password could not be changed.";}
+ finally{btn.disabled=false;}
+});
+$("partner-notification-settings").addEventListener("click",async()=>{
+ try{if(window.Capacitor?.isNativePlatform?.()){const {App}=await import("https://cdn.jsdelivr.net/npm/@capacitor/app@9.0.0/+esm");await App.openUrl({url:"app-settings:"});}else $("partner-password-status").textContent="Open your device Settings → Apps → TaskBuddy Partner → Notifications.";}catch{$("partner-password-status").textContent="Open Android Settings → Apps → TaskBuddy Partner → Notifications.";}
+});
+
 async function syncPartnerNow(){
  if(partnerSyncBusy||!navigator.onLine)return;
  partnerSyncBusy=true;
@@ -748,7 +981,7 @@ async function syncPartnerNow(){
   const {data:{session}}=await supabase.auth.getSession(),user=session?.user;
   if(!user||!isTaskBuddyAppRole(user,"partner"))return;
   const flags=await loadPartnerFeatureFlags();
-  if(!flags.partner_app){$("partner-workspace").hidden=true;$("personalKycCard").hidden=true;$("essentialSkillsSection").classList.add("hidden");$("partner-profile-card").hidden=true;$("homeNotice").textContent="Partner App is paused by Founder Admin. Contact TaskBuddy support for updates.";return;}
+  if(!flags.partner_app){$("partner-workspace").hidden=true;$("personalKycCard").hidden=true;$("essentialSkillsSection").classList.add("hidden");$("partner-profile-card").hidden=true;$("homeNotice").textContent="Partner services are temporarily unavailable. Contact TaskBuddy support for updates.";return;}
   $("personalKycCard").hidden=false;
   $("partner-workspace").hidden=false;
   const [{data:profile,error:profileError},{count:bookingCount,error:bookingError}]=await Promise.all([
@@ -756,7 +989,7 @@ async function syncPartnerNow(){
    supabase.from("bookings").select("id",{count:"exact",head:true}).eq("partner_user_id",user.id)
   ]);
   if(profileError)throw profileError;if(bookingError)throw bookingError;
-  if(profile){$("welcome").textContent="Welcome"+(profile.display_name?", "+profile.display_name:"")+"!";$("registrationStatus").textContent="Current status: "+profile.onboarding_status+". Availability: "+profile.availability_status+". KYC provider: "+(flags.partner_kyc_provider?"enabled":"paused")+". Founder activation is separate.";renderPartnerProfileEditor(profile,flags);}
+  if(profile){renderPartnerAccountDetails(user);loadPartnerLivePhotoStatus(user).catch(e=>{$("partner-live-photo-status").textContent=e.message||"Could not load live photo status.";});$("welcome").textContent="Welcome"+(profile.display_name?", "+profile.display_name:"")+"!";$("registrationStatus").textContent="Current status: "+profile.onboarding_status+". Availability: "+profile.availability_status+". Activation is completed after verification.";renderPartnerProfileEditor(profile,flags);}
   await loadPartnerOnboarding();
   $("partner-job-history-card").hidden=!flags.partner_app||!flags.partner_job_history;
   $("partner-preferences-card").hidden=!flags.partner_app||!flags.partner_preferences;
