@@ -6,7 +6,7 @@ const supabase=createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publi
 initTaskBuddyDiagnostics({supabase,appId:"admin",appVersion:document.querySelector(".foot")?.textContent.match(/Version\s+([0-9.]+)/)?.[1]||"0.2.17"});
 const $=id=>document.getElementById(id);
 const statusEl=$("admin-status"),loginBtn=$("admin-login"),logoutBtn=$("admin-logout"),resetBtn=$("admin-reset"),loginIdEl=$("admin-login-id"),passwordEl=$("admin-password"),newPasswordEl=$("admin-new-password"),loginFields=$("admin-login-fields"),recoveryFields=$("admin-recovery-fields"),workspace=$("admin-workspace"),content=$("admin-content"),moduleStatus=$("admin-module-status"),firstSetup=$("admin-first-setup"),verifyEmailFields=$("admin-verify-email-fields"),createCredentialsFields=$("admin-create-credentials-fields"),setupEmailEl=$("admin-setup-email");
-let widget=null,recoveryMode=false,activeModule="overview",verifyInFlight=false,emailSetupVerified=["founder_email_setup","department_admin_setup"].some(k=>new URLSearchParams(location.search).get(k)==="1");
+let widget=null,recoveryMode=false,activeModule="overview",verifyInFlight=false,currentAdminRole="",emailSetupVerified=["founder_email_setup","department_admin_setup"].some(k=>new URLSearchParams(location.search).get(k)==="1");
 let adminLiveChannel=null,adminRefreshBusy=false;
 async function refreshAdminLive(){
  if(adminRefreshBusy||workspace.hidden||!navigator.onLine)return;
@@ -262,6 +262,7 @@ async function loadDepartmentAdmins(){
 
 async function loadModule(name){
  activeModule=name;
+ content.inert=currentAdminRole==="department_admin"&&name!=="profile";
  document.querySelectorAll("#admin-nav [data-module]").forEach(b=>b.classList.toggle("active",b.dataset.module===name));
  try{
   if(name==="profile")return await loadProfileSecurity();
@@ -327,6 +328,7 @@ async function verifyAdmin(session){
   }
   if(firstSetup)firstSetup.hidden=true;
   const isSuperAdmin=role==="admin";
+  currentAdminRole=role;
   const permissions=Array.isArray(verified.app_metadata?.taskbuddy_permissions)?verified.app_metadata.taskbuddy_permissions:[];
   const modulePermissions={customers:"customers.read",partners:"partners.read",bookings:"bookings.read",services:"services.read",areas:"services.read",support:"support.read",feedback:"support.read",kyc:"kyc.read",finance:"finance.read",diagnostics:"diagnostics.read",alerts:"diagnostics.read",audit:"security.read"};
   document.querySelectorAll("#admin-nav [data-module]").forEach(button=>{
