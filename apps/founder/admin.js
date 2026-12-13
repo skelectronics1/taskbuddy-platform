@@ -561,7 +561,7 @@ async function verifyAdmin(session){
 }
 loginBtn.addEventListener("click",async()=>{
  const login_id=loginIdEl.value.trim(),password=passwordEl.value;
- if(!login_id||!password){say("User ID ya email aur password dono bharein.");return;}
+ if(!login_id||!password){say("User ID aur password dono bharein.");return;}
  loginBtn.disabled=true;say("Secure Admin login ho raha hai…");
  try{
   const {data,error}=await supabase.functions.invoke("founder-admin-auth",{body:{action:"login",login_id,password}});
