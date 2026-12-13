@@ -45,14 +45,14 @@ function languagePicker(supabase,force=false){
 async function savePreference(supabase,userId,code,name){
  try{await supabase.from("taskbuddy_user_preferences").upsert({user_id:userId,preferred_language:code,language_name:name,updated_at:new Date().toISOString()},{onConflict:"user_id"});}catch(_){}
 }
-function permissionIntro(){
+function permissionIntro(role){
  if(localStorage.getItem("tb-permission-intro-seen")==="yes")return;
  addStyles();const overlay=document.createElement("div");overlay.className="tb-permission-overlay";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
  const card=document.createElement("div");card.className="tb-permission-card";
  const h=document.createElement("h2");h.textContent="Set up app permissions";
  const p=document.createElement("p");p.textContent="TaskBuddy requests access only when you use a feature that needs it. You can allow or deny each request.";
  const ul=document.createElement("ul");
- [["Location","To find nearby services, set pickup/drop points and share trip progress when required."],["Camera","To capture KYC or task photos directly in the app."],["Notifications","To receive booking, account and service updates."]].forEach(([a,b])=>{const li=document.createElement("li");li.textContent=a+": "+b;ul.appendChild(li)});
+ (role==="admin"?[["Notifications","To receive important account and system alerts."]]:[["Location","To find nearby jobs and support location-based tasks when enabled."],["Camera","To capture KYC and task photos directly in the app."],["Notifications","To receive job offers, booking and account updates."]]).forEach(([a,b])=>{const li=document.createElement("li");li.textContent=a+": "+b;ul.appendChild(li)});
  const note=document.createElement("p");note.textContent="Your choice remains in your control. You can change app permissions in your device settings.";
  const btn=document.createElement("button");btn.textContent="Continue";btn.addEventListener("click",()=>{localStorage.setItem("tb-permission-intro-seen","yes");overlay.remove()});
  card.append(h,p,ul,note,btn);overlay.appendChild(card);document.body.appendChild(overlay);
@@ -71,7 +71,7 @@ export function initTaskBuddyOnboarding({supabase,role}){
   const brand=document.querySelector(".brand");
   if(brand&&!$("tb-language-switch")){const b=document.createElement("button");b.id="tb-language-switch";b.type="button";b.textContent="Language";b.style.cssText="width:auto;min-height:34px;margin:0 0 0 auto;padding:6px 10px;font-size:11px;border-radius:10px;background:linear-gradient(110deg,#f6dc91,#c18a2c) !important;color:#2d200c !important;border:1px solid #ffe5a0 !important;font-weight:800";b.addEventListener("click",()=>languagePicker(supabase,true));brand.appendChild(b);}
  }
- if(role==="partner"||role==="admin")permissionIntro();
+ if(role==="partner"||role==="admin")permissionIntro(role);
  supabase.auth.onAuthStateChange((event,session)=>{
   if(!["SIGNED_IN","USER_UPDATED"].includes(event)||!session?.user)return;
   const user=session.user,meta=user.user_metadata||{};
