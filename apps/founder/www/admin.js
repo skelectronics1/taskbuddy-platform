@@ -538,7 +538,19 @@ async function loadOtaControl(){
  if(eventError)throw eventError;
  const appNames={"com.taskbuddy.customer":"Customer App","com.taskbuddy.partner":"Partner App","com.taskbuddy.admin":"Founder / Admin App"};
  const latestFor=appId=>(releases||[]).find(r=>r.app_id===appId);
- const summary=(appId,action)=>events.filter(e=>e.app_id===appId&&e.action===action).length;
+ const summary=(appId,actions)=>events.filter(e=>e.app_id===appId&&actions.includes(e.action)).length;
+ const deviceOutcomes=[];
+ const seenDevices=new Set();
+ for(const event of events){
+  const key=event.app_id+"|"+event.device_id;
+  if(seenDevices.has(key))continue;
+  seenDevices.add(key);
+  const action=event.action;
+  const failed=["update_fail","set_fail","unzip_fail","download_fail","checksum_fail","decrypt_fail","app_crash","app_crash_native","app_initialization_failure","app_anr","app_killed_low_memory","webview_render_process_gone"].includes(action);
+  const success=action==="app_ready";
+  const outcome=success?"SUCCESS · App ready":failed?"FAILED · "+action:action==="set"?"APPLIED · Awaiting ready confirmation":action==="download_complete"?"DOWNLOADED · Awaiting install":"PENDING · No final confirmation";
+  deviceOutcomes.push({app_id:event.app_id,device_id:event.device_id,version_name:event.version_name,last_event:action,outcome,event_at:event.event_at});
+ }
  const cards=candidates.map(c=>{
   const current=latestFor(c.app_id);
   const title=appNames[c.app_id]||c.app_id;
@@ -556,9 +568,9 @@ async function loadOtaControl(){
    }
   }
   const releaseInfo=current?'<p><b>Status:</b> '+esc(current.status)+' · <b>Rollout:</b> '+esc(current.rollout_percent)+'% · <b>Version:</b> '+esc(current.version)+'</p>':'<p class="admin-muted">No release approval record yet.</p>';
-  return '<article class="admin-kpi" style="margin:10px 0;padding:14px"><h4 style="margin:0 0 8px">'+esc(title)+'</h4>'+candidate+releaseInfo+'<p class="admin-muted">Download events: '+summary(c.app_id,"downloadComplete")+' · Install failures: '+summary(c.app_id,"updateFailed")+' · Download failures: '+summary(c.app_id,"downloadFailed")+' · Ready confirmations: '+summary(c.app_id,"appReady")+'</p><div style="display:flex;gap:8px;flex-wrap:wrap">'+controls+'</div></article>';
+  return '<article class="admin-kpi" style="margin:10px 0;padding:14px"><h4 style="margin:0 0 8px">'+esc(title)+'</h4>'+candidate+releaseInfo+'<p class="admin-muted">Download events: '+summary(c.app_id,["download_complete"])+' · Install failures: '+summary(c.app_id,["update_fail","set_fail","unzip_fail","app_crash","app_crash_native","app_initialization_failure"])+' · Download failures: '+summary(c.app_id,["download_fail","checksum_fail","decrypt_fail"])+' · Ready confirmations: '+summary(c.app_id,["app_ready"])+'</p><div style="display:flex;gap:8px;flex-wrap:wrap">'+controls+'</div></article>';
  }).join("");
- content.innerHTML='<h3>App Update Control · OTA</h3><p class="admin-muted">Every app is controlled independently. New bundles remain blocked until Founder approval. Test rollout starts at 5%; expand only after reviewing device results.</p>'+cards+'<h3 style="margin-top:22px">Latest Device Update Events</h3><p class="admin-muted">Device IDs are privacy-safe updater identifiers. A missing final event is shown as pending / no report, never as success.</p>'+table(events,[{key:"event_at",label:"Time"},{key:"app_id",label:"App"},{key:"device_id",label:"Device ID"},{key:"action",label:"Event"},{key:"version_name",label:"Installed version"},{key:"platform",label:"Platform"},{key:"percent",label:"Download %"}]);
+ content.innerHTML='<h3>App Update Control · OTA</h3><p class="admin-muted">Every app is controlled independently. New bundles remain blocked until Founder approval. Test rollout starts at 5%; expand only after reviewing device results.</p>'+cards+'<h3 style="margin-top:22px">Per-device rollout result</h3><p class="admin-muted">SUCCESS requires the app-ready confirmation. A download or set event alone is not counted as success. Devices with no final event remain pending.</p>'+table(deviceOutcomes,[{key:"app_id",label:"App"},{key:"device_id",label:"Privacy-safe Device ID"},{key:"version_name",label:"Version"},{key:"last_event",label:"Last Event"},{key:"outcome",label:"Result"},{key:"event_at",label:"Last Seen"}])+'<h3 style="margin-top:22px">Latest Raw Device Events</h3>'+table(events,[{key:"event_at",label:"Time"},{key:"app_id",label:"App"},{key:"device_id",label:"Device ID"},{key:"action",label:"Event"},{key:"version_name",label:"Installed version"},{key:"platform",label:"Platform"},{key:"percent",label:"Download %"}]);
  content.querySelectorAll("[data-ota-action]").forEach(button=>button.addEventListener("click",async()=>{
   button.disabled=true;const action=button.dataset.otaAction;
   try{
