@@ -100,25 +100,22 @@ jobs:
         run: |
           python - <<'PY'
           from pathlib import Path
-          import re
           manifest = Path("apps/${{ matrix.app }}/android/app/src/main/AndroidManifest.xml")
           source = manifest.read_text()
-          disabled = {
+          disabled = (
               "android.permission.ACCESS_COARSE_LOCATION",
               "android.permission.ACCESS_FINE_LOCATION",
               "android.permission.POST_NOTIFICATIONS",
-          }
-          for permission in disabled:
-              source = re.sub(
-                  rf'^[ \\t]*<uses-permission(?:-sdk-\d+)?[^>]*android:name=["\\']{re.escape(permission)}["\\'][^>]*/>\\s*\\n?',
-                  "",
-                  source,
-                  flags=re.MULTILINE,
-              )
+          )
+          lines = source.splitlines()
+          source = "\\n".join(
+              line for line in lines
+              if not any(permission in line for permission in disabled)
+          ) + "\\n"
           manifest.write_text(source)
           for permission in disabled:
               if permission in manifest.read_text():
-                  raise SystemExit(f"Disabled permission remains in manifest: {permission}")
+                  raise SystemExit("Disabled permission remains in manifest: " + permission)
           print("Maps/location and push-notification permissions remain absent while their feature flags are OFF.")
           PY
 
