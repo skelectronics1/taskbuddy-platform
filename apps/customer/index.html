@@ -12,7 +12,31 @@
     return;
   }
   // Capgo checks this on every launch. Call immediately, before app modules and API requests.
-  updater.notifyAppReady().catch((error) => console.warn("[TaskBuddy OTA] Ready acknowledgement failed:", error));
+  updater.notifyAppReady().then(async () => {
+    try {
+      const [deviceId, bundle] = await Promise.all([
+        updater.getDeviceId?.(),
+        updater.current?.()
+      ]);
+      if (!deviceId) return;
+      fetch("https://pmfsdxdtaeoahibvcqnx.supabase.co/functions/v1/taskbuddy-ota-update", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "apikey": "sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG" },
+        body: JSON.stringify({
+          action: "app_ready",
+          app_id: "com.taskbuddy.customer",
+          device_id: deviceId,
+          version_name: bundle?.version || "unknown",
+          version_build: "",
+          platform: "android",
+          plugin_version: ""
+        }),
+        keepalive: true
+      }).catch(() => {});
+    } catch (error) {
+      console.warn("[TaskBuddy OTA] Ready telemetry unavailable:", error);
+    }
+  }).catch((error) => console.warn("[TaskBuddy OTA] Ready acknowledgement failed:", error));
 })();
 </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
