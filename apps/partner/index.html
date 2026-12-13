@@ -124,6 +124,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <p class="hint">DigiLocker provider connection is being configured. Do not upload or send identity documents through chat.</p>
  </div>
 </div>
+
+<div class="home-card" id="partner-live-photo-card">
+ <strong>2. KYC Live Photo</strong>
+ <p>Take a current photo using your camera. Gallery and file upload are not available. Admin reviews this photo with your KYC.</p>
+ <video id="partner-live-photo-video" playsinline autoplay muted class="hidden" style="width:100%;max-height:280px;object-fit:cover;border-radius:14px;background:#000"></video>
+ <canvas id="partner-live-photo-canvas" class="hidden"></canvas>
+ <img id="partner-live-photo-preview" class="hidden" alt="Captured KYC live photo" style="width:100%;max-height:280px;object-fit:contain;border-radius:14px">
+ <div class="demo-actions"><button id="partner-live-photo-start" type="button">Open camera</button><button id="partner-live-photo-capture" type="button" class="secondary hidden">Capture live photo</button><button id="partner-live-photo-retake" type="button" class="secondary hidden">Retake</button></div>
+ <p id="partner-live-photo-status" class="hint">No live photo submitted yet.</p>
+ <button id="partner-live-photo-submit" type="button" class="hidden">Submit live photo for KYC</button>
+</div>
+
 <div class="home-card hidden" id="essentialSkillsSection">
  <strong>2. Essential Skills</strong>
  <p>All Partners must declare which core tasks they can safely perform. This declaration is separate from Personal KYC and is reviewed by Founder/Admin before activation.</p>
@@ -170,6 +182,29 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
    <label class="check"><input id="partnerProfilePet" type="checkbox"> Opt in to eligible pet-care tasks</label>
    <button type="submit" id="savePartnerProfile">Save profile</button>
   </form>
+
+ <div class="home-card" id="partner-account-details">
+  <strong>Account details</strong>
+  <div class="notice"><b>Partner ID:</b> <span id="partner-account-id">Loading…</span></div>
+  <div class="notice"><b>Verified mobile:</b> <span id="partner-account-phone">—</span></div>
+  <div class="notice"><b>Login email:</b> <span id="partner-account-email">—</span></div>
+  <div class="notice"><b>Account created:</b> <span id="partner-account-created">—</span></div>
+  <div class="notice"><b>Verification:</b> <span id="partner-account-verification">—</span></div>
+ </div>
+ <div class="home-card" id="partner-password-security">
+  <strong>Password & security</strong>
+  <p>Changing your password requires a fresh OTP sent to your registered mobile number. Without a successfully verified OTP, the password will not change.</p>
+  <label for="partner-password-new">New password</label><input id="partner-password-new" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
+  <label for="partner-password-confirm">Confirm new password</label><input id="partner-password-confirm" type="password" minlength="8" autocomplete="new-password">
+  <button id="partner-password-send-otp" type="button">Send mobile OTP</button>
+  <div id="partner-password-otp-area" class="hidden">
+   <label for="partner-password-otp">Enter mobile OTP</label><input id="partner-password-otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+   <button id="partner-password-change" type="button">Verify OTP & change password</button>
+  </div>
+  <p id="partner-password-status" class="hint">Password updates are protected by registered-mobile OTP.</p>
+ </div>
+ <div class="home-card"><strong>App preferences</strong><p>Keep notifications enabled for new job offers, booking updates, payout updates and support replies. Device permission controls are available in Android Settings.</p><button type="button" class="secondary" id="partner-notification-settings">Notification settings</button></div>
+
  </div>
  <div class="home-card"><strong>Availability</strong><p id="partner-availability-label">Availability is controlled by verified onboarding and Founder policy.</p><button id="partner-availability-toggle" type="button" class="secondary" disabled>Go Online</button></div>
  <div class="home-card"><strong>New job requests</strong><p class="hint">Only bookings matching your approved service, active area and eligibility are shown. First eligible acceptance wins.</p><div id="partner-offers-list" class="hint">Loading requests…</div></div>
@@ -186,7 +221,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </div>
 <div id="status" class="status" role="status" aria-live="polite"></div>
 </section>
-<div class="foot">Partner Android App · Secure OTP + Google identity · Version 0.1.19</div>
+<div class="foot">Partner Android App · Secure account · Version 0.1.21</div>
 </main>
 
 <script>
