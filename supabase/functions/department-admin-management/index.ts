@@ -275,7 +275,14 @@ Deno.serve(async (req: Request) => {
     }
     return response({ error: "Unsupported action." }, 400, c.headers);
   } catch (error) {
-    console.error("department-admin-management error", error instanceof Error ? error.message : "unknown");
-    return response({ error: "Department Admin request failed. Please retry." }, 500, c.headers);
+    const value = error && typeof error === "object" ? error as Record<string, unknown> : {};
+    const diagnostic = {
+      message: String(value.message ?? (error instanceof Error ? error.message : error ?? "unknown")),
+      code: value.code ? String(value.code) : null,
+      details: value.details ? String(value.details) : null,
+      hint: value.hint ? String(value.hint) : null,
+    };
+    console.error("department-admin-management error", JSON.stringify(diagnostic));
+    return response({ error: "Department Admin request failed. Please retry.", diagnostic_code: diagnostic.code }, 500, c.headers);
   }
 });

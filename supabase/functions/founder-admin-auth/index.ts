@@ -59,21 +59,38 @@ Deno.serve(async (req: Request) => {
     const authClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
     if (action === "login") {
-      const loginId = normalize(body?.login_id);
+      const identifier = normalize(body?.login_id ?? body?.identifier);
+      const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
       const password = String(body?.password ?? "");
-      if (!loginIdPattern.test(loginId) || !password || password.length > 256) return reply({ error: "User ID ya password galat hai." }, 401, origin);
+      if ((!isEmail && !loginIdPattern.test(identifier)) || !password || password.length > 256) return reply({ error: "User ID/email ya password galat hai." }, 401, origin);
       const { data: usersData, error: usersError } = await adminClient.auth.admin.listUsers({ page: 1, perPage: 1000 });
       if (usersError) {
         console.error("Founder login directory lookup failed", usersError.message);
         return reply({ error: "Login service temporarily unavailable. Please retry." }, 503, origin);
       }
       const match = (usersData?.users ?? []).find((u) =>
-        ["admin", "department_admin"].includes(String(u.app_metadata?.taskbuddy_role ?? "")) && (u.app_metadata?.taskbuddy_role !== "department_admin" || u.app_metadata?.taskbuddy_admin_status === "active") && normalize(u.app_metadata?.taskbuddy_login_id) === loginId && !!u.email && !!u.email_confirmed_at
+        ["admin", "department_admin"].includes(String(u.app_metadata?.taskbuddy_role ?? "")) && (u.app_metadata?.taskbuddy_role !== "department_admin" || u.app_metadata?.taskbuddy_admin_status === "active") && (isEmail ? normalize(u.email) === identifier : normalize(u.app_metadata?.taskbuddy_login_id) === identifier) && !!u.email && !!u.email_confirmed_at
       );
       if (!match?.email) return reply({ error: "User ID ya password galat hai." }, 401, origin);
       const { data, error } = await authClient.auth.signInWithPassword({ email: match.email, password });
       if (error || !data?.session || !["admin", "department_admin"].includes(String(data.user?.app_metadata?.taskbuddy_role ?? "")) || (data.user?.app_metadata?.taskbuddy_role === "department_admin" && data.user?.app_metadata?.taskbuddy_admin_status !== "active")) return reply({ error: "User ID ya password galat hai." }, 401, origin);
       return reply({ success: true, session: { access_token: data.session.access_token, refresh_token: data.session.refresh_token, expires_in: data.session.expires_in, expires_at: data.session.expires_at, token_type: data.session.token_type } }, 200, origin);
+    }
+
+    if (action === "get_login_id") {
+      const authorization = req.headers.get("Authorization");
+      if (!authorization?.startsWith("Bearer ")) return reply({ error: "Verified Admin email session required." }, 401, origin);
+      const token = authorization.slice(7);
+      const { data: authData, error: authError } = await authClient.auth.getUser(token);
+      const user = authData?.user;
+      if (authError || !user) return reply({ error: "Verified Admin session invalid. Request a new recovery link." }, 401, origin);
+      const role = String(user.app_metadata?.taskbuddy_role ?? "");
+      if (!["admin", "department_admin"].includes(role) || !user.email_confirmed_at ||
+          (role === "department_admin" && user.app_metadata?.taskbuddy_admin_status !== "active")) {
+        return reply({ error: "This email is not linked to an active Admin account." }, 403, origin);
+      }
+      if (!hasRecentEmailVerification(token)) return reply({ error: "Open the latest User ID recovery link from your registered email." }, 403, origin);
+      return reply({ success: true, login_id: normalize(user.app_metadata?.taskbuddy_login_id) || null }, 200, origin);
     }
 
     if (action === "set_login_id") {
