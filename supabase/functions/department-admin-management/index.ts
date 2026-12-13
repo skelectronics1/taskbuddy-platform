@@ -131,7 +131,7 @@ Deno.serve(async (req: Request) => {
       if (role !== "admin" && !(role === "department_admin" && caller.app_metadata?.taskbuddy_admin_status === "active" && permissions.includes(requiredPermission))) {
         return response({ error: "Directory permission required." }, 403, c.headers);
       }
-      const query = normalize(body.query).replace(/[^a-z0-9@.+ _-]/g, "").slice(0, 100);
+      const query = normalize(body.query).replace(/[^\p{L}\p{N}@.+ _-]/gu, "").slice(0, 100);
       if (query.length < 2) return response({ error: "Enter at least 2 characters to search." }, 400, c.headers);
       let profileRows: any[] = [];
       if (accountType === "customer") {
