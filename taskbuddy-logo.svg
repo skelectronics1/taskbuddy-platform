@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" role="img" aria-labelledby="title desc">
+<title id="title">TaskBuddy</title><desc id="desc">TaskBuddy logo with a blue T, gold trusted location pin and check, and the slogan Everyday help. Trusted local partners.</desc>
+<defs>
+ <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#55c7ff"/><stop offset="1" stop-color="#0b4e91"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe08a"/><stop offset="1" stop-color="#d88712"/></linearGradient>
+</defs>
+<g transform="translate(24 20) scale(.72)">
+ <path d="M95 132H365" fill="none" stroke="url(#blue)" stroke-width="42" stroke-linecap="round"/>
+ <path d="M230 132V345" fill="none" stroke="url(#blue)" stroke-width="42" stroke-linecap="round"/>
+ <path d="M230 345C162 376 148 427 211 445C276 463 340 421 390 363" fill="none" stroke="url(#gold)" stroke-width="26" stroke-linecap="round"/>
+ <path d="M230 379C199 400 191 421 217 431C260 447 309 417 348 382" fill="none" stroke="#0b2541" stroke-width="7" stroke-linecap="round" stroke-dasharray="15 17"/>
+ <path d="M365 58C302 58 252 108 252 170C252 254 365 340 365 340C365 340 478 254 478 170C478 108 428 58 365 58Z" fill="url(#gold)" stroke="#fff0c7" stroke-width="7"/>
+ <circle cx="365" cy="168" r="61" fill="#08274b" stroke="#fff2d1" stroke-opacity=".65" stroke-width="5"/>
+ <path d="M332 169L355 192L402 139" fill="none" stroke="#fff" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="410" y="210" font-family="Arial,Helvetica,sans-serif" font-size="118" font-weight="800" letter-spacing="-6" fill="#0b2541">Task<tspan fill="#d99624">Buddy</tspan></text>
+<text x="420" y="278" font-family="Arial,Helvetica,sans-serif" font-size="31" font-weight="600" letter-spacing="1.5" fill="#29445e">EVERYDAY HELP. TRUSTED LOCAL PARTNERS.</text>
+<text x="420" y="337" font-family="Arial,Helvetica,sans-serif" font-size="21" font-weight="700" letter-spacing="4" fill="#d99624">DISCOVER · CONNECT · BOOK · GROW</text>
+</svg>
