@@ -38,7 +38,7 @@ async function refreshAdminLive(){
   });
   [...content.querySelectorAll("details")].forEach((el,i)=>{if(details[i]!==undefined)el.open=details[i];});
   content.scrollTop=scrollTop;
-  window.scrollTo({top:windowY,behavior:"instant"});
+  window.scrollTo({top:windowY,behavior:"auto"});
   const focusTarget=current[activeIndex];
   if(focusTarget&&focusTarget.isConnected){
    focusTarget.focus({preventScroll:true});
