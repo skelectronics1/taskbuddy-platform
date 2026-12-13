@@ -65,11 +65,8 @@
     console.warn("[TaskBuddy OTA] Native updater plugin is not installed in this build.");
     return;
   }
-  const ready = () => setTimeout(() => {
-    updater.notifyAppReady().catch((error) => console.warn("[TaskBuddy OTA] Ready confirmation failed:", error));
-  }, 1000);
-  if (document.readyState === "complete") ready();
-  else window.addEventListener("load", ready, { once: true });
+  // Confirm the bundle itself started; do not wait for API/network calls.
+  updater.notifyAppReady().catch((error) => console.warn("[TaskBuddy OTA] Ready confirmation failed:", error));
 })();
 </script>
 <script src="./taskbuddy-web-updater.js" defer></script>
