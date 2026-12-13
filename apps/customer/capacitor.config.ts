@@ -4,10 +4,7 @@ const config: CapacitorConfig = {
   appId: 'com.taskbuddy.customer',
   appName: 'TaskBuddy',
   webDir: 'www',
-  plugins: {
-    SocialLogin: {
-      providers: { google: true, facebook: false, apple: false, twitter: false },
-      logLevel: 1
+  plugins: {      logLevel: 1
     },
     CapacitorUpdater: {
       updateUrl: 'https://pmfsdxdtaeoahibvcqnx.supabase.co/functions/v1/taskbuddy-ota-update',
