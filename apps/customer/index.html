@@ -1162,7 +1162,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   }
   const ready = () => setTimeout(() => {
     CapacitorUpdater.notifyAppReady().catch((error) => console.warn("[TaskBuddy OTA] Ready confirmation failed:", error));
-  }, 5000);
+  }, 1000);
   if (document.readyState === "complete") ready();
   else window.addEventListener("load", ready, { once: true });
 })();
