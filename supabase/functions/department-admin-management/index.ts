@@ -65,6 +65,31 @@ Deno.serve(async (req: Request) => {
     const role = String(caller.app_metadata?.taskbuddy_role ?? "");
     const permissions = Array.isArray(caller.app_metadata?.taskbuddy_permissions) ? caller.app_metadata.taskbuddy_permissions : [];
 
+    if (action === "finance") {
+      if (role !== "admin" && !(role === "department_admin" && caller.app_metadata?.taskbuddy_admin_status === "active" && permissions.includes("finance.read"))) {
+        return response({ error: "Finance permission required." }, 403, c.headers);
+      }
+      const { data: ledger, error: ledgerError } = await admin.from("taskbuddy_finance_ledger")
+        .select("id,booking_id,partner_user_id,entry_type,direction,amount,currency,status,external_reference,description,created_at")
+        .order("created_at", { ascending: false }).limit(5000);
+      if (ledgerError) throw ledgerError;
+      const entries = ledger ?? [];
+      const sum = (types: string[], direction: string) => entries
+        .filter((row) => types.includes(row.entry_type) && row.direction === direction && row.status === "recorded")
+        .reduce((total, row) => total + Number(row.amount ?? 0), 0);
+      const summary = {
+        ledger_entries: entries.length,
+        recorded_credits: sum(["customer_payment","platform_fee","partner_earning","adjustment"],"credit"),
+        recorded_debits: sum(["refund","payout","adjustment"],"debit"),
+        pending_entries: entries.filter((row) => row.status === "pending").length,
+      };
+      return response({
+        success: true,
+        summary,
+        entries: role === "admin" ? entries.slice(0, 200) : [],
+      }, 200, c.headers);
+    }
+
     if (action === "reports") {
       if (role !== "admin" && !(role === "department_admin" && caller.app_metadata?.taskbuddy_admin_status === "active" && permissions.includes("reports.read"))) {
         return response({ error: "Reports permission required." }, 403, c.headers);
