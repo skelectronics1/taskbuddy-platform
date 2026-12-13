@@ -21,6 +21,8 @@ console.log("Scope: source/config consistency only; not a live Supabase or devic
 
 const required = [
   "apps/customer/package.json", "apps/partner/package.json", "apps/founder/package.json",
+  "apps/customer/index.html", "apps/partner/index.html", "apps/founder/index.html",
+  "apps/customer/www/index.html", "apps/partner/www/index.html", "apps/founder/www/index.html",
   "supabase/config.toml",
   "supabase/migrations/20261213120000_partner_live_photo_and_face_auth_control.sql",
   "supabase/migrations/20261213120100_require_reviewed_partner_live_photo_for_activation.sql",
@@ -92,6 +94,9 @@ for (const file of jsFiles) {
 }
 
 for (const app of ["customer","partner","founder"]) {
+  const indexSource = `apps/${app}/index.html`, indexWeb = `apps/${app}/www/index.html`;
+  if (exists(indexSource) && exists(indexWeb) && read(indexSource) === read(indexWeb)) ok(`${app} source and web/Android entry points match`);
+  else fail(`${app} source/www entry point missing or out of sync`);
   const source = `apps/${app}/diagnostics.js`, web = `apps/${app}/www/diagnostics.js`;
   if (exists(source) && exists(web) && read(source) === read(web)) ok(`${app} diagnostics source and web/Android copy match`);
   else fail(`${app} diagnostics source/www copy missing or out of sync`);
