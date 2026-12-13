@@ -996,7 +996,23 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
               status("Password reset link verified. Enter and confirm your new password.", "ok");
               return;
             }
-            if (session) await finishCustomerSignup();
+            if (session) {
+              const { data: { user }, error: userError } = await supabase.auth.getUser();
+              if (userError) throw userError;
+              if (!user?.email_confirmed_at || user.email_change) throw new Error("Email verification is not complete. Open the newest verification link.");
+              const completed = await finishCustomerSignup();
+              if (!completed && hasTaskBuddyRole(user, "customer")) {
+                const { data: profile, error: profileError } = await supabase.from("customer_profiles")
+                  .select("user_id, first_name").eq("user_id", user.id).maybeSingle();
+                if (profileError) throw profileError;
+                if (profile) {
+                  $("dashGreeting").textContent = "Welcome back" + (profile.first_name ? ", " + profile.first_name : "") + "!";
+                  show("dashboard");
+                  refreshCustomerEmailNotice(user);
+                } else show("loginStep");
+              }
+              status("Your email is verified successfully.", "ok");
+            }
           } catch (error) { show("loginStep"); status(error?.message || "The password reset or verification link could not be opened. Request a fresh link and try again."); }
         };
         await App.addListener("appUrlOpen", ({ url }) => completeEmailCallback(url));
@@ -1014,7 +1030,21 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         if (session?.user) {
           refreshCustomerEmailNotice(session.user);
           if (session.user.email_confirmed_at && !session.user.email_change) {
-            setTimeout(() => finishCustomerSignup().catch(error => status(error.message || "Signup could not be completed.")), 0);
+            setTimeout(async () => {
+              try {
+                const completed = await finishCustomerSignup();
+                if (!completed && hasTaskBuddyRole(session.user, "customer")) {
+                  const { data: profile, error } = await supabase.from("customer_profiles")
+                    .select("user_id, first_name").eq("user_id", session.user.id).maybeSingle();
+                  if (error) throw error;
+                  if (profile) {
+                    $("dashGreeting").textContent = "Welcome back" + (profile.first_name ? ", " + profile.first_name : "") + "!";
+                    show("dashboard");
+                  }
+                }
+                status("Your email is verified successfully.", "ok");
+              } catch (error) { status(error.message || "Email verification was successful, but account setup needs attention."); }
+            }, 0);
           }
         }
       }
