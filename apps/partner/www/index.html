@@ -285,11 +285,11 @@ function show(step){
 }
 function savePending(){
   const p={display_name:$("displayName").value.trim(),city:$("city").value.trim(),state:$("state").value.trim(),vehicle_type:$("vehicle").value,pet_care_opt_in:$("petOptIn").checked};
-  sessionStorage.setItem("taskbuddy_pending_partner_profile",JSON.stringify(p));
+  localStorage.setItem("taskbuddy_pending_partner_profile",JSON.stringify(p));
   return p;
 }
 function restorePending(){
-  try{const p=JSON.parse(sessionStorage.getItem("taskbuddy_pending_partner_profile")||"null");if(p){$("displayName").value=p.display_name||"";$("city").value=p.city||"";$("state").value=p.state||"";$("vehicle").value=p.vehicle_type||"none";$("petOptIn").checked=!!p.pet_care_opt_in;return p;}}catch{}
+  try{const p=JSON.parse(localStorage.getItem("taskbuddy_pending_partner_profile")||"null");if(p){$("displayName").value=p.display_name||"";$("city").value=p.city||"";$("state").value=p.state||"";$("vehicle").value=p.vehicle_type||"none";$("petOptIn").checked=!!p.pet_care_opt_in;return p;}}catch{}
   return null;
 }
 async function provisionPartnerRole(){
@@ -315,7 +315,7 @@ async function savePartnerProfile(user,p){
     if(readError)throw readError;
     if(!existing)throw error;
   }else if(error)throw error;
-  sessionStorage.removeItem("taskbuddy_pending_partner_profile");
+  localStorage.removeItem("taskbuddy_pending_partner_profile");
   $("welcome").textContent="Welcome, "+p.display_name;
   $("homeNotice").textContent="Partner account created and email verified.";
 }
@@ -506,7 +506,7 @@ $("profileForm").addEventListener("submit",async e=>{
   const {data:{user},error:userError}=await supabase.auth.getUser();
   if(userError)return setStatus(userError.message);
   if(!user?.phone_confirmed_at||!hasTaskBuddyRole(user,"partner"))return setStatus("Verify your mobile number before creating your account.");
-  const pending=savePending();pending.email=email;sessionStorage.setItem("taskbuddy_pending_partner_profile",JSON.stringify(pending));const button=$("createPartnerAccount");busy(button,true);
+  const pending=savePending();pending.email=email;localStorage.setItem("taskbuddy_pending_partner_profile",JSON.stringify(pending));const button=$("createPartnerAccount");busy(button,true);
   try{
     const attributes={password,data:{taskbuddy_app:"partner",display_name:pending.display_name,city:pending.city,state:pending.state}};
     if(!user.email||user.email.toLowerCase()!==email)attributes.email=email;
@@ -522,7 +522,7 @@ $("profileForm").addEventListener("submit",async e=>{
 $("resendPartnerVerification").addEventListener("click",async()=>{
  const email=$("partnerSignupEmail").value.trim().toLowerCase();
  if(!email)return setStatus("Enter your email address first.");
- try{const {error}=await supabase.auth.resend({type:"email_change",email});if(error)throw error;setStatus("A new verification email has been requested.","ok");}
+ try{const {error}=await supabase.auth.resend({type:"email_change",email,options:{emailRedirectTo:partnerEmailRedirect}});if(error)throw error;setStatus("A new verification email has been requested.","ok");}
  catch(error){setStatus(error.message||"Verification email could not be resent.");}
 });
 
@@ -597,10 +597,10 @@ if(isNativePartnerApp){
   }catch(error){console.error("[TaskBuddy Auth] Native email callback listener unavailable:",error);}
 }
 
-$("signOut").addEventListener("click",async()=>{await supabase.auth.signOut();sessionStorage.removeItem("taskbuddy_partner_signup_phone");sessionStorage.removeItem("taskbuddy_pending_partner_profile");show("loginStep");});
+$("signOut").addEventListener("click",async()=>{await supabase.auth.signOut();sessionStorage.removeItem("taskbuddy_partner_signup_phone");localStorage.removeItem("taskbuddy_pending_partner_profile");show("loginStep");});
 supabase.auth.onAuthStateChange((event,session)=>{
   if(event==="PASSWORD_RECOVERY")setTimeout(()=>show("resetPasswordForm"),0);
-  if((event==="SIGNED_IN"||event==="USER_UPDATED")&&session?.user?.email_confirmed_at&&!session.user.email_change&&sessionStorage.getItem("taskbuddy_pending_partner_profile")){
+  if((event==="SIGNED_IN"||event==="USER_UPDATED")&&session?.user?.email_confirmed_at&&!session.user.email_change&&localStorage.getItem("taskbuddy_pending_partner_profile")){
     setTimeout(()=>finishPartnerSignup().catch(error=>setStatus(error.message||"Signup could not be completed.")),0);
   }
 });
@@ -611,7 +611,7 @@ supabase.auth.onAuthStateChange((event,session)=>{
     const {data:{user},error}=await supabase.auth.getUser();
     if(error)throw error;
     if(!user){show("phoneForm");return;}
-    if(sessionStorage.getItem("taskbuddy_pending_partner_profile")){
+    if(localStorage.getItem("taskbuddy_pending_partner_profile")){
       const done=await finishPartnerSignup();
       if(done)return;
       show("profileForm");return;
