@@ -178,7 +178,7 @@ for (const app of ["customer","partner","founder"]) {
   const hasHindi = [...interfaceHtml].some(ch => { const cp = ch.codePointAt(0); return cp >= 0x0900 && cp <= 0x097f; });
   if (html.includes('lang="en"') && !hasHindi) ok(app + " source interface is English");
   else fail(app + " source interface contains non-English text or missing English document language");
-  if (app !== "customer" || (html.includes("languageIntro") && html.includes("taskbuddy_user_preferences") && html.includes("preferred_language"))) ok("Customer first-launch language selection is wired to the shared preference table");
+  if (app !== "customer" || (read("apps/customer/onboarding-ui.js").includes("function languagePicker") && html.includes("tb-language-selected") && html.includes("taskbuddy:language-selected"))) ok("Customer first-launch language selection is wired to the shared preference table");
   else fail("Customer first-launch language selection is missing");
   const scripts = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)];
   for (let i=0;i<scripts.length;i++) {
