@@ -37,6 +37,7 @@ Deno.serve(async (req: Request) => {
     const roles = Array.isArray(user.app_metadata?.taskbuddy_roles)
       ? user.app_metadata.taskbuddy_roles
       : [user.app_metadata?.taskbuddy_role].filter(Boolean);
+    const selectedApp = user.user_metadata?.taskbuddy_app ?? user.app_metadata?.taskbuddy_role;
     const body = await req.json().catch(() => ({}));
     const bookingId = String(body.booking_id ?? "");
     const action = String(body.action ?? "");
@@ -52,7 +53,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "generate") {
-      if (!roles.includes("customer") || user.app_metadata?.taskbuddy_role !== "customer" || booking.customer_user_id !== user.id) {
+      if (!roles.includes("customer") || selectedApp !== "customer" || booking.customer_user_id !== user.id) {
         return json({ success: false, error: "Only this booking's signed-in Customer can generate the start code." }, 403);
       }
       const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
@@ -83,7 +84,7 @@ Deno.serve(async (req: Request) => {
       return json({ success: true, code, expires_in_seconds: 600, message: "Share this start code with your assigned Partner only when they are at your service location and ready to begin." });
     }
 
-    if (!roles.includes("partner") || user.app_metadata?.taskbuddy_role !== "partner" || booking.partner_user_id !== user.id) {
+    if (!roles.includes("partner") || selectedApp !== "partner" || booking.partner_user_id !== user.id) {
       return json({ success: false, error: "Only the assigned Partner can verify the work-start code." }, 403);
     }
     const code = String(body.code ?? "").trim();
