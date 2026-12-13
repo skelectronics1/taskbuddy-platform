@@ -599,7 +599,14 @@ if(isNativePartnerApp){
           setStatus("Password reset link verified. Enter and confirm your new password.","ok");
           return;
         }
-        if(session)await finishPartnerSignup();
+        if(session) {
+          const {data:{user},error:userError}=await supabase.auth.getUser();
+          if(userError)throw userError;
+          if(!user?.email_confirmed_at||user.email_change)throw new Error("Email verification is not complete. Open the newest verification link.");
+          const completed=await finishPartnerSignup();
+          if(!completed&&hasTaskBuddyRole(user,"partner"))await openPartnerWorkspace(user);
+          setStatus("Your email is verified successfully.","ok");
+        }
       }catch(error){show("loginStep");setStatus(error?.message||"The password reset or verification link could not be opened. Request a fresh link and try again.");}
     };
     await App.addListener("appUrlOpen",({url})=>completeEmailCallback(url));
@@ -615,7 +622,12 @@ supabase.auth.onAuthStateChange((event,session)=>{
     setTimeout(()=>{show("resetPasswordForm");setStatus("Enter and confirm your new password.","ok");},0);
   }
   if((event==="SIGNED_IN"||event==="USER_UPDATED")&&session?.user?.email_confirmed_at&&!session.user.email_change&&localStorage.getItem("taskbuddy_pending_partner_profile")){
-    setTimeout(()=>finishPartnerSignup().catch(error=>setStatus(error.message||"Signup could not be completed.")),0);
+    setTimeout(async()=>{
+      try{
+        const completed=await finishPartnerSignup();
+        if(completed)setStatus("Your email is verified successfully. Partner account setup is complete.","ok");
+      }catch(error){setStatus(error.message||"Email verification was successful, but account setup needs attention.");}
+    },0);
   }
 });
 (async()=>{
