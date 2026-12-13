@@ -3,7 +3,7 @@ import { mountSaarthi } from "./saarthi-widget.js";
 import { renderBookingControls } from "./booking-controls.js";
 import { initTaskBuddyDiagnostics } from "./diagnostics.js";
 import { mountTaskBuddyNotifications } from "./notifications.js";
-import { initTaskBuddyOnboarding } from "./shared-onboarding-ui.js";
+import { initTaskBuddyOnboarding } from "./onboarding-ui.js";
 const supabase=createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG",{auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
 initTaskBuddyDiagnostics({supabase,appId:"admin",appVersion:document.querySelector(".foot")?.textContent.match(/Version\s+([0-9.]+)/)?.[1]||"0.2.17"});
 initTaskBuddyOnboarding({ supabase, role: "admin" });
