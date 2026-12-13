@@ -75,6 +75,7 @@ jobs:
           cp apps/${{ matrix.app }}/manifest.webmanifest apps/${{ matrix.app }}/www/manifest.webmanifest
           if [ "${{ matrix.app }}" = "customer" ]; then cp apps/customer/customer-workspace.js apps/customer/www/customer-workspace.js; fi
           if [ -f apps/${{ matrix.app }}/saarthi-widget.js ]; then cp apps/${{ matrix.app }}/saarthi-widget.js apps/${{ matrix.app }}/www/saarthi-widget.js; fi
+          if [ -f apps/${{ matrix.app }}/notifications.js ]; then cp apps/${{ matrix.app }}/notifications.js apps/${{ matrix.app }}/www/notifications.js; fi
           if [ "${{ matrix.app }}" = "founder" ]; then cp apps/founder/admin.js apps/founder/www/admin.js; cp apps/founder/booking-controls.js apps/founder/www/booking-controls.js; fi
 
       - name: Bundle Customer native Google authentication
