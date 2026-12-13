@@ -174,9 +174,12 @@ if (!read("apps/founder/index.html").includes("(Preview)")) ok("Admin interface 
 else fail("Admin interface still displays a Preview label");
 for (const app of ["customer","partner","founder"]) {
   const html = read("apps/" + app + "/index.html");
-  const hasHindi = [...html].some(ch => { const cp = ch.codePointAt(0); return cp >= 0x0900 && cp <= 0x097f; });
+  const interfaceHtml = app === "customer" ? html.replace(/<section id="languageIntro"[\s\S]*?<\/section>/, "") : html;
+  const hasHindi = [...interfaceHtml].some(ch => { const cp = ch.codePointAt(0); return cp >= 0x0900 && cp <= 0x097f; });
   if (html.includes('lang="en"') && !hasHindi) ok(app + " source interface is English");
   else fail(app + " source interface contains non-English text or missing English document language");
+  if (app !== "customer" || (html.includes("languageIntro") && html.includes("taskbuddy_user_preferences") && html.includes("preferred_language"))) ok("Customer first-launch language selection is wired to the shared preference table");
+  else fail("Customer first-launch language selection is missing");
   const scripts = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)];
   for (let i=0;i<scripts.length;i++) {
     const checked = spawnSync(process.execPath, ["--check","--input-type=module"], { encoding:"utf8", input:scripts[i][1] });
