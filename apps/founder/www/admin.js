@@ -13,6 +13,12 @@ let widget=null,adminNotifications=null,recoveryMode=false,activeModule="overvie
 let adminLiveChannel=null,adminRefreshBusy=false,visibleAdminModules=new Set();
 async function refreshAdminLive(){
  if(adminRefreshBusy||workspace.hidden||!navigator.onLine)return;
+ const active=document.activeElement;
+ if(active&&content.contains(active)&&/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)){
+  moduleStatus.textContent="Live data received · Current Admin screen and unsaved form values are being preserved.";
+  moduleStatus.dataset.refreshDeferred="true";
+  return;
+ }
  adminRefreshBusy=true;
  const scrollTop=content.scrollTop,windowY=window.scrollY;
  const fields=[...content.querySelectorAll("input,textarea,select")].map((el,index)=>({
@@ -699,8 +705,7 @@ window.addEventListener("popstate",()=>{
  else if(activeModule!=="overview"){adminModuleStack=["overview"];loadModule("overview");}
 });
 $("admin-back-button")?.addEventListener("click",()=>{
- if(adminModuleStack.length>1)history.back();
- else handleAdminBack();
+ handleAdminBack();
 });
 $("admin-home-button")?.addEventListener("click",()=>{
  adminModuleStack=["overview"];
