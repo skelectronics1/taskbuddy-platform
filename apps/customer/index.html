@@ -527,14 +527,23 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     $("useCurrentLocation").addEventListener("click",async()=>{
       const {data:mapControl,error:mapError}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","maps_provider").maybeSingle();
       if(mapError||mapControl?.enabled!==true){$("mapStatus").textContent="Location services are currently unavailable. Enter your address manually.";return;}
-      if(!navigator.geolocation){$("mapStatus").textContent="Location is not supported on this device. Enter your complete service address manually.";return;}
       $("mapStatus").textContent="Requesting your current location…";
-      navigator.geolocation.getCurrentPosition(position=>{
-        setSelectedLocation(position.coords.latitude,position.coords.longitude,"gps");
-      },error=>{
-        const messages={1:"Location permission was denied. Allow location access in device settings or enter the address manually.",2:"Current location is unavailable. Try again or enter the address manually.",3:"Location request timed out. Please try again."};
-        $("mapStatus").textContent=messages[error.code]||"Could not get your location. Enter the address manually.";
-      },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+      try{
+        if(window.Capacitor?.isNativePlatform?.()){
+          const {Geolocation}=await import("https://cdn.jsdelivr.net/npm/@capacitor/geolocation@9.0.0/+esm");
+          let permission=await Geolocation.checkPermissions();
+          if(permission.location!=="granted"&&permission.coarseLocation!=="granted")permission=await Geolocation.requestPermissions();
+          if(permission.location!=="granted"&&permission.coarseLocation!=="granted")throw new Error("Location permission was not granted. Enter your address manually.");
+          const position=await Geolocation.getCurrentPosition({enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+          setSelectedLocation(position.coords.latitude,position.coords.longitude,"gps");
+          return;
+        }
+        if(!navigator.geolocation)throw new Error("Location is not supported on this device. Enter your complete service address manually.");
+        navigator.geolocation.getCurrentPosition(position=>setSelectedLocation(position.coords.latitude,position.coords.longitude,"gps"),error=>{
+          const messages={1:"Location permission was denied. Allow location access in device settings or enter the address manually.",2:"Current location is unavailable. Try again or enter the address manually.",3:"Location request timed out. Please try again."};
+          $("mapStatus").textContent=messages[error.code]||"Could not get your location. Enter the address manually.";
+        },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+      }catch(error){$("mapStatus").textContent=error.message||"Could not get your location. Enter the address manually.";}
     });
     const bookingDraft = $("bookingDraft");
     const bookingReview = $("bookingReview");
