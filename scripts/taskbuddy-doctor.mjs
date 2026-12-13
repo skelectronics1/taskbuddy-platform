@@ -158,7 +158,7 @@ const partnerHtml = read("apps/partner/index.html");
 const customerPackage = JSON.parse(read("apps/customer/package.json"));
 const customerHtml = read("apps/customer/index.html");
 const livePhotoStart = partnerHtml.indexOf("partner-live-photo-card");
-const livePhotoEnd = partnerHtml.indexOf("async function loadPartnerLivePhotoStatus");
+const livePhotoEnd = partnerHtml.indexOf('<div class="home-card hidden" id="essentialSkillsSection">');
 const livePhotoSection = partnerHtml.slice(livePhotoStart, livePhotoEnd);
 if (partnerPackage.dependencies?.["@capacitor/camera"] && partnerHtml.includes("CameraSource.Camera") && livePhotoSection.includes("in_app_camera") && !/type=["']file/i.test(livePhotoSection)) ok("Partner KYC uses native camera-only capture; gallery upload is absent");
 else fail("Partner KYC camera-only capture or native camera dependency is missing");
