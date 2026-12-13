@@ -14,10 +14,36 @@ let adminLiveChannel=null,adminRefreshBusy=false,visibleAdminModules=new Set();
 async function refreshAdminLive(){
  if(adminRefreshBusy||workspace.hidden||!navigator.onLine)return;
  adminRefreshBusy=true;
+ const scrollTop=content.scrollTop,windowY=window.scrollY;
+ const fields=[...content.querySelectorAll("input,textarea,select")].map((el,index)=>({
+  index,id:el.id,name:el.name,type:el.type,value:el.type==="password"?"":el.value,
+  checked:el.type==="checkbox"||el.type==="radio"?el.checked:undefined,
+  selectedIndex:el.tagName==="SELECT"?el.selectedIndex:undefined
+ }));
+ const activeIndex=[...content.querySelectorAll("input,textarea,select")].indexOf(document.activeElement);
+ const activeSelection=document.activeElement&&typeof document.activeElement.selectionStart==="number"
+  ?[document.activeElement.selectionStart,document.activeElement.selectionEnd]:null;
+ const details=[...content.querySelectorAll("details")].map(el=>el.open);
  try{
-  // Realtime events are received in the background. Never re-render the active
-  // module here: doing so destroys search text, scroll position and open panels.
-  await supabase.auth.getSession();
+  await loadModule(activeModule);
+  const current=[...content.querySelectorAll("input,textarea,select")];
+  fields.forEach(saved=>{
+   const el=(saved.id&&document.getElementById(saved.id))||(saved.name&&content.querySelector('[name="'+CSS.escape(saved.name)+'"]'))||current[saved.index];
+   if(!el||saved.type==="password")return;
+   if(saved.value!==undefined)el.value=saved.value;
+   if(saved.checked!==undefined)el.checked=saved.checked;
+   if(saved.selectedIndex!==undefined)el.selectedIndex=saved.selectedIndex;
+   el.dispatchEvent(new Event("input",{bubbles:true}));
+   el.dispatchEvent(new Event("change",{bubbles:true}));
+  });
+  [...content.querySelectorAll("details")].forEach((el,i)=>{if(details[i]!==undefined)el.open=details[i];});
+  content.scrollTop=scrollTop;
+  window.scrollTo({top:windowY,behavior:"instant"});
+  const focusTarget=current[activeIndex];
+  if(focusTarget&&focusTarget.isConnected){
+   focusTarget.focus({preventScroll:true});
+   if(activeSelection&&typeof focusTarget.setSelectionRange==="function")focusTarget.setSelectionRange(...activeSelection);
+  }
   moduleStatus.dataset.lastBackgroundSync=new Date().toISOString();
  }finally{adminRefreshBusy=false;}
 }
