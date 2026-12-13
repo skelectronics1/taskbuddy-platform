@@ -319,6 +319,51 @@ export type Database = {
           },
         ]
       }
+      booking_start_challenges: {
+        Row: {
+          attempts: number
+          booking_id: string
+          code_hash: string
+          consumed_at: string | null
+          created_at: string
+          customer_user_id: string
+          expires_at: string
+          id: string
+          partner_user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          booking_id: string
+          code_hash: string
+          consumed_at?: string | null
+          created_at?: string
+          customer_user_id: string
+          expires_at?: string
+          id?: string
+          partner_user_id: string
+        }
+        Update: {
+          attempts?: number
+          booking_id?: string
+          code_hash?: string
+          consumed_at?: string | null
+          created_at?: string
+          customer_user_id?: string
+          expires_at?: string
+          id?: string
+          partner_user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_start_challenges_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bookings: {
         Row: {
           address_snapshot: NonNullable<Json>
