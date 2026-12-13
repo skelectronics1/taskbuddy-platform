@@ -43,8 +43,7 @@
   <label for="admin-new-password">New password (minimum 12 characters)</label><input id="admin-new-password" type="password" autocomplete="new-password" minlength="12" placeholder="Create a strong password">
   <button id="admin-save-password" type="button">Save new password</button>
  </div>
- <button id="admin-logout" hidden type="button" class="secondary">Sign out</button>
-</section><section id="admin-workspace" class="workspace" hidden><h2>Founder Control Center</h2><p>Live records from the TaskBuddy Supabase backend. Sensitive actions remain approval-controlled.</p><div class="admin-nav-tools"><input id="admin-nav-search" type="search" placeholder="Search Admin sections…" aria-label="Search Admin sections"></div><nav class="admin-nav" id="admin-nav" aria-label="Admin folders">
+</section><section id="admin-workspace" class="workspace" hidden><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2>Founder Control Center</h2><button id="admin-logout" type="button" class="secondary" style="width:auto;margin:0">Sign out</button></div><p>Live records from the TaskBuddy Supabase backend. Sensitive actions remain approval-controlled.</p><div class="admin-nav-tools"><input id="admin-nav-search" type="search" placeholder="Search Admin sections…" aria-label="Search Admin sections"></div><nav class="admin-nav" id="admin-nav" aria-label="Admin folders">
 <button data-module="overview" class="active">Overview</button>
 <button data-module="profile">Founder Profile & Password</button>
 <button data-module="admin-users" hidden>Department Admin Management</button>
