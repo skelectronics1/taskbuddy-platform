@@ -10,6 +10,7 @@ on:
       - 'apps/founder/**'
       - 'packages/**'
       - 'scripts/set-android-version.mjs'
+      - 'scripts/write-web-version.mjs'
       - 'apps/app-versions.json'
       - 'package-lock.json'
   push:
@@ -20,6 +21,7 @@ on:
       - 'apps/founder/**'
       - 'packages/**'
       - 'scripts/set-android-version.mjs'
+      - 'scripts/write-web-version.mjs'
       - 'apps/app-versions.json'
       - 'package.json'
       - 'package-lock.json'
@@ -67,24 +69,8 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Prepare app web assets
-        run: |
-          mkdir -p apps/${{ matrix.app }}/www
-          cp apps/${{ matrix.app }}/index.html apps/${{ matrix.app }}/www/index.html
-          cp apps/${{ matrix.app }}/taskbuddy-icon.svg apps/${{ matrix.app }}/www/taskbuddy-icon.svg
-          cp apps/${{ matrix.app }}/manifest.webmanifest apps/${{ matrix.app }}/www/manifest.webmanifest
-          if [ "${{ matrix.app }}" = "customer" ]; then cp apps/customer/customer-workspace.js apps/customer/www/customer-workspace.js; fi
-          if [ -f apps/${{ matrix.app }}/saarthi-widget.js ]; then cp apps/${{ matrix.app }}/saarthi-widget.js apps/${{ matrix.app }}/www/saarthi-widget.js; fi
-          if [ -f apps/${{ matrix.app }}/notifications.js ]; then cp apps/${{ matrix.app }}/notifications.js apps/${{ matrix.app }}/www/notifications.js; fi
-          if [ "${{ matrix.app }}" = "founder" ]; then cp apps/founder/admin.js apps/founder/www/admin.js; cp apps/founder/booking-controls.js apps/founder/www/booking-controls.js; fi
-
-      - name: Bundle Customer native Google authentication
-        if: matrix.app == 'customer'
-        run: npx --yes esbuild@0.25.12 apps/customer/native-google-auth.js --bundle --format=esm --platform=browser --target=es2020 --outfile=apps/customer/www/native-google-auth.bundle.js
-
-      - name: Bundle Partner native Google authentication
-        if: matrix.app == 'partner'
-        run: npx --yes esbuild@0.25.12 apps/partner/native-google-auth.js --bundle --format=esm --platform=browser --target=es2020 --outfile=apps/partner/www/native-google-auth.bundle.js
+      - name: Prepare maintained app web assets
+        run: node scripts/write-web-version.mjs \${{ matrix.app }}
 
       - name: Generate Android project
         run: npm run android:add:${{ matrix.app }}
@@ -96,18 +82,6 @@ jobs:
 
       - name: Sync web assets and Capacitor plugins
         run: npm run android:sync:${{ matrix.app }}
-
-      - name: Verify and explicitly stage native Google auth bundles
-        if: matrix.app == 'customer' || matrix.app == 'partner'
-        run: |
-          set -euo pipefail
-          bundle="apps/${{ matrix.app }}/www/native-google-auth.bundle.js"
-          native_assets="apps/${{ matrix.app }}/android/app/src/main/assets/public"
-          test -s "$bundle" || { echo "::error::Native Google auth bundle was not generated: $bundle"; exit 1; }
-          mkdir -p "$native_assets"
-          install -m 0644 "$bundle" "$native_assets/native-google-auth.bundle.js"
-          test -s "$native_assets/native-google-auth.bundle.js"
-          echo "Verified native Google auth bundle in Capacitor Android assets."
 
       - name: Keep disabled location and notification permissions out of Android builds
         run: |
@@ -130,54 +104,6 @@ jobs:
               if permission in manifest.read_text():
                   raise SystemExit("Disabled permission remains in manifest: " + permission)
           print("Maps/location and push-notification permissions remain absent while their feature flags are OFF.")
-          PY
-
-      - name: Register Customer Google OAuth app return link
-        if: matrix.app == 'customer'
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          import re
-          path = Path("apps/customer/android/app/src/main/AndroidManifest.xml")
-          manifest = path.read_text()
-          if 'android:scheme="taskbuddy"' not in manifest:
-              pattern = r'(<activity\b[^>]*android:name="\.MainActivity"[^>]*>)'
-              match = re.search(pattern, manifest)
-              if not match:
-                  raise SystemExit("Customer MainActivity not found in AndroidManifest.xml")
-              intent_filter = """
-                      <intent-filter>
-                          <action android:name="android.intent.action.VIEW" />
-                          <category android:name="android.intent.category.DEFAULT" />
-                          <category android:name="android.intent.category.BROWSABLE" />
-                          <data android:scheme="taskbuddy" android:host="auth" android:path="/callback" />
-                      </intent-filter>"""
-              manifest = manifest[:match.end()] + intent_filter + manifest[match.end():]
-              path.write_text(manifest)
-          PY
-
-      - name: Register Partner Google OAuth app return link
-        if: matrix.app == 'partner'
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          import re
-          path = Path("apps/partner/android/app/src/main/AndroidManifest.xml")
-          manifest = path.read_text()
-          if 'android:scheme="taskbuddypartner"' not in manifest:
-              pattern = r'(<activity\b[^>]*android:name="\.MainActivity"[^>]*>)'
-              match = re.search(pattern, manifest)
-              if not match:
-                  raise SystemExit("Partner MainActivity not found in AndroidManifest.xml")
-              intent_filter = """
-                      <intent-filter>
-                          <action android:name="android.intent.action.VIEW" />
-                          <category android:name="android.intent.category.DEFAULT" />
-                          <category android:name="android.intent.category.BROWSABLE" />
-                          <data android:scheme="taskbuddypartner" android:host="auth" android:path="/callback" />
-                      </intent-filter>"""
-              manifest = manifest[:match.end()] + intent_filter + manifest[match.end():]
-              path.write_text(manifest)
           PY
 
       - name: Set up Python for Android icon generation
@@ -215,7 +141,7 @@ jobs:
           test -s "$HOME/.android/debug.keystore"
           keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | grep -E "SHA1:|SHA256:"
 
-      - name: Build unsigned debug APK
+      - name: Build installable debug APK
         working-directory: apps/${{ matrix.app }}/android
         run: |
           for attempt in 1 2 3; do
@@ -223,16 +149,6 @@ jobs:
             if [ "$attempt" -lt 3 ]; then sleep $((attempt * 60)); fi
           done
           exit 1
-
-      - name: Print Android debug signing fingerprints for Google Cloud
-        if: matrix.app == 'customer' || matrix.app == 'partner'
-        run: |
-          echo "Android package: ${{ matrix.app == 'customer' && 'com.taskbuddy.customer' || 'com.taskbuddy.partner' }}"
-          mkdir -p "$HOME/.android"
-          if [ ! -f "$HOME/.android/debug.keystore" ]; then
-            keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          fi
-          keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey | grep -E "SHA1:|SHA256:"
 
       - name: Name APK for public release
         run: |
@@ -250,7 +166,7 @@ jobs:
   publish-public-apks:
     name: Publish public APK downloads
     needs: build-debug-apk
-    if: github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: write
