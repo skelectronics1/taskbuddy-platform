@@ -203,6 +203,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm";
 import { mountSaarthi } from "./saarthi-widget.js";
 import { initTaskBuddyDiagnostics } from "./diagnostics.js";
+import { mountTaskBuddyNotifications } from "./notifications.js";
 const supabase = createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG",{
   auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
 });
@@ -236,6 +237,7 @@ const partnerOAuthRedirect = isNativePartnerApp
 const $=id=>document.getElementById(id);
 const steps=["phoneForm","otpForm","profileForm","googleStep","home"];
 let partnerSaarthi=null;
+let partnerNotifications=null;
 function setStatus(message,type="error"){ $("status").textContent=message;$("status").className="status show "+type; }
 function clearStatus(){ $("status").textContent="";$("status").className="status"; }
 function busy(button,yes,label){button.disabled=yes;if(label)button.textContent=yes?"Please wait…":label;}
@@ -515,6 +517,8 @@ $("signOut").addEventListener("click",async()=>{await supabase.auth.signOut();se
 })();
 supabase.auth.onAuthStateChange((_event,session)=>{
   const allowed=isTaskBuddyAppRole(session?.user,"partner");
+  if(allowed&&!partnerNotifications)partnerNotifications=mountTaskBuddyNotifications({supabase,expectedRole:"partner"});
+  if(!allowed&&partnerNotifications){partnerNotifications.destroy();partnerNotifications=null;}
   if(allowed&&!partnerSaarthi)partnerSaarthi=mountSaarthi({supabase,expectedRole:"partner"});
   if(!allowed&&partnerSaarthi){partnerSaarthi.destroy();partnerSaarthi=null;}
 });
