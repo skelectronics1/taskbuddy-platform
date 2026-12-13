@@ -299,7 +299,7 @@ $("admin-save-password").addEventListener("click",async()=>{
  if(password.length<12){say("Naya password kam se kam 12 characters ka rakhein.");return;}
  const {error}=await supabase.auth.updateUser({password});
  if(error){say("Password update failed: "+error.message);return;}
- newPasswordEl.value="";say("Password update ho gaya. Admin permission verify ho rahi hai…");
+ recoveryMode=false;newPasswordEl.value="";say("Password update ho gaya. Admin permission verify ho rahi hai…");
  const {data:{session}}=await supabase.auth.getSession();await verifyAdmin(session);
 });
 logoutBtn.addEventListener("click",async()=>{await supabase.auth.signOut();if(widget){widget.destroy();widget=null;}if(adminLiveChannel){supabase.removeChannel(adminLiveChannel);adminLiveChannel=null;}workspace.hidden=true;say("Aap sign out ho gaye.");});
