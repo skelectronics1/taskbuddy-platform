@@ -5,7 +5,7 @@ import { initTaskBuddyDiagnostics } from "./diagnostics.js";
 const supabase=createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG",{auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
 initTaskBuddyDiagnostics({supabase,appId:"admin",appVersion:document.querySelector(".foot")?.textContent.match(/Version\s+([0-9.]+)/)?.[1]||"0.2.17"});
 const $=id=>document.getElementById(id);
-const statusEl=$("admin-status"),loginBtn=$("admin-login"),logoutBtn=$("admin-logout"),resetBtn=$("admin-reset"),forgotUserIdBtn=$("admin-forgot-user-id"),loginIdEl=$("admin-login-id"),passwordEl=$("admin-password"),newPasswordEl=$("admin-new-password"),loginFields=$("admin-login-fields"),recoveryFields=$("admin-recovery-fields"),workspace=$("admin-workspace"),content=$("admin-content"),moduleStatus=$("admin-module-status"),firstSetup=$("admin-first-setup"),createCredentialsFields=$("admin-create-credentials-fields");
+const statusEl=$("admin-status"),loginBtn=$("admin-login"),logoutBtn=$("admin-logout"),resetBtn=$("admin-reset"),forgotUserIdBtn=$("admin-forgot-user-id"),loginIdEl=$("admin-login-id"),passwordEl=$("admin-password"),newPasswordEl=$("admin-new-password"),loginPanel=$("admin-login-panel"),loginScreen=$("admin-login-screen"),loginFields=$("admin-login-fields"),loginActions=$("admin-login-actions"),forgotUserIdScreen=$("admin-forgot-user-id-screen"),forgotPasswordScreen=$("admin-forgot-password-screen"),forgotUserEmailEl=$("admin-forgot-user-email"),forgotPasswordEmailEl=$("admin-forgot-password-email"),recoveryFields=$("admin-recovery-fields"),workspace=$("admin-workspace"),content=$("admin-content"),moduleStatus=$("admin-module-status"),firstSetup=$("admin-first-setup"),createCredentialsFields=$("admin-create-credentials-fields");
 let widget=null,recoveryMode=false,activeModule="overview",verifyInFlight=false,currentAdminRole="",emailSetupVerified=new URLSearchParams(location.search).get("department_admin_setup")==="1",recoveredLoginIdMessage="";
 let adminLiveChannel=null,adminRefreshBusy=false,visibleAdminModules=new Set();
 async function refreshAdminLive(){
@@ -30,7 +30,22 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshAdm
 setInterval(refreshAdminLive,30000);
 const say=m=>statusEl.textContent=m;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function showRecovery(show){recoveryMode=show;loginFields.hidden=show;recoveryFields.hidden=!show;loginBtn.hidden=show;resetBtn.hidden=show;logoutBtn.hidden=!show;if(firstSetup)firstSetup.hidden=true;}
+function showLoginView(view="login"){
+ loginPanel.hidden=false;workspace.hidden=true;
+ loginScreen.hidden=view!=="login";
+ loginFields.hidden=view!=="login";
+ loginActions.hidden=view!=="login";
+ forgotUserIdScreen.hidden=view!=="forgot-user-id";
+ forgotPasswordScreen.hidden=view!=="forgot-password";
+ recoveryFields.hidden=view!=="recovery";
+ if(firstSetup)firstSetup.hidden=true;
+ loginBtn.hidden=view!=="login";
+ resetBtn.hidden=view!=="login";
+ forgotUserIdBtn.hidden=view!=="login";
+ logoutBtn.hidden=true;
+ recoveryMode=view==="recovery";
+}
+function showRecovery(show){showLoginView(show?"recovery":"login");}
 function fmt(v){if(v===null||v===undefined||v==="")return "—";if(typeof v==="object")return esc(JSON.stringify(v));return esc(v);}
 function table(rows,cols){
  if(!rows?.length)return '<p class="admin-muted">No records found. This is an empty live table, not sample data.</p>';
@@ -484,7 +499,7 @@ async function verifyAdmin(session){
  verifyInFlight=true;
  try{
   const user=session?.user;
-  if(!user){if(widget){widget.destroy();widget=null;}workspace.hidden=true;loginBtn.hidden=false;resetBtn.hidden=false;logoutBtn.hidden=true;loginFields.hidden=false;recoveryFields.hidden=true;if(firstSetup)firstSetup.hidden=true;showRecovery(false);say("Admin User ID aur password se sign in karein.");return;}
+  if(!user){if(widget){widget.destroy();widget=null;}showLoginView("login");say("Admin User ID aur password se sign in karein.");return;}
   if(recoveryMode){workspace.hidden=true;showRecovery(true);say("Recovery session verified. Dashboard kholne se pehle naya password set karein.");return;}
   loginBtn.hidden=true;resetBtn.hidden=true;logoutBtn.hidden=false;
   let role=user.app_metadata?.taskbuddy_role;
@@ -501,8 +516,8 @@ async function verifyAdmin(session){
   if(role==="department_admin"&&verified.app_metadata?.taskbuddy_admin_status!=="active"){
    const adminStatus=String(verified.app_metadata?.taskbuddy_admin_status??"");
    if(adminStatus==="invited"&&emailSetupVerified&&!verified.app_metadata?.taskbuddy_login_id){
-    workspace.hidden=true;loginFields.hidden=true;recoveryFields.hidden=true;loginBtn.hidden=true;resetBtn.hidden=true;logoutBtn.hidden=false;
-    firstSetup.hidden=false;createCredentialsFields.hidden=false;
+    loginPanel.hidden=false;workspace.hidden=true;showLoginView("setup");
+    firstSetup.hidden=false;createCredentialsFields.hidden=false;logoutBtn.hidden=false;
     say("Invitation verified. Create your Department Admin User ID and password to activate access.");
     return;
    }
@@ -512,9 +527,13 @@ async function verifyAdmin(session){
   if(new URLSearchParams(location.search).get("admin_recover_login_id")==="1"){
    const {data:recoveryData,error:recoveryError}=await supabase.functions.invoke("founder-admin-auth",{body:{action:"get_login_id"}});
    if(recoveryError||!recoveryData?.success)throw new Error(recoveryData?.error||recoveryError?.message||"User ID recovery could not be verified.");
-   if(recoveryData.login_id){loginIdEl.value=recoveryData.login_id;recoveredLoginIdMessage="Your User ID is: "+recoveryData.login_id+".";}
-   else recoveredLoginIdMessage="No User ID is set for this account. Use your email address to sign in.";
+   const recoveredId=recoveryData.login_id||"";
    history.replaceState({},document.title,location.pathname);
+   loginPanel.hidden=false;workspace.hidden=true;showLoginView("login");
+   if(recoveredId)loginIdEl.value=recoveredId;
+   say(recoveredId?"Your User ID is: "+recoveredId+". Sign in using your User ID and password.":"No User ID is set for this account. Use your registered email and password.");
+   await supabase.auth.signOut();
+   return;
   }
   if(recoveryMode){workspace.hidden=true;showRecovery(true);say("Naya password set karein; recovery ke dauran dashboard access band hai.");return;}
   if(firstSetup)firstSetup.hidden=true;
@@ -534,8 +553,7 @@ async function verifyAdmin(session){
   }
   if(isSuperAdmin&&!widget)widget=mountSaarthi({supabase,expectedRole:"admin"});
 
-  loginFields.hidden=true;recoveryFields.hidden=true;loginBtn.hidden=true;resetBtn.hidden=true;logoutBtn.hidden=false;
-  workspace.hidden=false;
+  loginPanel.hidden=true;workspace.hidden=false;logoutBtn.hidden=false;
   if(!adminLiveChannel)startAdminLiveSync();
   say((role==="admin"?"Super Admin session verified. Secure live modules are loading.":"Department Admin session verified. Assigned read-only modules are loading.")+(recoveredLoginIdMessage?" "+recoveredLoginIdMessage:""));recoveredLoginIdMessage="";
   await loadModule(activeModule);
@@ -568,42 +586,48 @@ $("admin-complete-setup").addEventListener("click",async()=>{
   say("User ID aur Password create ho gaye. Ab in credentials se login karein.");
   await supabase.auth.signOut();
   emailSetupVerified=false;history.replaceState({},document.title,location.pathname);
-  firstSetup.hidden=true;loginFields.hidden=false;loginIdEl.value=login_id;passwordEl.value="";loginBtn.hidden=false;resetBtn.hidden=false;logoutBtn.hidden=true;
+  firstSetup.hidden=true;loginPanel.hidden=false;showLoginView("login");loginIdEl.value=login_id;passwordEl.value="";logoutBtn.hidden=true;
  }catch(error){say("First-time setup failed: "+(error.message||"Please retry."));}
  finally{button.disabled=false;}
 });
-forgotUserIdBtn.addEventListener("click",async()=>{
- const entered=loginIdEl.value.trim();
- let email=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(entered)?entered:window.prompt("Apna registered Admin email enter karein:");
- if(!email?.trim())return;
- const button=forgotUserIdBtn;button.disabled=true;say("Verified email par secure User ID recovery link bheja ja raha hai…");
+forgotUserIdBtn.addEventListener("click",()=>{showLoginView("forgot-user-id");say("Registered Admin email enter karein. Login screen ab band hai.");});
+resetBtn.addEventListener("click",()=>{showLoginView("forgot-password");say("Registered Admin email enter karein. Login screen ab band hai.");});
+$("admin-back-from-user-id").addEventListener("click",()=>{showLoginView("login");say("Admin login screen.");});
+$("admin-back-from-password").addEventListener("click",()=>{showLoginView("login");say("Admin login screen.");});
+$("admin-send-user-id-link").addEventListener("click",async()=>{
+ const email=forgotUserEmailEl.value.trim().toLowerCase(),button=$("admin-send-user-id-link");
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){say("Valid registered Admin email enter karein.");return;}
+ button.disabled=true;say("Secure User ID recovery link bheja ja raha hai…");
  try{
-  const {error}=await supabase.auth.signInWithOtp({email:email.trim().toLowerCase(),options:{shouldCreateUser:false,emailRedirectTo:"https://taskbuddy-founder-private.pages.dev/?admin_recover_login_id=1"}});
+  const {error}=await supabase.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:"https://taskbuddy-founder-private.pages.dev/?admin_recover_login_id=1"}});
   if(error)throw error;
-  say("Agar ye active Admin email hai, User ID recovery link bhej diya gaya hai. Email link isi Admin URL par kholein.");
+  say("Agar ye active Admin email hai, User ID recovery link bhej diya gaya hai. Link open karne ke baad User ID isi login page par dikhegi.");
  }catch(error){say("User ID recovery failed: "+(error.message||"Please retry."));}
  finally{button.disabled=false;}
 });
-resetBtn.addEventListener("click",async()=>{
- const entered=loginIdEl.value.trim();
- const email=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(entered)?entered:window.prompt("Password recovery ke liye registered Admin email enter karein:");
- if(!email?.trim())return;
- say("Base email par secure password recovery link bheja ja raha hai…");
- const {error}=await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo:"https://taskbuddy-founder-private.pages.dev/"});
- say(error?"Reset request failed: "+error.message:"Agar ye authorized account hai, recovery link email par bhej diya gaya hai. Link isi Admin page par kholein.");
+$("admin-send-password-link").addEventListener("click",async()=>{
+ const email=forgotPasswordEmailEl.value.trim().toLowerCase(),button=$("admin-send-password-link");
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){say("Valid registered Admin email enter karein.");return;}
+ button.disabled=true;say("Secure password reset link bheja ja raha hai…");
+ try{
+  const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:"https://taskbuddy-founder-private.pages.dev/"});
+  if(error)throw error;
+  say("Agar ye authorized Admin account hai, password reset link email par bhej diya gaya hai.");
+ }catch(error){say("Password reset request failed: "+(error.message||"Please retry."));}
+ finally{button.disabled=false;}
 });
 $("admin-save-password").addEventListener("click",async()=>{
  const password=newPasswordEl.value;
  if(password.length<12){say("Naya password kam se kam 12 characters ka rakhein.");return;}
  const {error}=await supabase.auth.updateUser({password});
  if(error){say("Password update failed: "+error.message);return;}
- recoveryMode=false;newPasswordEl.value="";say("Password update ho gaya. Ab User ID aur naye Password se dobara login karein.");
- await supabase.auth.signOut();history.replaceState({},document.title,location.pathname);
+ recoveryMode=false;newPasswordEl.value="";history.replaceState({},document.title,location.pathname);
+ await supabase.auth.signOut();loginPanel.hidden=false;showLoginView("login");say("Password update ho gaya. Ab User ID aur naye Password se login karein.");
 });
 logoutBtn.addEventListener("click",async()=>{await supabase.auth.signOut();if(widget){widget.destroy();widget=null;}if(adminLiveChannel){supabase.removeChannel(adminLiveChannel);adminLiveChannel=null;}workspace.hidden=true;say("Aap sign out ho gaye.");});
 $("admin-nav").addEventListener("click",e=>{const b=e.target.closest("[data-module]");if(b)loadModule(b.dataset.module);});
 const adminNavSearch=$("admin-nav-search");
 if(adminNavSearch)adminNavSearch.addEventListener("input",()=>{const q=adminNavSearch.value.trim().toLowerCase();document.querySelectorAll("#admin-nav [data-module]").forEach(b=>{const authorized=visibleAdminModules.has(b.dataset.module);b.hidden=!authorized||(!!q&&!((b.textContent||"").toLowerCase().includes(q)||(b.dataset.module||"").includes(q)));});document.querySelectorAll("#admin-nav details").forEach(folder=>{const visible=[...folder.querySelectorAll("[data-module]")].some(b=>!b.hidden);folder.hidden=!visible||(!!q&&!visible);if(q&&visible)folder.open=true;});});
 
-supabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){recoveryMode=true;workspace.hidden=true;showRecovery(true);say("Password recovery verified. Dashboard se pehle naya Founder password set karein.");return;}if(event==="SIGNED_OUT"){recoveryMode=false;workspace.hidden=true;}queueMicrotask(()=>verifyAdmin(session));});
+supabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){recoveryMode=true;workspace.hidden=true;showRecovery(true);say("Password recovery verified. Dashboard se pehle naya Founder password set karein.");return;}if(event==="SIGNED_OUT"){recoveryMode=false;workspace.hidden=true;loginPanel.hidden=false;showLoginView("login");}queueMicrotask(()=>verifyAdmin(session));});
 const {data:{session}}=await supabase.auth.getSession();await verifyAdmin(session);
