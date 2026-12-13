@@ -333,7 +333,13 @@ async function savePartnerProfile(user,p){
   $("homeNotice").textContent="Phone verified · Google identity linked · Partner profile saved.";
   show("home");
 }
+async function enforcePartnerFaceAuthenticationGate(){
+ const {data:flag,error}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","partner_face_verification").maybeSingle();
+ if(error)throw new Error("Partner security settings could not be verified. Login is blocked for safety.");
+ if(flag?.enabled===true)throw new Error("Partner AI Face Authentication is enabled by Admin, but the verified face/liveness provider is not connected yet. Login is blocked until the approved face verification flow is available.");
+}
 async function finishGoogleLinkOrLogin(){
+  await enforcePartnerFaceAuthenticationGate();
   const {data:{session},error:sessionError}=await supabase.auth.getSession();
   if(sessionError)throw sessionError;
   if(!session)return false;
