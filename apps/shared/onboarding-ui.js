@@ -73,10 +73,14 @@ export function initTaskBuddyOnboarding({supabase,role}){
   const user=session.user,meta=user.user_metadata||{};
   const name=[meta.first_name,meta.last_name].filter(Boolean).join(" ")||meta.display_name||meta.full_name||user.email?.split("@")[0]||"there";
   const roleLabel=role==="admin"?"Admin":role==="partner"?"Partner":"Customer";
-  showTaskBuddyWelcome(name,roleLabel.toLowerCase(),"login");
-  if(role==="customer"&&localStorage.getItem("tb-language-selected")==="yes"){
-   const code=localStorage.getItem("tb-language")||"en",label=localStorage.getItem("tb-language-name")||"English";
-   savePreference(supabase,user.id,code,label);
-  }
+  setTimeout(async()=>{
+   let pref=null;
+   try{const result=await supabase.from("taskbuddy_user_preferences").select("preferred_language,language_name,welcome_seen_at").eq("user_id",user.id).maybeSingle();pref=result.data||null;}catch(_){}
+   const firstLogin=!pref?.welcome_seen_at;
+   showTaskBuddyWelcome(name,roleLabel.toLowerCase(),firstLogin?"signup":"login");
+   const code=role==="customer"?(localStorage.getItem("tb-language")||pref?.preferred_language||"en"):(pref?.preferred_language||"en");
+   const label=role==="customer"?(localStorage.getItem("tb-language-name")||pref?.language_name||"English"):(pref?.language_name||"English");
+   try{await supabase.from("taskbuddy_user_preferences").upsert({user_id:user.id,preferred_language:code,language_name:label,welcome_seen_at:pref?.welcome_seen_at||new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:"user_id"});}catch(_){}
+  },0);
  });
 }
