@@ -99,6 +99,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 <form id="profileForm" class="hidden">
 <label for="displayName">Full name</label><input id="displayName" maxlength="120" autocomplete="name" required>
+<label for="partnerDob">Date of birth</label><input id="partnerDob" type="date" autocomplete="bday" required>
 <label for="city">City</label><input id="city" maxlength="100" autocomplete="address-level2" required>
 <label for="state">State</label><input id="state" maxlength="100" autocomplete="address-level1" required>
 <label for="vehicle">Vehicle available for eligible tasks</label>
@@ -477,14 +478,11 @@ $("otpForm").addEventListener("submit",async e=>{
     const requestId=sessionStorage.getItem("taskbuddy_partner_otp_request_id");
     const challengeId=sessionStorage.getItem("taskbuddy_partner_otp_challenge_id");
     if(!requestId||!challengeId)throw new Error("This OTP request is no longer active. Please request a new OTP.");
-    const result=await taskBuddyPhoneOtp("verify",phone,requestId,{challenge_id:challengeId,otp:$("otp").value.trim()});
-    if(!result.session?.access_token||!result.session?.refresh_token)throw new Error("Secure sign-in could not be created.");
-    const {error:sessionError}=await supabase.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});
-    if(sessionError)throw sessionError;
-    sessionStorage.removeItem("taskbuddy_partner_otp_challenge_id");
-    // The trusted OTP verification already assigned the Partner app role.
+    const result=await taskBuddyPhoneOtp("verify_signup",phone,requestId,{challenge_id:challengeId,otp:$("otp").value.trim()});
+    if(!result.verified||!result.challenge_id)throw new Error("Mobile verification could not be confirmed.");
+    sessionStorage.setItem("taskbuddy_partner_otp_verified","yes");
     show("profileForm");
-    setStatus("Mobile verified. Complete your Partner profile.","ok");
+    setStatus("Mobile verified. Complete all required details to create your Partner account.","ok");
   }catch(err){
     const message=partnerOtpErrorMessage(err,"verify");
     if(/expire|incorrect otp|limit reached/i.test(message))$("otp").value="";
@@ -496,33 +494,32 @@ $("showPartnerLogin").addEventListener("click",()=>show("loginStep"));
 $("backPartnerSignup").addEventListener("click",()=>show("phoneForm"));
 
 $("profileForm").addEventListener("submit",async e=>{
-  e.preventDefault();clearStatus();
-  const email=$("partnerSignupEmail").value.trim().toLowerCase();
-  const password=$("partnerSignupPassword").value;
-  const confirm=$("partnerSignupPasswordConfirm").value;
-  if(!$("displayName").value.trim()||!$("city").value.trim()||!$("state").value.trim())return setStatus("Enter your name, city and state.");
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return setStatus("Enter a valid email address.");
-  if(password.length<12||password!==confirm)return setStatus("Use a password of at least 12 characters and confirm it correctly.");
-  const {data:{user},error:userError}=await supabase.auth.getUser();
-  if(userError)return setStatus(userError.message);
-  if(!user?.phone_confirmed_at||!hasTaskBuddyRole(user,"partner"))return setStatus("Verify your mobile number before creating your account.");
-  const pending=savePending();pending.email=email;localStorage.setItem("taskbuddy_pending_partner_profile",JSON.stringify(pending));const button=$("createPartnerAccount");busy(button,true);
-  try{
-    const attributes={password,data:{taskbuddy_app:"partner",display_name:pending.display_name,city:pending.city,state:pending.state}};
-    if(!user.email||user.email.toLowerCase()!==email)attributes.email=email;
-    const {data,error}=await supabase.auth.updateUser(attributes,{emailRedirectTo:partnerEmailRedirect});
-    if(error)throw error;
-    $("partnerSignupPassword").value="";$("partnerSignupPasswordConfirm").value="";
-    if(!data.user?.email_confirmed_at||data.user.email_change||data.user.email?.toLowerCase()!==email){$("resendPartnerVerification").classList.remove("hidden");setStatus("Verification email sent. Confirm your email to finish creating your account.","ok");return;}
-    await finishPartnerSignup();
-  }catch(error){setStatus(error.message||"Partner account could not be created.");}
-  finally{busy(button,false,"Create account");}
+   e.preventDefault();clearStatus();
+   const email=$("partnerSignupEmail").value.trim().toLowerCase(),password=$("partnerSignupPassword").value,confirm=$("partnerSignupPasswordConfirm").value;
+   const phone=sessionStorage.getItem("taskbuddy_partner_signup_phone"),requestId=sessionStorage.getItem("taskbuddy_partner_otp_request_id"),challengeId=sessionStorage.getItem("taskbuddy_partner_otp_challenge_id"),dob=$("partnerDob").value;
+   if(sessionStorage.getItem("taskbuddy_partner_otp_verified")!=="yes"||!phone||!requestId||!challengeId)return setStatus("Verify your mobile number first. Request and verify a fresh OTP.");
+   if(!$("displayName").value.trim()||!dob||new Date(dob)>=new Date(new Date().toDateString())||!$("city").value.trim()||!$("state").value.trim())return setStatus("Enter your full name, valid date of birth, city and state.");
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return setStatus("Enter a valid email address.");
+   if(password.length<12||password!==confirm)return setStatus("Use a password of at least 12 characters and confirm it correctly.");
+   const button=$("createPartnerAccount");busy(button,true);
+   try{
+     const {data,error}=await supabase.functions.invoke("taskbuddy-create-app-account",{body:{app:"partner",phone,request_id:requestId,challenge_id:challengeId,email,password,display_name:$("displayName").value.trim(),date_of_birth:dob,city:$("city").value.trim(),state:$("state").value.trim(),vehicle_type:$("vehicle").value,pet_care_opt_in:$("petOptIn").checked}});
+     if(error){let message=error.message||"Partner account could not be created.";try{const payload=await error.context?.json();if(payload?.error)message=payload.error;}catch{}throw new Error(message);}
+     if(!data?.success||!data.session?.access_token||!data.session?.refresh_token)throw new Error(data?.error||"Partner account creation could not be completed.");
+     const {data:sessionData,error:sessionError}=await supabase.auth.setSession({access_token:data.session.access_token,refresh_token:data.session.refresh_token});if(sessionError)throw sessionError;
+     sessionStorage.removeItem("taskbuddy_partner_otp_challenge_id");sessionStorage.removeItem("taskbuddy_partner_otp_verified");localStorage.removeItem("taskbuddy_pending_partner_profile");
+     $("partnerSignupPassword").value="";$("partnerSignupPasswordConfirm").value="";
+     try{const {error:mailError}=await supabase.auth.resend({type:"signup",email,options:{emailRedirectTo:partnerEmailRedirect}});if(mailError)throw mailError;}catch(_){}
+     await openPartnerWorkspace(sessionData.user);
+     setStatus("Partner account created successfully. Email verification is pending and can be completed later.","ok");
+   }catch(error){setStatus(error.message||"Partner account could not be created.");}
+   finally{busy(button,false,"Create account");}
 });
 
 $("resendPartnerVerification").addEventListener("click",async()=>{
  const email=$("partnerSignupEmail").value.trim().toLowerCase();
  if(!email)return setStatus("Enter your email address first.");
- try{const {error}=await supabase.auth.resend({type:"email_change",email,options:{emailRedirectTo:partnerEmailRedirect}});if(error)throw error;setStatus("A new verification email has been requested.","ok");}
+ try{const {error}=await supabase.auth.resend({type:"signup",email,options:{emailRedirectTo:partnerEmailRedirect}});if(error)throw error;setStatus("A new verification email has been requested.","ok");}
  catch(error){setStatus(error.message||"Verification email could not be resent.");}
 });
 
@@ -545,8 +542,7 @@ $("loginStep").addEventListener("submit",async e=>{
     const {data,error}=await supabase.auth.signInWithPassword(credentials);
     if(error)throw error;
     const user=data.user;
-    if(!user?.email_confirmed_at){await supabase.auth.signOut();throw new Error("Confirm your email before signing in.");}
-    if(!user?.phone_confirmed_at||!hasTaskBuddyRole(user,"partner")){await supabase.auth.signOut();throw new Error("This account is not registered for TaskBuddy Partner.");}
+      if(!user?.phone_confirmed_at||!hasTaskBuddyRole(user,"partner")){await supabase.auth.signOut();throw new Error("This account is not registered for TaskBuddy Partner.");}
     $("partnerLoginPassword").value="";
     const opened=await openPartnerWorkspace(user);
     if(opened)setStatus("Signed in successfully.","ok");
