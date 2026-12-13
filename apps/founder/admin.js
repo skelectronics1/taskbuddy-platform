@@ -794,5 +794,5 @@ const adminNavSearch=$("admin-nav-search");
 if(adminNavSearch)adminNavSearch.addEventListener("input",()=>{const q=adminNavSearch.value.trim().toLowerCase();document.querySelectorAll("#admin-nav [data-module]").forEach(b=>{const authorized=visibleAdminModules.has(b.dataset.module);b.hidden=!authorized||(!!q&&!((b.textContent||"").toLowerCase().includes(q)||(b.dataset.module||"").includes(q)));});document.querySelectorAll("#admin-nav details").forEach(folder=>{const visible=[...folder.querySelectorAll("[data-module]")].some(b=>!b.hidden);folder.hidden=!visible||(!!q&&!visible);if(q&&visible)folder.open=true;});});
 
 supabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){recoveryMode=true;workspace.hidden=true;showRecovery(true);say("Password recovery verified. Set a new Founder password before opening the dashboard.");return;}if(event==="SIGNED_OUT"){recoveryMode=false;workspace.hidden=true;loginPanel.hidden=false;showLoginView("login");}queueMicrotask(()=>verifyAdmin(session));});
-const {data:{session}}=await supabase.auth.getSession();await verifyAdmin(session);
 try { await window.taskbuddyConfirmAppReady?.("com.taskbuddy.admin"); } catch (error) { console.error("[TaskBuddy OTA] Startup readiness failed:", error); }
+const {data:{session}}=await supabase.auth.getSession();await verifyAdmin(session);
