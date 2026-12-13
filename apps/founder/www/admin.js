@@ -260,6 +260,7 @@ async function verifyAdmin(session){
  try{
   const user=session?.user;
   if(!user){if(widget){widget.destroy();widget=null;}workspace.hidden=true;loginBtn.hidden=false;logoutBtn.hidden=true;showRecovery(false);say("Founder Admin ID aur password se sign in karein.");return;}
+  if(recoveryMode){workspace.hidden=true;showRecovery(true);say("Recovery session verified. Dashboard kholne se pehle naya Founder password set karein.");return;}
   loginBtn.hidden=true;resetBtn.hidden=true;logoutBtn.hidden=false;
   if(user.app_metadata?.taskbuddy_role!=="admin"){
    say("Founder account ki permission verify ho rahi hai…");
@@ -270,8 +271,9 @@ async function verifyAdmin(session){
   }
   const {data:{user:verified},error}=await supabase.auth.getUser();
   if(error||verified?.app_metadata?.taskbuddy_role!=="admin"){say("Founder/Admin permission verify nahi hui. Dobara sign in karein.");return;}
+  if(recoveryMode){workspace.hidden=true;showRecovery(true);say("Naya Founder password set karein; recovery ke dauran dashboard access band hai.");return;}
   if(!widget)widget=mountSaarthi({supabase,expectedRole:"admin"});
-  recoveryMode=false;loginFields.hidden=true;recoveryFields.hidden=true;loginBtn.hidden=true;resetBtn.hidden=true;logoutBtn.hidden=false;
+  loginFields.hidden=true;recoveryFields.hidden=true;loginBtn.hidden=true;resetBtn.hidden=true;logoutBtn.hidden=false;
   workspace.hidden=false;
   if(!adminLiveChannel)startAdminLiveSync();
   say("Founder/Admin session verified. Secure live modules are loading.");
@@ -305,5 +307,5 @@ $("admin-nav").addEventListener("click",e=>{const b=e.target.closest("[data-modu
 const adminNavSearch=$("admin-nav-search");
 if(adminNavSearch)adminNavSearch.addEventListener("input",()=>{const q=adminNavSearch.value.trim().toLowerCase();document.querySelectorAll("#admin-nav [data-module]").forEach(b=>{b.hidden=!!q&&!((b.textContent||"").toLowerCase().includes(q)||(b.dataset.module||"").includes(q));});document.querySelectorAll("#admin-nav details").forEach(folder=>{const visible=[...folder.querySelectorAll("[data-module]")].some(b=>!b.hidden);folder.hidden=!!q&&!visible;if(q&&visible)folder.open=true;});});
 
-supabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){showRecovery(true);say("Naya Founder password set karein.");return;}queueMicrotask(()=>verifyAdmin(session));});
+supabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){recoveryMode=true;workspace.hidden=true;showRecovery(true);say("Password recovery verified. Dashboard se pehle naya Founder password set karein.");return;}if(event==="SIGNED_OUT"){recoveryMode=false;workspace.hidden=true;}queueMicrotask(()=>verifyAdmin(session));});
 const {data:{session}}=await supabase.auth.getSession();await verifyAdmin(session);
