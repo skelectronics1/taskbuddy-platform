@@ -14,7 +14,7 @@ const DEPARTMENTS: Record<string, string[]> = {
   kyc: ["kyc.read"],
   services_areas: ["services.read"],
   finance: ["finance.read"],
-  reports: ["customers.read", "partners.read", "bookings.read", "support.read", "services.read", "kyc.read", "finance.read"],
+  reports: ["reports.read"],
   technical_operations: ["diagnostics.read"],
   security_audit: ["security.read"],
 };
