@@ -39,7 +39,7 @@ function hasRecentEmailVerification(token: string): boolean {
   return methods.some((entry) => {
     const method = String(entry.method ?? "");
     const timestamp = Number(entry.timestamp ?? 0);
-    return ["otp", "magiclink"].includes(method) && timestamp > 0 && now - timestamp >= 0 && now - timestamp <= 15 * 60;
+    return ["otp", "magiclink", "invite"].includes(method) && timestamp > 0 && now - timestamp >= 0 && now - timestamp <= 15 * 60;
   });
 }
 
