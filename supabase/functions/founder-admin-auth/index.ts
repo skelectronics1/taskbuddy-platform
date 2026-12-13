@@ -59,17 +59,16 @@ Deno.serve(async (req: Request) => {
     const authClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
     if (action === "login") {
-      const identifier = normalize(body?.login_id ?? body?.identifier);
-      const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
+      const identifier = normalize(body?.login_id);
       const password = String(body?.password ?? "");
-      if ((!isEmail && !loginIdPattern.test(identifier)) || !password || password.length > 256) return reply({ error: "User ID/email ya password galat hai." }, 401, origin);
+      if (!loginIdPattern.test(identifier) || !password || password.length > 256) return reply({ error: "User ID ya password galat hai." }, 401, origin);
       const { data: usersData, error: usersError } = await adminClient.auth.admin.listUsers({ page: 1, perPage: 1000 });
       if (usersError) {
         console.error("Founder login directory lookup failed", usersError.message);
         return reply({ error: "Login service temporarily unavailable. Please retry." }, 503, origin);
       }
       const match = (usersData?.users ?? []).find((u) =>
-        ["admin", "department_admin"].includes(String(u.app_metadata?.taskbuddy_role ?? "")) && (u.app_metadata?.taskbuddy_role !== "department_admin" || u.app_metadata?.taskbuddy_admin_status === "active") && (isEmail ? normalize(u.email) === identifier : normalize(u.app_metadata?.taskbuddy_login_id) === identifier) && !!u.email && !!u.email_confirmed_at
+        ["admin", "department_admin"].includes(String(u.app_metadata?.taskbuddy_role ?? "")) && (u.app_metadata?.taskbuddy_role !== "department_admin" || u.app_metadata?.taskbuddy_admin_status === "active") && normalize(u.app_metadata?.taskbuddy_login_id) === identifier && !!u.email && !!u.email_confirmed_at
       );
       if (!match?.email) return reply({ error: "User ID ya password galat hai." }, 401, origin);
       const { data, error } = await authClient.auth.signInWithPassword({ email: match.email, password });
