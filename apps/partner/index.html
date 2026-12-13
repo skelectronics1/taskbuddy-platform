@@ -820,7 +820,7 @@ function renderPartnerProfileEditor(profile,flags){
 }
 
 
-let partnerLivePhotoStream=null,partnerLivePhotoBlob=null,partnerLivePhotoCapturedAt=null;
+let partnerLivePhotoStream=null,partnerLivePhotoBlob=null,partnerLivePhotoCapturedAt=null,partnerLivePhotoPreviewUrl=null;
 function stopPartnerLivePhotoCamera(){
  if(partnerLivePhotoStream){partnerLivePhotoStream.getTracks().forEach(t=>t.stop());partnerLivePhotoStream=null;}
  $("partner-live-photo-video").srcObject=null;
@@ -829,13 +829,31 @@ function stopPartnerLivePhotoCamera(){
 }
 $("partner-live-photo-start").addEventListener("click",async()=>{
  try{
-  if(!navigator.mediaDevices?.getUserMedia)throw new Error("Camera access is not available. Update Android app permissions and try again.");
   stopPartnerLivePhotoCamera();
+  $("partner-live-photo-status").textContent="Opening camera…";
+  if(window.Capacitor?.isNativePlatform?.()){
+   const {Camera,CameraResultType,CameraSource}=await import("https://cdn.jsdelivr.net/npm/@capacitor/camera@9.0.0/+esm");
+   const photo=await Camera.getPhoto({quality:88,width:1280,height:1280,allowEditing:false,resultType:CameraResultType.DataUrl,source:CameraSource.Camera,saveToGallery:false,correctOrientation:true});
+   if(!photo.dataUrl)throw new Error("No camera photo was returned. Please try again.");
+   const blob=await (await fetch(photo.dataUrl)).blob();
+   if(!blob.size||blob.size>5*1024*1024)throw new Error("Photo must be smaller than 5 MB. Retake the photo.");
+   partnerLivePhotoBlob=blob;partnerLivePhotoCapturedAt=new Date().toISOString();
+   if(partnerLivePhotoPreviewUrl)URL.revokeObjectURL(partnerLivePhotoPreviewUrl);
+   partnerLivePhotoPreviewUrl=URL.createObjectURL(blob);
+   $("partner-live-photo-preview").src=partnerLivePhotoPreviewUrl;
+   $("partner-live-photo-preview").classList.remove("hidden");
+   $("partner-live-photo-submit").classList.remove("hidden");
+   $("partner-live-photo-retake").classList.remove("hidden");
+   $("partner-live-photo-video").classList.add("hidden");
+   $("partner-live-photo-capture").classList.add("hidden");
+   $("partner-live-photo-status").textContent="Photo captured using the in-app camera. Review and submit it.";
+   return;
+  }
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error("Camera access is not available on this device.");
   partnerLivePhotoStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:1280},height:{ideal:1280}}});
   const video=$("partner-live-photo-video");video.srcObject=partnerLivePhotoStream;video.classList.remove("hidden");
   $("partner-live-photo-capture").classList.remove("hidden");
-  $("partner-live-photo-preview").classList.add("hidden");
-  $("partner-live-photo-submit").classList.add("hidden");
+  $("partner-live-photo-preview").classList.add("hidden");$("partner-live-photo-submit").classList.add("hidden");
   $("partner-live-photo-status").textContent="Camera is active. Capture a clear current photo.";
  }catch(error){$("partner-live-photo-status").textContent=error.message||"Camera could not be opened.";}
 });
@@ -847,7 +865,9 @@ $("partner-live-photo-capture").addEventListener("click",()=>{
  canvas.toBlob(blob=>{
   if(!blob){$("partner-live-photo-status").textContent="Photo capture failed. Please try again.";return;}
   partnerLivePhotoBlob=blob;partnerLivePhotoCapturedAt=new Date().toISOString();
-  $("partner-live-photo-preview").src=URL.createObjectURL(blob);
+  if(partnerLivePhotoPreviewUrl)URL.revokeObjectURL(partnerLivePhotoPreviewUrl);
+  partnerLivePhotoPreviewUrl=URL.createObjectURL(blob);
+  $("partner-live-photo-preview").src=partnerLivePhotoPreviewUrl;
   $("partner-live-photo-preview").classList.remove("hidden");
   $("partner-live-photo-submit").classList.remove("hidden");
   $("partner-live-photo-retake").classList.remove("hidden");
@@ -857,6 +877,7 @@ $("partner-live-photo-capture").addEventListener("click",()=>{
 });
 $("partner-live-photo-retake").addEventListener("click",()=>{
  partnerLivePhotoBlob=null;partnerLivePhotoCapturedAt=null;
+ if(partnerLivePhotoPreviewUrl){URL.revokeObjectURL(partnerLivePhotoPreviewUrl);partnerLivePhotoPreviewUrl=null;}
  $("partner-live-photo-preview").classList.add("hidden");$("partner-live-photo-submit").classList.add("hidden");
  $("partner-live-photo-retake").classList.add("hidden");$("partner-live-photo-status").textContent="Retake a fresh photo using the camera.";
  $("partner-live-photo-start").click();
