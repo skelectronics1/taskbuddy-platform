@@ -45,13 +45,17 @@ alter table public.taskbuddy_ota_device_events enable row level security;
 drop policy if exists "Super admins manage OTA releases" on public.taskbuddy_ota_releases;
 create policy "Super admins manage OTA releases" on public.taskbuddy_ota_releases
   for all to authenticated
-  using ((select public.taskbuddy_app_role())='admin')
-  with check ((select public.taskbuddy_app_role())='admin');
+  using ((auth.jwt() -> 'app_metadata' ->> 'taskbuddy_role') = 'admin')
+  with check ((auth.jwt() -> 'app_metadata' ->> 'taskbuddy_role') = 'admin');
 drop policy if exists "Super admins read OTA device events" on public.taskbuddy_ota_device_events;
 create policy "Super admins read OTA device events" on public.taskbuddy_ota_device_events
-  for select to authenticated using ((select public.taskbuddy_app_role())='admin');
+  for select to authenticated using ((auth.jwt() -> 'app_metadata' ->> 'taskbuddy_role') = 'admin');
+revoke all on public.taskbuddy_ota_releases from anon, authenticated;
+revoke all on public.taskbuddy_ota_device_events from anon, authenticated;
 grant select,insert,update,delete on public.taskbuddy_ota_releases to authenticated;
 grant select on public.taskbuddy_ota_device_events to authenticated;
+grant all on public.taskbuddy_ota_releases to service_role;
+grant all on public.taskbuddy_ota_device_events to service_role;
 grant usage,select on sequence public.taskbuddy_ota_device_events_id_seq to service_role;
 
 -- Realtime keeps the Founder OTA dashboard current without navigating away.
