@@ -86,7 +86,7 @@ Deno.serve(async (req: Request) => {
     const featureKeys = appName === "partner" ? ["partner_app", "partner_profile_setup"] : ["customer_app"];
     const { data: appFeatures, error: appFeatureError } = await supabase.from("taskbuddy_feature_controls").select("feature_key,enabled").in("feature_key",featureKeys);
     const appFeatureMap = Object.fromEntries((appFeatures || []).map((row:any) => [row.feature_key, row.enabled]));
-    if (appFeatureError || featureKeys.some(key => appFeatureMap[key] !== true)) return json({ error: "Partner signup or this TaskBuddy app is temporarily paused by Founder Admin." }, 503, origin);
+    if (appFeatureError || featureKeys.some(key => appFeatureMap[key] !== true)) return json({ error: "Partner signup or this TaskBuddy app is temporarily unavailable." }, 503, origin);
     const phoneKey = await sha256(phone);
     const ip = req.headers.get("cf-connecting-ip") ??
       req.headers.get("x-real-ip") ??
@@ -262,11 +262,11 @@ Deno.serve(async (req: Request) => {
         const { data: created, error: createUserError } = await supabase.auth.admin.createUser({
           phone, password: temporaryPassword, phone_confirm: true,
           app_metadata: { taskbuddy_role: role, taskbuddy_roles: [role], taskbuddy_otp_verified: true, taskbuddy_otp_app: appName },
-          user_metadata: { taskbuddy_app: appName, taskbuddy_otp_request_id: requestId },
+          user_metadata: { ...(existing.user_metadata || {}), taskbuddy_app: appName, taskbuddy_otp_request_id: requestId },
         });
         if (createUserError || !created.user) {
           console.error("OTP account creation failed", createUserError?.message ?? "unknown");
-          return json({ error: "This mobile number could not be registered. If you already have an account, use Google login." }, 409, origin);
+          return json({ error: "This mobile number could not be registered. Sign in with your email and password or contact support." }, 409, origin);
         }
         userId = created.user.id;
       }
@@ -276,7 +276,7 @@ Deno.serve(async (req: Request) => {
       const { data: login, error: loginError } = await loginClient.auth.signInWithPassword({ phone, password: temporaryPassword });
       if (loginError || !login.session || login.user?.id !== userId) {
         console.error("OTP session issue", loginError?.message ?? "session_missing");
-        return json({ error: "Mobile verified, but secure sign-in could not finish. Please use Google login or contact support." }, 503, origin);
+        return json({ error: "Mobile verified, but secure sign-in could not finish. Please retry mobile verification or contact support." }, 503, origin);
       }
       return json({ success: true, verified: true, app: appName, session: {
         access_token: login.session.access_token,
