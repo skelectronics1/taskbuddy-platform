@@ -9,7 +9,7 @@ const allowedOrigins = new Set([
   "http://localhost",
 ]);
 function allowed(origin: string | null) {
-  return !origin || allowedOrigins.has(origin) || /^https:\/\/[a-z0-9-]+\.taskbuddy-platform\.pages\.dev$/.test(origin);
+  return !origin || allowedOrigins.has(origin) || /^https:\/\/[a-z0-9-]+\.taskbuddy-platform\.pages\.dev$/.test(origin) || /^https:\/\/[a-z0-9-]+\.taskbuddy-founder-private\.pages\.dev$/.test(origin);
 }
 function headers(origin: string | null) {
   return {
