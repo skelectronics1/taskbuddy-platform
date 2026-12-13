@@ -6,6 +6,7 @@ const config: CapacitorConfig = {
   webDir: 'www',
   plugins: {
     CapacitorUpdater: {
+      version: '0.1.27',
       updateUrl: 'https://pmfsdxdtaeoahibvcqnx.supabase.co/functions/v1/taskbuddy-ota-update',
       statsUrl: 'https://pmfsdxdtaeoahibvcqnx.supabase.co/functions/v1/taskbuddy-ota-update',
       autoUpdate: 'atBackground',
