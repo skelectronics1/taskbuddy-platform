@@ -1,4 +1,5 @@
 name: TaskBuddy Android APKs (Customer Partner Founder)
+# Keep Customer and Partner token-hash email callback changes covered by all-app APK builds.
 
 on:
   workflow_dispatch:
