@@ -86,7 +86,9 @@ Deno.serve(async (req: Request) => {
       if (user.app_metadata?.taskbuddy_role !== "admin" || !user.email_confirmed_at) return reply({ error: "This verified account is not authorized for Founder/Admin setup." }, 403, origin);
       if (!hasRecentEmailVerification(token)) return reply({ error: "Base email verification is required before first-time setup. Send and open the verification link again." }, 403, origin);
       const loginId = normalize(body?.login_id);
+      const password = String(body?.password ?? "");
       if (!loginIdPattern.test(loginId)) return reply({ error: "User ID 4–32 characters ka ho: letters, numbers, dot, underscore ya hyphen." }, 400, origin);
+      if (password.length < 12 || password.length > 256) return reply({ error: "Password kam se kam 12 characters ka hona chahiye." }, 400, origin);
       const currentId = normalize(user.app_metadata?.taskbuddy_login_id);
       if (currentId && currentId !== loginId) return reply({ error: "Founder User ID pehle se set hai. Isse change nahi kiya ja sakta." }, 409, origin);
       const { data: usersData, error: usersError } = await adminClient.auth.admin.listUsers({ page: 1, perPage: 1000 });
@@ -97,7 +99,8 @@ Deno.serve(async (req: Request) => {
       const taken = (usersData?.users ?? []).some((u) => u.id !== user.id && normalize(u.app_metadata?.taskbuddy_login_id) === loginId);
       if (taken) return reply({ error: "Ye User ID pehle se use ho rahi hai. Dusri ID choose karein." }, 409, origin);
       const { error: updateError } = await adminClient.auth.admin.updateUserById(user.id, {
-        app_metadata: { ...user.app_metadata, taskbuddy_role: "admin", taskbuddy_login_id: loginId, taskbuddy_login_id_created_at: new Date().toISOString() },
+        password,
+        app_metadata: { ...user.app_metadata, taskbuddy_role: "admin", taskbuddy_login_id: loginId, taskbuddy_login_id_created_at: user.app_metadata?.taskbuddy_login_id_created_at ?? new Date().toISOString() },
       });
       if (updateError) {
         console.error("Founder User ID save failed", updateError.message);
