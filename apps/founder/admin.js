@@ -340,7 +340,7 @@ $("admin-send-verification").addEventListener("click",async()=>{
  const button=$("admin-send-verification");button.disabled=true;say("Base email par one-time verification link bheja ja raha hai…");
  try{
   const redirectOrigin=location.origin.startsWith("http")?location.origin:"https://taskbuddy-founder-private.pages.dev";
-  const emailRedirectTo=redirectOrigin+location.pathname+"?founder_email_setup=1";
+  const emailRedirectTo=redirectOrigin+"/?founder_email_setup=1";
   const {error}=await supabase.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo}});
   if(error)throw error;
   say("Agar ye authorized existing Founder email hai, verification link bhej diya gaya hai. Email link isi Admin website par kholein.");
