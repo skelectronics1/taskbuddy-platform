@@ -217,7 +217,7 @@ async function loadProfitLoss(){
 }
 
 async function loadFinance(){
- moduleStatus.textContent="Secure Finance ledger load ho raha hai…";
+ moduleStatus.textContent="Loading the secure Finance ledger…";
  const {data,error}=await supabase.functions.invoke("department-admin-management",{body:{action:"finance"}});
  if(error||!data?.success)throw new Error(data?.error||error?.message||"Finance ledger unavailable.");
  const summary=data.summary||{};
@@ -233,7 +233,7 @@ async function loadFinance(){
 }
 
 async function loadReports(){
- moduleStatus.textContent="Operational reports secure backend se calculate ho rahe hain…";
+ moduleStatus.textContent="Calculating operational reports from the secure backend…";
  const {data,error}=await supabase.functions.invoke("department-admin-management",{body:{action:"reports"}});
  if(error||!data?.success)throw new Error(data?.error||error?.message||"Reports unavailable.");
  const totals=data.totals||[];
@@ -341,12 +341,12 @@ async function loadPartnersAdmin(){
 }
 
 async function loadFeatureControls(){
- moduleStatus.textContent="Platform feature switches load ho rahe hain…";
+ moduleStatus.textContent="Loading platform feature controls…";
  const {data,error}=await supabase.from("taskbuddy_feature_controls").select("feature_key,display_name,description,enabled,category,is_locked,updated_at").order("category").order("display_name");
  if(error)throw error;
  const groups={apps:"Apps & Access",operations:"Operations",partner_controls:"Partner Controls",ai_controls:"SAARTHI AI Permissions",integrations:"Pending Integrations",platform:"Platform"};
- content.innerHTML='<h3>Platform Feature Control Center</h3><p class="admin-muted">Har switch shared Supabase backend mein save hota hai. Customer Website aur Partner Website ko alag-alag ON/OFF kar sakte hain. Website OFF hone par Cloudflare edge par public website block hoti hai; Android app, accounts, bookings aur shared database chalte rehte hain. Booking switch ke saath area/service limits bhi apply hoti hain. AI, Cashfree, Partner KYC aur Maps default OFF hain; provider credentials aur end-to-end checks ke bina inhe ON na karein.</p><label style="display:block;margin:12px 0">Admin action note <input id="feature-control-note" maxlength="300" placeholder="Reason for this change (required)" style="width:100%;padding:11px;margin-top:6px;border-radius:9px;border:1px solid #52708b;background:#081a2a;color:#fff"></label>'+Object.entries(groups).map(([key,label])=>{const list=(data||[]).filter(x=>x.category===key);return list.length?'<h4 style="margin:18px 0 8px">'+label+'</h4>'+list.map(x=>'<article data-feature="'+esc(x.feature_key)+'" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px;margin:8px 0;border:1px solid #31536e;border-radius:13px;background:#102d48"><div style="flex:1;min-width:190px"><strong>'+esc(x.display_name)+'</strong><div class="admin-muted">'+esc(x.description)+'</div><small class="admin-muted">Key: '+esc(x.feature_key)+' · Updated: '+esc(x.updated_at||"—")+'</small></div><label style="display:flex;align-items:center;gap:8px;color:#fff"><input type="checkbox" data-feature-toggle '+(x.enabled?'checked':'')+' style="width:20px;height:20px" '+(x.is_locked?'disabled':'')+'><b>'+(x.enabled?'ON':'OFF')+'</b></label></article>').join(""):''}).join("")+'<h4 style="margin-top:20px">Recent switch audit</h4><div id="feature-audit-list" class="admin-muted">Loading audit…</div>';
- content.querySelectorAll("[data-feature-toggle]").forEach(toggle=>toggle.addEventListener("change",async()=>{const card=toggle.closest("[data-feature]"),key=card.dataset.feature,row=(data||[]).find(x=>x.feature_key===key),next=toggle.checked,note=$("feature-control-note").value.trim();if(!note){toggle.checked=!next;moduleStatus.textContent="Feature switch badalne ke liye action note zaroori hai.";return;}if(row?.is_locked){toggle.checked=!next;return;}toggle.disabled=true;try{const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error("Admin session expired.");const {data:change,error:changeError}=await supabase.rpc("admin_set_taskbuddy_feature_control",{p_feature_key:key,p_enabled:next,p_note:note});if(changeError)throw changeError;if(!change?.success)throw new Error("Feature switch was not saved.");moduleStatus.textContent=row.display_name+" "+(next?"enabled":"disabled")+". Change and audit saved atomically.";await loadFeatureControls();}catch(e){toggle.checked=!next;moduleStatus.textContent="Feature control update failed: "+e.message;}finally{toggle.disabled=false;}}));
+ content.innerHTML='<h3>Platform Feature Control Center</h3><p class="admin-muted">All controls use the shared Supabase backend. Customer and Partner app access can be managed separately. Booking limits apply by service area and category. AI, Cashfree, Partner KYC and Maps remain OFF until provider credentials and end-to-end tests are complete.</p><label style="display:block;margin:12px 0">Admin action note <input id="feature-control-note" maxlength="300" placeholder="Reason for this change (required)" style="width:100%;padding:11px;margin-top:6px;border-radius:9px;border:1px solid #52708b;background:#081a2a;color:#fff"></label>'+Object.entries(groups).map(([key,label])=>{const list=(data||[]).filter(x=>x.category===key);return list.length?'<h4 style="margin:18px 0 8px">'+label+'</h4>'+list.map(x=>'<article data-feature="'+esc(x.feature_key)+'" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px;margin:8px 0;border:1px solid #31536e;border-radius:13px;background:#102d48"><div style="flex:1;min-width:190px"><strong>'+esc(x.display_name)+'</strong><div class="admin-muted">'+esc(x.description)+'</div><small class="admin-muted">Key: '+esc(x.feature_key)+' · Updated: '+esc(x.updated_at||"—")+'</small></div><label style="display:flex;align-items:center;gap:8px;color:#fff"><input type="checkbox" data-feature-toggle '+(x.enabled?'checked':'')+' style="width:20px;height:20px" '+(x.is_locked?'disabled':'')+'><b>'+(x.enabled?'ON':'OFF')+'</b></label></article>').join(""):''}).join("")+'<h4 style="margin-top:20px">Recent switch audit</h4><div id="feature-audit-list" class="admin-muted">Loading audit…</div>';
+ content.querySelectorAll("[data-feature-toggle]").forEach(toggle=>toggle.addEventListener("change",async()=>{const card=toggle.closest("[data-feature]"),key=card.dataset.feature,row=(data||[]).find(x=>x.feature_key===key),next=toggle.checked,note=$("feature-control-note").value.trim();if(!note){toggle.checked=!next;moduleStatus.textContent="Enter an action note before changing a feature switch.";return;}if(row?.is_locked){toggle.checked=!next;return;}toggle.disabled=true;try{const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error("Admin session expired.");const {data:change,error:changeError}=await supabase.rpc("admin_set_taskbuddy_feature_control",{p_feature_key:key,p_enabled:next,p_note:note});if(changeError)throw changeError;if(!change?.success)throw new Error("Feature switch was not saved.");moduleStatus.textContent=row.display_name+" "+(next?"enabled":"disabled")+". Change and audit saved atomically.";await loadFeatureControls();}catch(e){toggle.checked=!next;moduleStatus.textContent="Feature control update failed: "+e.message;}finally{toggle.disabled=false;}}));
  const audit=await supabase.from("taskbuddy_feature_control_audit").select("feature_key,old_enabled,new_enabled,note,actor_user_id,created_at").order("created_at",{ascending:false}).limit(30);
  if(audit.error)throw audit.error;
  $("feature-audit-list").innerHTML=table(audit.data||[],[["created_at","Time"],["feature_key","Feature"],["old_enabled","Old"],["new_enabled","New"],["note","Admin note"],["actor_user_id","Admin"]].map(([key,label])=>({key,label})));
@@ -392,7 +392,7 @@ async function loadProfileSecurity(){
 
 
 async function loadDepartmentAdmins(){
- moduleStatus.textContent="Department Admin directory load ho rahi hai…";
+ moduleStatus.textContent="Loading Department Admin directory…";
  const {data,error}=await supabase.functions.invoke("department-admin-management",{body:{action:"list"}});
  if(error||!data?.success)throw new Error(data?.error||error?.message||"Admin directory unavailable.");
  const admins=data.admins||[];
@@ -526,20 +526,20 @@ async function verifyAdmin(session){
  verifyInFlight=true;
  try{
   const user=session?.user;
-  if(!user){if(widget){widget.destroy();widget=null;}showLoginView("login");say("Admin User ID aur password se sign in karein.");return;}
-  if(recoveryMode){workspace.hidden=true;showRecovery(true);say("Recovery session verified. Dashboard kholne se pehle naya password set karein.");return;}
+  if(!user){if(widget){widget.destroy();widget=null;}showLoginView("login");say("Sign in with your Admin User ID and password.");return;}
+  if(recoveryMode){workspace.hidden=true;showRecovery(true);say("Recovery session verified. Set a new password before opening the dashboard.");return;}
   loginBtn.hidden=true;resetBtn.hidden=true;logoutBtn.hidden=false;
   let role=user.app_metadata?.taskbuddy_role;
   if(role!=="admin"&&role!=="department_admin"){
-   say("Founder account ki permission verify ho rahi hai…");
+   say("Verifying Founder account permissions…");
    const {data,error}=await supabase.functions.invoke("bootstrap-founder-admin",{body:{}});
-   if(error||!data?.success){say(data?.error||error?.message||"Is account ko Admin permission nahi hai.");await supabase.auth.signOut();return;}
+   if(error||!data?.success){say(data?.error||error?.message||"This account is not authorized for Admin access.");await supabase.auth.signOut();return;}
    const {error:refreshError}=await supabase.auth.refreshSession();
-   if(refreshError){say("Permission set ho gayi. Sign out karke dobara sign in karein.");return;}
+   if(refreshError){say("Permissions were updated. Sign out and sign in again.");return;}
   }
   const {data:{user:verified},error}=await supabase.auth.getUser();
   role=verified?.app_metadata?.taskbuddy_role;
-  if(error||!["admin","department_admin"].includes(String(role))){say("Admin permission verify nahi hui. Dobara sign in karein.");return;}
+  if(error||!["admin","department_admin"].includes(String(role))){say("Admin permission could not be verified. Sign in again.");return;}
   if(role==="department_admin"&&verified.app_metadata?.taskbuddy_admin_status!=="active"){
    const adminStatus=String(verified.app_metadata?.taskbuddy_admin_status??"");
    if(adminStatus==="invited"&&emailSetupVerified&&!verified.app_metadata?.taskbuddy_login_id){
@@ -562,7 +562,7 @@ async function verifyAdmin(session){
    await supabase.auth.signOut();
    return;
   }
-  if(recoveryMode){workspace.hidden=true;showRecovery(true);say("Naya password set karein; recovery ke dauran dashboard access band hai.");return;}
+  if(recoveryMode){workspace.hidden=true;showRecovery(true);say("Set a new password. Dashboard access remains disabled during recovery.");return;}
   if(firstSetup)firstSetup.hidden=true;
   const isSuperAdmin=role==="admin";
   currentAdminRole=role;
@@ -590,57 +590,57 @@ async function verifyAdmin(session){
 loginBtn.addEventListener("click",async()=>{
  const login_id=loginIdEl.value.trim(),password=passwordEl.value;
  if(!login_id||!password){say("User ID aur password dono bharein.");return;}
- loginBtn.disabled=true;say("Secure Admin login ho raha hai…");
+ loginBtn.disabled=true;say("Signing in securely…");
  try{
   const {data,error}=await supabase.functions.invoke("founder-admin-auth",{body:{action:"login",login_id,password}});
-  if(error||!data?.success||!data?.session)throw new Error(data?.error||error?.message||"User ID ya password galat hai.");
+  if(error||!data?.success||!data?.session)throw new Error(data?.error||error?.message||"The User ID or password is incorrect.");
   const {data:sessionData,error:setError}=await supabase.auth.setSession({access_token:data.session.access_token,refresh_token:data.session.refresh_token});
-  if(setError||!sessionData?.session)throw new Error(setError?.message||"Secure session create nahi hui.");
+  if(setError||!sessionData?.session)throw new Error(setError?.message||"A secure session could not be created.");
   await verifyAdmin(sessionData.session);
- }catch(error){say("Login failed: "+(error.message||"User ID ya password galat hai."));}
+ }catch(error){say("Login failed: "+(error.message||"The User ID or password is incorrect."));}
  finally{loginBtn.disabled=false;}
 });
 $("admin-complete-setup").addEventListener("click",async()=>{
  const login_id=$("admin-create-login-id").value.trim(),password=$("admin-create-password").value,confirm=$("admin-confirm-password").value;
  if(!/^[A-Za-z0-9][A-Za-z0-9._-]{3,31}$/.test(login_id)){say("User ID 4–32 characters ka ho: letters, numbers, dot, underscore ya hyphen.");return;}
  if(password.length<12){say("Password kam se kam 12 characters ka hona chahiye.");return;}
- if(password!==confirm){say("Password aur Confirm Password match nahi karte.");return;}
- const button=$("admin-complete-setup");button.disabled=true;say("Admin password secure tareeke se set ho raha hai…");
+ if(password!==confirm){say("Password and confirmation do not match.");return;}
+ const button=$("admin-complete-setup");button.disabled=true;say("Setting your Admin password securely…");
  try{
   const {data:{user},error:userError}=await supabase.auth.getUser();
-  if(userError||!["admin","department_admin"].includes(String(user?.app_metadata?.taskbuddy_role??""))||!user.email_confirmed_at)throw new Error("Verified authorized Admin session nahi mila. Email dobara verify karein.");
+  if(userError||!["admin","department_admin"].includes(String(user?.app_metadata?.taskbuddy_role??""))||!user.email_confirmed_at)throw new Error("No verified, authorized Admin session was found. Verify your email and try again.");
   const {data,error}=await supabase.functions.invoke("founder-admin-auth",{body:{action:"set_login_id",login_id,password}});
-  if(error||!data?.success)throw new Error(data?.error||error?.message||"User ID save nahi ho saki.");
-  say("User ID aur Password create ho gaye. Ab in credentials se login karein.");
+  if(error||!data?.success)throw new Error(data?.error||error?.message||"User ID could not be saved.");
+  say("User ID and password created. Sign in with these credentials.");
   await supabase.auth.signOut();
   emailSetupVerified=false;history.replaceState({},document.title,location.pathname);
   firstSetup.hidden=true;loginPanel.hidden=false;showLoginView("login");loginIdEl.value=login_id;passwordEl.value="";logoutBtn.hidden=true;
  }catch(error){say("First-time setup failed: "+(error.message||"Please retry."));}
  finally{button.disabled=false;}
 });
-forgotUserIdBtn.addEventListener("click",()=>{showLoginView("forgot-user-id");say("Registered Admin email enter karein. Login screen ab band hai.");});
-resetBtn.addEventListener("click",()=>{showLoginView("forgot-password");say("Registered Admin email enter karein. Login screen ab band hai.");});
+forgotUserIdBtn.addEventListener("click",()=>{showLoginView("forgot-user-id");say("Enter your registered Admin email. The login form is hidden while you recover your User ID.");});
+resetBtn.addEventListener("click",()=>{showLoginView("forgot-password");say("Enter your registered Admin email. The login form is hidden while you recover your User ID.");});
 $("admin-back-from-user-id").addEventListener("click",()=>{showLoginView("login");say("Admin login screen.");});
 $("admin-back-from-password").addEventListener("click",()=>{showLoginView("login");say("Admin login screen.");});
 $("admin-send-user-id-link").addEventListener("click",async()=>{
  const email=forgotUserEmailEl.value.trim().toLowerCase(),button=$("admin-send-user-id-link");
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){say("Valid registered Admin email enter karein.");return;}
- button.disabled=true;say("Secure User ID recovery link bheja ja raha hai…");
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){say("Enter a valid registered Admin email address.");return;}
+ button.disabled=true;say("Sending the secure User ID recovery link…");
  try{
   const {error}=await supabase.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:"https://taskbuddy-founder-private.pages.dev/?admin_recover_login_id=1"}});
   if(error)throw error;
-  say("Agar ye active Admin email hai, User ID recovery link bhej diya gaya hai. Link open karne ke baad User ID isi login page par dikhegi.");
+  say("If this is an active Admin email, a User ID recovery link has been sent. Open the link to view your User ID on this login page.");
  }catch(error){say("User ID recovery failed: "+(error.message||"Please retry."));}
  finally{button.disabled=false;}
 });
 $("admin-send-password-link").addEventListener("click",async()=>{
  const email=forgotPasswordEmailEl.value.trim().toLowerCase(),button=$("admin-send-password-link");
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){say("Valid registered Admin email enter karein.");return;}
- button.disabled=true;say("Secure password reset link bheja ja raha hai…");
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){say("Enter a valid registered Admin email address.");return;}
+ button.disabled=true;say("Sending the secure password reset link…");
  try{
   const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:"https://taskbuddy-founder-private.pages.dev/"});
   if(error)throw error;
-  say("Agar ye authorized Admin account hai, password reset link email par bhej diya gaya hai.");
+  say("If this is an authorized Admin account, a password reset link has been sent to the registered email.");
  }catch(error){say("Password reset request failed: "+(error.message||"Please retry."));}
  finally{button.disabled=false;}
 });
@@ -650,12 +650,12 @@ $("admin-save-password").addEventListener("click",async()=>{
  const {error}=await supabase.auth.updateUser({password});
  if(error){say("Password update failed: "+error.message);return;}
  recoveryMode=false;newPasswordEl.value="";history.replaceState({},document.title,location.pathname);
- await supabase.auth.signOut();loginPanel.hidden=false;showLoginView("login");say("Password update ho gaya. Ab User ID aur naye Password se login karein.");
+ await supabase.auth.signOut();loginPanel.hidden=false;showLoginView("login");say("Password updated. Sign in with your User ID and new password.");
 });
 logoutBtn.addEventListener("click",async()=>{if(adminNotifications){adminNotifications.destroy();adminNotifications=null;}await supabase.auth.signOut();if(widget){widget.destroy();widget=null;}if(adminLiveChannel){supabase.removeChannel(adminLiveChannel);adminLiveChannel=null;}workspace.hidden=true;say("Aap sign out ho gaye.");});
 $("admin-nav").addEventListener("click",e=>{const b=e.target.closest("[data-module]");if(b)loadModule(b.dataset.module);});
 const adminNavSearch=$("admin-nav-search");
 if(adminNavSearch)adminNavSearch.addEventListener("input",()=>{const q=adminNavSearch.value.trim().toLowerCase();document.querySelectorAll("#admin-nav [data-module]").forEach(b=>{const authorized=visibleAdminModules.has(b.dataset.module);b.hidden=!authorized||(!!q&&!((b.textContent||"").toLowerCase().includes(q)||(b.dataset.module||"").includes(q)));});document.querySelectorAll("#admin-nav details").forEach(folder=>{const visible=[...folder.querySelectorAll("[data-module]")].some(b=>!b.hidden);folder.hidden=!visible||(!!q&&!visible);if(q&&visible)folder.open=true;});});
 
-supabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){recoveryMode=true;workspace.hidden=true;showRecovery(true);say("Password recovery verified. Dashboard se pehle naya Founder password set karein.");return;}if(event==="SIGNED_OUT"){recoveryMode=false;workspace.hidden=true;loginPanel.hidden=false;showLoginView("login");}queueMicrotask(()=>verifyAdmin(session));});
+supabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){recoveryMode=true;workspace.hidden=true;showRecovery(true);say("Password recovery verified. Set a new Founder password before opening the dashboard.");return;}if(event==="SIGNED_OUT"){recoveryMode=false;workspace.hidden=true;loginPanel.hidden=false;showLoginView("login");}queueMicrotask(()=>verifyAdmin(session));});
 const {data:{session}}=await supabase.auth.getSession();await verifyAdmin(session);
