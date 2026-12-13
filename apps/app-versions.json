@@ -7,22 +7,22 @@
   },
   "apps": {
     "customer": {
-      "version": "0.1.15",
-      "versionCode": 16,
+      "version": "0.1.16",
+      "versionCode": 17,
       "platform": "Android",
-      "releaseNotes": "Fix Customer Android Google Sign-In OAuth configuration and refresh native app build."
+      "releaseNotes": "New TaskBuddy brand identity and updated customer experience."
     },
     "partner": {
-      "version": "0.1.18",
-      "versionCode": 19,
-      "platform": "Android",
-      "releaseNotes": "Native in-app Google Sign-In via Android Credential Manager; Supabase ID-token authentication."
-    },
-    "founderAdmin": {
-      "version": "0.2.19",
+      "version": "0.1.19",
       "versionCode": 20,
       "platform": "Android",
-      "releaseNotes": "Unified Admin User ID/email login, secure Forgot User ID recovery, and repaired server-side Admin data permissions."
+      "releaseNotes": "New TaskBuddy brand identity, secure account directory integration and partner experience refresh."
+    },
+    "founderAdmin": {
+      "version": "0.2.20",
+      "versionCode": 21,
+      "platform": "Android",
+      "releaseNotes": "Secure Customer/Partner directory, account suspension controls, Founder business profile, live Profit & Loss and expense register."
     },
     "adminWebsite": {
       "version": "0.1.0",
