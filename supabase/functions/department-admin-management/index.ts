@@ -320,6 +320,142 @@ Deno.serve(async (req: Request) => {
       return response({ success: true, audit_recorded: !auditError, account_status: status, message: status === "suspended" ? "Account suspended. Existing sessions must refresh; sign-in is blocked." : "Account reactivated. Partner activation remains subject to the normal Founder review and skill checks." }, 200, c.headers);
     }
 
+
+    if (action === "business_profile_get") {
+      if (role !== "admin") return response({ error: "Only Super Admin can view the legal business profile." }, 403, c.headers);
+      const { data, error } = await admin.from("taskbuddy_business_profile").select("*").eq("id", true).maybeSingle();
+      if (error) throw error;
+      return response({ success: true, profile: data }, 200, c.headers);
+    }
+
+    if (action === "business_profile_save") {
+      if (role !== "admin") return response({ error: "Only Super Admin can update the legal business profile." }, 403, c.headers);
+      const textField = (key: string, max: number) => String(body[key] ?? "").trim().slice(0, max) || null;
+      const brandName = String(body.brand_name ?? "TaskBuddy").trim().slice(0, 100);
+      const slogan = String(body.slogan ?? "Everyday help. Trusted local partners.").trim().slice(0, 180);
+      const email = textField("business_email", 254);
+      const phone = textField("business_phone", 30);
+      const website = textField("website_url", 300);
+      const gstin = textField("gstin", 15)?.toUpperCase() ?? null;
+      const panLast4 = textField("pan_last4", 4)?.toUpperCase() ?? null;
+      if (!brandName || !slogan) return response({ error: "Brand name and slogan are required." }, 400, c.headers);
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return response({ error: "Enter a valid business email." }, 400, c.headers);
+      if (website && !/^https:\/\//i.test(website)) return response({ error: "Business website must use HTTPS." }, 400, c.headers);
+      if (gstin && !/^[0-9A-Z]{15}$/.test(gstin)) return response({ error: "GSTIN must contain 15 letters/numbers." }, 400, c.headers);
+      if (panLast4 && !/^[A-Z0-9]{4}$/.test(panLast4)) return response({ error: "PAN last four characters are invalid." }, 400, c.headers);
+      const { data: before } = await admin.from("taskbuddy_business_profile").select("*").eq("id", true).maybeSingle();
+      const payload = {
+        id: true, brand_name: brandName, slogan, legal_name: textField("legal_name", 160),
+        business_email: email, business_phone: phone, website_url: website,
+        registered_address: textField("registered_address", 500), city: textField("city", 100),
+        state: textField("state", 100), postal_code: textField("postal_code", 12),
+        gstin, pan_last4: panLast4, udyam_registration: textField("udyam_registration", 40),
+        updated_by: caller.id, updated_at: new Date().toISOString(),
+      };
+      const { data, error } = await admin.from("taskbuddy_business_profile").upsert(payload, { onConflict: "id" }).select("*").single();
+      if (error) throw error;
+      const { error: auditError } = await admin.from("admin_audit_log").insert({
+        actor_user_id: caller.id, action: "business_profile_updated", target_type: "business_profile", target_id: "taskbuddy",
+        before_state: before ?? {}, after_state: payload,
+      });
+      return response({ success: true, profile: data, audit_recorded: !auditError }, 200, c.headers);
+    }
+
+    if (action === "profit_loss") {
+      if (role !== "admin" && !(role === "department_admin" && caller.app_metadata?.taskbuddy_admin_status === "active" && permissions.includes("finance.read"))) {
+        return response({ error: "Finance permission required." }, 403, c.headers);
+      }
+      const [ledgerRes, expensesRes] = await Promise.all([
+        admin.from("taskbuddy_finance_ledger").select("entry_type,direction,amount,status", { count: "exact" }).limit(10000),
+        admin.from("taskbuddy_business_expenses").select("amount,gst_amount,payment_status", { count: "exact" }).limit(10000),
+      ]);
+      if (ledgerRes.error) throw ledgerRes.error;
+      if (expensesRes.error) throw expensesRes.error;
+      const ledger = ledgerRes.data ?? [];
+      const expenses = expensesRes.data ?? [];
+      const sumLedger = (type: string, direction: string) => ledger.filter((x: any) => x.entry_type === type && x.direction === direction && x.status === "recorded").reduce((n: number, x: any) => n + Number(x.amount ?? 0), 0);
+      const sumExpenses = (status: string) => expenses.filter((x: any) => x.payment_status === status).reduce((n: number, x: any) => n + Number(x.amount ?? 0) + Number(x.gst_amount ?? 0), 0);
+      const platformFeeCredits = sumLedger("platform_fee", "credit");
+      const paidExpenses = sumExpenses("paid");
+      const summary = {
+        platform_fee_credits: Number(platformFeeCredits.toFixed(2)),
+        paid_operating_expenses: Number(paidExpenses.toFixed(2)),
+        operating_result_before_tax: Number((platformFeeCredits - paidExpenses).toFixed(2)),
+        pending_expenses: Number(sumExpenses("pending").toFixed(2)),
+        recorded_refunds: Number(sumLedger("refund", "debit").toFixed(2)),
+        partner_payouts: Number(sumLedger("payout", "debit").toFixed(2)),
+        customer_payment_volume: Number(sumLedger("customer_payment", "credit").toFixed(2)),
+        ledger_rows_counted: ledger.length,
+        expense_rows_counted: expenses.length,
+        summary_complete: (ledgerRes.count ?? 0) <= 10000 && (expensesRes.count ?? 0) <= 10000,
+      };
+      return response({ success: true, summary, warning: summary.summary_complete ? null : "The finance dataset exceeds the 10,000-row management summary window. Use a reconciled accounting export before relying on totals." }, 200, c.headers);
+    }
+
+    if (action === "expenses_list") {
+      if (role !== "admin") return response({ error: "Only Super Admin can view individual expense records." }, 403, c.headers);
+      const { data, error } = await admin.from("taskbuddy_business_expenses")
+        .select("id,expense_date,category,vendor_name,description,amount,gst_amount,currency,payment_status,payment_method,payment_reference,receipt_reference,paid_at,created_at")
+        .order("expense_date", { ascending: false }).limit(200);
+      if (error) throw error;
+      return response({ success: true, expenses: data ?? [] }, 200, c.headers);
+    }
+
+    if (action === "expense_create") {
+      if (role !== "admin") return response({ error: "Only Super Admin can record business expenses." }, 403, c.headers);
+      const categories = ["rent","salary","partner_incentive","marketing","software","telecom","travel","legal","compliance","bank_charges","equipment","office_supplies","other"];
+      const methods = ["cash","upi","bank_transfer","card","other"];
+      const category = String(body.category ?? "");
+      const method = String(body.payment_method ?? "");
+      const amount = Number(body.amount);
+      const gst = Number(body.gst_amount ?? 0);
+      const paymentStatus = String(body.payment_status ?? "pending");
+      const description = String(body.description ?? "").trim().slice(0, 1000);
+      if (!categories.includes(category) || !Number.isFinite(amount) || amount <= 0 || !Number.isFinite(gst) || gst < 0 || description.length < 3 || !["pending","paid"].includes(paymentStatus)) {
+        return response({ error: "Enter a valid expense category, description, positive amount, GST and payment status." }, 400, c.headers);
+      }
+      if (method && !methods.includes(method)) return response({ error: "Select a valid payment method." }, 400, c.headers);
+      const expenseDate = String(body.expense_date ?? "");
+      if (expenseDate && !/^\d{4}-\d{2}-\d{2}$/.test(expenseDate)) return response({ error: "Expense date must use YYYY-MM-DD." }, 400, c.headers);
+      const payload = {
+        expense_date: expenseDate || new Date().toISOString().slice(0,10),
+        category, vendor_name: String(body.vendor_name ?? "").trim().slice(0, 160) || null,
+        description, amount: Number(amount.toFixed(2)), gst_amount: Number(gst.toFixed(2)),
+        payment_status: paymentStatus, payment_method: method || null,
+        payment_reference: String(body.payment_reference ?? "").trim().slice(0, 160) || null,
+        receipt_reference: String(body.receipt_reference ?? "").trim().slice(0, 300) || null,
+        paid_at: paymentStatus === "paid" ? new Date().toISOString() : null,
+        created_by: caller.id, updated_by: caller.id,
+      };
+      const { data, error } = await admin.from("taskbuddy_business_expenses").insert(payload).select("id,expense_date,category,vendor_name,description,amount,gst_amount,payment_status,payment_method,payment_reference,receipt_reference,paid_at,created_at").single();
+      if (error) throw error;
+      const { error: auditError } = await admin.from("admin_audit_log").insert({
+        actor_user_id: caller.id, action: "business_expense_created", target_type: "business_expense", target_id: data.id,
+        before_state: {}, after_state: payload,
+      });
+      return response({ success: true, expense: data, audit_recorded: !auditError }, 200, c.headers);
+    }
+
+    if (action === "expense_update_status") {
+      if (role !== "admin") return response({ error: "Only Super Admin can update business expenses." }, 403, c.headers);
+      const id = String(body.id ?? "");
+      const status = String(body.payment_status ?? "");
+      if (!/^[0-9a-f-]{36}$/i.test(id) || !["pending","paid","voided"].includes(status)) return response({ error: "Invalid expense or status." }, 400, c.headers);
+      const { data: before, error: beforeError } = await admin.from("taskbuddy_business_expenses").select("id,payment_status,amount,gst_amount").eq("id", id).maybeSingle();
+      if (beforeError) throw beforeError;
+      if (!before) return response({ error: "Expense record not found." }, 404, c.headers);
+      const patch: Record<string, unknown> = { payment_status: status, updated_by: caller.id, updated_at: new Date().toISOString() };
+      if (status === "paid") patch.paid_at = new Date().toISOString();
+      if (status === "voided") patch.paid_at = null;
+      const { data, error } = await admin.from("taskbuddy_business_expenses").update(patch).eq("id", id).select("id,expense_date,category,vendor_name,description,amount,gst_amount,payment_status,payment_method,payment_reference,receipt_reference,paid_at,created_at").single();
+      if (error) throw error;
+      const { error: auditError } = await admin.from("admin_audit_log").insert({
+        actor_user_id: caller.id, action: "business_expense_status_updated", target_type: "business_expense", target_id: id,
+        before_state: { payment_status: before.payment_status }, after_state: { payment_status: status },
+      });
+      return response({ success: true, expense: data, audit_recorded: !auditError }, 200, c.headers);
+    }
+
     if (role !== "admin") return response({ error: "Only Super Admin can manage department admins." }, 403, c.headers);
 
     if (action === "approvals_list") {
