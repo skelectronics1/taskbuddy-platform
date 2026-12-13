@@ -119,6 +119,13 @@ else fail("Founder Pages build command/source sync is missing");
 
 if (versions?.releaseChannel === "testing" || versions?.releaseChannel === "production") ok("Release channel is " + versions.releaseChannel + "; no Preview channel is configured");
 else fail("Release channel must be testing or production, never preview");
+const expectedSupabaseUrl = "https://" + versions.backend.projectRef + ".supabase.co";
+const backendClients = ["apps/customer/index.html","apps/partner/index.html","apps/founder/admin.js","apps/founder/www/admin.js"];
+if (backendClients.every(path => read(path).includes(expectedSupabaseUrl))) ok("Customer, Partner and Admin clients use the same Main Supabase backend");
+else fail("App and Admin website Supabase backend URLs do not match the shared project");
+const welcomeMigration = read("supabase/migrations/20261213140000_taskbuddy_role_specific_welcome_timestamps.sql");
+if (welcomeMigration.includes("customer_welcome_seen_at") && welcomeMigration.includes("partner_welcome_seen_at") && welcomeMigration.includes("admin_welcome_seen_at")) ok("Welcome state is tracked separately for each app role");
+else fail("Role-specific welcome tracking migration is incomplete");
 for (const app of ["customer","partner"]) {
   const html = read("apps/" + app + "/index.html");
   if (html.includes("signInWithPassword") && html.includes("taskbuddy-phone-otp") && !html.includes("signInWithOAuth") && !html.includes("linkIdentity")) ok(app + " uses email/password login and verified-phone signup only");
