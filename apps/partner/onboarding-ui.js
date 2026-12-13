@@ -88,12 +88,13 @@ export function initTaskBuddyOnboarding({supabase,role}){
     }catch(_){return;}
    }
    let pref=null;
-   try{const result=await supabase.from("taskbuddy_user_preferences").select("preferred_language,language_name,welcome_seen_at").eq("user_id",user.id).maybeSingle();pref=result.data||null;}catch(_){}
-   const firstLogin=!pref?.welcome_seen_at;
+   try{const result=await supabase.from("taskbuddy_user_preferences").select("preferred_language,language_name,customer_welcome_seen_at,partner_welcome_seen_at,admin_welcome_seen_at").eq("user_id",user.id).maybeSingle();pref=result.data||null;}catch(_){}
+   const welcomeField=role==="admin"?"admin_welcome_seen_at":role==="partner"?"partner_welcome_seen_at":"customer_welcome_seen_at";
+   const firstLogin=!pref?.[welcomeField];
    showTaskBuddyWelcome(name,roleLabel.toLowerCase(),firstLogin?"signup":"login");
    const code=role==="customer"?(localStorage.getItem("tb-language")||pref?.preferred_language||"en"):(pref?.preferred_language||"en");
    const label=role==="customer"?(localStorage.getItem("tb-language-name")||pref?.language_name||"English"):(pref?.language_name||"English");
-   try{await supabase.from("taskbuddy_user_preferences").upsert({user_id:user.id,preferred_language:code,language_name:label,welcome_seen_at:pref?.welcome_seen_at||new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:"user_id"});}catch(_){}
+   try{await supabase.from("taskbuddy_user_preferences").upsert({user_id:user.id,preferred_language:code,language_name:label,[welcomeField]:pref?.[welcomeField]||new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:"user_id"});}catch(_){}
   },0);
  });
 }
