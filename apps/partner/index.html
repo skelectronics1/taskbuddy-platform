@@ -239,7 +239,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { mountSaarthi } from "./saarthi-widget.js";
 import { initTaskBuddyDiagnostics } from "./diagnostics.js";
 import { mountTaskBuddyNotifications } from "./notifications.js";
-import { initTaskBuddyOnboarding, showTaskBuddyStatus } from "../shared/onboarding-ui.js";
+import { initTaskBuddyOnboarding, showTaskBuddyStatus } from "./onboarding-ui.js";
 const supabase = createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG",{
   auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
 });
