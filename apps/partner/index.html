@@ -239,7 +239,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { mountSaarthi } from "./saarthi-widget.js";
 import { initTaskBuddyDiagnostics } from "./diagnostics.js";
 import { mountTaskBuddyNotifications } from "./notifications.js";
-import { initTaskBuddyOnboarding } from "../shared/onboarding-ui.js";
+import { initTaskBuddyOnboarding, showTaskBuddyStatus } from "../shared/onboarding-ui.js";
 const supabase = createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG",{
   auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
 });
@@ -867,6 +867,7 @@ $("partner-live-photo-submit").addEventListener("click",async()=>{
   if(result.error)throw result.error;
   partnerLivePhotoBlob=null;
   $("partner-live-photo-status").textContent="Live photo securely submitted. Admin review is pending.";
+  showTaskBuddyStatus("KYC Submitted Successfully","Your documents and live photo are submitted. Waiting for approval — usually up to 3 days.");
   btn.classList.add("hidden");$("partner-live-photo-retake").classList.add("hidden");
  }catch(error){$("partner-live-photo-status").textContent=error.message||"Live photo submission failed.";}
  finally{btn.disabled=false;}
