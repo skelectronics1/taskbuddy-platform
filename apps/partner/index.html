@@ -650,7 +650,7 @@ async function loadPartnerOnboarding(){
  $("personalKycStatus").textContent=flags.partner_kyc_provider
   ? "Partner KYC provider is enabled. Complete its configured verification flow when available; Admin activation remains separate."
   : "Personal identity verification is currently unavailable. Complete your profile and skills; live jobs require activation.";
- if(!flags.partner_kyc_provider){$("complianceDocumentList").textContent="Vehicle RC verification is paused by Founder Admin.";}
+ if(!flags.partner_kyc_provider){$("complianceDocumentList").textContent="Vehicle RC verification is currently unavailable.";}
  $("registrationStatus").textContent="Partner KYC provider: "+(flags.partner_kyc_provider?"enabled":"paused")+". Profile and skill setup are available; Admin verification/activation is required before receiving live jobs.";
  const rcRows=rows.filter(r=>r.identity_type==="vehicle_rc");
  $("vehicleRcCard").classList.toggle("hidden",profile?.vehicle_type!=="two_wheeler");
@@ -665,11 +665,11 @@ $("basicSkillsForm").addEventListener("submit",async e=>{
  e.preventDefault();clearStatus();busy($("saveBasicSkills"),true);
  try{
   const user=await currentPartnerUser(),flags=await loadPartnerFeatureFlags();
-  if(!flags.partner_app||!flags.partner_skills)throw new Error("Partner skills are paused by Founder Admin.");
+  if(!flags.partner_app||!flags.partner_skills)throw new Error("Partner skill declarations are currently unavailable.");
   const declarations=[...document.querySelectorAll("[data-basic-skill]")].map(el=>({partner_user_id:user.id,skill_key:el.dataset.basicSkill,can_perform:el.checked,acknowledged_at:new Date().toISOString(),updated_at:new Date().toISOString()}));
   const {error}=await supabase.from("partner_basic_skill_declarations").upsert(declarations,{onConflict:"partner_user_id,skill_key"});
   if(error)throw error;
-  setStatus("Basic skill declarations saved. Founder/Admin can review them before activation.", "ok");
+  setStatus("Your skill declarations are saved for review before activation.", "ok");
  }catch(err){setStatus(err.message||"Basic skill declaration could not be saved.");}
  finally{busy($("saveBasicSkills"),false,"Save basic skill declaration");}
 });
@@ -678,7 +678,7 @@ $("skillDocumentForm").addEventListener("submit",async e=>{
  e.preventDefault();clearStatus();busy($("submitSkillDocument"),true);
  try{
   const user=await currentPartnerUser(),flags=await loadPartnerFeatureFlags();
-  if(!flags.partner_app||!flags.partner_skills||!flags.partner_skill_documents)throw new Error("Partner skill-document uploads are paused by Founder Admin.");
+  if(!flags.partner_app||!flags.partner_skills||!flags.partner_skill_documents)throw new Error("Skill document uploads are currently unavailable.");
   if(!$("skillName").value.trim())throw new Error("Enter the skilled service name.");
   // Skill documents are independent of optional provider KYC; Admin reviews each skill before matching.
   const path=await uploadPrivatePartnerFile("partner-skills-private",$("skillFile").files[0],15*1024*1024,user.id);
@@ -718,7 +718,7 @@ async function loadPartnerFeatureFlags(){
 const safeText=v=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 async function loadPartnerOffers(){
  const flags=await loadPartnerFeatureFlags(),list=$("partner-offers-list");
- if(!flags.partner_app||!flags.partner_live_offers||!flags.partner_matching||!flags.partner_job_acceptance){list.textContent="Founder Admin ne Partner matching ya acceptance OFF kiya hai.";return;}
+ if(!flags.partner_app||!flags.partner_live_offers||!flags.partner_matching||!flags.partner_job_acceptance){list.textContent="Job matching is currently unavailable.";return;}
  const {data,error}=await supabase.functions.invoke("taskbuddy-partner-offers",{body:{}});
  if(error)throw error;
  if(!data?.success)throw new Error(data?.error||"Live Partner offers could not be loaded.");
@@ -729,7 +729,7 @@ async function loadPartnerOffers(){
 }
 async function loadPartnerAssignedBookings(){
  const user=await currentPartnerUser(),target=$("partner-assigned-list"),flags=await loadPartnerFeatureFlags();
- if(!flags.partner_app||!flags.partner_job_history){target.textContent="Assigned jobs/history are paused by Founder Admin.";return;}
+ if(!flags.partner_app||!flags.partner_job_history){target.textContent="Assigned jobs are currently unavailable.";return;}
  const allowStatus=!!flags.partner_booking_status_updates&&!!flags.booking_status_updates;
  const allowCompletion=!!flags.partner_completion_verification&&!!flags.booking_completion_otp;
  const {data,error}=await supabase.from("bookings").select("id,booking_number,task_description,required_skill_name,requested_date,requested_time,booking_status,payment_status,estimated_total,address_snapshot,scope_snapshot").eq("partner_user_id",user.id).order("created_at",{ascending:false}).limit(30);
@@ -740,7 +740,7 @@ async function loadPartnerAssignedBookings(){
 }
 async function loadPartnerPreferences(){
  const user=await currentPartnerUser(),flags=await loadPartnerFeatureFlags(),host=$("partner-preferences");
- if(!flags.partner_app||!flags.partner_preferences){host.textContent="Founder Admin ne service/area preferences temporarily OFF kiye hain.";return;}
+ if(!flags.partner_app||!flags.partner_preferences){host.textContent="Service and area preferences are currently unavailable.";return;}
  const [services,areas,selectedServices,selectedAreas]=await Promise.all([
   supabase.from("service_categories").select("id,name,slug").eq("activation_status","active").order("name"),
   supabase.from("service_areas").select("id,name,city").eq("activation_status","active").order("name"),
@@ -755,7 +755,7 @@ async function loadPartnerPreferences(){
 }
 async function loadPartnerEarnings(){
  const user=await currentPartnerUser(),target=$("partner-earnings"),flags=await loadPartnerFeatureFlags();
- if(!flags.partner_app||!flags.partner_earnings_view){target.textContent="Founder Admin ne Partner earnings view temporarily OFF kiya hai.";return;}
+ if(!flags.partner_app||!flags.partner_earnings_view){target.textContent="Earnings view is currently unavailable.";return;}
  const {data,error}=await supabase.from("taskbuddy_finance_ledger").select("entry_type,direction,amount,status,created_at,description").eq("partner_user_id",user.id).order("created_at",{ascending:false}).limit(50);
  if(error){target.textContent="Earnings ledger is not available yet; payment/payout integration remains pending.";return;}
  const earned=(data||[]).filter(x=>x.direction==="credit"&&x.status==="recorded").reduce((n,x)=>n+Number(x.amount||0),0);
@@ -767,7 +767,7 @@ async function setPartnerAvailability(){
  const btn=$("partner-availability-toggle"),label=$("partner-availability-label");
  const flags=await loadPartnerFeatureFlags(),eligible=profile?.onboarding_status==="verified"&&flags.partner_app&&flags.partner_availability;
  btn.disabled=!eligible;btn.textContent=profile?.availability_status==="available"?"Go Offline":"Go Online";
- label.textContent=eligible?"Current status: "+profile.availability_status+". Only go online when ready to accept work.":(!flags.partner_app||!flags.partner_availability?"Founder Admin has disabled Partner App or availability.":"Availability is locked until Founder activates your verified Partner profile.");
+ label.textContent=eligible?"Current status: "+profile.availability_status+". Only go online when ready to accept work.":(!flags.partner_app||!flags.partner_availability?"Partner availability is currently unavailable.":"Availability unlocks after your Partner profile is verified and activated.");
  btn.onclick=async()=>{btn.disabled=true;try{const next=profile.availability_status==="available"?"offline":"available";const {error}=await supabase.from("partner_profiles").update({availability_status:next,updated_at:new Date().toISOString()}).eq("user_id",user.id);if(error)throw error;await setPartnerAvailability();await syncPartnerNow();}catch(e){setStatus(e.message||"Availability could not be changed.");btn.disabled=false;}};
 }
 async function loadPartnerSupportForms(){
@@ -797,7 +797,7 @@ $("partner-profile-edit-form").addEventListener("submit",async e=>{
  e.preventDefault();clearStatus();busy($("savePartnerProfile"),true);
  try{
   const user=await currentPartnerUser(),flags=await loadPartnerFeatureFlags();
-  if(!flags.partner_app||!flags.partner_profile_setup)throw new Error("Partner profile editing is paused by Founder Admin.");
+  if(!flags.partner_app||!flags.partner_profile_setup)throw new Error("Profile editing is currently unavailable.");
   const payload={display_name:$("partnerProfileName").value.trim(),city:$("partnerProfileCity").value.trim(),state:$("partnerProfileState").value.trim(),vehicle_type:$("partnerProfileVehicle").value,pet_care_opt_in:$("partnerProfilePet").checked,updated_at:new Date().toISOString()};
   if(!payload.display_name||!payload.city||!payload.state)throw new Error("Name, city and state are required.");
   const {error}=await supabase.from("partner_profiles").update(payload).eq("user_id",user.id);
@@ -878,7 +878,7 @@ $("partner-live-photo-submit").addEventListener("click",async()=>{
    : await supabase.from("partner_live_photos").insert(payload);
   if(result.error)throw result.error;
   partnerLivePhotoBlob=null;
-  $("partner-live-photo-status").textContent="Live photo securely submitted. Admin review is pending.";
+  $("partner-live-photo-status").textContent="Your live photo has been submitted. Waiting for approval.";
   showTaskBuddyStatus("KYC Submitted Successfully","Your documents and live photo are submitted. Waiting for approval — usually up to 3 days.");
   btn.classList.add("hidden");$("partner-live-photo-retake").classList.add("hidden");
  }catch(error){$("partner-live-photo-status").textContent=error.message||"Live photo submission failed.";}
@@ -947,7 +947,7 @@ async function syncPartnerNow(){
   const {data:{session}}=await supabase.auth.getSession(),user=session?.user;
   if(!user||!isTaskBuddyAppRole(user,"partner"))return;
   const flags=await loadPartnerFeatureFlags();
-  if(!flags.partner_app){$("partner-workspace").hidden=true;$("personalKycCard").hidden=true;$("essentialSkillsSection").classList.add("hidden");$("partner-profile-card").hidden=true;$("homeNotice").textContent="Partner App is paused by Founder Admin. Contact TaskBuddy support for updates.";return;}
+  if(!flags.partner_app){$("partner-workspace").hidden=true;$("personalKycCard").hidden=true;$("essentialSkillsSection").classList.add("hidden");$("partner-profile-card").hidden=true;$("homeNotice").textContent="Partner services are temporarily unavailable. Contact TaskBuddy support for updates.";return;}
   $("personalKycCard").hidden=false;
   $("partner-workspace").hidden=false;
   const [{data:profile,error:profileError},{count:bookingCount,error:bookingError}]=await Promise.all([
