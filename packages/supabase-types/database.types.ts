@@ -1213,6 +1213,43 @@ export type Database = {
         }
         Relationships: []
       }
+      taskbuddy_admin_memberships: {
+        Row: {
+          created_at: string
+          department: string
+          display_name: string | null
+          email: string
+          invited_by: string | null
+          permissions: string[]
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          department: string
+          display_name?: string | null
+          email: string
+          invited_by?: string | null
+          permissions?: string[]
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          department?: string
+          display_name?: string | null
+          email?: string
+          invited_by?: string | null
+          permissions?: string[]
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       taskbuddy_edge_rate_limits: {
         Row: {
           expires_at: string
@@ -1647,6 +1684,10 @@ export type Database = {
           p_delivered: boolean
           p_provider_request_id?: string
         }
+        Returns: boolean
+      }
+      taskbuddy_admin_has_permission: {
+        Args: { required_permission: string }
         Returns: boolean
       }
       taskbuddy_app_role: { Args: Record<PropertyKey, never>; Returns: string }
