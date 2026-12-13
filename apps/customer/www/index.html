@@ -913,7 +913,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         const user = data.user;
         if (!user?.email_confirmed_at) { await supabase.auth.signOut(); throw new Error("Confirm your email before signing in."); }
         if (!hasTaskBuddyRole(user, "customer")) { await supabase.auth.signOut(); throw new Error("This account is not registered for TaskBuddy Customer."); }
-        await ensureCustomerRole();
         const { data: profile, error: profileError } = await supabase.from("customer_profiles")
           .select("user_id, first_name").eq("user_id", user.id).maybeSingle();
         if (profileError) throw profileError;
@@ -990,7 +989,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           show("profileForm"); return;
         }
         if (hasTaskBuddyRole(user, "customer") && user.email_confirmed_at) {
-          await ensureCustomerRole();
           const { data: profile, error: profileError } = await supabase.from("customer_profiles")
             .select("user_id, first_name").eq("user_id", user.id).maybeSingle();
           if (profileError) throw profileError;
