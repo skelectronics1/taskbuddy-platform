@@ -236,7 +236,7 @@ const partnerOAuthRedirect = isNativePartnerApp
   : window.location.origin + window.location.pathname;
 function isGoogleCredentialReauthFailure(err){
   const message=String(err?.message||err?.errorMessage||err||"");
-  return /\\[16\\]|account reauth failed/i.test(message);
+  return /\[16\]|account reauth failed/i.test(message);
 }
 async function startPartnerGoogleBrowserFallback(mode){
   const options={redirectTo:partnerOAuthRedirect,queryParams:{prompt:"select_account"}};
