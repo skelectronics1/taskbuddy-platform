@@ -92,11 +92,19 @@ export function mountCustomerWorkspace({supabase, expectedRole="customer"}) {
     if(!enabled){status("tbwSupportStatus","Support requests are currently paused by Founder Admin.");return;}
     const {data,error}=await supabase.from("support_tickets").select("id,subject,description,status,priority,created_at,updated_at").eq("requester_user_id",user.user.id).eq("requester_role","customer").order("created_at",{ascending:false}).limit(50);
     if(error)throw error;
+    const ids=(data||[]).map(x=>x.id);
+    const messageRes=ids.length?await supabase.from("support_ticket_messages").select("id,ticket_id,sender_user_id,sender_role,message,created_at").in("ticket_id",ids).order("created_at",{ascending:true}):{data:[],error:null};
+    if(messageRes.error)throw messageRes.error;
+    const messages=messageRes.data||[];
     history.replaceChildren();
     if(!data?.length){history.append(el("p","tbw-muted","No support requests yet."));return;}
     for(const ticket of data){
       const card=el("article","tbw-row"),title=el("strong","",ticket.subject),meta=el("div","tbw-muted",new Date(ticket.created_at).toLocaleString()),desc=el("p","",ticket.description),pill=el("span","tbw-pill",ticket.status.replaceAll("_"," "));
-      card.append(title,meta,desc,pill);history.append(card);
+      const thread=el("div","tbw-row");
+      for(const msg of messages.filter(x=>x.ticket_id===ticket.id))thread.append(el("p","tbw-muted",(msg.sender_role==="admin"?"TaskBuddy Support":"You")+": "+msg.message+" · "+new Date(msg.created_at).toLocaleString()));
+      const reply=el("form",""),textarea=el("textarea");textarea.name="message";textarea.maxLength=5000;textarea.required=true;textarea.placeholder="Reply to TaskBuddy Support";const send=el("button","");send.type="submit";send.textContent="Send reply";reply.append(textarea,send);
+      reply.addEventListener("submit",async e=>{e.preventDefault();send.disabled=true;try{const message=textarea.value.trim();if(!message)throw new Error("Reply cannot be empty.");const {error}=await supabase.from("support_ticket_messages").insert({ticket_id:ticket.id,sender_user_id:user.user.id,sender_role:"customer",message});if(error)throw error;status("tbwSupportStatus","Reply sent to TaskBuddy Support.");await loadSupport();}catch(err){status("tbwSupportStatus",err.message||"Reply could not be sent.");send.disabled=false;}});
+      card.append(title,meta,desc,pill,thread,reply);history.append(card);
     }
   }
   root.querySelector("#tbwSupport").addEventListener("submit",async e=>{
