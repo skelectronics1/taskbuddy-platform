@@ -220,10 +220,38 @@ async function loadBookingsAdmin(){
  moduleStatus.textContent=rowsLive.length+" bookings loaded. Dispatch is Founder-controlled.";
 }
 
+
+async function loadProfileSecurity(){
+ const {data:{user},error}=await supabase.auth.getUser();
+ if(error||!user)throw error||new Error("Founder session expired. Please sign in again.");
+ content.innerHTML='<h3>Founder Profile & Security</h3><p class="admin-muted">Authorized Founder account: '+esc(user.email||"Verified account")+'. Password changes require the current password and a fresh authentication check.</p><form id="founder-password-change" class="admin-form" style="max-width:520px"><label>Current password<input name="current_password" type="password" autocomplete="current-password" required></label><label>New password (minimum 12 characters)<input name="new_password" type="password" autocomplete="new-password" minlength="12" required></label><label>Confirm new password<input name="confirm_password" type="password" autocomplete="new-password" minlength="12" required></label><button type="submit">Verify current password & change password</button></form><p class="admin-muted">Forgot your current password? Sign out and use Forgot password to receive a secure recovery link.</p>';
+ const form=$("founder-password-change");
+ form.addEventListener("submit",async e=>{
+  e.preventDefault();
+  const fd=new FormData(form),currentPassword=String(fd.get("current_password")||""),nextPassword=String(fd.get("new_password")||""),confirmPassword=String(fd.get("confirm_password")||"");
+  if(!currentPassword||!nextPassword||!confirmPassword){moduleStatus.textContent="All three password fields are required.";return;}
+  if(nextPassword.length<12){moduleStatus.textContent="New password must contain at least 12 characters.";return;}
+  if(nextPassword!==confirmPassword){moduleStatus.textContent="New password and confirmation do not match.";return;}
+  if(nextPassword===currentPassword){moduleStatus.textContent="Choose a new password different from the current password.";return;}
+  const submit=form.querySelector('button[type="submit"]');submit.disabled=true;moduleStatus.textContent="Current password is being verified…";
+  try{
+   const {data:reauth,error:reauthError}=await supabase.auth.signInWithPassword({email:user.email,password:currentPassword});
+   if(reauthError)throw new Error("Current password is incorrect. Password was not changed.");
+   if(reauth?.user?.app_metadata?.taskbuddy_role!=="admin")throw new Error("Founder/Admin permission could not be re-verified. Password was not changed.");
+   const {error:updateError}=await supabase.auth.updateUser({password:nextPassword});
+   if(updateError)throw updateError;
+   form.reset();moduleStatus.textContent="Password changed successfully after current-password verification.";
+  }catch(err){moduleStatus.textContent="Password change failed: "+(err.message||"Unknown error");}
+  finally{submit.disabled=false;}
+ });
+ moduleStatus.textContent="Founder profile loaded. Current password is required for every password change.";
+}
+
 async function loadModule(name){
  activeModule=name;
  document.querySelectorAll("#admin-nav [data-module]").forEach(b=>b.classList.toggle("active",b.dataset.module===name));
  try{
+  if(name==="profile")return await loadProfileSecurity();
   if(name==="overview")return await loadOverview();
    if(name==="diagnostics")return await loadDiagnostics();
   if(name==="booking-controls")return await renderBookingControls({supabase,content,moduleStatus});
