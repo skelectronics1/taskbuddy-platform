@@ -50,10 +50,10 @@ function permissionIntro(role){
  addStyles();const overlay=document.createElement("div");overlay.className="tb-permission-overlay";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
  const card=document.createElement("div");card.className="tb-permission-card";
  const h=document.createElement("h2");h.textContent="Set up app permissions";
- const p=document.createElement("p");p.textContent=role==="admin"?"The current Admin workspace does not require device permissions. In-app alerts remain available.":"Camera access is used only to capture your Partner KYC photo. Location tracking and push notifications are currently disabled.";
+ const p=document.createElement("p");p.textContent=role==="admin"?"Microphone access is optional and used only when you tap Speak in SAARTHI. No camera or location access is required for the current Admin workspace.":"Camera access is used only to capture your Partner KYC photo. Microphone access is optional and used only when you tap Speak in SAARTHI. Location tracking and push notifications are currently disabled.";
  const ul=document.createElement("ul");
- (role==="admin"?[]:[["Camera","To capture your KYC photo directly in the app."]]).forEach(([a,b])=>{const li=document.createElement("li");li.textContent=a+": "+b;ul.appendChild(li)});
- const note=document.createElement("p");note.textContent=role==="admin"?"No device access is requested at this time.":"Location tracking and push notifications will be requested only if those features are enabled.";
+ (role==="admin"?[["Microphone","Only when you tap Speak in SAARTHI."]]:[["Camera","To capture your KYC photo directly in the app."],["Microphone","Only when you tap Speak in SAARTHI."]]).forEach(([a,b])=>{const li=document.createElement("li");li.textContent=a+": "+b;ul.appendChild(li)});
+ const note=document.createElement("p");note.textContent="You can deny any request. Location tracking and push notifications will be requested only if those features are enabled.";
  const btn=document.createElement("button");btn.textContent="Continue";btn.addEventListener("click",()=>{localStorage.setItem("tb-permission-intro-seen","yes");overlay.remove()});
  card.append(h,p,ul,note,btn);overlay.appendChild(card);document.body.appendChild(overlay);
 }
