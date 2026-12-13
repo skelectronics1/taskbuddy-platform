@@ -1238,6 +1238,82 @@ export type Database = {
         }
         Relationships: []
       }
+      taskbuddy_error_events: {
+        Row: {
+          actor_role: string
+          admin_note: string | null
+          app_id: string
+          app_version: string
+          created_at: string
+          environment: string
+          error_code: string
+          error_message: string
+          error_stack: string | null
+          feature: string | null
+          http_status: number | null
+          id: string
+          metadata: NonNullable<Json>
+          request_id: string
+          resolved_at: string | null
+          resolved_by: string | null
+          route: string | null
+          screen: string | null
+          severity: string
+          source: string
+          status: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actor_role: string
+          admin_note?: string | null
+          app_id: string
+          app_version?: string
+          created_at?: string
+          environment?: string
+          error_code: string
+          error_message: string
+          error_stack?: string | null
+          feature?: string | null
+          http_status?: number | null
+          id?: string
+          metadata?: NonNullable<Json>
+          request_id: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          route?: string | null
+          screen?: string | null
+          severity?: string
+          source?: string
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          actor_role?: string
+          admin_note?: string | null
+          app_id?: string
+          app_version?: string
+          created_at?: string
+          environment?: string
+          error_code?: string
+          error_message?: string
+          error_stack?: string | null
+          feature?: string | null
+          http_status?: number | null
+          id?: string
+          metadata?: NonNullable<Json>
+          request_id?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          route?: string | null
+          screen?: string | null
+          severity?: string
+          source?: string
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       taskbuddy_feature_control_audit: {
         Row: {
           actor_user_id: string
