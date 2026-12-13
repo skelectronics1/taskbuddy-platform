@@ -380,7 +380,9 @@ function startPartnerResendCooldown(seconds=60){
   tick();partnerResendTimer=setInterval(tick,1000);
 }
 function newOtpRequestId(){
-  return "TB-PART-"+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+"-"+Math.random().toString(36).slice(2));
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return "TB-PART-" + Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
 }
 async function taskBuddyPhoneOtp(action,phone,requestId,extra={}){
   const {data,error}=await supabase.functions.invoke("taskbuddy-phone-otp",{body:{action,phone,app:"partner",request_id:requestId,...extra}});
