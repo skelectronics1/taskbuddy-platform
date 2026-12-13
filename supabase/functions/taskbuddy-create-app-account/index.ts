@@ -171,9 +171,13 @@ Deno.serve(async (req: Request) => {
       if (profileInsertError) throw profileInsertError;
       if (createdInThisRequest) createdProfileTable = table;
     }
-    const { error: challengeCompleteError } = await supabase.from("taskbuddy_phone_otp_challenges")
-      .update({ status: "signup_completed" }).eq("id", challengeId).eq("status", "consumed");
-    if (challengeCompleteError) throw challengeCompleteError;
+    const { data: challengeCompleted, error: challengeCompleteError } = await supabase.from("taskbuddy_phone_otp_challenges")
+      .update({ invalidated_at: new Date().toISOString() })
+      .eq("id", challengeId).eq("status", "consumed").is("invalidated_at", null)
+      .select("id").maybeSingle();
+    if (challengeCompleteError || !challengeCompleted) {
+      throw new Error("Mobile verification has already been used. Please sign in or verify again.");
+    }
 
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
