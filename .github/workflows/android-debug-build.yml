@@ -136,7 +136,7 @@ jobs:
 
       - name: Declare optional microphone permission for SAARTHI voice input
         env:
-          APP: \${{ matrix.app }}
+          APP: ${{ matrix.app }}
         run: |
           python - <<'PY'
           import os
