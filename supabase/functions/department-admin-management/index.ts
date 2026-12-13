@@ -59,11 +59,26 @@ Deno.serve(async (req: Request) => {
     const token = authorization.slice(7);
     const { data: authData, error: authError } = await auth.auth.getUser(token);
     const caller = authData.user;
-    if (authError || !caller || caller.app_metadata?.taskbuddy_role !== "admin") {
-      return response({ error: "Only Super Admin can manage department admins." }, 403, c.headers);
-    }
+    if (authError || !caller) return response({ error: "Authenticated Admin session required." }, 401, c.headers);
     const body = await req.json().catch(() => ({}));
     const action = String(body.action ?? "");
+    const role = String(caller.app_metadata?.taskbuddy_role ?? "");
+    const permissions = Array.isArray(caller.app_metadata?.taskbuddy_permissions) ? caller.app_metadata.taskbuddy_permissions : [];
+
+    if (action === "reports") {
+      if (role !== "admin" && !(role === "department_admin" && caller.app_metadata?.taskbuddy_admin_status === "active" && permissions.includes("reports.read"))) {
+        return response({ error: "Reports permission required." }, 403, c.headers);
+      }
+      const names = [["Customers","customer_profiles"],["Partners","partner_profiles"],["Bookings","bookings"],["Support tickets","support_tickets"],["Services","service_categories"],["Service areas","service_areas"],["KYC submissions","partner_kyc_submissions"],["Finance ledger entries","taskbuddy_finance_ledger"]];
+      const totals = await Promise.all(names.map(async ([metric, table]) => {
+        const { count, error } = await admin.from(table).select("*", { count: "exact", head: true });
+        if (error) throw error;
+        return { metric, total: count ?? 0 };
+      }));
+      return response({ success: true, totals }, 200, c.headers);
+    }
+
+    if (role !== "admin") return response({ error: "Only Super Admin can manage department admins." }, 403, c.headers);
 
     if (action === "list") {
       const { data, error } = await admin.from("taskbuddy_admin_memberships")
