@@ -483,6 +483,111 @@ Deno.serve(async (req: Request) => {
       return response({ success: true, expense: data, audit_recorded: !auditError }, 200, c.headers);
     }
 
+
+    if (action === "service_control") {
+      if (role !== "admin") return response({ error: "Only Super Admin can activate or deactivate services." }, 403, c.headers);
+      const serviceId = String(body.service_id ?? "");
+      const nextStatus = String(body.status ?? "");
+      if (!/^[0-9a-f-]{36}$/i.test(serviceId) || !["draft","active","inactive","future"].includes(nextStatus)) return response({ error: "Invalid service control request." }, 400, c.headers);
+      const { data: service, error: serviceError } = await admin.from("service_categories").select("id,slug,name,activation_status").eq("id", serviceId).maybeSingle();
+      if (serviceError) throw serviceError;
+      if (!service) return response({ error: "Service not found." }, 404, c.headers);
+      const serviceName = (String(service.slug ?? "") + " " + String(service.name ?? "")).toLowerCase();
+      if (nextStatus === "active" && /(furniture[ -]?assembly|utility[ -]?bill|materials?[ -]?purchase)/i.test(serviceName)) {
+        return response({ error: "This service is excluded from the current launch scope and cannot be activated." }, 409, c.headers);
+      }
+      let verifiedPartnerCount = 0;
+      let activeAreaCount = 0;
+      if (nextStatus === "active") {
+        const { data: activeAreas, error: areasError } = await admin.from("service_areas").select("id").eq("activation_status", "active").gt("daily_booking_limit", 0);
+        if (areasError) throw areasError;
+        const areaIds = (activeAreas ?? []).map((x: any) => x.id);
+        activeAreaCount = areaIds.length;
+        if (areaIds.length) {
+          const [serviceLinks, areaLinks] = await Promise.all([
+            admin.from("partner_service_categories").select("partner_user_id").eq("service_category_id", serviceId),
+            admin.from("partner_service_areas").select("partner_user_id").in("service_area_id", areaIds),
+          ]);
+          if (serviceLinks.error) throw serviceLinks.error;
+          if (areaLinks.error) throw areaLinks.error;
+          const servicePartnerIds = new Set((serviceLinks.data ?? []).map((x: any) => x.partner_user_id));
+          const candidateIds = [...new Set((areaLinks.data ?? []).map((x: any) => x.partner_user_id).filter((id: string) => servicePartnerIds.has(id)))];
+          if (candidateIds.length) {
+            const { data: verified, error: verifiedError } = await admin.from("partner_profiles").select("user_id").in("user_id", candidateIds).eq("onboarding_status", "verified");
+            if (verifiedError) throw verifiedError;
+            verifiedPartnerCount = (verified ?? []).length;
+          }
+        }
+        if (activeAreaCount === 0 || verifiedPartnerCount === 0) {
+          return response({ error: "Service activation blocked: at least one active service area with a positive daily booking limit and one Founder-verified Partner mapped to both this service and that area are required.", coverage: { active_areas: activeAreaCount, verified_matching_partners: verifiedPartnerCount } }, 409, c.headers);
+        }
+      }
+      if (nextStatus === "inactive" || nextStatus === "future") {
+        const { count, error } = await admin.from("bookings").select("id", { count: "exact", head: true }).eq("service_category_id", serviceId).not("booking_status", "in", "(completed,cancelled)");
+        if (error) throw error;
+        if ((count ?? 0) > 0) return response({ error: "This service has active bookings. Complete or resolve them before deactivation.", active_bookings: count }, 409, c.headers);
+      }
+      const { data, error } = await admin.from("service_categories").update({ activation_status: nextStatus, updated_at: new Date().toISOString() }).eq("id", serviceId).select("id,slug,name,activation_status").single();
+      if (error) throw error;
+      const { error: auditError } = await admin.from("admin_audit_log").insert({
+        actor_user_id: caller.id, action: "service_status_updated", target_type: "service_category", target_id: serviceId,
+        before_state: { activation_status: service.activation_status }, after_state: { activation_status: nextStatus, active_areas: activeAreaCount, verified_matching_partners: verifiedPartnerCount },
+      });
+      return response({ success: true, service: data, coverage: { active_areas: activeAreaCount, verified_matching_partners: verifiedPartnerCount }, audit_recorded: !auditError }, 200, c.headers);
+    }
+
+    if (action === "area_control") {
+      if (role !== "admin") return response({ error: "Only Super Admin can activate or deactivate service areas." }, 403, c.headers);
+      const areaId = String(body.area_id ?? "");
+      const nextStatus = String(body.status ?? "");
+      if (!/^[0-9a-f-]{36}$/i.test(areaId) || !["draft","active","inactive"].includes(nextStatus)) return response({ error: "Invalid service area control request." }, 400, c.headers);
+      const { data: area, error: areaError } = await admin.from("service_areas").select("id,name,city,state,activation_status,daily_booking_limit").eq("id", areaId).maybeSingle();
+      if (areaError) throw areaError;
+      if (!area) return response({ error: "Service area not found." }, 404, c.headers);
+      const nextLimit = body.daily_booking_limit === undefined ? Number(area.daily_booking_limit ?? 0) : Number(body.daily_booking_limit);
+      if (!Number.isInteger(nextLimit) || nextLimit < 0 || nextLimit > 1000) return response({ error: "Daily booking limit must be an integer from 0 to 1000." }, 400, c.headers);
+      let verifiedPartnerCount = 0;
+      let matchingServiceCount = 0;
+      if (nextStatus === "active") {
+        if (nextLimit <= 0) return response({ error: "Set a daily booking limit greater than zero before activating this area." }, 409, c.headers);
+        const { data: areaLinks, error: areaLinksError } = await admin.from("partner_service_areas").select("partner_user_id").eq("service_area_id", areaId);
+        if (areaLinksError) throw areaLinksError;
+        const partnerIds = [...new Set((areaLinks ?? []).map((x: any) => x.partner_user_id))];
+        if (partnerIds.length) {
+          const [verified, serviceLinks] = await Promise.all([
+            admin.from("partner_profiles").select("user_id").in("user_id", partnerIds).eq("onboarding_status", "verified"),
+            admin.from("partner_service_categories").select("partner_user_id,service_category_id").in("partner_user_id", partnerIds),
+          ]);
+          if (verified.error) throw verified.error;
+          if (serviceLinks.error) throw serviceLinks.error;
+          const verifiedIds = new Set((verified.data ?? []).map((x: any) => x.user_id));
+          const linkedServiceIds = [...new Set((serviceLinks.data ?? []).filter((x: any) => verifiedIds.has(x.partner_user_id)).map((x: any) => x.service_category_id))];
+          if (linkedServiceIds.length) {
+            const { data: categories, error: categoriesError } = await admin.from("service_categories").select("id").in("id", linkedServiceIds).in("activation_status", ["draft","active"]);
+            if (categoriesError) throw categoriesError;
+            matchingServiceCount = (categories ?? []).length;
+          }
+          verifiedPartnerCount = verifiedIds.size;
+        }
+        if (verifiedPartnerCount === 0 || matchingServiceCount === 0) {
+          return response({ error: "Area activation blocked: at least one Founder-verified Partner must be mapped to this area and at least one launch-eligible service.", coverage: { verified_partners: verifiedPartnerCount, eligible_services: matchingServiceCount } }, 409, c.headers);
+        }
+      }
+      if (nextStatus === "inactive") {
+        const { count, error } = await admin.from("bookings").select("id", { count: "exact", head: true }).eq("service_area_id", areaId).not("booking_status", "in", "(completed,cancelled)");
+        if (error) throw error;
+        if ((count ?? 0) > 0) return response({ error: "This area has active bookings. Complete or resolve them before deactivation.", active_bookings: count }, 409, c.headers);
+      }
+      const { data, error } = await admin.from("service_areas").update({ activation_status: nextStatus, daily_booking_limit: nextLimit, updated_at: new Date().toISOString() }).eq("id", areaId).select("id,name,city,state,activation_status,daily_booking_limit").single();
+      if (error) throw error;
+      const { error: auditError } = await admin.from("admin_audit_log").insert({
+        actor_user_id: caller.id, action: "service_area_control_updated", target_type: "service_area", target_id: areaId,
+        before_state: { activation_status: area.activation_status, daily_booking_limit: area.daily_booking_limit },
+        after_state: { activation_status: nextStatus, daily_booking_limit: nextLimit, verified_partners: verifiedPartnerCount, eligible_services: matchingServiceCount },
+      });
+      return response({ success: true, area: data, coverage: { verified_partners: verifiedPartnerCount, eligible_services: matchingServiceCount }, audit_recorded: !auditError }, 200, c.headers);
+    }
+
     if (role !== "admin") return response({ error: "Only Super Admin can manage department admins." }, 403, c.headers);
 
     if (action === "approvals_list") {
