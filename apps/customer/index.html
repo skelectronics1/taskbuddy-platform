@@ -476,7 +476,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         status("Mobile number verified.", "ok");
       } catch(err){
         const message = authErrorMessage(err, "verify");
-        if (/expire|गलत OTP|limit पूरी/.test(message)) $("otp").value = "";
+        if (/expire|incorrect otp|limit reached/i.test(message)) $("otp").value = "";
         status(message);
       }
       finally { busy(b,false,"Verify mobile"); }
