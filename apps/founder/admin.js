@@ -220,10 +220,38 @@ async function loadBookingsAdmin(){
  moduleStatus.textContent=rowsLive.length+" bookings loaded. Dispatch is Founder-controlled.";
 }
 
+
+async function loadProfileSecurity(){
+ const {data:{user},error}=await supabase.auth.getUser();
+ if(error||!user)throw error||new Error("Founder session expired. Please sign in again.");
+ content.innerHTML='<h3>Founder Profile & Security</h3><p class="admin-muted">Authorized Founder account: '+esc(user.email||"Verified account")+'. Password changes require the current password and a fresh authentication check.</p><form id="founder-password-change" class="admin-form" style="max-width:520px"><label>Current password<input name="current_password" type="password" autocomplete="current-password" required></label><label>New password (minimum 12 characters)<input name="new_password" type="password" autocomplete="new-password" minlength="12" required></label><label>Confirm new password<input name="confirm_password" type="password" autocomplete="new-password" minlength="12" required></label><button type="submit">Verify current password & change password</button></form><p class="admin-muted">Forgot your current password? Sign out and use Forgot password to receive a secure recovery link.</p>';
+ const form=$("founder-password-change");
+ form.addEventListener("submit",async e=>{
+  e.preventDefault();
+  const fd=new FormData(form),currentPassword=String(fd.get("current_password")||""),nextPassword=String(fd.get("new_password")||""),confirmPassword=String(fd.get("confirm_password")||"");
+  if(!currentPassword||!nextPassword||!confirmPassword){moduleStatus.textContent="All three password fields are required.";return;}
+  if(nextPassword.length<12){moduleStatus.textContent="New password must contain at least 12 characters.";return;}
+  if(nextPassword!==confirmPassword){moduleStatus.textContent="New password and confirmation do not match.";return;}
+  if(nextPassword===currentPassword){moduleStatus.textContent="Choose a new password different from the current password.";return;}
+  const submit=form.querySelector('button[type="submit"]');submit.disabled=true;moduleStatus.textContent="Current password is being verified…";
+  try{
+   const {data:reauth,error:reauthError}=await supabase.auth.signInWithPassword({email:user.email,password:currentPassword});
+   if(reauthError)throw new Error("Current password is incorrect. Password was not changed.");
+   if(reauth?.user?.app_metadata?.taskbuddy_role!=="admin")throw new Error("Founder/Admin permission could not be re-verified. Password was not changed.");
+   const {error:updateError}=await supabase.auth.updateUser({password:nextPassword});
+   if(updateError)throw updateError;
+   form.reset();moduleStatus.textContent="Password changed successfully after current-password verification.";
+  }catch(err){moduleStatus.textContent="Password change failed: "+(err.message||"Unknown error");}
+  finally{submit.disabled=false;}
+ });
+ moduleStatus.textContent="Founder profile loaded. Current password is required for every password change.";
+}
+
 async function loadModule(name){
  activeModule=name;
  document.querySelectorAll("#admin-nav [data-module]").forEach(b=>b.classList.toggle("active",b.dataset.module===name));
  try{
+  if(name==="profile")return await loadProfileSecurity();
   if(name==="overview")return await loadOverview();
    if(name==="diagnostics")return await loadDiagnostics();
   if(name==="booking-controls")return await renderBookingControls({supabase,content,moduleStatus});
@@ -260,6 +288,7 @@ async function verifyAdmin(session){
  try{
   const user=session?.user;
   if(!user){if(widget){widget.destroy();widget=null;}workspace.hidden=true;loginBtn.hidden=false;logoutBtn.hidden=true;showRecovery(false);say("Founder Admin ID aur password se sign in karein.");return;}
+  if(recoveryMode){workspace.hidden=true;showRecovery(true);say("Recovery session verified. Dashboard kholne se pehle naya Founder password set karein.");return;}
   loginBtn.hidden=true;resetBtn.hidden=true;logoutBtn.hidden=false;
   if(user.app_metadata?.taskbuddy_role!=="admin"){
    say("Founder account ki permission verify ho rahi hai…");
@@ -270,8 +299,9 @@ async function verifyAdmin(session){
   }
   const {data:{user:verified},error}=await supabase.auth.getUser();
   if(error||verified?.app_metadata?.taskbuddy_role!=="admin"){say("Founder/Admin permission verify nahi hui. Dobara sign in karein.");return;}
+  if(recoveryMode){workspace.hidden=true;showRecovery(true);say("Naya Founder password set karein; recovery ke dauran dashboard access band hai.");return;}
   if(!widget)widget=mountSaarthi({supabase,expectedRole:"admin"});
-  recoveryMode=false;loginFields.hidden=true;recoveryFields.hidden=true;loginBtn.hidden=true;resetBtn.hidden=true;logoutBtn.hidden=false;
+  loginFields.hidden=true;recoveryFields.hidden=true;loginBtn.hidden=true;resetBtn.hidden=true;logoutBtn.hidden=false;
   workspace.hidden=false;
   if(!adminLiveChannel)startAdminLiveSync();
   say("Founder/Admin session verified. Secure live modules are loading.");
@@ -289,7 +319,7 @@ resetBtn.addEventListener("click",async()=>{
  const email=emailEl.value.trim();
  if(!email){say("Password reset link ke liye Founder Email ID bharein.");return;}
  say("Password reset email bheja ja raha hai…");
- const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.href});
+ const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:"https://taskbuddy-founder-private.pages.dev/"});
  say(error?"Reset request failed: "+error.message:"Agar is email ka account hai, password reset link email par bhej diya gaya hai. Link isi Admin page par kholein.");
 });
 $("admin-save-password").addEventListener("click",async()=>{
@@ -297,7 +327,7 @@ $("admin-save-password").addEventListener("click",async()=>{
  if(password.length<12){say("Naya password kam se kam 12 characters ka rakhein.");return;}
  const {error}=await supabase.auth.updateUser({password});
  if(error){say("Password update failed: "+error.message);return;}
- newPasswordEl.value="";say("Password update ho gaya. Admin permission verify ho rahi hai…");
+ recoveryMode=false;newPasswordEl.value="";say("Password update ho gaya. Admin permission verify ho rahi hai…");
  const {data:{session}}=await supabase.auth.getSession();await verifyAdmin(session);
 });
 logoutBtn.addEventListener("click",async()=>{await supabase.auth.signOut();if(widget){widget.destroy();widget=null;}if(adminLiveChannel){supabase.removeChannel(adminLiveChannel);adminLiveChannel=null;}workspace.hidden=true;say("Aap sign out ho gaye.");});
@@ -305,5 +335,5 @@ $("admin-nav").addEventListener("click",e=>{const b=e.target.closest("[data-modu
 const adminNavSearch=$("admin-nav-search");
 if(adminNavSearch)adminNavSearch.addEventListener("input",()=>{const q=adminNavSearch.value.trim().toLowerCase();document.querySelectorAll("#admin-nav [data-module]").forEach(b=>{b.hidden=!!q&&!((b.textContent||"").toLowerCase().includes(q)||(b.dataset.module||"").includes(q));});document.querySelectorAll("#admin-nav details").forEach(folder=>{const visible=[...folder.querySelectorAll("[data-module]")].some(b=>!b.hidden);folder.hidden=!!q&&!visible;if(q&&visible)folder.open=true;});});
 
-supabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){showRecovery(true);say("Naya Founder password set karein.");return;}queueMicrotask(()=>verifyAdmin(session));});
+supabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){recoveryMode=true;workspace.hidden=true;showRecovery(true);say("Password recovery verified. Dashboard se pehle naya Founder password set karein.");return;}if(event==="SIGNED_OUT"){recoveryMode=false;workspace.hidden=true;}queueMicrotask(()=>verifyAdmin(session));});
 const {data:{session}}=await supabase.auth.getSession();await verifyAdmin(session);
