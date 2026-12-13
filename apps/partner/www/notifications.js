@@ -40,7 +40,7 @@ export function mountTaskBuddyNotifications({ supabase, expectedRole }) {
       #${rootId} .tb-n-foot{padding:9px 15px;border-top:1px solid #29455e;color:#8299ad;font-size:10px}
       @media(max-width:520px){#${rootId}{right:10px;top:calc(env(safe-area-inset-top,0px) + 9px)}#${rootId} .tb-n-panel{max-height:65vh}}
     </style>
-    <button class="tb-n-bell" type="button" aria-label="Open notifications" aria-expanded="false">♧<span class="tb-n-count" hidden>0</span></button>
+    <button class="tb-n-bell" type="button" aria-label="Open notifications" aria-expanded="false">🔔<span class="tb-n-count" hidden>0</span></button>
     <section class="tb-n-panel" aria-label="Notifications">
       <header class="tb-n-head"><strong>Notifications</strong><button type="button" data-mark-all>Mark all read</button></header>
       <div class="tb-n-status" role="status">Connecting securely…</div>
