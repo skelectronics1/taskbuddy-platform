@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const allowedOrigins = new Set([
+  "https://taskbuddy-customer.pages.dev",
   "https://taskbuddy-platform.pages.dev",
   "https://feature-saarthi-chat-ui-2026.taskbuddy-platform.pages.dev",
   "https://localhost",
@@ -10,8 +11,7 @@ const allowedOrigins = new Set([
 ]);
 
 function isAllowedOrigin(origin: string) {
-  return allowedOrigins.has(origin) ||
-    /^https:\/\/[a-z0-9-]+\.taskbuddy-platform\.pages\.dev$/.test(origin);
+  return allowedOrigins.has(origin);
 }
 
 function corsHeaders(origin: string | null) {
