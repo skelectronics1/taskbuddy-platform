@@ -214,3 +214,37 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  build-admin-website:
+    name: Build Admin website bundle
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run TaskBuddy Doctor
+        run: npm run doctor
+
+      - name: Build complete Admin website assets
+        run: |
+          set -euo pipefail
+          node scripts/write-web-version.mjs founder
+          test -s apps/founder/www/index.html
+          test -s apps/founder/www/admin.js
+          test -s apps/founder/www/onboarding-ui.js
+
+      - name: Upload deployable Admin website bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: taskbuddy-admin-website-bundle
+          path: apps/founder/www/
+          if-no-files-found: error
+          retention-days: 30
