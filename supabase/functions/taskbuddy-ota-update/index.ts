@@ -29,7 +29,21 @@ function compareSemver(a: string, b: string): number {
   return left.pre.localeCompare(right.pre, undefined, { numeric: true });
 }
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+function readServiceKey(): string {
+  const direct = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (direct) return direct;
+  const raw = Deno.env.get("SUPABASE_SECRET_KEYS");
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (typeof parsed?.default === "string") return parsed.default;
+    } catch (error) {
+      console.error("[TaskBuddy OTA] Could not parse server secret key bundle.", error);
+    }
+  }
+  return "";
+}
+const serviceKey = readServiceKey();
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const CAPGO_ACTIONS = new Set([
   "app_ready","delete","reset","set","get","set_fail","update_fail","download_fail",
