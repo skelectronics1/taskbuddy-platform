@@ -234,6 +234,18 @@ async function finishNativePartnerGoogleLogin(credential){
 const partnerOAuthRedirect = isNativePartnerApp
   ? "taskbuddypartner://auth/callback"
   : window.location.origin + window.location.pathname;
+function isGoogleCredentialReauthFailure(err){
+  const message=String(err?.message||err?.errorMessage||err||"");
+  return /\\[16\\]|account reauth failed/i.test(message);
+}
+async function startPartnerGoogleBrowserFallback(mode){
+  const options={redirectTo:partnerOAuthRedirect,queryParams:{prompt:"select_account"}};
+  const result=mode==="link"
+    ? await supabase.auth.linkIdentity({provider:"google",options})
+    : await supabase.auth.signInWithOAuth({provider:"google",options});
+  if(result.error)throw result.error;
+  setStatus("Native Google account verification could not complete. Continuing with secure Google browser sign-in.","ok");
+}
 const $=id=>document.getElementById(id);
 const steps=["phoneForm","otpForm","profileForm","googleStep","home"];
 let partnerSaarthi=null;
@@ -475,7 +487,13 @@ $("googleLink").addEventListener("click",async()=>{
       const {error}=await supabase.auth.linkIdentity({provider:"google",options:{redirectTo:partnerOAuthRedirect,queryParams:{prompt:"select_account"}}});
       if(error)throw error;
     }
-  }catch(err){setStatus(err.message||"Google linking could not start.");busy($("googleLink"),false,"Authorize with Google");}
+  }catch(err){
+    if(isNativePartnerApp&&isGoogleCredentialReauthFailure(err)){
+      try{await startPartnerGoogleBrowserFallback("link");return;}
+      catch(fallbackError){setStatus("Google account verification failed. Browser fallback also failed: "+(fallbackError.message||"Please retry."));}
+    }else setStatus(err.message||"Google linking could not start.");
+    busy($("googleLink"),false,"Authorize with Google");
+  }
 });
 $("loginGoogle").addEventListener("click",async()=>{
   busy($("loginGoogle"),true);
@@ -487,7 +505,13 @@ $("loginGoogle").addEventListener("click",async()=>{
       const {error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:partnerOAuthRedirect,queryParams:{prompt:"select_account"}}});
       if(error)throw error;
     }
-  }catch(err){setStatus(err.message||"Google sign-in could not start.");busy($("loginGoogle"),false,"Continue with Google (existing Partner)");}
+  }catch(err){
+    if(isNativePartnerApp&&isGoogleCredentialReauthFailure(err)){
+      try{await startPartnerGoogleBrowserFallback("login");return;}
+      catch(fallbackError){setStatus("Google account verification failed. Browser fallback also failed: "+(fallbackError.message||"Please retry."));}
+    }else setStatus(err.message||"Google sign-in could not start.");
+    busy($("loginGoogle"),false,"Continue with Google (existing Partner)");
+  }
 });
 // Android OAuth callback: exchange the PKCE code inside the Partner app, then route to Partner home.
 if(isNativePartnerApp){
