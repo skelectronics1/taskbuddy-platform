@@ -538,7 +538,7 @@ $("loginStep").addEventListener("submit",async e=>{
       credentials={email:identifier.toLowerCase(),password};
     }else{
       let phone=identifier.replace(/[\s()-]/g,"");
-      if(/^[6-9]\\d{9}$/.test(phone))phone="+91"+phone;
+      if(/^[6-9]\d{9}$/.test(phone))phone="+91"+phone;
       if(!/^\+[1-9]\d{7,14}$/.test(phone))throw new Error("Enter a valid email address or 10-digit Indian mobile number.");
       credentials={phone,password};
     }
