@@ -14,8 +14,12 @@ let adminLiveChannel=null,adminRefreshBusy=false,visibleAdminModules=new Set();
 async function refreshAdminLive(){
  if(adminRefreshBusy||workspace.hidden||!navigator.onLine)return;
  adminRefreshBusy=true;
- try{await loadModule(activeModule);moduleStatus.textContent+=" · Live refresh "+new Date().toLocaleTimeString();}
- finally{adminRefreshBusy=false;}
+ try{
+  // Realtime events are received in the background. Never re-render the active
+  // module here: doing so destroys search text, scroll position and open panels.
+  await supabase.auth.getSession();
+  moduleStatus.dataset.lastBackgroundSync=new Date().toISOString();
+ }finally{adminRefreshBusy=false;}
 }
 function startAdminLiveSync(){
  if(adminLiveChannel)supabase.removeChannel(adminLiveChannel);
@@ -653,7 +657,31 @@ $("admin-save-password").addEventListener("click",async()=>{
  await supabase.auth.signOut();loginPanel.hidden=false;showLoginView("login");say("Password updated. Sign in with your User ID and new password.");
 });
 logoutBtn.addEventListener("click",async()=>{if(adminNotifications){adminNotifications.destroy();adminNotifications=null;}await supabase.auth.signOut();if(widget){widget.destroy();widget=null;}if(adminLiveChannel){supabase.removeChannel(adminLiveChannel);adminLiveChannel=null;}workspace.hidden=true;say("Aap sign out ho gaye.");});
-$("admin-nav").addEventListener("click",e=>{const b=e.target.closest("[data-module]");if(b)loadModule(b.dataset.module);});
+let adminModuleStack=["overview"];
+function navigateAdminModule(name){
+ if(!name||name===activeModule)return;
+ adminModuleStack.push(name);
+ history.pushState({taskbuddyAdminModule:name},"",location.pathname+location.search);
+ loadModule(name);
+}
+function handleAdminBack(){
+ if(adminModuleStack.length>1){adminModuleStack.pop();loadModule(adminModuleStack[adminModuleStack.length-1]);}
+ else if(activeModule!=="overview"){adminModuleStack=["overview"];loadModule("overview");}
+}
+window.addEventListener("popstate",()=>{
+ if(adminModuleStack.length>1){adminModuleStack.pop();loadModule(adminModuleStack[adminModuleStack.length-1]);}
+ else if(activeModule!=="overview"){adminModuleStack=["overview"];loadModule("overview");}
+});
+$("admin-back-button")?.addEventListener("click",()=>{
+ if(adminModuleStack.length>1)history.back();
+ else handleAdminBack();
+});
+$("admin-home-button")?.addEventListener("click",()=>{
+ adminModuleStack=["overview"];
+ history.pushState({taskbuddyAdminModule:"overview"},"",location.pathname+location.search);
+ loadModule("overview");
+});
+$("admin-nav").addEventListener("click",e=>{const b=e.target.closest("[data-module]");if(b)navigateAdminModule(b.dataset.module);});
 const adminNavSearch=$("admin-nav-search");
 if(adminNavSearch)adminNavSearch.addEventListener("input",()=>{const q=adminNavSearch.value.trim().toLowerCase();document.querySelectorAll("#admin-nav [data-module]").forEach(b=>{const authorized=visibleAdminModules.has(b.dataset.module);b.hidden=!authorized||(!!q&&!((b.textContent||"").toLowerCase().includes(q)||(b.dataset.module||"").includes(q)));});document.querySelectorAll("#admin-nav details").forEach(folder=>{const visible=[...folder.querySelectorAll("[data-module]")].some(b=>!b.hidden);folder.hidden=!visible||(!!q&&!visible);if(q&&visible)folder.open=true;});});
 
