@@ -236,7 +236,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </div>
 <div id="status" class="status" role="status" aria-live="polite"></div>
 </section>
-<div class="foot">TaskBuddy Partner · Version 0.1.23</div>
+<div class="foot">TaskBuddy Partner · Version 0.1.26</div>
 </main>
 
 <script>
@@ -838,7 +838,7 @@ async function loadPartnerSupportForms(){
  supportHistory.hidden=!flags.partner_app||!flags.partner_support;
  feedbackHistory.hidden=!flags.partner_app||!flags.partner_feedback;
  if(!supportForm.dataset.bound){supportForm.dataset.bound="1";supportForm.addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(e.currentTarget),btn=e.submitter;btn.disabled=true;try{const {error}=await supabase.from("support_tickets").insert({requester_user_id:user.id,requester_role:"partner",subject:String(fd.get("subject")).trim(),description:String(fd.get("description")).trim()});if(error)throw error;e.currentTarget.reset();setStatus("Support request sent to TaskBuddy Support.","ok");await loadPartnerSupportForms();}catch(err){setStatus(err.message||"Support request failed.");}finally{btn.disabled=false;}});}
- if(!feedbackForm.dataset.bound){feedbackForm.dataset.bound="1";feedbackForm.addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(e.currentTarget),btn=e.submitter;btn.disabled=true;try{const {error}=await supabase.from("app_feedback").insert({reporter_user_id:user.id,reporter_role:"partner",app_version:"0.1.23",feature_area:"partner_app",feedback_type:"usability",details:String(fd.get("details")).trim()});if(error)throw error;e.currentTarget.reset();setStatus("Feedback submitted.","ok");await loadPartnerSupportForms();}catch(err){setStatus(err.message||"Feedback submission failed.");}finally{btn.disabled=false;}});}
+ if(!feedbackForm.dataset.bound){feedbackForm.dataset.bound="1";feedbackForm.addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(e.currentTarget),btn=e.submitter;btn.disabled=true;try{const {error}=await supabase.from("app_feedback").insert({reporter_user_id:user.id,reporter_role:"partner",app_version:"0.1.26",feature_area:"partner_app",feedback_type:"usability",details:String(fd.get("details")).trim()});if(error)throw error;e.currentTarget.reset();setStatus("Feedback submitted.","ok");await loadPartnerSupportForms();}catch(err){setStatus(err.message||"Feedback submission failed.");}finally{btn.disabled=false;}});}
  const [tickets,feedback]=await Promise.all([
   flags.partner_app&&flags.partner_support?supabase.from("support_tickets").select("id,subject,description,status,priority,created_at,updated_at").eq("requester_user_id",user.id).eq("requester_role","partner").order("created_at",{ascending:false}).limit(20):Promise.resolve({data:[],error:null}),
   flags.partner_app&&flags.partner_feedback?supabase.from("app_feedback").select("id,feedback_type,status,details,created_at,updated_at").eq("reporter_user_id",user.id).eq("reporter_role","partner").order("created_at",{ascending:false}).limit(20):Promise.resolve({data:[],error:null})
