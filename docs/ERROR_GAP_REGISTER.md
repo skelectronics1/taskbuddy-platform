@@ -109,7 +109,7 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Type:** Security finding
 - **Severity:** High (investigation); potential Critical if an effective unauthorized access path is confirmed
 - **Affected module:** `public.bookings`, `public.taskbuddy_payment_orders`, finance ledger and founder approvals
-- **Evidence/source:** Earlier read-only catalog scan reported direct `anon`/`authenticated` grants. The payment scanner was refined to avoid treating a grant alone as proof of exposure; RLS-enabled tables now surface grants as warnings and print policy metadata. Latest extended quality workflow's read-only catalog job passed after this refinement.
+- **Evidence/source:** Read-only CI job `49341822002` (job `151838918244`) successfully connected to the live database and reported WARNING grants for `public.bookings` and `public.taskbuddy_payment_orders`; RLS was enabled on both. It printed policy metadata: bookings SELECT is limited to the matching customer, assigned Partner with feature gates, Admin or `bookings.read` permission; booking INSERT checks customer ownership, no assigned Partner, requested/pending state and initial zeroed quote values; payment-order SELECT permits the matching `customer_user_id` or app-role Admin; finance-ledger SELECT is Admin-only. The scanner was refined to report grants as warnings rather than declaring a leak. The scan read catalog metadata only and explicitly read no payment rows, customer identities, credentials or provider payloads.
 - **Observed impact:** A grant may be constrained by RLS, but correctness depends on policy roles, commands, `USING`, `WITH CHECK`, ownership, views/functions and actual API access paths. A passing scanner job does not prove policy semantics safe.
 - **Required correction:** Review effective policies and grants with security evidence; verify customer/partner/admin access matrix; test cross-user reads/writes using non-owner roles. Propose least-privilege changes only if evidence confirms exposure.
 - **Acceptance tests:** Customer A cannot read/update Customer B's booking/payment rows; Partner can access only assigned/authorized records; anonymous cannot read protected data; admin access limited by approved role; server-only finance writes remain server-only.
@@ -146,6 +146,7 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Observed impact:** Green CI does not prove deployed web/API availability, authentication or booking endpoints are healthy.
 - **Required correction:** Add endpoint health probes and heartbeat freshness; keep independent monitoring work tracked under GAP-004.
 - **Acceptance tests:** Detect unavailable endpoint and stale deployment; distinguish app outage from CI outage; alert without writing to production.
+- **Dependencies:** Approved monitoring provider/account, endpoint allowlist, heartbeat endpoint and alert destination; recurring cost review.
 - **Status:** Open.
 
 ### GAP-012 — Real payment-provider end-to-end and financial lifecycle tests are not verified
@@ -159,15 +160,50 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Dependencies:** Provider sandbox credentials and isolated webhook endpoint. Any real financial action requires separate approval.
 - **Status:** Open.
 
+
+### GAP-013 — Duplicate Supabase migration version identifiers in repository
+- **Type:** Error / migration integrity risk
+- **Severity:** High
+- **Affected module:** Supabase schema migrations and deployment pipeline
+- **Evidence/source:** Extended Quality Scanner in workflow job `151842813728` reported three duplicate migration version groups: `20261212170000` (Cashfree sandbox payment orders and Partner granular feature gates), `20261212171000` (Admin-approved provider RC requirement and Partner offer privacy), and `20261212172000` (Customer quote approval and Partner acceptance guard). The scan counted 69 SQL migration files.
+- **Observed impact:** Duplicate version identifiers can make migration ordering/history ambiguous and may cause migration tooling to reject, misidentify or inconsistently apply migrations. Existing live migration history must be reconciled before any rename.
+- **Required correction:** Compare every duplicate file's SQL, repository history and live `supabase_migrations.schema_migrations` history; determine whether each migration is already applied and whether one or both files were intentionally bundled. Prepare a no-data-loss migration reconciliation plan. Do not rename/delete files until the live history and deployed schema are reconciled.
+- **Acceptance tests:** Unique version identifiers in repository; clean migration status against a disposable database; no migration omitted or applied twice; live history reconciles exactly; no destructive SQL.
+- **Dependencies:** Read-only live migration history, migration file diffs and isolated PostgreSQL/Supabase test environment. Any live migration action requires separate explicit approval.
+- **Status:** Open — three duplicate version groups confirmed by static scanner; remediation intentionally held pending history reconciliation.
+
+### GAP-014 — Edge Function JWT configuration is not explicit for three functions
+- **Type:** Security configuration warning
+- **Severity:** High (review); not a confirmed authentication bypass
+- **Affected module:** Payment webhook, payment API and Partner RC/KYC verification Edge Functions
+- **Evidence/source:** Master Scanner workflow job `151842813728` reported `PAYMENT_FUNCTION_CONFIG_MISSING` for the payment function configuration and `EDGE_FUNCTION_CONFIG_UNDECLARED` for `taskbuddy-cashfree-payments` and `taskbuddy-kyc-rc-verify`. Static checks cannot establish the deployed `verify_jwt` value or intended caller authentication.
+- **Observed impact:** Missing explicit configuration makes the intended JWT boundary ambiguous to maintainers and may conceal a mismatch between browser-authenticated endpoints and provider webhooks.
+- **Required correction:** Inspect each function's code, callers, webhook design and deployed Supabase function settings. Explicitly declare `verify_jwt` per function based on caller type: user-JWT endpoints must verify the user and enforce role/ownership server-side; external webhooks must authenticate with provider signature and replay/idempotency controls. Do not blindly set all functions to the same value.
+- **Acceptance tests:** User endpoint rejects missing/invalid JWT and unauthorized role; webhook rejects invalid signature/replay and validates amount/order binding; deployed settings match repository config; Deno type checks pass.
+- **Dependencies:** Supabase function config and deployment inspection, provider sandbox webhook fixtures. Any live function config change requires separate approval.
+- **Status:** Open — static configuration warning confirmed; deployed authentication behaviour not yet verified.
+
+### GAP-015 — Initial Gap Register validator exposed record-format defects
+- **Type:** Error / scanner self-test finding
+- **Severity:** Medium
+- **Affected module:** Error and Gap Register Integrity Scanner
+- **Evidence/source:** Workflow run `49342861816`, job `151842813728`, executed the new integrity scanner and found `GAP-010` status punctuation, missing Dependencies on `GAP-011`, and trailing punctuation in `GAP-011`/`GAP-012` status labels. This is a genuine validator/register compatibility defect, not an application outage.
+- **Observed impact:** Master Meta-Scanner correctly failed closed, preventing an inconsistent Gap Register from being reported as valid.
+- **Required correction:** Normalize terminal punctuation in severity/status labels, add missing dependency metadata, and retain a unit test for punctuation handling. Re-run register unit tests and Master Meta-Scanner.
+- **Acceptance tests:** Complete register passes; duplicate IDs, missing fields and invalid labels fail; punctuation-only differences are accepted; full scanner run passes.
+- **Dependencies:** None; branch-only code and documentation.
+- **Status:** In progress — parser and unit-test fixes committed; full CI verification pending.
+
 ---
 
 ## Verified current positives (do not list as open errors)
 
-As of latest observed branch-head workflow `19841c0335989c0baa9944d9582d213000a2cb83`:
+As of verified workflow run `49341822002` on commit `19841c0335989c0baa9944d9582d213000a2cb83` (earlier than the new Gap Register scanner commits):
 - Extended quality gates: **success** — scanner coordinator tests, dry-run, all registered local scanners, Customer/Partner/Founder web builds, Edge Function TypeScript checks and read-only DB catalog step passed.
 - Security checks: **success** — dependency audit, Trivy, ClamAV repository scan, CodeQL and secret scanning passed.
 - Public table privilege hardening regression: **success** — disposable PostgreSQL fixture only.
-- Android APK workflow: **in progress/queued at last inspection**; not yet counted as passed.
+- Android APK workflow: Customer APK build reached successful APK build/name steps, but the full three-app artifact upload, malware scan and installation verification were not confirmed.
+- New Gap Register integrity scanner: first execution correctly failed on the record-format defects listed in GAP-015. Parser/tests and register corrections are underway; do not count this scanner as passed until a later branch-head workflow succeeds.
 - The previous payment-catalog direct-grant Critical classification was refined; policy semantics are still subject to GAP-008 review.
 
 ## Update protocol
