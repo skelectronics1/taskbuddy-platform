@@ -10,7 +10,7 @@ export async function renderScannerCenter({supabase,content,moduleStatus,role,pe
     ["payment-catalog","Payment Catalog Scanner","Quality workflow"],["security-ci","Security / Supply-chain Scanner","Security workflow"],
     ["watchtower","Scheduled Watchtower (partial)","Scheduled only — no manual run"],["ui-device-e2e","Android UI / Device E2E","Planned — not implemented"],
     ["external-sentinel","External Sentinel","Not implemented"],["performance-load","Performance / Load Scanner","Not implemented"],
-    ["upload-malware-quarantine","Upload Malware Quarantine","Not implemented"],["speed-booster","Speed Booster","Not implemented"]
+    ["upload-malware-quarantine","Upload Malware Quarantine","Not implemented"],["speed-booster","Speed Booster","Implemented · read-only performance profile"]
   ];
   content.innerHTML = `
     <h3>Master Scanner Control Center</h3>
@@ -30,7 +30,7 @@ export async function renderScannerCenter({supabase,content,moduleStatus,role,pe
       ${scanners.map(([id,name,group]) => `<tr><td>${esc(name)}</td><td>${esc(group)}</td><td>${["Quality workflow","Security workflow"].includes(group) && canControl ? `<button type="button" data-scanner-run="${esc(id)}">Run workflow</button>` : "—"}</td></tr>`).join("")}
     </tbody></table></div>
     <h3 style="margin-top:18px">Recent Workflow Runs</h3><div id="scanner-workflows" class="admin-muted">Not loaded.</div>
-    <p class="admin-muted">Auto-Monitoring: scheduled CI checks exist, but the Admin pause/resume switch and persistent monitoring configuration are not connected yet. External Sentinel and Speed Booster are not operational yet.</p>`;
+    <p class="admin-muted">Auto-Monitoring: scheduled CI checks exist, but the Admin pause/resume switch and persistent monitoring configuration are not connected yet. External Sentinel, Android device E2E, load/stress testing and upload malware quarantine remain unavailable. Speed Booster performs static payload profiling only; real-device timing is still required.</p>`;
   const message = content.querySelector("#scanner-message");
   const workflows = content.querySelector("#scanner-workflows");
   async function call(action, extra={}) {
