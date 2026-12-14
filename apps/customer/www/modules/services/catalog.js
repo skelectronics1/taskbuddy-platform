@@ -7,7 +7,7 @@ function node(tag, className, text) {
   return el;
 }
 
-export function mountServiceCatalog({ grid, search, selection, onContinue }) {
+export function mountServiceCatalog({ grid, search, selection, onSelect, onContinue }) {
   if(!grid) throw new Error("Customer service grid is missing.");
   let currentCategory=null;
   let currentGuide=null;
@@ -53,7 +53,7 @@ export function mountServiceCatalog({ grid, search, selection, onContinue }) {
     specific.append(label,field);
     const actions=node("div","tb-service-detail-actions");
     const close=node("button","tb-button-quiet","Back to services");
-    close.type="button";close.addEventListener("click",()=>{detail.classList.add("hidden");grid.querySelectorAll(".service-card").forEach(x=>x.classList.remove("selected"));currentCategory=null;currentGuide=null;});
+    close.type="button";close.addEventListener("click",()=>{detail.classList.add("hidden");grid.querySelectorAll(".service-card").forEach(x=>x.classList.remove("selected"));currentCategory=null;currentGuide=null;selectedCategoryAllowed=false;onSelect?.(null,null);});
     const next=node("button","tb-button-primary",!category.id?"Not launched yet":!bookingEnabled?"Bookings are paused":categoryAllowed?"Continue to booking":"Not available in your area yet");
     next.type="button";next.disabled=!category.id||!bookingEnabled||!categoryAllowed;
     next.addEventListener("click",()=>{
@@ -92,6 +92,7 @@ export function mountServiceCatalog({ grid, search, selection, onContinue }) {
         node("span","tb-service-card-footer",!category.id?"Preview · Not launched":bookingEnabled&&allowedCategoryIds.has(category.id)?"View service details →":bookingEnabled?"Not available in your area yet":"Bookings paused")
       );
       card.addEventListener("click",()=>{
+        onSelect?.(category,guide);
         currentCategory=category;
         currentGuide=guide;
         selectedCategoryAllowed=allowedCategoryIds.has(category.id);
