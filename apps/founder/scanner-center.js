@@ -10,9 +10,9 @@ const SCANNERS = [
   ["security-ci","Security / Supply-chain Scanner","Implemented · Security workflow","security"],
   ["watchtower","Scheduled Watchtower","Partial · scheduled workflow health only","security"],
   ["speed-booster","Speed Booster","Implemented · static payload profiler only","quality"],
-  ["external-sentinel","External Sentinel","Not available · independent monitor and alert route needed",null],
-  ["performance-load","Performance / Load Scanner","Not available · controlled benchmark worker and target required",null],
-  ["upload-malware-quarantine","Upload Malware Quarantine","Not available · private quarantine lifecycle and worker required",null],
+  ["external-sentinel","External Sentinel","Runner prepared · configure endpoints and independent alert route",null],
+  ["performance-load","Performance / Load Scanner","Guarded runner prepared · configure approved staging target",null],
+  ["upload-malware-quarantine","Upload Malware Quarantine","Staging scanner prepared · production Storage quarantine integration pending",null],
   ["ui-device-e2e","Android UI / Device E2E","Not available · instrumented emulator/device suite required",null]
 ];
 const ACTIVE = new Set(["queued","in_progress","waiting","requested"]);
