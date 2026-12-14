@@ -62,6 +62,10 @@ begin
   ) then
     raise exception 'Booking completion OTP guard is missing';
   end if;
+  if position('extensions.hmac' in pg_get_functiondef('private.taskbuddy_create_booking_otp(uuid,text)'::regprocedure)) = 0
+     or position('extensions.hmac' in pg_get_functiondef('public.taskbuddy_booking_otp_verify(uuid,text,uuid,text)'::regprocedure)) = 0 then
+    raise exception 'OTP hashes must use the keyed HMAC-SHA256 function';
+  end if;
   if not exists (
     select 1 from vault.decrypted_secrets where name='taskbuddy_booking_otp_key'
   ) then
