@@ -3,14 +3,14 @@ name: Booking OTP validation
 on:
   pull_request:
     paths:
-      - 'supabase/functions/taskbuddy-booking-start/**'
-      - 'supabase/functions/taskbuddy-booking-completion/**'
+      - 'supabase/functions/taskbuddy-booking-start-v2/**'
+      - 'supabase/functions/taskbuddy-booking-completion-v2/**'
       - 'supabase/migrations/*booking_otp*.sql'
       - 'supabase/tests/booking_otp_security.test.sql'
   push:
     paths:
-      - 'supabase/functions/taskbuddy-booking-start/**'
-      - 'supabase/functions/taskbuddy-booking-completion/**'
+      - 'supabase/functions/taskbuddy-booking-start-v2/**'
+      - 'supabase/functions/taskbuddy-booking-completion-v2/**'
       - 'supabase/migrations/*booking_otp*.sql'
       - 'supabase/tests/booking_otp_security.test.sql'
 
@@ -29,4 +29,4 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check booking start and completion functions
-        run: deno check --node-modules-dir=auto supabase/functions/taskbuddy-booking-start/index.ts supabase/functions/taskbuddy-booking-completion/index.ts
+        run: deno check --node-modules-dir=auto supabase/functions/taskbuddy-booking-start-v2/index.ts supabase/functions/taskbuddy-booking-completion-v2/index.ts
