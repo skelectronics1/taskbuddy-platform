@@ -1,3 +1,4 @@
+/** Stage-aware, non-expiring booking OTP adapter. */
 export async function getCustomerBookingStartOtp({supabase,bookingId}) {
   if(!supabase||!bookingId)throw new Error("A valid booking is required.");
   const {data,error}=await supabase.functions.invoke("taskbuddy-booking-start",{
