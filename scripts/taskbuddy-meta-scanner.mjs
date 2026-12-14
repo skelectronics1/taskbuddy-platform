@@ -24,6 +24,8 @@ console.log("Registry version: " + registry.version);
 for (const scanner of registry.scanners) {
   if (scanner.status !== "implemented") {
     console.log("[NOT-AVAILABLE] " + scanner.id + ": " + scanner.status + " — " + scanner.note);
+  } else if (!scanner.run) {
+    console.log("[EXTERNAL/CI] " + scanner.id + ": " + scanner.note);
   }
 }
 
