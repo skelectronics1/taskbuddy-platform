@@ -68,3 +68,31 @@ from findings
 order by case severity when 'critical' then 1 when 'warning' then 2 else 3 end, check_id, object_name;
 
 \echo 'End of read-only scan. Findings require human review; no automatic remediation is performed.'
+
+-- Fail CI for critical exposure patterns so the workflow alert job is activated.
+-- This block reads catalogs only and raises an exception; it does not mutate data.
+do $$
+begin
+  if exists (
+    select 1
+    from pg_class c
+    join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='public' and c.relkind='r' and not c.relrowsecurity
+  ) then
+    raise exception 'Critical database scan finding: public table with RLS disabled.';
+  end if;
+
+  if exists (
+    select 1
+    from pg_proc p
+    join pg_namespace n on n.oid=p.pronamespace
+    cross join lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+    left join pg_roles gr on gr.oid=a.grantee
+    where n.nspname='public' and p.prosecdef
+      and a.privilege_type='EXECUTE'
+      and (a.grantee=0 or gr.rolname in ('anon','authenticated'))
+  ) then
+    raise exception 'Critical database scan finding: SECURITY DEFINER function executable by PUBLIC/anon/authenticated.';
+  end if;
+end
+$$;
