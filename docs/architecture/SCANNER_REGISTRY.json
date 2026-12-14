@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "description": "Canonical registry for TaskBuddy scanner orchestration. 'implemented' means a runnable repository scanner exists; 'planned' is not counted as coverage.",
+  "scanners": [
+    {
+      "id": "repository-doctor",
+      "name": "TaskBuddy Doctor",
+      "status": "implemented",
+      "entrypoint": "scripts/taskbuddy-doctor.mjs",
+      "command": "node",
+      "args": [
+        "scripts/taskbuddy-doctor.mjs"
+      ],
+      "defaultRun": true,
+      "note": ""
+    },
+    {
+      "id": "quality-gates",
+      "name": "Extended Quality Scanner",
+      "status": "implemented",
+      "entrypoint": "scripts/taskbuddy-quality-scan.mjs",
+      "command": "node",
+      "args": [
+        "scripts/taskbuddy-quality-scan.mjs"
+      ],
+      "defaultRun": true,
+      "note": ""
+    },
+    {
+      "id": "payment-safety",
+      "name": "Payment Safety Scanner",
+      "status": "implemented",
+      "entrypoint": "scripts/taskbuddy-payment-safety-scan.mjs",
+      "command": "node",
+      "args": [
+        "scripts/taskbuddy-payment-safety-scan.mjs"
+      ],
+      "defaultRun": true,
+      "note": "Static source-pattern checks only; provider E2E is separate."
+    },
+    {
+      "id": "supabase-connection",
+      "name": "Supabase Connection Configuration Scanner",
+      "status": "implemented",
+      "entrypoint": "scripts/taskbuddy-connection-scan.mjs",
+      "command": "node",
+      "args": [
+        "scripts/taskbuddy-connection-scan.mjs"
+      ],
+      "defaultRun": true,
+      "note": "Static configuration checks only; live connectivity is separate."
+    },
+    {
+      "id": "database-catalog",
+      "name": "Database Catalog Scanner",
+      "status": "implemented",
+      "entrypoint": "scripts/taskbuddy-database-scan.sql",
+      "run": false,
+      "defaultRun": false,
+      "note": "SQL scanner; runs only in CI when SUPABASE_DB_URL secret exists."
+    },
+    {
+      "id": "payment-catalog",
+      "name": "Payment Catalog Scanner",
+      "status": "implemented",
+      "entrypoint": "scripts/taskbuddy-payment-catalog-scan.sql",
+      "run": false,
+      "defaultRun": false,
+      "note": "SQL scanner; runs only in CI when SUPABASE_DB_URL secret exists."
+    },
+    {
+      "id": "security-ci",
+      "name": "Security / Supply-chain / APK Malware Scans",
+      "status": "implemented",
+      "entrypoint": ".github/workflows/security.yml",
+      "run": false,
+      "defaultRun": false,
+      "note": "Runs in GitHub Actions workflow; not executed from local Meta-Scanner."
+    },
+    {
+      "id": "ui-device-e2e",
+      "name": "Screen / Button / Navigation / Device E2E",
+      "status": "planned",
+      "note": "Requires instrumented Android emulator/device test suite and stable test accounts."
+    },
+    {
+      "id": "performance-load",
+      "name": "Performance / Load / Stress",
+      "status": "planned",
+      "note": "Requires benchmark baselines and controlled test environment."
+    },
+    {
+      "id": "upload-malware-quarantine",
+      "name": "Uploaded File Malware Quarantine",
+      "status": "planned",
+      "note": "Requires private quarantine, server-side scanner worker and safe promotion lifecycle."
+    },
+    {
+      "id": "watchtower",
+      "name": "Independent Watchtower",
+      "status": "planned",
+      "note": "Independent process and heartbeat verification not yet deployed."
+    },
+    {
+      "id": "external-sentinel",
+      "name": "External Sentinel",
+      "status": "planned",
+      "note": "Independent external monitor and alternate alert route not yet deployed."
+    },
+    {
+      "id": "admin-command-center",
+      "name": "Admin Scanner Command Center",
+      "status": "planned",
+      "note": "Secure Admin-only backend orchestration and UI controls not yet wired."
+    },
+    {
+      "id": "speed-booster",
+      "name": "Speed Booster",
+      "status": "planned",
+      "note": "Benchmark-first optimization recommendations; no automatic production tuning."
+    }
+  ]
+}
