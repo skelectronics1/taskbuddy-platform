@@ -137,3 +137,45 @@ jobs:
               const created = await github.rest.issues.create({ ...context.repo, title, body });
               core.info("Created security alert issue #" + created.data.number);
             }
+
+  independent-scanner-watchtower:
+    name: Independent Watchtower — verify scanner workflows are alive
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      issues: write
+      contents: read
+    steps:
+      - name: Verify recent quality and security workflow executions
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const expected = ["taskbuddy-quality-gates.yml", "security.yml"];
+            const cutoff = Date.now() - 26 * 60 * 60 * 1000;
+            const problems = [];
+            for (const workflow_id of expected) {
+              const runs = await github.rest.actions.listWorkflowRuns({
+                ...context.repo, workflow_id, branch: "rules-alignment-implementation", per_page: 20
+              });
+              const recent = runs.data.workflow_runs.filter(r => new Date(r.created_at).getTime() >= cutoff);
+              if (!recent.length) {
+                problems.push(workflow_id + ": no run observed in the last 26 hours");
+                continue;
+              }
+              const latest = recent[0];
+              if (latest.status !== "completed" || latest.conclusion !== "success") {
+                problems.push(workflow_id + ": latest run status=" + latest.status + ", conclusion=" + latest.conclusion + ", run=" + latest.html_url);
+              }
+            }
+            if (problems.length) {
+              const title = "[TaskBuddy Watchtower] Scanner monitoring gap or failure";
+              const body = ["Independent Watchtower detected a scanner workflow gap/failure.", "", ...problems, "", "This monitor verifies GitHub workflow activity only; it does not prove live app, database, payment provider or device health."].join("\\n");
+              const open = await github.rest.issues.listForRepo({ ...context.repo, state: "open", per_page: 100 });
+              const existing = open.data.find(i => i.title === title);
+              if (existing) await github.rest.issues.update({ ...context.repo, issue_number: existing.number, body });
+              else await github.rest.issues.create({ ...context.repo, title, body });
+              core.setFailed("Watchtower detected a scanner workflow monitoring gap/failure.");
+            } else {
+              core.info("Watchtower verified recent successful quality and security workflow runs.");
+            }
