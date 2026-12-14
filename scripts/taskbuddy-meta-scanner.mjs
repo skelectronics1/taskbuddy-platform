@@ -39,7 +39,7 @@ for (const scanner of requested) {
   console.log("\n[RUN] " + scanner.name);
   const command = scanner.command || "node";
   const args = scanner.args || [scanner.entrypoint];
-  const run = spawnSync(command, args, { cwd: root, stdio: "inherit", env: process.env });
+  const run = spawnSync(command, args, { cwd: root, stdio: "inherit", env: process.env, timeout: 10 * 60 * 1000 });
   const status = run.status === 0 ? "passed" : "failed";
   results.push({ id: scanner.id, status, exitCode: run.status, signal: run.signal || null });
   if (status === "passed") console.log("[PASS] " + scanner.id);
