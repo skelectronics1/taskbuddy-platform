@@ -515,3 +515,19 @@ No Admin UI redesign, production deployment, live database change or PR merge wa
 - **Verified:** On commit `4f1bb63ea74ea729dd061fd4068e2df503fa358d`, TaskBuddy extended quality gates completed successfully: extended scanner PASS, Doctor PASS, Customer/Partner/Founder web builds PASS, and all Supabase Edge Function Deno type-checks PASS.
 - Security checks and Android APK workflows are separate from that quality-gate run. They must be checked on the final branch head before describing the overall validation as complete.
 - Branch-only. No production deployment, live database mutation, PR merge or Admin UI redesign.
+
+
+## W — Continuous Database, Security, Malware and Runtime Alert Monitoring
+
+**Status: Implemented on `rules-alignment-implementation` branch; final CI verification pending. Daily read-only Supabase monitor created and active.**
+
+1. Added `scripts/taskbuddy-database-scan.sql`, a read-only PostgreSQL catalog scanner for public RLS gaps, missing primary keys, RLS-enabled/no-policy tables (informational pending grants review), and SECURITY DEFINER functions executable by PUBLIC/anon/authenticated. It never reads application row data or changes schema/data/policies.
+2. Extended the quality workflow to run on pull requests, branch pushes, manual dispatch and daily schedule. It includes the optional live PostgreSQL catalog scan when the masked GitHub Actions secret `SUPABASE_DB_URL` is configured. No database password or service key is committed.
+3. Extended the security workflow with daily Trivy filesystem vulnerability/misconfiguration/secret scanning and ClamAV malware-signature scanning of tracked repository files, while retaining CodeQL, Gitleaks and npm audit.
+4. Both CI workflows create or refresh a deduplicated GitHub issue when a scanner job fails, including the exact commit and workflow-run link. GitHub notification delivery depends on repository watch/notification settings.
+5. Created a daily read-only TaskBuddy Database & Security Monitor in the user's Asia/Kolkata timezone (08:00 target). It checks live Supabase Advisors, health, logs, migration history and aggregate runtime error diagnostics, and alerts this conversation on critical/high or new recurring findings. It performs no writes.
+6. Updated `taskbuddy-error-ingest`: after storing an error/critical event, it attempts a deduplicated high/critical notification for verified Founder Admin users through the existing `taskbuddy_notifications` Realtime inbox. Alert-routing failure does not discard the stored diagnostic event. Selecting the notification opens Admin Technical Diagnostics. Warnings remain in diagnostics without notification noise.
+7. Live read-only Supabase review found the project ACTIVE_HEALTHY on PostgreSQL 17.12.0.002. Current Advisor findings include leaked-password protection disabled (security warning), 15 multiple-permissive-policy performance warnings, 8 RLS-enabled/no-policy informational tables, 26 unindexed foreign keys, and 33 unused indexes. These require context-aware review; no policies/indexes/Auth settings were changed. A catalog query found 0 public tables with RLS disabled, 0 public tables without primary keys, and 11 public SECURITY DEFINER functions requiring per-function EXECUTE-grant review.
+8. Existing central diagnostics currently show a small set of Customer signup permission/not-found warnings; aggregate event metadata only was inspected. No user PII or diagnostic stack contents were exposed.
+
+**Boundaries:** Trivy and ClamAV are repository scanners, not complete endpoint antivirus. Closed-app mobile push/SMS/WhatsApp delivery is not yet configured. Instant runtime alerting requires the updated Edge Function to be deployed and the Founder Admin to have network/session connectivity. The optional live SQL CI scan requires the masked `SUPABASE_DB_URL` secret. No live DB writes, production deployment, merge, policy changes, or Admin UI redesign were performed.
