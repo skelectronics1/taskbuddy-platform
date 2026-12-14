@@ -16,14 +16,14 @@
 - [ ] Select and pin frontend framework/toolchain.
 - [ ] Configure monorepo workspace, formatting, linting, type checking and CI.
 - [x] Confirm Customer and Partner distribution: Google Play Store + direct APK.
-- [x] Confirm all three roles are Android apps only; no websites or browser dashboards.
+- [x] Confirm Customer and Partner Android apps plus private Founder/Admin Android app and private Founder/Admin website; no public Customer/Partner websites.
 - [ ] Select and validate private/restricted Admin app distribution route; never publicly discoverable.
 - [ ] Complete separate Customer, Partner, and private Founder/Admin Android apps.
 - [ ] Complete authorized Founder/Admin modules, reports, controls and SAARTHI Business Manager in the private Android app.
 - [ ] Add safe environment configuration and secret scanning.
 - [ ] Add automated build/test pipeline.
 
-**Exit:** All three apps build independently; CI catches type, lint and test failures.
+**Exit:** All three Android apps build independently; the private Founder/Admin website is access-controlled and separately verified. CI catches type, lint and test failures.
 
 ## Phase 2 — New Supabase foundation
 - [ ] Owner creates a new independent Supabase project.
@@ -108,14 +108,14 @@
 
 ## Confirmed platform delivery constraint
 
-See [Platform Delivery Decision](product/PLATFORM_DELIVERY_DECISION.md). Customer, Partner, and private Founder/Admin are Android apps only. No website or browser dashboard is to be built or deployed. All apps share one backend with role-based access. Do not mark app delivery complete until Android builds and real-device checks pass.
+See [Platform Delivery Decision](product/PLATFORM_DELIVERY_DECISION.md). Customer and Partner are Android apps; Founder/Admin has a private Android app and a private Admin website. No public Customer/Partner websites. All apps and the private Admin website share one backend with role-based access. Android APKs are the current priority; Admin website delivery follows later/manual. Do not mark app delivery complete until Android builds and real-device checks pass, and do not mark the Admin website complete until access-control and signed-out tests pass.
 
 
 ## First implementation sequence (approved direction; no production data changes)
 1. Read-only audit of current Customer app, auth hook, migrations, Supabase project and deployment configuration.
 2. Choose and document the Android/web technology after checking compatibility with the existing HTML/CSS/JS Customer shell and required native location capabilities.
 3. Build app shells and shared authenticated domain layer without enabling new production data collection.
-4. Build Customer flows, then Partner flows, then unified private Admin app and website.
+4. Build Customer flows, then Partner flows, then unified private Admin app; complete the private Admin website in the later/manual delivery phase.
 5. Add telemetry, role-isolated SAARTHI assistants and Admin Business Manager only after event contracts, access rules and retention are approved.
 6. Run Android build, security, RLS, role-isolation and real-device tests; Owner approves app releases.
 
@@ -138,3 +138,8 @@ See [Platform Delivery Decision](product/PLATFORM_DELIVERY_DECISION.md). Custome
 - [ ] Complete security, privacy, accessibility, performance and release checks.
 
 The initial Partner/Admin screens are non-functional shells. No production app publishing is claimed.
+
+
+## Delivery scope correction — 15 December 2026
+
+The older Android-only/no-website statements in this roadmap are superseded. The authoritative delivery scope is Customer Android app, Partner Android app, private Founder/Admin Android app, and private Founder/Admin website. Customer/Partner public websites are excluded. Current sequence is Android APKs first and private Admin website later/manual. This correction does not authorize a live deployment; explicit approval and verified release/access-control evidence remain mandatory.
