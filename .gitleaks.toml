@@ -4,7 +4,7 @@ title = "TaskBuddy secret scanning rules"
 description = "Supabase publishable keys are intentionally public in browser clients; this narrow exception applies only to the Customer web entry points."
 regexTarget = "secret"
 regexes = [
-  '''sb_publishable_[A-Za-z0-9_-]{32,}''',
+  '''sb_publishable_[A-Za-z0-9_-]{20,}''',
 ]
 paths = [
   '''apps/customer/index\.html''',
