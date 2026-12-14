@@ -7,16 +7,16 @@
   },
   "apps": {
     "customer": {
-      "version": "0.1.17",
-      "versionCode": 18,
+      "version": "0.1.18",
+      "versionCode": 19,
       "platform": "Android",
-      "releaseNotes": "Fix native Google account authorization bundle loading in the Android app."
+      "releaseNotes": "Use standard Google Credential Manager selection and fall back to secure Supabase browser OAuth when native account reauthentication fails."
     },
     "partner": {
-      "version": "0.1.19",
-      "versionCode": 20,
+      "version": "0.1.20",
+      "versionCode": 21,
       "platform": "Android",
-      "releaseNotes": "New TaskBuddy brand identity, secure account directory integration and partner experience refresh."
+      "releaseNotes": "Align Google Credential Manager account selection and add secure Supabase browser OAuth fallback for native reauthentication failures."
     },
     "founderAdmin": {
       "version": "0.2.21",

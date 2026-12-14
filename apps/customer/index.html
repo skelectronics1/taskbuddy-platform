@@ -278,6 +278,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       ? "taskbuddy://auth/callback"
       : "https://taskbuddy-customer.pages.dev/";
 
+    function isGoogleCredentialReauthFailure(err) {
+      const message = String(err?.message || err?.errorMessage || err || "");
+      return /\[16\]|account reauth failed/i.test(message);
+    }
+    async function startCustomerGoogleBrowserFallback(mode) {
+      const options = { redirectTo: customerOAuthRedirect, queryParams: { prompt: "select_account", access_type: "offline" } };
+      const result = mode === "link"
+        ? await supabase.auth.linkIdentity({ provider: "google", options })
+        : await supabase.auth.signInWithOAuth({ provider: "google", options });
+      if (result.error) throw result.error;
+      status("Native Google account verification could not complete. Continuing with secure Google browser sign-in…", "ok");
+    }
+
     const $ = (id) => document.getElementById(id);
     // Phone OTP delivery is handled by the Supabase Auth Send SMS Hook (APITxT).
     const steps = ["phoneForm","otpForm","profileForm","googleStep","loginStep","signedIn","complete","dashboard"];
@@ -939,7 +952,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           });
           if(error) throw error;
         }
-      } catch(err){ status(err.message || "Google authorization could not start."); busy(b,false,"Authorize with Google"); }
+      } catch(err){
+        if (isNativeCustomerApp && isGoogleCredentialReauthFailure(err)) {
+          try { await startCustomerGoogleBrowserFallback("link"); return; }
+          catch(fallbackError) { status("Google account verification failed. Browser fallback also failed: " + (fallbackError.message || "Please retry.")); }
+        } else status(err.message || "Google authorization could not start.");
+        busy(b,false,"Authorize with Google");
+      }
     });
 
     $("loginGoogle").addEventListener("click",async()=>{
@@ -955,7 +974,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           });
           if(error) throw error;
         }
-      } catch(err){ status(err.message || "Google sign-in could not start."); busy(b,false,"Continue with Google"); }
+      } catch(err){
+        if (isNativeCustomerApp && isGoogleCredentialReauthFailure(err)) {
+          try { await startCustomerGoogleBrowserFallback("login"); return; }
+          catch(fallbackError) { status("Google account verification failed. Browser fallback also failed: " + (fallbackError.message || "Please retry.")); }
+        } else status(err.message || "Google sign-in could not start.");
+        busy(b,false,"Continue with Google");
+      }
     });
 
     // Native Android receives the browser OAuth callback through the TaskBuddy app link.
