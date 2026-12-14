@@ -484,3 +484,16 @@ Updated `scripts/taskbuddy-doctor.mjs` to validate that indexed source/backend p
 - Added `repository-doctor` to the feature ownership index and documented scan coverage/limitations in the Debugging Playbook.
 - **Coverage limitation:** static JS syntax scan does not parse TypeScript/Deno source, execute workflows, inspect every SQL semantic issue, or test live providers/devices. Authenticated runtime telemetry cannot guarantee capture before login or when the diagnostics endpoint/network itself is unavailable. CI security tools, SQL regression tests, Edge Function logs and real device/E2E tests remain necessary.
 - Branch-only; no production deploy, live database change, PR merge, or Admin visual redesign.
+
+
+## V — Extended Quality Scanners and Safe Error-to-Code Repair Workflow
+
+**Status: Implemented on `rules-alignment-implementation` branch only; CI verification pending.**
+
+Added a read-only extended scanner at `scripts/taskbuddy-quality-scan.mjs` and the `npm run quality:scan` command. It checks relative local imports across supported JS/TS source, local script and stylesheet references in Customer/Partner/Founder HTML entry points, feature ownership index structure/path existence, and SQL migration empty-file/duplicate-version hygiene.
+
+Added `.github/workflows/taskbuddy-quality-gates.yml` to run the extended scanner, existing Doctor, Customer/Partner/Founder web builds, and Deno type-checking for every Supabase Edge Function `index.ts`. Existing CodeQL, Gitleaks and npm dependency audit remain separate security gates. Added `docs/architecture/QUALITY_GATES.md`, updated the module-isolation standard and debugging playbook, and registered the scanner in the feature ownership index.
+
+**Safety and limitations:** These checks report findings; they do not auto-edit code, apply SQL migrations, alter live Supabase, merge PRs or deploy production. Migration hygiene is not PostgreSQL semantic validation. Deno checks do not verify live secrets/provider behavior. Device, offline, pre-login and real OTP/payment/booking E2E tests remain separate. A passing scan is not a guarantee of defect-free software. Feature-level fault isolation still requires incremental implementation and regression evidence.
+
+No Admin UI redesign, production deployment, live database change or PR merge was performed.
