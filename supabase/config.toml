@@ -36,7 +36,13 @@ verify_jwt = true
 [functions.taskbuddy-booking-start]
 verify_jwt = true
 
+[functions.taskbuddy-booking-start-v2]
+verify_jwt = true
+
 [functions.taskbuddy-booking-completion]
+verify_jwt = true
+
+[functions.taskbuddy-booking-completion-v2]
 verify_jwt = true
 
 [functions.taskbuddy-partner-offers]
