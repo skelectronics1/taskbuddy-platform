@@ -1,4 +1,4 @@
-import { getServiceGuide } from "./service-guides.js";
+import { getServiceGuide, getServiceCatalogPreview } from "./service-guides.js";
 
 function node(tag, className, text) {
   const el=document.createElement(tag);
@@ -67,10 +67,10 @@ export function mountServiceCatalog({ grid, search, selection, onContinue }) {
   }
 
   function render(categories=[],allowedCategoryIds=new Set(),isBookingEnabled=false) {
-    const previouslySelectedId=currentCategory?.id||null;
+    const previouslySelectedKey=currentCategory?(currentCategory.id||currentCategory.slug):null;
     const previousDetails=detail.querySelector("#tbServiceSpecificDetails")?.value||"";
     bookingEnabled=!!isBookingEnabled;
-    available=(categories||[]);
+    available=(categories?.length ? categories : getServiceCatalogPreview());
     grid.replaceChildren();
     if(!available.length){
       const empty=node("div","tb-service-empty");
@@ -82,7 +82,8 @@ export function mountServiceCatalog({ grid, search, selection, onContinue }) {
       const card=node("button","service-card tb-service-card");
       card.type="button";
       card.dataset.service=category.name||"";
-      card.dataset.categoryId=category.id;
+      card.dataset.categoryId=category.id||"";
+      card.dataset.categoryKey=category.id||category.slug||"";
       card.dataset.slug=category.slug||"";
       card.append(
         node("span","tb-service-icon",guide.icon),
@@ -101,14 +102,14 @@ export function mountServiceCatalog({ grid, search, selection, onContinue }) {
       });
       grid.append(card);
     });
-    if(previouslySelectedId){
-      const stillAvailable=available.find(x=>x.id===previouslySelectedId);
+    if(previouslySelectedKey){
+      const stillAvailable=available.find(x=>(x.id||x.slug)===previouslySelectedKey);
       if(stillAvailable){
         currentCategory=stillAvailable;
         currentGuide=getServiceGuide(stillAvailable);
-        const selectedCard=[...grid.querySelectorAll(".service-card")].find(card=>card.dataset.categoryId===previouslySelectedId);
+        const selectedCard=[...grid.querySelectorAll(".service-card")].find(card=>card.dataset.categoryKey===previouslySelectedKey);
         selectedCard?.classList.add("selected");
-        renderDetail(currentCategory,currentGuide,allowedCategoryIds.has(previouslySelectedId));
+        renderDetail(currentCategory,currentGuide,!!stillAvailable.id&&allowedCategoryIds.has(stillAvailable.id));
         const detailField=detail.querySelector("#tbServiceSpecificDetails");
         if(detailField)detailField.value=previousDetails;
       }else{
@@ -122,7 +123,7 @@ export function mountServiceCatalog({ grid, search, selection, onContinue }) {
       selection.append(heading,copy);
     }
     if(search)filter(search.value);
-    return available.length;
+    return available.filter(category=>!!category.id&&allowedCategoryIds.has(category.id)).length;
   }
 
   function filter(query="") {
