@@ -453,3 +453,14 @@ No SOS/rating tables, storage buckets, policies, or UI were created in this audi
 - Correction: preserve the existing profile mutation and authorization/RLS path; explicitly distinguish failure before save from failure after save. After a successful status mutation, report audit failure and warn against blind retry; separately report list-refresh failure while confirming the status mutation was already saved. No additional permissions or database changes were introduced.
 - Verification status: exact source/www copies updated from the same original blob; static/CI validation pending for this commit. This is an operator-facing mitigation only, not transactional mutation-plus-audit atomicity. A server-side transaction/RPC or durable staged audit workflow remains the proper full correction.
 - Governance: no Partner eligibility, activation policy, suspension threshold, or onboarding requirement changed. No live database, `main`, or deployed application was changed.
+
+
+## T — Founder/Admin Support, Feedback, Alerts & Diagnostics: Save-State Messaging Hotfix
+
+**Status: Implemented on `rules-alignment-implementation` branch only; production and `main` unchanged.**
+
+A focused review found five Founder/Admin mutation handlers where a database update or message insert could succeed, but a subsequent audit-log failure was only written to the browser console while the UI still showed ordinary success. A list-refresh failure could also fall into the generic error handler and misleadingly imply that the mutation itself had failed.
+
+Updated the Support Ticket status/priority action, Support reply action, App Feedback status action, SAARTHI Alert status action, and Technical Diagnostics status action. Each now distinguishes the primary mutation from the audit and refresh outcomes, explicitly warns against blind retries when the primary action already succeeded, and preserves the saved-state message if a later list refresh fails. The source and `www` copies are synchronized.
+
+**Limit:** This is an operator-facing correctness hotfix. Mutation and audit insert remain separate database requests; it does not provide transaction-level atomicity or durable audit guarantees. A server-side transactional RPC remains the proper follow-up. No pending policy detail was inferred.
