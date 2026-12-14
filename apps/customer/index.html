@@ -1147,6 +1147,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     customerSyncBadge.textContent = "Live sync starting…";
     $("dashboard").prepend(customerSyncBadge);
     let customerLastSyncSignature = "";
+    let customerLastFallbackAt = 0;
     async function syncCustomerNow(event = null) {
       if (customerSyncBusy || !navigator.onLine) return;
       customerSyncBusy = true;
@@ -1154,6 +1155,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         const { data: { session } } = await supabase.auth.getSession();
         const user = session?.user;
         if (!user || !isTaskBuddyAppRole(user, "customer")) return;
+        // One-second heartbeat; query the server only every 5 seconds when Realtime is unavailable.
+        if (!event) { const now = Date.now(); if (now - customerLastFallbackAt < 5000) return; customerLastFallbackAt = now; }
         const [{ data: profile, error: profileError }, { count: bookingCount, error: bookingError }, { data: latestBooking, error: latestBookingError }] = await Promise.all([
           supabase.from("customer_profiles").select("first_name,last_name,updated_at").eq("user_id", user.id).maybeSingle(),
           supabase.from("bookings").select("id", { count: "exact", head: true }).eq("customer_user_id", user.id),
