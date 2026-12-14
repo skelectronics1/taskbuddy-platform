@@ -74,7 +74,7 @@ Never infer a missing rule from a neighbouring rule number. Never change Pending
 
 ## Newly confirmed product direction (2026-12-10)
 
-- **TaskBuddy is Android-app-only:** do not create, host, deploy, or maintain any website or browser dashboard. Build separate Customer, Partner and private Founder/Admin Android apps. The HTML assets bundled inside Capacitor are app resources only, not a standalone website.
+- **Platform delivery scope (authoritative baseline + later owner direction):** Customer Android app, Partner Android app, private Founder/Admin Android app, and private Founder/Admin website. Do not create public Customer or Partner websites. Current delivery priority is all Android apps/APKs first; the private Admin website is a later/manual delivery phase. Keep the Admin website private and access-controlled. Do not claim deployment without explicit approval and verified deployment evidence.
 - **SAARTHI personal assistants:** each Customer and each Partner has an individual, role-scoped personal assistant. Founder/Admin receives a manager-like Proactive AI Business Manager for authorized A-to-Z operations, reporting, follow-up and improvement guidance.
 - **Proactive app-health monitoring:** monitor available Customer/Partner app and backend telemetry to identify observable crashes, workflow failures, latency, location/permission issues, notification failures, API/database/integration errors and regressions as soon as signals are available, preferably before complaints. Every alert must carry evidence, severity, impact, confidence, recommended checks/fix, owner and status. No promise of detecting uninstrumented failures.
 - **Proactive suggestions:** AI should identify business and product gaps, risks, capacity needs and improvement opportunities, rank them and explain supporting evidence. Suggestions do not become approved rules or production features automatically.
@@ -102,3 +102,8 @@ These entries were recovered from prior conversation summaries, not from a compl
 - Rules 171 and 172 are recorded as previously reported Final in a prior conversation summary, but their verbatim original wording and approval evidence are not archived in this repository. Treat the recovered summary as a bounded record, not permission to invent missing details.
 - Rule 174 remains Pending because only its title was recovered.
 - This recovery update does not change any existing Pending or Future status and does not activate services, offers, payment providers, OTP, Partner onboarding or production features.
+
+
+## Platform scope reconciliation — 15 December 2026
+
+The authoritative 14 December 2026 baseline PDF (page 12) and the owner's later/current delivery direction establish four deliverables: Customer Android app, Partner Android app, private Founder/Admin Android app, and private Founder/Admin website. Customer/Partner public websites are excluded. The older 10 December 2026 Android-only wording in this file is superseded and must not be used to remove or omit the private Admin website. Current sequencing remains Android APKs first; Admin website later/manual. This is a delivery-scope correction only; it does not authorize deployment or public exposure.
