@@ -51,6 +51,10 @@ begin
   ) then
     raise exception 'Booking OTP lifecycle trigger is missing';
   end if;
+  if position('bike-ride' in pg_get_functiondef('private.guard_booking_participant_updates()'::regprocedure)) = 0
+     or position('ride_start' in pg_get_functiondef('private.guard_booking_participant_updates()'::regprocedure)) = 0 then
+    raise exception 'Bike Ride completion must be limited to verified Ride Start OTP';
+  end if;
   if not exists (
     select 1 from pg_trigger
      where tgrelid='public.bookings'::regclass
