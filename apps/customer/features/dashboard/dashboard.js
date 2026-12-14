@@ -67,7 +67,9 @@ export function initCustomerMarketplaceDashboard() {
     dashHead.querySelector(".eyebrow")?.remove();
     const introText = dashHead.querySelector("p");
     if (introText) introText.textContent = "Good to see you. What can we help you with today?";
-    intro.insertBefore(greeting, intro.querySelector(".tb-market-hero-copy"));
+    const heroCopy = intro.querySelector(".tb-market-hero-copy");
+    if (heroCopy) heroCopy.prepend(greeting);
+    greeting.classList.add("tb-market-greeting");
     dashHead.replaceWith(intro);
   } else dashboard.insertBefore(intro, topbar.nextSibling);
 
