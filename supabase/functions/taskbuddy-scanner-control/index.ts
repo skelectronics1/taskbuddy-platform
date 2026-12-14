@@ -151,8 +151,8 @@ Deno.serve(async (req: Request) => {
       if (!key) return json({ error: "This scanner is not individually runnable from Admin yet.", scanner_id: scannerId }, 400, origin);
       const file = WORKFLOWS[key];
       if (await hasActiveRun(file)) return json({ error: "This scanner workflow is already running. Refresh status before retrying.", scanner_id: scannerId, workflow: file }, 409, origin);
-      await github(githubToken, "/actions/workflows/" + file + "/dispatches", "POST");
-      return json({ success: true, message: "Scanner workflow queued.", scanner_id: scannerId, workflow: file, branch: REF }, 200, origin);
+      await github(githubToken, "/actions/workflows/" + file + "/dispatches", "POST", key === "quality" ? { ref: REF, inputs: { scanner_id: scannerId } } : { ref: REF });
+      return json({ success: true, message: key === "quality" ? "Selected scanner queued." : "Security workflow queued.", scanner_id: scannerId, workflow: file, branch: REF }, 200, origin);
     }
     if (action === "cancel_run") {
       const runId = Number(body.run_id);
