@@ -34,3 +34,7 @@ Catch defects during testing and make failures actionable without broad rewrites
 - No production deployment, branch merge, live DB mutation, paid provider activation or Admin UI redesign is authorized by a green scan.
 - Offline/pre-login failures, provider-side delivery failures, Android device-specific behavior and live integration errors require separate device/provider/E2E checks. Authenticated telemetry may not capture events before login or when the network/diagnostics endpoint is unavailable.
 - A clean scan reduces risk but cannot guarantee a bug-free application.
+
+
+## Existing migration-history findings
+The first CI scan identified three pre-existing duplicate filename-version pairs: `20261212170000`, `20261212171000` and `20261212172000`. A read-only Supabase migration-history check showed these version IDs are not recorded as applied in the live project's migration history; several matching migration names exist there under different applied version IDs. The scanner allowlists only those exact existing filename pairs as warnings so they remain visible without blocking unrelated checks. Any additional duplicate version, or any change to the allowlisted filenames, fails the scanner. Do not rename, delete or reorder these legacy SQL files until their SQL contents and live schema history have been reconciled.
