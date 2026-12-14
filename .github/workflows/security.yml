@@ -158,7 +158,7 @@ jobs:
               const runs = await github.rest.actions.listWorkflowRuns({
                 ...context.repo, workflow_id, branch: "rules-alignment-implementation", per_page: 20
               });
-              const recent = runs.data.workflow_runs.filter(r => new Date(r.created_at).getTime() >= cutoff);
+              const recent = runs.data.workflow_runs.filter(r => r.id !== context.runId && new Date(r.created_at).getTime() >= cutoff && r.status === "completed");
               if (!recent.length) {
                 problems.push(workflow_id + ": no run observed in the last 26 hours");
                 continue;
