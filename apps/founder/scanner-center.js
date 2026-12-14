@@ -22,7 +22,7 @@ export async function renderScannerCenter({supabase,content,moduleStatus,role,pe
     </div>
     <div class="admin-mobile-actions">
       <button id="scanner-run-all" type="button" ${canControl ? "" : "disabled"}>▶ Run All Scanners</button>
-      <button id="scanner-refresh" type="button" class="admin-back-button">↻ Refresh Status</button>
+      <button id="scanner-refresh" type="button" class="admin-back-button">↻ Refresh Status</button>\n      <button id="scanner-auto-monitoring" type="button" class="admin-back-button" ${canControl ? "" : "disabled"} disabled>Loading Auto-Monitoring…</button>
     </div>
     <div id="scanner-message" class="admin-muted" aria-live="polite">Loading secure scanner status…</div>
     <h3 style="margin-top:18px">Scanner Coverage and Workflow-Group Controls</h3>
@@ -30,7 +30,7 @@ export async function renderScannerCenter({supabase,content,moduleStatus,role,pe
       ${scanners.map(([id,name,group]) => `<tr><td>${esc(name)}</td><td>${esc(group)}</td><td>${["Quality workflow","Security workflow"].includes(group) && canControl ? `<button type="button" data-scanner-run="${esc(id)}">Run workflow</button>` : "—"}</td></tr>`).join("")}
     </tbody></table></div>
     <h3 style="margin-top:18px">Recent Workflow Runs</h3><div id="scanner-workflows" class="admin-muted">Not loaded.</div>
-    <p class="admin-muted">Auto-Monitoring: scheduled CI checks exist, but the Admin pause/resume switch and persistent monitoring configuration are not connected yet. External Sentinel, Android device E2E, load/stress testing and upload malware quarantine remain unavailable. Speed Booster performs static payload profiling only; real-device timing is still required.</p>`;
+    <p class="admin-muted">Auto-Monitoring controls only scheduled scanner runs. Pausing does not disable pull-request, push or manual scans. External Sentinel, Android device E2E, load/stress testing and upload malware quarantine remain unavailable. Speed Booster performs static payload profiling only; real-device timing is still required.</p>`;
   const message = content.querySelector("#scanner-message");
   const workflows = content.querySelector("#scanner-workflows");
   async function call(action, extra={}) {
@@ -49,7 +49,7 @@ export async function renderScannerCenter({supabase,content,moduleStatus,role,pe
           ${w.runs.map(run => `<tr><td>${esc(run.status)}</td><td>${esc(run.conclusion || "—")}</td><td>${esc(run.created_at || "")}</td><td><a href="${esc(run.html_url || "#")}" target="_blank" rel="noopener">Open</a> ${canControl && ["queued","in_progress","waiting","requested"].includes(run.status) ? `<button type="button" data-scanner-cancel="${Number(run.id)}">Stop</button>` : ""}</td></tr>`).join("")}
           </tbody></table></div>
         </section>`).join("");
-      message.textContent = "Live workflow status loaded · Branch: " + data.branch;
+      const monitoringButton = content.querySelector("#scanner-auto-monitoring");\n      monitoringButton.dataset.enabled = String(data.autoMonitoringEnabled);\n      monitoringButton.disabled = !canControl || !data.autoMonitoringConfigurable;\n      monitoringButton.textContent = data.autoMonitoringEnabled ? "Pause Auto-Monitoring" : "Resume Auto-Monitoring";\n      message.textContent = "Live workflow status loaded · Branch: " + data.branch + (data.autoMonitoringConfigurable ? "" : " · Variable permission missing");
     } catch(error) {
       workflows.innerHTML = `<p class="admin-error">${esc(error.message || "Status unavailable")}</p>`;
       message.textContent = "Backend is not configured or permission is missing. No scan was started.";
@@ -61,7 +61,7 @@ export async function renderScannerCenter({supabase,content,moduleStatus,role,pe
     catch(error) { message.textContent = "Run All failed: " + (error.message || "Unknown error"); }
     finally { button.disabled = !canControl; }
   });
-  content.querySelector("#scanner-refresh")?.addEventListener("click",refresh);
+  content.querySelector("#scanner-refresh")?.addEventListener("click",refresh);\n  content.querySelector("#scanner-auto-monitoring")?.addEventListener("click",async event=>{\n    const button=event.currentTarget;button.disabled=true;\n    try{const enabled=button.dataset.enabled!=="true";const data=await call("set_auto_monitoring",{enabled});message.textContent=data.message;await refresh();}\n    catch(error){message.textContent="Auto-Monitoring update failed: "+(error.message||"Unknown error");button.disabled=!canControl;}\n  });
   content.querySelectorAll("[data-scanner-run]").forEach(button => button.addEventListener("click",async()=>{
     button.disabled=true;
     try { const data=await call("run_one",{scanner_id:button.dataset.scannerRun}); message.textContent=data.message; await refresh(); }
