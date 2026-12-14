@@ -505,3 +505,13 @@ No Admin UI redesign, production deployment, live database change or PR merge wa
 - First scan found three existing pairs of duplicate migration version prefixes (`20261212170000`, `20261212171000`, `20261212172000`). A read-only check of the live Supabase migration history confirmed those exact version IDs are not recorded as applied; several corresponding migration names are present under other applied version IDs. No SQL migration was renamed, deleted, reordered, or applied. The scanner now warns only for these exact legacy filename pairs and fails on any new/unrecognized duplicate version. Full reconciliation of their SQL contents remains required before changing those files.
 - The Deno CI check initially stopped because npm dependencies were not configured for Deno's node_modules resolution. The workflow was adjusted to use Deno's automatic node_modules mode; the next CI run must verify this correction.
 - No production deploy, live database mutation, merge or Admin UI redesign was performed.
+
+
+### Section V — TypeScript findings, targeted fixes and first passing verification
+
+- Deno type-checking exposed a real declaration-order defect in `supabase/functions/department-admin-management/index.ts`: the department-admin directory response referenced `summary` before initialization. Moved the summary construction before the department-admin response branches, without changing the Admin UI or permissions.
+- Deno also found rate-limit helper Supabase-client type-signature issues in `partner-kyc-review`, `saarthi-alert-ingest` and `saarthi-chat`, plus implicit parameter typing in the KYC document comparison. Added explicit helper-boundary and document typing; no SQL, authorization rule or runtime endpoint behavior was intentionally changed.
+- Founder web updater source was restored and added to the maintained build copy list; Doctor now compares source and www copies while normalizing a final newline.
+- **Verified:** On commit `4f1bb63ea74ea729dd061fd4068e2df503fa358d`, TaskBuddy extended quality gates completed successfully: extended scanner PASS, Doctor PASS, Customer/Partner/Founder web builds PASS, and all Supabase Edge Function Deno type-checks PASS.
+- Security checks and Android APK workflows are separate from that quality-gate run. They must be checked on the final branch head before describing the overall validation as complete.
+- Branch-only. No production deployment, live database mutation, PR merge or Admin UI redesign.
