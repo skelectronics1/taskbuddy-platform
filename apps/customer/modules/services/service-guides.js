@@ -1,5 +1,5 @@
 const GUIDE_LIBRARY = [
-  { keys:["home","clean","cleaning"], icon:"🏠", title:"Home Services", summary:"Household help with a clear task scope before a Partner is assigned.", tasks:["Home cleaning and routine upkeep","Furniture assembly or installation (only when activated)","Carrying, arranging and other permitted household help"], ask:["Which rooms or items need attention?","Approximate size, quantity and condition","Floor, lift and access details"], note:"For cleaning, the Customer supplies all cleaning materials, tools and consumables. Scope and price are confirmed before work starts." },
+  { keys:["home","clean","cleaning"], icon:"🏠", title:"Home Services", summary:"Household help with a clear task scope before a Partner is assigned.", tasks:["Home cleaning and routine upkeep","Basic household assistance","Carrying, arranging and other permitted household help"], ask:["Which rooms or items need attention?","Approximate size, quantity and condition","Floor, lift and access details"], note:"For cleaning, the Customer supplies all cleaning materials, tools and consumables. Furniture assembly/installation is not part of this launch catalogue. Scope and price are confirmed before work starts." },
   { keys:["hospital","medical"], icon:"🏥", title:"Hospital Assistance", summary:"Non-medical help for hospital visits and everyday coordination.", tasks:["Queue and counter assistance where permitted","Document collection or submission where permitted","Accompanying and routine non-medical assistance"], ask:["Hospital name and department/counter","What assistance is needed?","Visit date, time and accessibility needs"], note:"TaskBuddy Partners do not provide medical advice, treatment, nursing or emergency medical services." },
   { keys:["government","official","office"], icon:"🏛️", title:"Official & Office Errands", summary:"Practical in-person assistance for permitted office and government tasks.", tasks:["Queue and counter assistance","Document submission or collection where permitted","Routine office and business errands"], ask:["Office name and exact task","Documents or items involved (do not share sensitive originals unnecessarily)","Deadline and expected visit duration"], note:"Banking transactions, handling passwords/PINs and restricted or legally regulated work are not supported." },
   { keys:["document","form","paper"], icon:"📄", title:"Document & Form Assistance", summary:"Help preparing, organizing or submitting ordinary documents and forms.", tasks:["Form-filling assistance using Customer-provided information","Document sorting and photocopy coordination","Permitted submission or collection"], ask:["Form or document type","Number of pages/forms","Whether the Customer will review and approve before submission"], note:"The Customer remains responsible for the accuracy of information and final approval. Never share OTPs, passwords or account PINs." },
@@ -14,7 +14,8 @@ const GUIDE_LIBRARY = [
 
 export function getServiceGuide(category={}) {
   const key = [category.slug, category.name].filter(Boolean).join(" ").toLowerCase().replace(/[_-]+/g," ");
-  const guide = GUIDE_LIBRARY.find(item => item.keys.some(token => key.includes(token)));
+  const matches=GUIDE_LIBRARY.flatMap(item=>item.keys.map(token=>({item,token}))).filter(match=>key.includes(match.token)).sort((a,b)=>b.token.length-a.token.length);
+  const guide = matches[0]?.item;
   return guide || {
     icon:"✨",
     title:category.name || "TaskBuddy Service",
@@ -28,6 +29,9 @@ export function getServiceGuide(category={}) {
 export function getServiceCatalogPreview() {
   return [
     {id:null,slug:"home-services",name:"Home Services",description:"Basic household and home assistance. Scope and price are confirmed before launch."},
+    {id:null,slug:"home-shifting",name:"Home Shifting",description:"Moving assistance with item, floor, lift and vehicle scope checks. Not launched yet."},
+    {id:null,slug:"pet-care",name:"Pet Care",description:"Opt-in routine walking, feeding and care support. Not launched yet."},
+    {id:null,slug:"driving",name:"Driving Assistance",description:"A verified Partner drives the Customer's own vehicle. Not launched yet."},
     {id:null,slug:"hospital-assistance",name:"Hospital Assistance",description:"Non-medical assistance and support only; no diagnosis or clinical treatment."},
     {id:null,slug:"government-office-assistance",name:"Government Office Assistance",description:"Permitted official-office assistance. Bank-related work is excluded."},
     {id:null,slug:"document-form-assistance",name:"Document & Form Assistance",description:"Permitted document and form assistance; no legal or financial representation."},
