@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const ORIGINS = new Set([
   "https://taskbuddy-founder-private.pages.dev",
+  "https://3872ae21.taskbuddy-founder-private.pages.dev",
   "https://taskbuddy-platform.pages.dev",
   "capacitor://localhost",
   "http://localhost",
