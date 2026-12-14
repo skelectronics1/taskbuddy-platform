@@ -5,7 +5,7 @@ const keys=["name","date_of_birth","document_expiry","license_class","vehicle_cl
 const norm=(v:unknown)=>String(v??"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
 function out(body:unknown,status=200){return new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});}
 function equal(a:string,b:string){const x=new TextEncoder().encode(a),y=new TextEncoder().encode(b);if(x.length!==y.length)return false;let d=0;for(let i=0;i<x.length;i++)d|=x[i]^y[i];return d===0;}
-async function consumeRateLimit(db: ReturnType<typeof createClient>, scope: string, key: string, limit: number, windowSeconds: number) {
+async function consumeRateLimit(db: any, scope: string, key: string, limit: number, windowSeconds: number) {
  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(key));
  const keyHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
  const {data,error}=await db.rpc("consume_taskbuddy_rate_limit",{p_scope:scope,p_key_hash:keyHash,p_limit:limit,p_window_seconds:windowSeconds});
@@ -29,7 +29,7 @@ Deno.serve(async req=>{
   let b:any;try{b=JSON.parse(raw);}catch{return out({error:"Invalid JSON request"},400);}
   const partner=String(b.partner_user_id??""),docs=Array.isArray(b.documents)?b.documents:[];
   if(!/^[0-9a-f-]{36}$/i.test(partner)||docs.length<1||docs.length>8)return out({error:"Invalid partner or documents"},400);
-  const clean=docs.map((d:any)=>{
+  const clean: Array<{type:string;fields:Record<string,string>;issuer:{checked:boolean;verified:boolean;method:string;checked_at?:string|null}}> = docs.map((d:any)=>{
    const type=String(d?.document_type??"");if(!types.has(type))throw new Error("Unsupported document type");
    const fields:Record<string,string>={};
    for(const k of keys){const v=d?.extracted_fields?.[k];if(typeof v==="string"&&v.trim()&&v.length<=120)fields[k]=v.trim();}
@@ -37,7 +37,7 @@ Deno.serve(async req=>{
    const issuer=raw&&typeof raw==="object"?{checked:raw.checked===true,verified:raw.verified===true,method:["digilocker","issuer_api","digital_signature"].includes(raw.method)?raw.method:"not_checked",checked_at:typeof raw.checked_at==="string"?raw.checked_at.slice(0,40):null}:{checked:false,verified:false,method:"not_checked"};
    return {type,fields,issuer};
   });
-  const names=clean.map(d=>norm(d.fields.name)).filter(Boolean),dobs=clean.map(d=>d.fields.date_of_birth).filter(Boolean);
+  const names=clean.map((d)=>norm(d.fields.name)).filter(Boolean),dobs=clean.map((d)=>d.fields.date_of_birth).filter(Boolean);
   const nameMismatch=new Set(names).size>1,dobMismatch=new Set(dobs).size>1,now=Date.now();
   const results=[];
   for(const d of clean){
