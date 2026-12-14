@@ -22,7 +22,7 @@ One governed scanner system with truthful coverage reporting. The Master Meta-Sc
 - **External Sentinel (planned):** must use a separate provider/scheduler and alternate alert route.
 - **Admin Command Center (branch foundation):** Admin navigation and Scanner Center UI are wired to a JWT-protected Edge Function. The function enforces `admin` or explicit `scanners.control` permission and dispatches/reads/cancels only the three allow-listed GitHub Actions workflows on `rules-alignment-implementation`. Runtime is inactive until the Edge Function is deployed and `TASKBUDDY_GITHUB_ACTIONS_TOKEN` (Actions read/write scope) is configured. Persistent Auto-Monitoring controls, durable action audit, and finer per-scanner progress/history remain pending.
 - **Central Diagnostics:** findings with app/module, screen/API, file/function/line where available, severity, timestamp, evidence, scanner version, run ID and retest status.
-- **Speed Booster (planned):** benchmark-first recommendations and test-environment comparisons only.
+- **Speed Booster (implemented static profiler):** measures app HTML/JS/CSS source sizes, identifies large/duplicate assets, emits ranked recommendations and a JSON report. It is read-only; real-device CPU/network/startup measurements remain a separate test requirement.
 
 ## Safety requirements
 - Scanner workers are read-only. They cannot repair code, apply SQL, mutate live Supabase/RLS/Auth/Storage, execute payments/refunds/payouts, merge or deploy.
@@ -41,7 +41,7 @@ One governed scanner system with truthful coverage reporting. The Master Meta-Sc
 Database catalog SQL and Security/APK workflows run in GitHub Actions, not as local shell children. They must be displayed as EXTERNAL/CI, not falsely counted as locally executed.
 
 ## Coverage status
-Currently implemented local scanners: repository Doctor, extended quality, payment source checks, Supabase connection configuration and gap-register integrity. Database/payment catalog SQL and repository/security/APK scans are CI/external. Watchtower is partial. Admin Scanner Center branch code is present but not live until backend deployment and GitHub token configuration. Android UI/device E2E, load/performance, uploaded-file quarantine, independent External Sentinel, live provider E2E and Speed Booster remain unavailable until runnable workers and evidence exist.
+Currently implemented local scanners: repository Doctor, extended quality, payment source checks, Supabase connection configuration, gap-register integrity and Speed Booster static payload profiling. Database/payment catalog SQL and repository/security/APK scans are CI/external. Watchtower is partial. Admin Scanner Center branch code is present but not live until backend deployment and GitHub token configuration. Android UI/device E2E, load/performance, uploaded-file quarantine, independent External Sentinel, live provider E2E and real-device performance benchmarking remain unavailable until test devices/accounts and benchmark workers exist.
 
 ## Deployment boundary
 Branch-only work. No merge, production deployment, live database mutation, payment action or production configuration change is authorized.
