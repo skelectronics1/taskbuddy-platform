@@ -300,7 +300,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     import { requestPartnerMatching } from "./modules/matching/partner-matching.js";
     import { validateCustomerBooking } from "./modules/booking/booking-validation.js";
     import { createOtpRequestId, createPhoneOtpClient } from "./modules/auth/otp-client.js";
-    import { generateCustomerBookingStartOtp } from "./modules/booking/booking-start-otp.js";
+    import { getCustomerBookingStartOtp } from "./modules/booking/booking-start-otp.js";
 
     const SUPABASE_URL = "https://pmfsdxdtaeoahibvcqnx.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG";
@@ -738,8 +738,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         const {data:cashfreeSwitch,error:cashfreeSwitchError}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","cashfree_payments").maybeSingle();if(cashfreeSwitchError)throw cashfreeSwitchError;const cashfreeEnabled=cashfreeSwitch?.enabled===true;
         const ids=[...new Set(rows.map(x=>x.service_category_id).filter(Boolean))];
         let categories=[];
-        if(ids.length){const r=await supabase.from("service_categories").select("id,name").in("id",ids);if(r.error)throw r.error;categories=r.data||[];}
-        const names=new Map(categories.map(x=>[x.id,x.name]));
+        if(ids.length){const r=await supabase.from("service_categories").select("id,name,slug").in("id",ids);if(r.error)throw r.error;categories=r.data||[];}
+        const names=new Map(categories.map(x=>[x.id,x.name])),slugs=new Map(categories.map(x=>[x.id,x.slug]));
         const partnerIds=[...new Set(rows.map(x=>x.partner_user_id).filter(Boolean))];
         let partnerProfiles=[];
         if(partnerIds.length){const pr=await supabase.from("partner_profiles").select("user_id,display_name,city,state").in("user_id",partnerIds);if(pr.error)throw pr.error;partnerProfiles=pr.data||[];}
@@ -759,20 +759,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           item.append(title,detail,desc,state,pay);
           if(row.partner_user_id){const assigned=document.createElement("small");assigned.textContent="Assigned Partner: "+(partnerNames.get(row.partner_user_id)||"TaskBuddy Partner");item.appendChild(assigned);}
           if(row.booking_status==="partner_en_route"){
-            const startButton=document.createElement("button");startButton.type="button";startButton.textContent="Generate work-start OTP";startButton.style.marginTop="8px";
-            startButton.addEventListener("click",async()=>{
-              startButton.disabled=true;startButton.textContent="Generating secure code…";
-              try{
-                const result=await generateCustomerBookingStartOtp({supabase,bookingId:row.id});
-                let box=item.querySelector("[data-start-code]");
-                if(!box){box=document.createElement("div");box.dataset.startCode="1";box.className="notice";item.appendChild(box);}
-                box.textContent="Work-start OTP: "+result.code+". Expires in "+Math.ceil(result.expiresInSeconds/60)+" minutes. Share it only when your assigned Partner is physically at your service location and ready to begin.";
-                startButton.textContent="Generate a new start code";
-              }catch(error){status(error.message||"Work-start OTP could not be generated.");startButton.textContent="Generate work-start OTP";}
-              finally{startButton.disabled=false;}
-            });
-            item.appendChild(startButton);
-            const tip=document.createElement("small");tip.className="hint";tip.textContent="Do not share this code before the Partner arrives. It authorizes the work-start transition.";item.appendChild(tip);
+            const pickupFlow=["pickup-drop","parcel-item-delivery","parcel-delivery","item-delivery"].includes(slugs.get(row.service_category_id));
+            const box=document.createElement("div");box.className="notice";box.dataset.startCode="1";box.textContent="Loading your secure "+(pickupFlow?"pickup":"arrival")+" code…";item.appendChild(box);
+            try{
+              const result=await getCustomerBookingStartOtp({supabase,bookingId:row.id});
+              box.textContent=(pickupFlow?"Pickup confirmation OTP: ":"Partner arrival OTP: ")+result.code+". This code does not expire, but it can be used only once for this booking and stage. "+result.message;
+            }catch(error){
+              const eventType=pickupFlow?"pickup_otp_verified":"arrival_otp_verified";
+              const {data:events}=await supabase.from("booking_events").select("id").eq("booking_id",row.id).eq("event_type",eventType).limit(1);
+              if(events?.length)box.textContent=pickupFlow?"Pickup has been confirmed. The Partner can continue the delivery.":"Your Partner's arrival has been confirmed. Work will start only when the Partner separately marks it as started.";
+              else box.textContent="Your secure "+(pickupFlow?"pickup":"arrival")+" code is not available yet. Refresh this booking in a moment.";
+            }
           }
           const progress=document.createElement("div");progress.className="tb-booking-progress";
           const stages=["requested","matching","assigned","partner_en_route","in_progress","awaiting_customer_approval","completed"],stageIndex=stages.indexOf(row.booking_status);
@@ -784,7 +781,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           }
           if(row.booking_status==="awaiting_customer_approval"){
             const codeButton=document.createElement("button");codeButton.type="button";codeButton.textContent="Generate completion OTP";codeButton.style.marginTop="8px";
-            codeButton.addEventListener("click",async()=>{codeButton.disabled=true;codeButton.textContent="Generating secure code…";try{const {data,error}=await supabase.functions.invoke("taskbuddy-booking-completion",{body:{booking_id:row.id}});if(error)throw error;if(!data?.success||!data.code)throw new Error(data?.error||"Completion code could not be generated.");let box=item.querySelector("[data-completion-code]");if(!box){box=document.createElement("div");box.dataset.completionCode="1";box.className="notice";item.appendChild(box);}box.textContent="Your one-time completion code: "+data.code+". Share it with your assigned Partner only after checking the work. It expires in 10 minutes.";codeButton.textContent="Generate a new code";}catch(e){status(e.message||"Completion code unavailable.");codeButton.textContent="Generate completion OTP";}finally{codeButton.disabled=false;}});
+            codeButton.addEventListener("click",async()=>{codeButton.disabled=true;codeButton.textContent="Generating secure code…";try{const {data,error}=await supabase.functions.invoke("taskbuddy-booking-completion",{body:{booking_id:row.id}});if(error)throw error;if(!data?.success||!data.code)throw new Error(data?.error||"Completion code could not be generated.");let box=item.querySelector("[data-completion-code]");if(!box){box=document.createElement("div");box.dataset.completionCode="1";box.className="notice";item.appendChild(box);}box.textContent=(data.stage==="delivery"?"Your delivery confirmation OTP: ":"Your completion OTP: ")+data.code+". This code does not expire. It is one-time and is invalidated after verification, cancellation, or Partner reassignment. "+(data.message||"Share it only after checking the work.");codeButton.textContent="Generate a new code";}catch(e){status(e.message||"Completion code unavailable.");codeButton.textContent="Generate completion OTP";}finally{codeButton.disabled=false;}});
             item.appendChild(codeButton);
             const tip=document.createElement("small");tip.className="hint";tip.textContent="Partner has submitted the work for approval. Verify the work, then share the one-time code with your Partner.";item.appendChild(tip);
           }
