@@ -160,8 +160,20 @@
     {
       "id": "speed-booster",
       "name": "Speed Booster",
-      "status": "planned",
-      "note": "Benchmark-first optimization recommendations; no automatic production tuning. Remains unavailable until benchmark workers and safe comparison environment exist."
+      "status": "implemented",
+      "note": "Read-only static payload profiler with size budgets, largest-asset report and optimization recommendations. Does not measure device runtime or modify code.",
+      "entrypoint": "scripts/taskbuddy-speed-booster.mjs",
+      "command": "node",
+      "args": [
+        "scripts/taskbuddy-speed-booster.mjs"
+      ],
+      "run": true,
+      "defaultRun": true,
+      "resourceGroups": [
+        "repository-read"
+      ],
+      "timeoutMs": 600000,
+      "dependsOn": []
     },
     {
       "id": "global-approval-governance",
