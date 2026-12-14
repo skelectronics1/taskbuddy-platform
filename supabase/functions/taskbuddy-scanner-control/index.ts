@@ -210,11 +210,18 @@ Deno.serve(async (req: Request) => {
     async function hasActiveRun(file: string) {
       const availability = await workflowAvailability(token, file);
       if (!availability.available) return { active: false, availability };
-      const result = await github(token, "/actions/workflows/" + encodeURIComponent(file) + "/runs?branch=" + encodeURIComponent(REF) + "&per_page=20");
-      return {
-        active: (result.workflow_runs ?? []).some((run: any) => ["queued", "in_progress", "waiting", "requested"].includes(String(run.status))),
-        availability
-      };
+      try {
+        const result = await github(token, "/actions/workflows/" + encodeURIComponent(file) + "/runs?branch=" + encodeURIComponent(REF) + "&per_page=20");
+        return {
+          active: (result.workflow_runs ?? []).some((run: any) => ["queued", "in_progress", "waiting", "requested"].includes(String(run.status))),
+          availability
+        };
+      } catch (error) {
+        return {
+          active: false,
+          availability: { ...availability, available: false, state: "error", reason: errorMessage(error) }
+        };
+      }
     }
 
     if (action === "run_all") {
