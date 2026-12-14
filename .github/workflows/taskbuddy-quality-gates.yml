@@ -1,0 +1,57 @@
+name: TaskBuddy extended quality gates
+
+on:
+  pull_request:
+  push:
+    branches: [rules-alignment-implementation]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: taskbuddy-quality-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-quality:
+    name: Imports, assets, feature map and migrations
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run extended quality scanner
+        run: node scripts/taskbuddy-quality-scan.mjs
+      - name: Run TaskBuddy Doctor
+        run: npm run doctor
+      - name: Build Customer, Partner and Founder web apps
+        run: npm run build:customer && npm run build:partner && npm run build:admin
+
+  edge-function-types:
+    name: Supabase Edge Function TypeScript checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check every Edge Function
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t functions < <(find supabase/functions -mindepth 2 -maxdepth 2 -name index.ts -type f | sort)
+          if [ "${#functions[@]}" -eq 0 ]; then
+            echo "No Edge Function entry points found."
+            exit 1
+          fi
+          for file in "${functions[@]}"; do
+            echo "::group::Deno check ${file}"
+            deno check "${file}"
+            echo "::endgroup::"
+          done
