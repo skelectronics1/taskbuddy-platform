@@ -1,3 +1,4 @@
+/** Stage-aware, non-expiring booking OTP adapter. */
 export async function verifyPartnerBookingStartOtp({supabase,bookingId,code}) {
   if(!supabase||!bookingId)throw new Error("A valid assigned booking is required.");
   const normalized=String(code||"").trim();
