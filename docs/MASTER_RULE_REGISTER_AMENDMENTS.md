@@ -671,3 +671,17 @@ ClamAV currently scans tracked source files and generated Android APK artifacts 
 **Initial register:** GAP-001 through GAP-015 are recorded in `docs/ERROR_GAP_REGISTER.md`. The added findings include duplicate Supabase migration version identifiers, undeclared Edge Function JWT configuration, and the Gap Register validator's own format compatibility defect.
 
 **Status:** Detailed register and automated integrity scanner are implemented on the branch. Unit tests and CI execution are pending verification. No item is considered resolved merely because it has been documented.
+
+## AF — Admin Scanner Control, Delegation and Safe Execution
+
+1. The Master Scanner System must be accessible from the existing Founder/Admin workspace without redesigning the Admin application.
+2. Founder/Super Admin may view and operate all approved scanner controls. Department Admin access is not automatic: the Founder must assign the dedicated `scanner_operations` department, which grants `scanners.read` and `scanners.control`.
+3. Every backend request must independently verify the Supabase JWT, active Admin status and required permission. Client-side hidden buttons or UI state are not authorization controls.
+4. Admin controls may request Run All, run an allow-listed individual scanner workflow, refresh status/history and cancel an active scanner workflow. The backend must reject arbitrary workflow names, branches and run IDs outside the approved TaskBuddy scanner workflows.
+5. Run All must report the quality, security and Android workflow results distinctly. CI/external scans must never be reported as local scans; planned scanners must remain Not Available until implemented and verified.
+6. Auto-Monitoring settings, pause/resume, per-scanner progress, durable control audit and independent External Sentinel must be separately implemented and tested. Do not display these as operational before they work.
+7. Scanner execution is read-only. Scanners may detect, record and report errors/gaps; they must not auto-fix code, mutate live database/RLS/Auth/Storage, execute payments, merge branches or deploy production.
+8. The GitHub Actions credential must remain in Supabase Edge Function secrets and must never be sent to browser clients. Manual dispatch is restricted to the approved implementation branch until a separate production-control approval exists.
+9. Branch code is not runtime activation. The Scanner Control Center is not operational until the JWT-protected Edge Function is deployed, the least-privilege GitHub Actions secret is configured and positive/negative authorization plus workflow tests pass.
+
+**Status:** Admin Scanner Control Center UI and Edge Function source have been added on the implementation branch. Runtime activation, persistent monitoring controls, durable audit and full coverage remain pending. No production deployment has been performed.
