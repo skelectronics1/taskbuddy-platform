@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 const VALID_STATUS = new Set(["Open", "In progress", "Blocked", "Pending verification", "Resolved"]);
 const VALID_SEVERITY = new Set(["Critical", "High", "Medium", "Low"]);
@@ -36,11 +37,13 @@ export function validateGapRegister(markdown) {
   return { ok: errors.length === 0, count: headings.length, ids: headings.map(x => x[1]), errors };
 }
 
-const file = path.resolve("docs/ERROR_GAP_REGISTER.md");
-if (!fs.existsSync(file)) {
-  console.error("ERROR: docs/ERROR_GAP_REGISTER.md is missing.");
-  process.exit(1);
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  const file = path.resolve("docs/ERROR_GAP_REGISTER.md");
+  if (!fs.existsSync(file)) {
+    console.error("ERROR: docs/ERROR_GAP_REGISTER.md is missing.");
+    process.exit(1);
+  }
+  const result = validateGapRegister(fs.readFileSync(file, "utf8"));
+  console.log(JSON.stringify(result, null, 2));
+  if (!result.ok) process.exit(1);
 }
-const result = validateGapRegister(fs.readFileSync(file, "utf8"));
-console.log(JSON.stringify(result, null, 2));
-if (!result.ok) process.exit(1);
