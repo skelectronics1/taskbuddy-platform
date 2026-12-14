@@ -400,9 +400,9 @@ async function finishPartnerSignup(){
   if(userError)throw userError;
   if(!hasTaskBuddyRole(user,"partner"))throw new Error("This account is not registered for TaskBuddy Partner.");
   if(!user.phone_confirmed_at)throw new Error("Verify your mobile number before completing signup.");
-  if(!user.email_confirmed_at||user.email_change||!user.email||user.email.toLowerCase()!==String(pending.email||"").toLowerCase()){
+  if(!user.email||user.email.toLowerCase()!==String(pending.email||"").toLowerCase()){
     show("profileForm");
-    setStatus("Confirm your email using the verification link we sent you.","ok");
+    setStatus("Your registered email could not be verified. Check the email address and try again.");
     return false;
   }
   await savePartnerProfile(user,pending);
@@ -703,7 +703,7 @@ supabase.auth.onAuthStateChange((event,session)=>{
       if(done)return;
       show("profileForm");return;
     }
-    if(hasTaskBuddyRole(user,"partner")&&user.email_confirmed_at){
+    if(hasTaskBuddyRole(user,"partner")){
       await openPartnerWorkspace(user);
     }else{await supabase.auth.signOut();show("phoneForm");}
   }catch(error){show("phoneForm");setStatus(error.message||"Could not restore your sign-in session.");}
