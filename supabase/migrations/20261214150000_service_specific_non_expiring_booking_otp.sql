@@ -278,7 +278,7 @@ begin
   return jsonb_build_object('success',true,'stage',p_stage,'verified',v_verified,
     'booking_status',b.booking_status);
 end;
-$;
+$$;
 
 create or replace function public.taskbuddy_booking_otp_generate_completion(
   p_booking_id uuid, p_customer_user_id uuid
@@ -458,7 +458,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists enforce_booking_completion_otp on public.bookings;
 create trigger enforce_booking_completion_otp
