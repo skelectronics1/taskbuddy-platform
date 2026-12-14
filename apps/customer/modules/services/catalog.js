@@ -14,6 +14,21 @@ export function mountServiceCatalog({ grid, search, selection, onSelect, onConti
   let available=[];
   let bookingEnabled=false;
   let selectedCategoryAllowed=false;
+  grid.classList.add("tb-service-grid");
+  const allButton=node("button","tb-all-services-toggle","All Services");
+  allButton.type="button";
+  allButton.setAttribute("aria-expanded","false");
+  allButton.addEventListener("click",()=>{
+    const expanded=grid.classList.toggle("tb-service-all-open");
+    allButton.setAttribute("aria-expanded",String(expanded));
+    allButton.textContent=expanded?"Show featured services":"All Services";
+  });
+  grid.insertAdjacentElement("afterend",allButton);
+  if(!document.getElementById("tb-service-catalog-styles")){
+    const style=document.createElement("style");style.id="tb-service-catalog-styles";
+    style.textContent=".tb-service-grid .tb-service-extra{display:none}.tb-service-grid.tb-service-all-open .tb-service-extra,.tb-service-grid.tb-service-searching .tb-service-extra{display:block}.tb-all-services-toggle{width:100%;min-height:46px;margin:12px 0 4px;border:1px solid rgba(85,199,255,.35);border-radius:14px;background:linear-gradient(110deg,rgba(18,78,125,.88),rgba(13,43,72,.95));color:#eaf7ff;font-weight:800;letter-spacing:.2px;box-shadow:0 8px 22px rgba(0,0,0,.16)}.tb-service-grid .tb-service-card{position:relative;min-height:116px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:3px}.tb-service-grid .tb-service-card .tb-service-icon{font-size:23px}.tb-service-grid .tb-service-card .tb-service-card-footer{margin-top:auto;padding-top:8px;font-size:10px;color:#8fcfff;font-weight:750}.tb-service-grid .tb-service-card small{min-height:30px}.tb-service-grid .tb-service-card.selected{outline:2px solid rgba(85,199,255,.65);outline-offset:1px}.tb-service-grid .tb-service-extra.hidden{display:none!important}";
+    document.head.appendChild(style);
+  }
 
   const detail=node("section","tb-service-detail hidden");
   detail.id="customerServiceDetail";
@@ -70,17 +85,26 @@ export function mountServiceCatalog({ grid, search, selection, onSelect, onConti
     const previouslySelectedKey=currentCategory?(currentCategory.id||currentCategory.slug):null;
     const previousDetails=detail.querySelector("#tbServiceSpecificDetails")?.value||"";
     bookingEnabled=!!isBookingEnabled;
-    available=(categories?.length ? categories : getServiceCatalogPreview());
+    const live=Array.isArray(categories)?categories:[];
+    const liveSlugs=new Set(live.map(x=>x.slug).filter(Boolean));
+    const preview=getServiceCatalogPreview().filter(x=>!liveSlugs.has(x.slug));
+    const merged=[...live,...preview];
+    const featuredOrder=["home-services","pickup-drop","hospital-assistance","government-office-assistance"];
+    available=merged.sort((a,b)=>{const ai=featuredOrder.indexOf(a.slug),bi=featuredOrder.indexOf(b.slug);return (ai<0?99:ai)-(bi<0?99:bi)||String(a.name||"").localeCompare(String(b.name||""));});
+    grid.classList.remove("tb-service-all-open","tb-service-searching");
+    allButton.setAttribute("aria-expanded","false");
+    allButton.textContent="All Services · "+available.length;
     grid.replaceChildren();
     if(!available.length){
       const empty=node("div","tb-service-empty");
       empty.append(node("span","tb-service-empty-icon","✦"),node("strong","","Services are being prepared"),node("p","","TaskBuddy will show each service here when it is activated for your area and verified Partner coverage is ready."));
       grid.append(empty);
     }
-    available.forEach(category=>{
+    available.forEach((category,index)=>{
       const guide=getServiceGuide(category);
       const card=node("button","service-card tb-service-card");
       card.type="button";
+      if(index>=4)card.classList.add("tb-service-extra");
       card.dataset.service=category.name||"";
       card.dataset.categoryId=category.id||"";
       card.dataset.categoryKey=category.id||category.slug||"";
@@ -129,6 +153,7 @@ export function mountServiceCatalog({ grid, search, selection, onSelect, onConti
 
   function filter(query="") {
     const q=String(query).trim().toLowerCase();
+    grid.classList.toggle("tb-service-searching",!!q);
     grid.querySelectorAll(".service-card").forEach(card=>{
       const category=available.find(x=>(x.id||x.slug)===card.dataset.categoryKey);
       const guide=category?getServiceGuide(category):null;
