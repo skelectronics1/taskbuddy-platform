@@ -299,12 +299,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     import { mountCustomerDashboard } from "./modules/dashboard/customer-dashboard.js";
     import { requestPartnerMatching } from "./modules/matching/partner-matching.js";
     import { validateCustomerBooking } from "./modules/booking/booking-validation.js";
+    import { createOtpRequestId, createPhoneOtpClient } from "./modules/auth/otp-client.js";
+    import { generateCustomerBookingStartOtp } from "./modules/booking/booking-start-otp.js";
 
     const SUPABASE_URL = "https://pmfsdxdtaeoahibvcqnx.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG";
     const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
       auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
     });
+    const taskBuddyPhoneOtp = createPhoneOtpClient(supabase);
     initTaskBuddyDiagnostics({ supabase, appId: "customer", appVersion: document.querySelector(".foot")?.textContent.match(/Version\s+([0-9.]+)/)?.[1] || "0.1.20" });
     initTaskBuddyOnboarding({ supabase, role: "customer" });
     function hasTaskBuddyRole(user, role) {
@@ -412,33 +415,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       } catch {}
       return null;
     }
-    function newOtpRequestId() {
-      return "TB-CUST-" + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2));
-    }
-    async function taskBuddyPhoneOtp(action, phone, requestId, extra = {}) {
-      const { data, error } = await supabase.functions.invoke("taskbuddy-phone-otp", {
-        body: { action, phone, app: "customer", request_id: requestId, ...extra }
-      });
-      if (error) {
-        let message = error.message || "OTP service is temporarily unavailable.";
-        try { const payload = await error.context?.json(); if (payload?.error) message = payload.error; } catch {}
-        throw new Error(message);
-      }
-      if (!data?.success) {
-        const failure = new Error(data?.error || "OTP request could not be completed.");
-        failure.code = data?.code || "";
-        failure.attempts_remaining = data?.attempts_remaining;
-        throw failure;
-      }
-      return data;
-    }
-
     $("phoneForm").addEventListener("submit", async (e) => {
       e.preventDefault(); clearStatus();
       const phone = "+91" + $("phone").value.trim();
       const b=$("sendOtp"); busy(b,true);
       try {
-        const requestId = newOtpRequestId();
+        const requestId = createOtpRequestId();
         sessionStorage.setItem("taskbuddy_signup_phone", phone);
         sessionStorage.setItem("taskbuddy_customer_otp_request_id", requestId);
         const result = await taskBuddyPhoneOtp("send", phone, requestId);
@@ -768,6 +750,22 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           const pay=document.createElement("small");pay.textContent="Payment: "+String(row.payment_status||"pending").replaceAll("_"," ")+" · Total: ₹"+Number(row.estimated_total||0).toFixed(2)+" (Base ₹"+Number(row.estimated_subtotal||0).toFixed(2)+" + Platform Fee ₹"+Number(row.platform_fee||0).toFixed(2)+" + GST ₹"+Number(row.gst_amount||0).toFixed(2)+")";
           item.append(title,detail,desc,state,pay);
           if(row.partner_user_id){const assigned=document.createElement("small");assigned.textContent="Assigned Partner: "+(partnerNames.get(row.partner_user_id)||"TaskBuddy Partner");item.appendChild(assigned);}
+          if(row.booking_status==="partner_en_route"){
+            const startButton=document.createElement("button");startButton.type="button";startButton.textContent="Generate work-start OTP";startButton.style.marginTop="8px";
+            startButton.addEventListener("click",async()=>{
+              startButton.disabled=true;startButton.textContent="Generating secure code…";
+              try{
+                const result=await generateCustomerBookingStartOtp({supabase,bookingId:row.id});
+                let box=item.querySelector("[data-start-code]");
+                if(!box){box=document.createElement("div");box.dataset.startCode="1";box.className="notice";item.appendChild(box);}
+                box.textContent="Work-start OTP: "+result.code+". Expires in "+Math.ceil(result.expiresInSeconds/60)+" minutes. Share it only when your assigned Partner is physically at your service location and ready to begin.";
+                startButton.textContent="Generate a new start code";
+              }catch(error){status(error.message||"Work-start OTP could not be generated.");startButton.textContent="Generate work-start OTP";}
+              finally{startButton.disabled=false;}
+            });
+            item.appendChild(startButton);
+            const tip=document.createElement("small");tip.className="hint";tip.textContent="Do not share this code before the Partner arrives. It authorizes the work-start transition.";item.appendChild(tip);
+          }}
           const progress=document.createElement("div");progress.className="tb-booking-progress";
           const stages=["requested","matching","assigned","partner_en_route","in_progress","awaiting_customer_approval","completed"],stageIndex=stages.indexOf(row.booking_status);
           for(let i=0;i<stages.length;i++){const step=document.createElement("span");if(stageIndex>=i)step.className="done";progress.appendChild(step);}
