@@ -45,10 +45,12 @@ References below attach to **Partner Eligibility, A–Z Training Video, Practica
 | Training Chapters Rules 21–32 | Retain the 12 approved chapters and their existing scope. | Training system not implemented yet. |
 | Training video playback (new sub-rule under Training Gate & Delivery) | Only Pause and Play/Resume controls. No Skip, Seek, Fast-forward, rewind or playback-speed control that lets a Partner bypass content. | Not implemented yet. |
 | Training progress (amendment to Training Gate & Delivery Rule 8) | Save chapter-wise progress and completion. | Not implemented yet. |
-| Quiz/Pass Rules 33–38 | Chapter-wise assessment; all required answers must be correct (100%); unlimited retakes. No Easy/Medium/Hard tiers. Questions must be genuine, necessary and directly tied to that chapter, applicable service and approved rules. Realistic scenario questions only when needed. | Not implemented yet. |
+| Quiz Rule 33; Critical Coverage Rule 34; Pass/Retake Rule 35; Work Activation Rule 36; Admin Visibility Rule 37; Admin Training Management Rule 38 | Chapter-wise assessment; all required answers must be correct (100%); unlimited retakes. No Easy/Medium/Hard tiers. Questions must be genuine, necessary and directly tied to that chapter, applicable service and approved rules. Realistic scenario questions only when needed. | Not implemented yet. |
 | Question quality (new sub-rule under Quiz/Pass) | Independently validate question accuracy, ambiguity, answer correctness and multiple-correct-option issues. Tag each question with Rule ID, Chapter and Service. | Not implemented yet. |
-| Training Pass Rule 36 | Training Pass is a gate before Partner can receive/accept bookings. | Not implemented yet; additional Admin approval after pass remains pending per baseline Rule 39. |
+| Quiz, Pass & Work Activation Rule 36 | After Quiz Pass, and only then, the Start Work/Work Activation button unlocks and the Partner may receive/accept bookings. | Not implemented yet. The baseline does not state a separate post-pass Admin approval gate in Rule 36. |
 | Certificate (new sub-rule under Training/Certificate) | No routine certificate expiry. QR verification must reflect current operational status (e.g. suspended/deactivated), while historical certificate records remain preserved. Public QR exposes only privacy-safe qualification/status, not full address, mobile or KYC. | Not implemented yet. |
+
+**Numbering verification note (14 December 2026):** Baseline PDF pages 8–9 contain Partner Training Rules 1–38 in this section. Rule 36 is the Work Activation gate; Rule 37 is Admin visibility; Rule 38 is Admin management of training versions/quizzes and says critical-change recertification policy is pending. There is no Rule 39 in this section. A separate post-pass Admin approval gate is not stated in these baseline rules and must not be treated as approved.
 
 ## D. Partner Conduct & Repeated Rejection
 
