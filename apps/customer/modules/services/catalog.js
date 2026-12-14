@@ -72,6 +72,11 @@ export function mountServiceCatalog({ grid, search, selection, onContinue }) {
     bookingEnabled=!!isBookingEnabled;
     available=(categories||[]);
     grid.replaceChildren();
+    if(!available.length){
+      const empty=node("div","tb-service-empty");
+      empty.append(node("span","tb-service-empty-icon","✦"),node("strong","","Services are being prepared"),node("p","","TaskBuddy will show each service here when it is activated for your area and verified Partner coverage is ready."));
+      grid.append(empty);
+    }
     available.forEach(category=>{
       const guide=getServiceGuide(category);
       const card=node("button","service-card tb-service-card");
