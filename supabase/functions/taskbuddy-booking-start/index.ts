@@ -40,10 +40,13 @@ Deno.serve(async (req: Request) => {
     if (!/^[0-9a-f-]{36}$/i.test(bookingId)) return json({ success: false, error: "A valid booking ID is required." }, 400);
 
     const { data: booking, error: bookingError } = await admin.from("bookings")
-      .select("id,customer_user_id,partner_user_id,booking_status,service_categories:service_category_id(slug)")
+      .select("id,customer_user_id,partner_user_id,booking_status,service_category_id")
       .eq("id", bookingId).maybeSingle();
     if (bookingError || !booking) return json({ success: false, error: "Booking not found." }, 404);
-    const slug = String((booking.service_categories as {slug?:string}|null)?.slug ?? "");
+    const { data: serviceCategory, error: serviceCategoryError } = await admin.from("service_categories")
+      .select("slug").eq("id", booking.service_category_id).maybeSingle();
+    if (serviceCategoryError || !serviceCategory) return json({ success: false, error: "Booking service category could not be verified." }, 409);
+    const slug = String(serviceCategory.slug ?? "");
     const pickupFlow = ["pickup-drop","parcel-item-delivery","parcel-delivery","item-delivery"].includes(slug);
     const stage = pickupFlow ? "pickup" : slug === "bike-ride" ? "ride_start" : "arrival";
 
