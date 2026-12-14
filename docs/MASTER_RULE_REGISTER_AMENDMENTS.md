@@ -234,3 +234,40 @@ Baseline references: Payments, Wallet, Refunds & Receipts, Rules 1–15 (pages 2
 **Pending—not approved for implementation:** Emergency-contact count and verification method; SOS escalation staffing/response procedure; live-location provider and retention details; attachment size/type/retention controls; severity thresholds and escalation timing; rating submission window and edit policy; reputation thresholds, weights, minimum sample and downgrade rules.
 
 **Implementation decision:** Do not add emergency-contact, SOS, location-sharing, evidence, ratings or reputation tables/workflows in this reconciliation pass. These require an approved safety/privacy design and end-to-end tests. Do not expose a non-functional SOS button or imply emergency response is operational.
+
+
+## M. Notifications, Help Centre & Support Workflow Audit
+
+**Baseline references:** Notifications Rules 1–4; Help & Support Rules 5–9; Customer History & Retention Rules 10–12 (page 3). Saarthi escalation is also checked against the Saarthi and Admin approval foundations.
+
+| Baseline reference | Required behavior / confirmed constraint | Verified current state / gap |
+|---|---|---|
+| Notification Rules 1–2 | Essential Customer notifications are mandatory and cannot be individually disabled. Cover booking lifecycle, payment, refund, rewards, referral, safety and account updates. | Generic in-app notification tables and own-notification read/update policies exist. Feature controls show in-app notifications ON. However, the complete mandatory event matrix and delivery triggers were not verified; reward/referral/safety events are not implemented as their feature modules are absent. |
+| Notification Rule 3 | In-app Notification Center and App Push where supported are launch channels. SMS, WhatsApp and Email are future-ready channels. | In-app notification control is ON. Push notifications are OFF; SMS, WhatsApp and Email controls are OFF. Full notification center screen and event coverage still require verification. |
+| Notification Rule 4 | Promotional/non-essential messaging must respect Customer consent. | Notification preference table exists with user-owned RLS, but campaign/promotional consent flow and enforcement were not verified. |
+| Help & Support Rule 5 | Customer receives Saarthi AI Support; if AI cannot resolve an issue, a Support Ticket is automatically created/escalated to Admin. | Customer Saarthi widget calls the saarhti-chat Edge Function only. The inspected chat function does not create a support ticket; it directs disputes, safety incidents, refunds, payouts, KYC decisions, suspensions, exceptions, price and policy changes to Founder/Admin approval rather than executing them. Saarthi AI and Customer Assistant feature controls are OFF. Manual Customer ticket submission exists, but automatic AI-to-ticket escalation is not implemented. |
+| Help & Support Rule 6 | Help Centre quick categories: Booking, Payment, Refund, Partner, Safety and General Support. | Customer support form only collects free-text subject/description and optional related Booking. No category picker or quick-category Help Centre was found. |
+| Help & Support Rule 7 | Customer can view recent Payments and select a Payment to raise a query/complaint. | Customer support form has no payment selector or payment-linked ticket flow. Not implemented. |
+| Help & Support Rule 8 | Customer can view recent Bookings and select a Booking to raise a query/complaint. | Customer form has an optional related-booking selector, so basic booking association exists. Full category-specific booking help and complaint context are not implemented. |
+| Help & Support Rule 9 | Internal Booking ID remains Admin-only and links Support/Payment/Refund/Audit records. | Support tickets store booking_id, and Customer UI does not display the internal UUID in the form. Admin support view includes the booking reference field. Complete payment/refund/audit linkage remains incomplete as recorded in Section J. |
+| Customer History Rules 10–12 | Upcoming/Ongoing/Completed/Cancelled history; long-term records, details, receipts and support access; no automatic disappearance after 90 days; comply with legal retention/deletion rules. | Customer app provides booking and support history panels. Customer support history query is limited to the latest 30 tickets; Partner history is limited to latest 20. This is a display limit, not evidence of database deletion, but it does not satisfy an unrestricted long-term support-history experience. Retention/deletion policy and pagination remain unverified. |
+
+### Live support, RLS and feature-control evidence
+
+- Live support_tickets, support_ticket_messages and saarthi_alerts row counts were all zero at audit time. The tables exist but no real ticket/message/alert records were present to validate end-to-end delivery.
+- support_tickets and support_ticket_messages have RLS enabled. Ticket owners can read their own tickets; Admin-role users or users with support.read can read tickets. Ticket creation is constrained by requester identity/role and enabled app/support feature controls.
+- support_ticket_messages allows ticket participants and authorized support admins to read messages. Partner UI supports ticket replies and displays message threads. Customer UI currently submits tickets and lists ticket summaries but does not display message threads or provide a reply action.
+- Founder Admin has a Support Tickets module to view tickets, change status/priority and send replies; these actions attempt to write Admin audit entries. The module also has separate App Feedback and SAARTHI Alerts sections.
+- The current RLS policies for ticket status/priority updates and Admin replies use the broad app-role value 'admin'; they do not visibly require a separate support-specific write permission in the policy predicate. Confirm exact Department Admin role mapping and module authorization during the Founder/Admin RBAC audit before treating this as a security defect or changing permissions.
+- Customer and Partner support feature controls are ON. Saarthi AI, Saarthi Customer Assistant, Saarthi Partner Assistant, Saarthi Admin Manager and Saarthi Support Drafts are OFF. Generic notification controls show in-app ON and push/SMS/WhatsApp/email OFF.
+- Customer support tickets can optionally reference a booking. Partner support tickets currently do not include a related-booking selector. No payment selector, support attachment upload, support response SLA or customer-visible reply thread was found in the inspected flows.
+
+### Reconciliation outcome
+
+**Existing foundation:** Manual Customer/Partner support ticket creation, ticket history, Partner reply threads, Founder Admin ticket status/priority management and Admin replies are present. Generic notification and Admin alert foundations exist.
+
+**Incomplete / Pending:** Automatic Saarthi-to-ticket escalation; Customer Help Centre categories; Payment-linked support; Customer ticket conversation/reply UI; Partner booking-linked support; attachments; response-time/SLA policy; full notification event matrix; promotional consent enforcement; history pagination and retention/deletion rules.
+
+**Security review required:** Validate whether all Department Admin users with the app role 'admin' should be able to update ticket status/priority and send Admin replies, or whether support-specific write permissions are required. Do not alter RLS policies until the Founder/Admin permission matrix is reconciled.
+
+**Implementation decision:** No new support features, notification channels or RLS policy changes are applied in this pass. Keep Saarthi and external notification channels OFF until separately approved and tested.
