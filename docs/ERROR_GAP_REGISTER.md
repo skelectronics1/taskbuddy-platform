@@ -1,0 +1,188 @@
+# TaskBuddy Error & Gap Register
+
+**Register version:** 1.0  
+**Last reviewed:** 14 December 2026  
+**Repository branch:** `rules-alignment-implementation`  
+**Scope:** Customer, Partner, Founder/Admin, Saarthi, scanners, approval governance, database/security, Android packaging and production readiness.
+
+This register is the canonical working list of confirmed errors, observed warnings, incomplete capabilities and verification gaps. It is not a statement that every item is a software defect. Each item is classified as **Error**, **Security finding**, **Missing capability**, **Verification pending** or **Operational dependency**.
+
+## Status and severity rules
+
+- **Open:** evidence-backed issue/gap remains unresolved.
+- **In progress:** a branch implementation or investigation is underway.
+- **Blocked:** progress requires an external dependency, explicit approval or unavailable test environment.
+- **Pending verification:** code/change exists but a passing test or runtime evidence is not yet available.
+- **Resolved:** fix is committed and its acceptance test has passed. A code change alone is not enough.
+
+Severity:
+- **Critical:** credible risk to payment/customer data, privilege boundary or irreversible action.
+- **High:** core workflow may be blocked, unauthorized, or materially incorrect.
+- **Medium:** important operational/quality gap with workaround.
+- **Low:** polish, observability or non-blocking improvement.
+
+No scanner or AI agent may silently auto-remediate an item. Security, database, financial and production changes require their own approval gate.
+
+---
+
+## Open items
+
+### GAP-001 — Customer demo/login flow still blocked by phone verification
+- **Type:** Error / core workflow blocker
+- **Severity:** High
+- **Affected module:** Customer app authentication and dashboard routing
+- **Evidence/source:** Previously reported current behaviour: demo login was added to test without OTP, but dashboard navigation still asks for mobile verification. OTP provider integration was intentionally deferred; final production intent remains OTP verification at signup.
+- **Observed impact:** The demo/testing path cannot reliably reach the dashboard even when the user is trying to test other features. Risk of breaking the final OTP requirement if the guard is removed globally.
+- **Likely area to inspect:** Signup/login state machine, verified-phone guard, demo-session claim, route guards and dashboard bootstrap.
+- **Required correction:** Separate demo-only test identity/session from production phone-verification state. Keep production OTP enforcement unchanged. Demo access must be clearly marked, non-production and unable to impersonate a real verified customer.
+- **Acceptance tests:** (1) Demo user reaches dashboard without OTP in test mode. (2) Unverified production user cannot bypass signup OTP. (3) Demo session cannot access real payment/payout or personal customer data. (4) Logout clears demo state.
+- **Dependencies:** Inspect current auth implementation and existing RLS/role guards before coding.
+- **Status:** Open — implementation not yet verified.
+
+### GAP-002 — Global Approval Engine has policy documents but no end-to-end runtime enforcement
+- **Type:** Missing capability / authorization gap
+- **Severity:** Critical
+- **Affected module:** All modules; Founder/Admin, Saarthi, scanners, feature controls, database and deployment gates
+- **Evidence/source:** `APPROVAL_GOVERNANCE.md` explicitly says runtime enforcement is not implemented. Read-only schema inspection found a basic `taskbuddy_founder_approvals` table with request/decision fields, but no dedicated enforced proposal version/hash, exact scope, delegated approval scope, expiry/revocation or execution verification fields.
+- **Observed impact:** Documentation alone cannot prevent a client or broadly privileged Admin workflow from changing an approval record or acting outside a proposal's exact approved scope.
+- **Required correction:** Build server-side authorization; bind approval to proposal ID, immutable version/hash and scope; support Founder decisions and explicit scoped Admin delegation; enforce lifecycle, expiry, revocation and supersession; persist server-side audit events; issue execution authorization only for the exact approved proposal.
+- **Acceptance tests:** Unauthorized user denied; Admin without delegation denied; Admin with matching active delegation allowed only for matching scope; changed proposal hash rejected; expired/revoked/rejected proposal rejected; duplicate execution prevented; audit actor/role/scope/decision/time recorded; no browser-supplied role claim trusted.
+- **Dependencies:** Development database migration and isolated test environment. Review existing schema/RLS first. Live schema changes require separate explicit approval.
+- **Status:** Open — architecture and database readiness assessment documented; runtime engine not built.
+
+### GAP-003 — Admin Scanner Command Center is not wired to real orchestration
+- **Type:** Missing capability
+- **Severity:** High
+- **Affected module:** Founder/Admin app, Master Meta-Scanner
+- **Evidence/source:** Scanner registry marks `admin-command-center` as planned. Coordinator CLI can run local scanners, but no secure Admin UI/backend control path is verified.
+- **Observed impact:** Founder/Admin cannot yet reliably use one authenticated Run All control, run an individual scanner, pause/resume automatic monitoring, or review persisted run history from the app.
+- **Required correction:** Integrate into existing Admin UI without redesign. Add server-authorized Founder and explicitly delegated Admin controls, run request queue, per-scanner status/progress, structured results, history, failure alerts and durable audit.
+- **Acceptance tests:** Founder can run all and individual scans; unauthorized customer/partner denied; Admin limited to delegated permissions; duplicate run rejected/queued safely; UI status matches backend report; audit trail recorded; no auto-remediation or deployment.
+- **Dependencies:** GAP-002 runtime authorization and backend orchestration.
+- **Status:** Open — registry/planning only.
+
+### GAP-004 — External Sentinel is not independently deployed
+- **Type:** Missing capability / monitoring resilience
+- **Severity:** High
+- **Affected module:** Monitoring, Watchtower, alerts
+- **Evidence/source:** Scanner registry marks External Sentinel planned; current Watchtower is scheduled inside the same security workflow and shares its failure domain.
+- **Observed impact:** A GitHub Actions outage or workflow failure can also prevent the current Watchtower from detecting that monitoring itself is unavailable. No independent external alert route is verified.
+- **Required correction:** Deploy an independent monitor on a separate service/failure domain, monitor critical workflow freshness and configured app endpoints, and send alerts through a separately configured channel. Use read-only checks.
+- **Acceptance tests:** Simulated missed heartbeat detected; alert delivered independently; stale/failed endpoint differentiated; secrets protected; no write/repair/deploy capability.
+- **Dependencies:** Approved monitoring provider/account and alert destination; recurring cost review.
+- **Status:** Open — design/registry only.
+
+### GAP-005 — Android UI/device end-to-end automation is not implemented
+- **Type:** Missing capability / verification gap
+- **Severity:** High
+- **Affected module:** Customer, Partner and Founder Android apps
+- **Evidence/source:** Scanner registry marks `ui-device-e2e` planned. Current workflow builds APKs but does not prove screen-level navigation, taps, authentication, deep links or device permissions work.
+- **Observed impact:** A successful APK build does not prove that users can complete real workflows on Android devices.
+- **Required correction:** Add emulator/device tests for signup/login, role routing, dashboard, core booking/partner flows, notification/deep links, permission prompts and logout. Use dedicated synthetic test accounts and isolated data.
+- **Acceptance tests:** Defined critical paths pass on supported Android API levels; screenshots/logs attached on failure; tests never use real payment credentials or production customer data.
+- **Dependencies:** Stable test accounts, emulator configuration and test data reset strategy.
+- **Status:** Open — APK packaging exists; UI E2E absent.
+
+### GAP-006 — Performance/load/stress baseline and Speed Booster are not implemented
+- **Type:** Missing capability
+- **Severity:** Medium
+- **Affected module:** API, database, app startup, scanner orchestration
+- **Evidence/source:** Scanner registry marks `performance-load` and `speed-booster` planned. No approved baseline/threshold or reproducible load test has been verified.
+- **Observed impact:** No measured evidence for concurrent booking capacity, API latency, database saturation, app startup or scanner runtime regressions.
+- **Required correction:** Establish baseline metrics first; add safe staging-only load tests and benchmark reports. Speed Booster may recommend measured optimizations only; no automatic production tuning.
+- **Acceptance tests:** Repeatable test profile, p50/p95/p99 latency, error rate, throughput and resource measurements; thresholds documented; before/after evidence for recommendations.
+- **Dependencies:** Isolated staging environment, synthetic workload and resource/cost limits.
+- **Status:** Open — not implemented.
+
+### GAP-007 — Uploaded-file malware quarantine lifecycle is not implemented
+- **Type:** Missing capability / security control
+- **Severity:** High
+- **Affected module:** Storage, Partner KYC/documents, customer uploads
+- **Evidence/source:** Scanner registry marks `upload-malware-quarantine` planned. Current ClamAV job scans tracked repository files; it is not a server-side scan of user-uploaded files.
+- **Observed impact:** Repository malware scanning must not be mistaken for protection of uploaded KYC, images or attachments. No verified quarantine-before-access lifecycle exists.
+- **Required correction:** Upload into private quarantine; validate type/size; scan server-side; record scan result; promote only clean objects to approved private storage; reject/quarantine suspicious or failed scans; audit all transitions.
+- **Acceptance tests:** Clean file promoted; infected/unsupported/timeout file remains inaccessible; scanner outage fails closed; no public URL before clean result; safe deletion/retention policy.
+- **Dependencies:** Storage bucket/policy review, worker infrastructure, file limits and retention decisions.
+- **Status:** Open — not implemented.
+
+### GAP-008 — Payment catalog grants and effective RLS policy need a human security review
+- **Type:** Security finding
+- **Severity:** High (investigation); potential Critical if an effective unauthorized access path is confirmed
+- **Affected module:** `public.bookings`, `public.taskbuddy_payment_orders`, finance ledger and founder approvals
+- **Evidence/source:** Earlier read-only catalog scan reported direct `anon`/`authenticated` grants. The payment scanner was refined to avoid treating a grant alone as proof of exposure; RLS-enabled tables now surface grants as warnings and print policy metadata. Latest extended quality workflow's read-only catalog job passed after this refinement.
+- **Observed impact:** A grant may be constrained by RLS, but correctness depends on policy roles, commands, `USING`, `WITH CHECK`, ownership, views/functions and actual API access paths. A passing scanner job does not prove policy semantics safe.
+- **Required correction:** Review effective policies and grants with security evidence; verify customer/partner/admin access matrix; test cross-user reads/writes using non-owner roles. Propose least-privilege changes only if evidence confirms exposure.
+- **Acceptance tests:** Customer A cannot read/update Customer B's booking/payment rows; Partner can access only assigned/authorized records; anonymous cannot read protected data; admin access limited by approved role; server-only finance writes remain server-only.
+- **Dependencies:** Dedicated test identities and isolated database test fixture. Any live grant/RLS change requires separate explicit approval.
+- **Status:** Open — scanner classification corrected; policy review and negative access tests pending.
+
+### GAP-009 — OTP provider integration and final production OTP verification remain incomplete
+- **Type:** Operational dependency / verification gap
+- **Severity:** High
+- **Affected module:** Customer signup/login and Partner onboarding
+- **Evidence/source:** OTP provider integration (Fast2SMS/WhatsApp) was deferred; test/demo bypass was requested. Existing OTP foundation and route guards require end-to-end provider verification.
+- **Observed impact:** A local OTP foundation or test-mode path does not prove real SMS/WhatsApp delivery, DLT/template compliance, retry/rate limits or final production signup verification.
+- **Required correction:** Complete provider credentials/template configuration, server-side delivery integration, rate limiting, expiry, resend cooldown, purpose/phone binding and abuse monitoring. Keep test mode separate from production.
+- **Acceptance tests:** Valid OTP verifies correct phone and purpose; expired/replayed/wrong-purpose OTP rejected; rate limits enforced; provider failure gives clear retry path; production signup cannot bypass verification.
+- **Dependencies:** Provider account/template/DLT approval and explicit go-live readiness.
+- **Status:** Open — integration intentionally deferred.
+
+### GAP-010 — Android APK artifact delivery and installation verification is pending
+- **Type:** Verification pending
+- **Severity:** Medium
+- **Affected module:** Customer, Partner and Founder Android apps
+- **Evidence/source:** Latest workflow run `49341821626` had Customer APK build steps through APK build/name successful, while Partner and Founder jobs were queued at last inspection. Artifact upload, malware scan completion and device installation were not yet verified.
+- **Observed impact:** Successful build steps do not prove all three APK artifacts were uploaded, scanned and installable.
+- **Required correction:** Verify all three jobs finish; inspect artifact names and checksums; confirm ClamAV scan; install on a clean emulator/device and launch each app.
+- **Acceptance tests:** Three expected artifacts present; scan succeeds; package IDs/version/signature verified; each app launches and routes to correct app; no production secrets bundled.
+- **Dependencies:** Workflow completion and test device/emulator.
+- **Status:** Pending verification.
+
+### GAP-011 — Watchtower is not an independent live-app health monitor
+- **Type:** Monitoring coverage gap
+- **Severity:** Medium
+- **Affected module:** Watchtower, app availability, API health
+- **Evidence/source:** Registry states Watchtower is a scheduled check inside `security.yml` that verifies recent quality/security workflow runs; it does not verify live app health and shares workflow failure domain.
+- **Observed impact:** Green CI does not prove deployed web/API availability, authentication or booking endpoints are healthy.
+- **Required correction:** Add endpoint health probes and heartbeat freshness; keep independent monitoring work tracked under GAP-004.
+- **Acceptance tests:** Detect unavailable endpoint and stale deployment; distinguish app outage from CI outage; alert without writing to production.
+- **Status:** Open.
+
+### GAP-012 — Real payment-provider end-to-end and financial lifecycle tests are not verified
+- **Type:** Missing capability / verification gap
+- **Severity:** High
+- **Affected module:** Payments, refunds, cash records, payouts, finance ledger
+- **Evidence/source:** Existing payment safety scanner is explicitly static source-pattern analysis; it does not prove provider sandbox/live webhook signature handling, idempotency, settlement, refunds or payout reconciliation.
+- **Observed impact:** Static checks can pass while a provider callback, duplicate webhook, refund or reconciliation workflow is broken.
+- **Required correction:** Add provider sandbox E2E with synthetic accounts and webhook fixtures; verify signature, idempotency, amount/currency/order binding, state transitions, reconciliation and immutable ledger behavior.
+- **Acceptance tests:** Duplicate webhook produces one financial effect; invalid signature rejected; amount mismatch rejected; refund/payout state reconciles; no real money used in CI.
+- **Dependencies:** Provider sandbox credentials and isolated webhook endpoint. Any real financial action requires separate approval.
+- **Status:** Open.
+
+---
+
+## Verified current positives (do not list as open errors)
+
+As of latest observed branch-head workflow `19841c0335989c0baa9944d9582d213000a2cb83`:
+- Extended quality gates: **success** — scanner coordinator tests, dry-run, all registered local scanners, Customer/Partner/Founder web builds, Edge Function TypeScript checks and read-only DB catalog step passed.
+- Security checks: **success** — dependency audit, Trivy, ClamAV repository scan, CodeQL and secret scanning passed.
+- Public table privilege hardening regression: **success** — disposable PostgreSQL fixture only.
+- Android APK workflow: **in progress/queued at last inspection**; not yet counted as passed.
+- The previous payment-catalog direct-grant Critical classification was refined; policy semantics are still subject to GAP-008 review.
+
+## Update protocol
+
+For every newly discovered item:
+1. Assign a permanent GAP ID; never reuse an ID.
+2. Capture timestamp, module, exact evidence/log/workflow/commit, severity and user impact.
+3. Separate observed fact from hypothesis.
+4. Record safe reproduction steps without exposing secrets or real customer data.
+5. Specify owner/dependency, proposed correction, acceptance tests and rollback.
+6. Link the relevant Rule Book amendment and GitHub issue/PR if created.
+7. Update status only when evidence supports it; preserve history and resolution proof.
+8. Re-run relevant scanners and regression tests after a fix.
+9. Never make a live database, security, financial, merge or production change without its separate explicit approval.
+
+## Rule Book relationship
+
+This register is maintained alongside `docs/MASTER_RULE_REGISTER_AMENDMENTS.md`. New governance rules and material decisions belong in the Rule Book; detailed operational defect/gap records belong here. Both must cross-reference each other.
