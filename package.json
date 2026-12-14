@@ -25,7 +25,10 @@
     "payment:safety:scan": "node scripts/taskbuddy-payment-safety-scan.mjs",
     "connection:scan": "node scripts/taskbuddy-connection-scan.mjs",
     "scanner:all": "node scripts/taskbuddy-meta-scanner.mjs",
-    "scanner:run-all": "node scripts/taskbuddy-meta-scanner.mjs --all"
+    "scanner:run-all": "node scripts/taskbuddy-meta-scanner.mjs --all",
+    "scanner:test": "node --test tests/scanner-coordinator.test.mjs",
+    "scanner:single": "node scripts/taskbuddy-meta-scanner.mjs --scanner",
+    "scanner:dry-run": "node scripts/taskbuddy-meta-scanner.mjs --all --dry-run"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.0.0",
