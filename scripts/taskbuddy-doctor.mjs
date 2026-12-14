@@ -89,6 +89,7 @@ const jsFiles = [
   "apps/customer/diagnostics.js", "apps/partner/diagnostics.js", "apps/founder/diagnostics.js",
   "apps/customer/notifications.js", "apps/partner/notifications.js", "apps/founder/notifications.js",
   "apps/customer/onboarding-ui.js", "apps/partner/onboarding-ui.js", "apps/founder/onboarding-ui.js",
+  "apps/customer/modules/profile/customer-workspace.js",
   "apps/customer/modules/services/service-guides.js", "apps/customer/modules/services/catalog.js",
   "apps/customer/modules/dashboard/customer-dashboard.js", "apps/customer/modules/booking/booking-validation.js",
   "apps/customer/modules/booking/booking-start-otp.js", "apps/customer/modules/matching/partner-matching.js",
@@ -124,7 +125,7 @@ for (const app of ["customer","partner","founder"]) {
   else fail(app + " onboarding source/www copy missing or out of sync");
 }
 const customerModulePairs = [
-  "modules/services/service-guides.js", "modules/services/catalog.js",
+  "modules/profile/customer-workspace.js", "modules/services/service-guides.js", "modules/services/catalog.js",
   "modules/dashboard/customer-dashboard.js", "modules/booking/booking-validation.js",
   "modules/booking/booking-start-otp.js", "modules/matching/partner-matching.js",
   "modules/auth/otp-client.js", "styles/customer-marketplace.css"
