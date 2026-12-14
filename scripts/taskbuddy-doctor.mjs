@@ -37,10 +37,10 @@ const required = [
   "supabase/migrations/20261212231020_taskbuddy_central_error_diagnostics.sql",
   "apps/founder/www/admin.js", "apps/founder/www/booking-controls.js",
   "apps/customer/features/notifications/notifications.js", "apps/partner/notifications.js", "apps/founder/notifications.js",
-  "apps/customer/features/auth/onboarding-ui.js", "apps/partner/onboarding-ui.js", "apps/founder/onboarding-ui.js",
+  "apps/customer/features/auth/onboarding-ui.js", "apps/customer/features/profile/customer-workspace.js", "apps/customer/features/dashboard/dashboard.js", "apps/customer/features/dashboard/dashboard.css", "apps/customer/shared/styles/tokens.css", "apps/partner/onboarding-ui.js", "apps/founder/onboarding-ui.js",
   "apps/customer/www/features/auth/onboarding-ui.js", "apps/partner/www/onboarding-ui.js", "apps/founder/www/onboarding-ui.js",
   "apps/customer/www/features/notifications/notifications.js", "apps/partner/www/notifications.js", "apps/founder/www/notifications.js",
-  "apps/customer/www/features/assistant/saarthi-widget.js", "apps/partner/www/saarthi-widget.js", "apps/founder/www/saarthi-widget.js"
+  "apps/customer/www/features/assistant/saarthi-widget.js", "apps/customer/www/features/profile/customer-workspace.js", "apps/customer/www/features/dashboard/dashboard.js", "apps/customer/www/features/dashboard/dashboard.css", "apps/customer/www/shared/styles/tokens.css", "apps/partner/www/saarthi-widget.js", "apps/founder/www/saarthi-widget.js"
 ];
 for (const p of required) exists(p) ? ok(`file exists: ${p}`) : fail(`missing required file: ${p}`);
 
@@ -88,6 +88,7 @@ const jsFiles = [
   "apps/customer/shared/diagnostics.js", "apps/partner/diagnostics.js", "apps/founder/diagnostics.js",
   "apps/customer/features/notifications/notifications.js", "apps/partner/notifications.js", "apps/founder/notifications.js",
   "apps/customer/features/auth/onboarding-ui.js", "apps/partner/onboarding-ui.js", "apps/founder/onboarding-ui.js",
+  "apps/customer/features/profile/customer-workspace.js", "apps/customer/features/dashboard/dashboard.js",
   "apps/founder/admin.js"
 ].filter(exists);
 for (const file of jsFiles) {
