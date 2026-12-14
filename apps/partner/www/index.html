@@ -1115,7 +1115,7 @@ supabase.auth.onAuthStateChange((_event,session)=>queueMicrotask(()=>startPartne
 window.addEventListener("focus",syncPartnerNow);
 window.addEventListener("online",syncPartnerNow);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncPartnerNow();});
-setInterval(syncPartnerNow,5000);
+setInterval(syncPartnerNow,1000);
 supabase.auth.getSession().then(({data})=>startPartnerLiveSync(data.session?.user||null));
  try { await window.taskbuddyConfirmAppReady?.("com.taskbuddy.partner"); } catch (error) { console.error("[TaskBuddy OTA] Startup readiness failed:", error); }
 
