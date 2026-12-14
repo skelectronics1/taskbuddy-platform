@@ -18,20 +18,20 @@ export function validateGapRegister(markdown) {
     const start = headings[i].index + full.length;
     const end = i + 1 < headings.length ? headings[i + 1].index : markdown.length;
     const section = markdown.slice(start, end);
-    if (seen.has(id)) errors.push(\`Duplicate ID: \${id}\`);
+    if (seen.has(id)) errors.push("Duplicate ID: " + id);
     seen.add(id);
     for (const field of REQUIRED_FIELDS) {
-      if (!section.split("\n").some(line => line.startsWith(\`- **\${field}\`))) {
-        errors.push(\`\${id} missing required field \${field}\`);
+      if (!section.split("\n").some(line => line.startsWith("- **" + field))) {
+        errors.push(id + " missing required field " + field);
       }
     }
     const severity = section.match(/^- \*\*Severity:\*\* (.+)$/m)?.[1]?.trim();
-    if (severity && !VALID_SEVERITY.has(severity.split(" ")[0])) errors.push(\`\${id} has invalid severity: \${severity}\`);
+    if (severity && !VALID_SEVERITY.has(severity.split(" ")[0])) errors.push(id + " has invalid severity: " + severity);
     const status = section.match(/^- \*\*Status:\*\* (.+)$/m)?.[1]?.trim();
     if (status && ![...VALID_STATUS].some(value => status === value || status.startsWith(value + " —") || status.startsWith(value + " -"))) {
-      errors.push(\`\${id} has invalid status: \${status}\`);
+      errors.push(id + " has invalid status: " + status);
     }
-    if (!title.trim()) errors.push(\`\${id} has empty title\`);
+    if (!title.trim()) errors.push(id + " has empty title");
   }
   return { ok: errors.length === 0, count: headings.length, ids: headings.map(x => x[1]), errors };
 }
