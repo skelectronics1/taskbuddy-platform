@@ -98,6 +98,9 @@ async function createOrder(req: Request, body: any) {
     const alreadyPaid = (paidRows || []).reduce((sum: number, row: any) => sum + Number(row.amount || 0), 0);
     const advanceDue = Math.max(0, total * advancePercent / 100 - alreadyPaid);
     const balanceDue = Math.max(0, total - alreadyPaid);
+    if (advanceDue <= 0 && booking.booking_status !== "completed") {
+      throw new Error("The remaining booking balance becomes payable only after work is completed and confirmed.");
+    }
     amount = Number((advanceDue > 0 ? advanceDue : balanceDue).toFixed(2));
     if (amount <= 0) throw new Error("This booking is already fully paid.");
     purpose = advanceDue > 0 ? (advancePercent === 100 ? "booking_full" : "booking_advance") : "booking_balance";
