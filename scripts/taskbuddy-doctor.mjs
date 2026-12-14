@@ -94,7 +94,7 @@ const required = [
   "supabase/functions/taskbuddy-phone-otp/index.ts",
   "supabase/functions/saarthi-chat/index.ts",
   "supabase/migrations/20261212231020_taskbuddy_central_error_diagnostics.sql",
-  "apps/founder/www/admin.js", "apps/founder/www/booking-controls.js",
+  "apps/founder/www/admin.js", "apps/founder/www/booking-controls.js", "apps/founder/taskbuddy-web-updater.js",
   "apps/customer/notifications.js", "apps/partner/notifications.js", "apps/founder/notifications.js",
   "apps/customer/onboarding-ui.js", "apps/partner/onboarding-ui.js", "apps/founder/onboarding-ui.js",
   "apps/customer/www/onboarding-ui.js", "apps/partner/www/onboarding-ui.js", "apps/founder/www/onboarding-ui.js",
@@ -198,6 +198,8 @@ if (exists("apps/partner/"+partnerModule) && exists("apps/partner/www/"+partnerM
 else fail("Partner work-start OTP module source/www copy missing or out of sync");
 if (exists("apps/founder/admin.js") && exists("apps/founder/www/admin.js") && read("apps/founder/admin.js") === read("apps/founder/www/admin.js")) ok("Founder Admin JS source and web/Android copy match");
 else fail("Founder Admin JS source/www copy missing or out of sync");
+if (exists("apps/founder/taskbuddy-web-updater.js") && exists("apps/founder/www/taskbuddy-web-updater.js") && read("apps/founder/taskbuddy-web-updater.js") === read("apps/founder/www/taskbuddy-web-updater.js")) ok("Founder web updater source and web/Android copy match");
+else fail("Founder web updater source/www copy missing or out of sync");
 if (read("scripts/write-web-version.mjs").includes('"diagnostics.js"') && read("scripts/write-web-version.mjs").includes('"notifications.js"') && read("scripts/write-web-version.mjs").includes('"onboarding-ui.js"') && read("scripts/write-web-version.mjs").includes('"modules/profile/customer-workspace.js"') && read("scripts/write-web-version.mjs").includes('"modules/services/catalog.js"') && read("scripts/write-web-version.mjs").includes('"styles/customer-marketplace.css"') && read("scripts/write-web-version.mjs").includes('"modules/booking/booking-start-otp.js"')) ok("Pages and Android builds copy shared runtime and Customer/Partner workflow modules");
 else fail("Pages/Android builds do not copy all shared runtime and Customer marketplace modules");
 for (const app of ["customer","partner"]) {
