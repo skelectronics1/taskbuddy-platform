@@ -1189,6 +1189,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         .on("postgres_changes", { event: "*", schema: "public", table: "booking_control_settings" }, syncCustomerNow)
         .on("postgres_changes", { event: "*", schema: "public", table: "booking_area_controls" }, syncCustomerNow)
         .on("postgres_changes", { event: "*", schema: "public", table: "booking_area_service_controls" }, syncCustomerNow)
+        .on("postgres_changes", { event: "*", schema: "public", table: "taskbuddy_feature_controls" }, syncCustomerNow)
         .subscribe((state) => { if (state === "SUBSCRIBED") syncCustomerNow(); });
     }
     supabase.auth.onAuthStateChange((_event, session) => {
