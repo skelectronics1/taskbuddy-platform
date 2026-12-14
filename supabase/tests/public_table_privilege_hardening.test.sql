@@ -5,7 +5,7 @@
 
 create table public.privilege_default_probe (id bigint primary key);
 
-do $
+do $$
 declare
   v_count integer;
 begin
