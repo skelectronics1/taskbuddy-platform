@@ -54,8 +54,8 @@ export function mountServiceCatalog({ grid, search, selection, onContinue }) {
     const actions=node("div","tb-service-detail-actions");
     const close=node("button","tb-button-quiet","Back to services");
     close.type="button";close.addEventListener("click",()=>{detail.classList.add("hidden");grid.querySelectorAll(".service-card").forEach(x=>x.classList.remove("selected"));currentCategory=null;currentGuide=null;});
-    const next=node("button","tb-button-primary",!bookingEnabled?"Bookings are paused":categoryAllowed?"Continue to booking":"Not available in your area yet");
-    next.type="button";next.disabled=!bookingEnabled||!categoryAllowed;
+    const next=node("button","tb-button-primary",!category.id?"Not launched yet":!bookingEnabled?"Bookings are paused":categoryAllowed?"Continue to booking":"Not available in your area yet");
+    next.type="button";next.disabled=!category.id||!bookingEnabled||!categoryAllowed;
     next.addEventListener("click",()=>{
       if(!currentCategory||!bookingEnabled||!selectedCategoryAllowed)return;
       onContinue?.(currentCategory,guide,field.value.trim());
@@ -89,7 +89,7 @@ export function mountServiceCatalog({ grid, search, selection, onContinue }) {
         node("span","tb-service-icon",guide.icon),
         node("strong","",category.name||guide.title),
         node("small","",category.description||guide.summary),
-        node("span","tb-service-card-footer",bookingEnabled&&allowedCategoryIds.has(category.id)?"View service details →":bookingEnabled?"Not available in your area yet":"Currently unavailable")
+        node("span","tb-service-card-footer",!category.id?"Preview · Not launched":bookingEnabled&&allowedCategoryIds.has(category.id)?"View service details →":bookingEnabled?"Not available in your area yet":"Bookings paused")
       );
       card.addEventListener("click",()=>{
         currentCategory=category;
