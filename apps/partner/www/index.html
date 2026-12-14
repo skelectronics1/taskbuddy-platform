@@ -111,6 +111,25 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .admin-table{font-size:12px!important}
   @media(max-width:380px){body{padding:10px}.panel,.workspace{padding:14px}.admin-content{overflow-x:auto}}
 </style>
+<script>
+/* TaskBuddy Stable DOM Guard: skip identical HTML writes so background sync
+   does not tear down live nodes, focus, form state, or scroll on unchanged data. */
+(function installTaskBuddyStableDomGuard(){
+  if(window.__taskBuddyStableDomGuardInstalled || !window.Element) return;
+  const descriptor=Object.getOwnPropertyDescriptor(Element.prototype,"innerHTML");
+  if(!descriptor || !descriptor.get || !descriptor.set) return;
+  Object.defineProperty(Element.prototype,"innerHTML",{
+    configurable:descriptor.configurable,
+    enumerable:descriptor.enumerable,
+    get:descriptor.get,
+    set(value){
+      try { if(descriptor.get.call(this)===String(value ?? "")) return; } catch {}
+      return descriptor.set.call(this,value);
+    }
+  });
+  window.__taskBuddyStableDomGuardInstalled=true;
+})();
+</script>
 </head>
 <body><div id="taskbuddy-splash" aria-label="TaskBuddy loading" role="status"><div class="tb-splash-logo"><img src="./taskbuddy-icon.svg" alt=""></div><div class="tb-splash-name">TaskBuddy Partner</div><div class="tb-splash-tag">Everyday help. Trusted local partners.</div></div>
 <main class="shell">
@@ -1050,7 +1069,7 @@ supabase.auth.onAuthStateChange((_event,session)=>queueMicrotask(()=>startPartne
 window.addEventListener("focus",syncPartnerNow);
 window.addEventListener("online",syncPartnerNow);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncPartnerNow();});
-setInterval(syncPartnerNow,30000);
+setInterval(syncPartnerNow,5000);
 supabase.auth.getSession().then(({data})=>startPartnerLiveSync(data.session?.user||null));
  try { await window.taskbuddyConfirmAppReady?.("com.taskbuddy.partner"); } catch (error) { console.error("[TaskBuddy OTA] Startup readiness failed:", error); }
 
