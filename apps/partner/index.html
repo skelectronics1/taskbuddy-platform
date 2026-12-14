@@ -156,15 +156,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <button id="sendPartnerLoginOtp" type="button">Send login OTP</button>
 <div id="partnerLoginOtpArea" class="hidden"><label for="partnerLoginOtp">6-digit OTP</label><input id="partnerLoginOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></div>
 <button id="partnerLoginButton" type="submit" disabled>Verify OTP &amp; Sign in</button>
-<input id="partnerLoginEmail" type="hidden"><input id="partnerLoginPassword" type="hidden">
-<button id="forgotPartnerPassword" type="button" class="secondary hidden">Forgot password?</button>
 <button id="backPartnerSignup" type="button" class="secondary">Create a new account</button>
 </form>
 
-<form id="resetPasswordForm" class="hidden">
-<label for="partnerResetPassword">New password</label><input id="partnerResetPassword" type="password" autocomplete="new-password" minlength="12" required>
-<label for="partnerResetPasswordConfirm">Confirm new password</label><input id="partnerResetPasswordConfirm" type="password" autocomplete="new-password" minlength="12" required>
-<button id="savePartnerResetPassword" type="submit">Save password</button>
 </form>
 
 <div id="home" class="hidden home">
@@ -247,18 +241,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <div class="notice"><b>Account created:</b> <span id="partner-account-created">—</span></div>
   <div class="notice"><b>Verification:</b> <span id="partner-account-verification">—</span></div>
  </div>
- <div class="home-card" id="partner-password-security">
-  <strong>Password & security</strong>
-  <p>A fresh OTP sent to your registered mobile is required to change your password.</p>
-  <label for="partner-password-new">New password</label><input id="partner-password-new" type="password" minlength="12" autocomplete="new-password" placeholder="At least 12 characters">
-  <label for="partner-password-confirm">Confirm new password</label><input id="partner-password-confirm" type="password" minlength="12" autocomplete="new-password">
-  <button id="partner-password-send-otp" type="button">Send mobile OTP</button>
-  <div id="partner-password-otp-area" class="hidden">
-   <label for="partner-password-otp">Enter mobile OTP</label><input id="partner-password-otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
-   <button id="partner-password-change" type="button">Verify OTP & change password</button>
-  </div>
-  <p id="partner-password-status" class="hint">Password updates are protected by registered-mobile OTP.</p>
- </div>
  <div class="home-card"><strong>App preferences</strong><p>Enable notifications to receive job offers and booking updates.</p><button type="button" class="secondary" id="partner-notification-settings">Notification settings</button></div>
 
  </div>
@@ -313,7 +295,7 @@ function isTaskBuddyAppRole(user,role){
 }
 const isNativePartnerApp = !!window.Capacitor?.isNativePlatform?.();
 const $=id=>document.getElementById(id);
-const steps=["phoneForm","otpForm","profileForm","loginStep","resetPasswordForm","home"];
+const steps=["phoneForm","otpForm","profileForm","loginStep","home"];
 let partnerSaarthi=null;
 let partnerNotifications=null;
 function setStatus(message,type="error"){ $("status").textContent=message;$("status").className="status show "+type; }
@@ -321,10 +303,10 @@ function clearStatus(){ $("status").textContent="";$("status").className="status
 function busy(button,yes,label){button.disabled=yes;if(label)button.textContent=yes?"Please wait…":label;}
 function show(step){
   steps.forEach(id=>$(id).classList.toggle("hidden",id!==step));
-  const n=({phoneForm:1,otpForm:2,profileForm:3,loginStep:0,resetPasswordForm:0,home:3})[step]||1;
+  const n=({phoneForm:1,otpForm:2,profileForm:3,loginStep:0,home:3})[step]||1;
   $("bar1").classList.toggle("active",n>=1);$("bar2").classList.toggle("active",n>=2);$("bar3").classList.toggle("active",n>=3);
-  $("heading").textContent=({phoneForm:"Create your Partner account",otpForm:"Verify your mobile number",profileForm:"Complete your Partner profile",loginStep:"Welcome back",resetPasswordForm:"Choose a new password",home:"Partner Dashboard"})[step];
-  $("description").textContent=({phoneForm:"Enter your Indian mobile number to receive a one-time password.",otpForm:"Enter the 6-digit code sent to your mobile number.",profileForm:"Add your details and create a secure password.",loginStep:"Sign in using your registered email address or mobile number and password.",resetPasswordForm:"Set a new password for your account.",home:"Your Partner workspace is ready. Complete your profile and skills to request activation."})[step];
+  $("heading").textContent=({phoneForm:"Create your Partner account",otpForm:"Verify your mobile number",profileForm:"Complete your Partner profile",loginStep:"Welcome back",home:"Partner Dashboard"})[step];
+  $("description").textContent=({phoneForm:"Enter your Indian mobile number to receive a one-time password.",otpForm:"Enter the 6-digit code sent to your mobile number.",profileForm:"Add your required Partner details.",loginStep:"Sign in using your registered mobile number and a one-time password.",home:"Your Partner workspace is ready. Complete your profile and skills to request activation."})[step];
   clearStatus();
 }
 function savePending(){
@@ -615,34 +597,6 @@ $("loginStep").addEventListener("submit",async e=>{
   finally{busy(button,false,"Verify OTP & Sign in");}
 });
 
-$("forgotPartnerPassword").addEventListener("click",async()=>{
-  const email=$("partnerLoginEmail").value.trim().toLowerCase();
-  if(!email||!email.includes("@"))return setStatus("Enter your registered email address to receive the password reset link.");
-  try{
-    const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:partnerEmailRedirect});
-    if(error)throw error;
-    setStatus("If the account is eligible, a password reset email has been sent.","ok");
-  }catch(error){setStatus(error.message||"Password reset could not be requested.");}
-});
-
-$("resetPasswordForm").addEventListener("submit",async e=>{
-  e.preventDefault();
-  const password=$("partnerResetPassword").value,confirm=$("partnerResetPasswordConfirm").value;
-  if(!passwordRecoveryReady)return setStatus("Open the latest password reset link from your email in the TaskBuddy Partner app first.");
-  if(password.length<12||password!==confirm)return setStatus("Use a password of at least 12 characters and confirm it correctly.");
-  const button=$("savePartnerResetPassword");busy(button,true);
-  try{
-    const {error}=await supabase.auth.updateUser({password});
-    if(error)throw error;
-    await supabase.auth.signOut();
-    passwordRecoveryReady=false;
-    $("partnerResetPassword").value="";$("partnerResetPasswordConfirm").value="";
-    show("loginStep");setStatus("Password updated successfully. Sign in with your new password.","ok");
-  }catch(error){setStatus(error.message||"Password could not be updated.");}
-  finally{busy(button,false,"Save password");}
-});
-
-let passwordRecoveryReady=false;
 if(isNativePartnerApp){
   try{
     const {App}=await import("https://cdn.jsdelivr.net/npm/@capacitor/app@9.0.0/+esm");
@@ -650,16 +604,9 @@ if(isNativePartnerApp){
       if(!url||!url.startsWith("taskbuddypartner://auth/callback"))return;
       try{
         const callbackUrl=new URL(url);
-        const recoveryRequested=callbackUrl.searchParams.get("type")==="recovery"||callbackUrl.hash.includes("type=recovery");
         const {error}=await supabase.auth.exchangeCodeForSession(url);
         if(error)throw error;
         const {data:{session}}=await supabase.auth.getSession();
-        if(recoveryRequested||passwordRecoveryReady){
-          passwordRecoveryReady=true;
-          show("resetPasswordForm");
-          setStatus("Password reset link verified. Enter and confirm your new password.","ok");
-          return;
-        }
         if(session) {
           const {data:{user},error:userError}=await supabase.auth.getUser();
           if(userError)throw userError;
@@ -668,7 +615,7 @@ if(isNativePartnerApp){
           if(!completed&&hasTaskBuddyRole(user,"partner"))await openPartnerWorkspace(user);
           setStatus("Your email is verified successfully.","ok");$("partnerVerifyEmailButton")?.classList.add("hidden");
         }
-      }catch(error){show("loginStep");setStatus(error?.message||"The password reset or verification link could not be opened. Request a fresh link and try again.");}
+      }catch(error){show("loginStep");setStatus(error?.message||"The verification link could not be opened. Request a fresh link and try again.");}
     };
     await App.addListener("appUrlOpen",({url})=>completeEmailCallback(url));
     const launch=await App.getLaunchUrl();
@@ -678,10 +625,6 @@ if(isNativePartnerApp){
 
 $("signOut").addEventListener("click",async()=>{$("partnerVerifyEmailButton")?.classList.add("hidden");await supabase.auth.signOut();sessionStorage.removeItem("taskbuddy_partner_signup_phone");localStorage.removeItem("taskbuddy_pending_partner_profile");show("loginStep");});
 supabase.auth.onAuthStateChange((event,session)=>{
-  if(event==="PASSWORD_RECOVERY"){
-    passwordRecoveryReady=true;
-    setTimeout(()=>{show("resetPasswordForm");setStatus("Enter and confirm your new password.","ok");},0);
-  }
   if((event==="SIGNED_IN"||event==="USER_UPDATED")&&session?.user?.email_confirmed_at&&!session.user.email_change&&localStorage.getItem("taskbuddy_pending_partner_profile")){
     setTimeout(async()=>{
       try{
@@ -1044,45 +987,8 @@ function renderPartnerAccountDetails(user){
  $("partner-account-created").textContent=user.created_at?new Date(user.created_at).toLocaleDateString():"—";
  $("partner-account-verification").textContent=user.phone_confirmed_at?"Mobile verified":"Mobile verification pending";
 }
-let partnerPasswordOtpRequestId=null,partnerPasswordOtpChallengeId=null,partnerPasswordOtpPhone=null;
-$("partner-password-send-otp").addEventListener("click",async()=>{
- const btn=$("partner-password-send-otp");btn.disabled=true;
- try{
-  const user=await currentPartnerUser();
-  if(!user.phone||!user.phone_confirmed_at)throw new Error("Registered mobile number is not verified. Contact Support.");
-  const next=$("partner-password-new").value,confirm=$("partner-password-confirm").value;
-  if(next.length<12)throw new Error("Password must contain at least 12 characters.");
-  if(next!==confirm)throw new Error("New password and confirmation do not match.");
-  partnerPasswordOtpPhone=user.phone;partnerPasswordOtpRequestId=newOtpRequestId();
-  const result=await taskBuddyPhoneOtp("send",partnerPasswordOtpPhone,partnerPasswordOtpRequestId);
-  partnerPasswordOtpChallengeId=result.challenge_id;
-  $("partner-password-otp-area").classList.remove("hidden");
-  $("partner-password-status").textContent="OTP sent to your registered mobile. Verify it to change your password.";
- }catch(error){$("partner-password-status").textContent=error.message||"OTP could not be sent.";}
- finally{btn.disabled=false;}
-});
-$("partner-password-change").addEventListener("click",async()=>{
- const btn=$("partner-password-change");btn.disabled=true;
- try{
-  const user=await currentPartnerUser(),otp=$("partner-password-otp").value.trim();
-  const next=$("partner-password-new").value,confirm=$("partner-password-confirm").value;
-  if(!partnerPasswordOtpRequestId||!partnerPasswordOtpChallengeId||!partnerPasswordOtpPhone)throw new Error("Request a fresh mobile OTP first.");
-  if(!/^\\d{6}$/.test(otp))throw new Error("Enter the 6-digit OTP.");
-  if(next.length<12||next!==confirm)throw new Error("Enter matching passwords with at least 12 characters.");
-  const verified=await taskBuddyPhoneOtp("verify_password_change",partnerPasswordOtpPhone,partnerPasswordOtpRequestId,{challenge_id:partnerPasswordOtpChallengeId,otp});
-  if(!verified.session?.access_token||!verified.session?.refresh_token)throw new Error("OTP verified but secure account session was not returned.");
-  const {error:sessionError}=await supabase.auth.setSession({access_token:verified.session.access_token,refresh_token:verified.session.refresh_token});
-  if(sessionError)throw sessionError;
-  const {error}=await supabase.auth.updateUser({password:next});
-  if(error)throw error;
-  $("partner-password-new").value="";$("partner-password-confirm").value="";$("partner-password-otp").value="";
-  $("partner-password-otp-area").classList.add("hidden");partnerPasswordOtpRequestId=null;partnerPasswordOtpChallengeId=null;partnerPasswordOtpPhone=null;
-  $("partner-password-status").textContent="Password changed successfully after mobile OTP verification.";
- }catch(error){$("partner-password-status").textContent=error.message||"Password could not be changed.";}
- finally{btn.disabled=false;}
-});
 $("partner-notification-settings").addEventListener("click",async()=>{
- try{if(window.Capacitor?.isNativePlatform?.()){const {App}=await import("https://cdn.jsdelivr.net/npm/@capacitor/app@9.0.0/+esm");await App.openUrl({url:"app-settings:"});}else $("partner-password-status").textContent="Open your device Settings → Apps → TaskBuddy Partner → Notifications.";}catch{$("partner-password-status").textContent="Open Android Settings → Apps → TaskBuddy Partner → Notifications.";}
+ try{if(window.Capacitor?.isNativePlatform?.()){const {App}=await import("https://cdn.jsdelivr.net/npm/@capacitor/app@9.0.0/+esm");await App.openUrl({url:"app-settings:"});}else setStatus("Open your device Settings → Apps → TaskBuddy Partner → Notifications.","ok");}catch{setStatus("Open Android Settings → Apps → TaskBuddy Partner → Notifications.","ok");}
 });
 
 async function syncPartnerNow(){
