@@ -173,8 +173,9 @@ begin
   end if;
 
   v_code := private.taskbuddy_booking_otp_new_code();
-  v_hash := extensions.digest(
-    convert_to(v_key || ':' || p_booking_id::text || ':' || p_stage || ':' || b.customer_user_id::text || ':' || b.partner_user_id::text || ':' || v_code, 'UTF8'),
+  v_hash := extensions.hmac(
+    convert_to(p_booking_id::text || ':' || p_stage || ':' || b.customer_user_id::text || ':' || b.partner_user_id::text || ':' || v_code, 'UTF8'),
+    convert_to(v_key, 'UTF8'),
     'sha256'
   );
 
@@ -435,8 +436,9 @@ begin
   if c.attempts >= 5 then raise exception 'BOOKING_OTP_ATTEMPTS_EXCEEDED'; end if;
 
   v_key := private.taskbuddy_booking_otp_key();
-  v_expected := extensions.digest(
-    convert_to(v_key || ':' || p_booking_id::text || ':' || p_stage || ':' || b.customer_user_id::text || ':' || p_partner_user_id::text || ':' || p_code, 'UTF8'),
+  v_expected := extensions.hmac(
+    convert_to(p_booking_id::text || ':' || p_stage || ':' || b.customer_user_id::text || ':' || p_partner_user_id::text || ':' || p_code, 'UTF8'),
+    convert_to(v_key, 'UTF8'),
     'sha256'
   );
   if c.code_hash <> v_expected then
