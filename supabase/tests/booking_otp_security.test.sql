@@ -33,6 +33,13 @@ begin
   if not exists (
     select 1 from pg_trigger
      where tgrelid='public.bookings'::regclass
+       and tgname='enforce_booking_otp_workflow' and not tgisinternal
+  ) then
+    raise exception 'Trusted OTP workflow guard is missing';
+  end if;
+  if not exists (
+    select 1 from pg_trigger
+     where tgrelid='public.bookings'::regclass
        and tgname='taskbuddy_booking_otp_lifecycle' and not tgisinternal
   ) then
     raise exception 'Booking OTP lifecycle trigger is missing';
