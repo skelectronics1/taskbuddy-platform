@@ -150,6 +150,23 @@
       "backend": [
         "supabase/functions/taskbuddy-error-ingest/index.ts"
       ]
+    },
+    "master-meta-scanner": {
+      "owner": "Central scanner orchestration and registry",
+      "paths": [
+        "scripts/taskbuddy-meta-scanner.mjs",
+        "docs/architecture/SCANNER_REGISTRY.json",
+        "docs/architecture/SCANNER_CONTROL_ARCHITECTURE.md"
+      ],
+      "backend": []
+    },
+    "scanner-watchtower": {
+      "owner": "Independent scanner monitoring (planned)",
+      "paths": [
+        "docs/architecture/SCANNER_CONTROL_ARCHITECTURE.md",
+        "docs/architecture/SCANNER_REGISTRY.json"
+      ],
+      "backend": []
     }
   }
 }
