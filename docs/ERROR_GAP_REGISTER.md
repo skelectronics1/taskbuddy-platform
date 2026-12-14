@@ -54,8 +54,8 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Type:** Missing capability
 - **Severity:** High
 - **Affected module:** Founder/Admin app, Master Meta-Scanner
-- **Evidence/source:** Scanner registry marks `admin-command-center` as planned. Coordinator CLI can run local scanners, but no secure Admin UI/backend control path is verified.
-- **Observed impact:** Founder/Admin cannot yet reliably use one authenticated Run All control, run an individual scanner, pause/resume automatic monitoring, or review persisted run history from the app.
+- **Evidence/source:** Branch `rules-alignment-implementation` now contains `apps/founder/scanner-center.js`, Admin navigation wiring in both source/www bundles, and `supabase/functions/taskbuddy-scanner-control/index.ts` with JWT verification, Admin role/permission checks, allow-listed GitHub workflow status/dispatch/cancel actions. `scanner_operations` Department Admin assignment grants `scanners.read` + `scanners.control`. This is code on the branch only; no live Edge Function deployment or GitHub token secret configuration has been performed.
+- **Observed impact:** UI/backend source is now present, but runtime controls remain unavailable until deployment and secret setup. Auto-Monitoring pause/resume, persistent run history, per-scanner progress, independent Sentinel and durable control audit are still missing.
 - **Required correction:** Integrate into existing Admin UI without redesign. Add server-authorized Founder and explicitly delegated Admin controls, run request queue, per-scanner status/progress, structured results, history, failure alerts and durable audit.
 - **Acceptance tests:** Founder can run all and individual scans; unauthorized customer/partner denied; Admin limited to delegated permissions; duplicate run rejected/queued safely; UI status matches backend report; audit trail recorded; no auto-remediation or deployment.
 - **Dependencies:** GAP-002 runtime authorization and backend orchestration.
