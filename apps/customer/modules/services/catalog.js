@@ -116,7 +116,7 @@ export function mountServiceCatalog({ grid, search, selection, onContinue }) {
         currentCategory=null;currentGuide=null;detail.classList.add("hidden");
       }
     }
-    if(selection&&!previouslySelectedId){
+    if(selection&&!previouslySelectedKey){
       selection.replaceChildren();
       const heading=node("strong","",bookingEnabled?"Choose a service":"Bookings are currently paused");
       const copy=node("span","",bookingEnabled?"Select a service to see its scope, required details and booking steps.":"You can review services, but new booking requests are temporarily paused.");
@@ -129,7 +129,7 @@ export function mountServiceCatalog({ grid, search, selection, onContinue }) {
   function filter(query="") {
     const q=String(query).trim().toLowerCase();
     grid.querySelectorAll(".service-card").forEach(card=>{
-      const category=available.find(x=>x.id===card.dataset.categoryId);
+      const category=available.find(x=>(x.id||x.slug)===card.dataset.categoryKey);
       const guide=category?getServiceGuide(category):null;
       const haystack=[card.dataset.service,card.dataset.slug,guide?.summary,...(guide?.tasks||[])].join(" ").toLowerCase();
       card.classList.toggle("hidden",!!q&&!haystack.includes(q));
