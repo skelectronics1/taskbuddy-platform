@@ -128,6 +128,28 @@
         "supabase/migrations/20261212231020_taskbuddy_central_error_diagnostics.sql",
         "supabase/functions/taskbuddy-error-ingest/index.ts"
       ]
+    },
+    "payment-safety-scanner": {
+      "owner": "Payment safety regression scanner and Supabase payment catalog checks",
+      "paths": [
+        "scripts/taskbuddy-payment-safety-scan.mjs",
+        "scripts/taskbuddy-payment-catalog-scan.sql"
+      ],
+      "backend": [
+        "supabase/functions/taskbuddy-cashfree-payments/index.ts",
+        "supabase/migrations/20261212170000_taskbuddy_cashfree_sandbox_payment_orders.sql"
+      ]
+    },
+    "supabase-connection-scanner": {
+      "owner": "Supabase local configuration and deployed connection diagnostics",
+      "paths": [
+        "scripts/taskbuddy-connection-scan.mjs",
+        "supabase/config.toml",
+        "apps/app-versions.json"
+      ],
+      "backend": [
+        "supabase/functions/taskbuddy-error-ingest/index.ts"
+      ]
     }
   }
 }
