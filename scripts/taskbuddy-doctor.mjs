@@ -21,15 +21,26 @@ console.log("Scope: source/config consistency only; not a live Supabase or devic
 
 const required = [
   "apps/customer/package.json", "apps/partner/package.json", "apps/founder/package.json",
+  "apps/customer/index.html", "apps/partner/index.html", "apps/founder/index.html",
+  "apps/customer/www/index.html", "apps/partner/www/index.html", "apps/founder/www/index.html",
   "supabase/config.toml",
+  "supabase/migrations/20261213120000_partner_live_photo_and_face_auth_control.sql",
+  "supabase/migrations/20261213120100_require_reviewed_partner_live_photo_for_activation.sql",
+  "supabase/migrations/20261213130000_taskbuddy_shared_user_preferences.sql",
+  "supabase/migrations/20261213140000_taskbuddy_role_specific_welcome_timestamps.sql",
   "apps/app-versions.json", "CHANGELOG.md", "docs/architecture/CONNECTION_MAP.md",
   "docs/operations/DEBUGGING_PLAYBOOK.md",
   "apps/customer/diagnostics.js", "apps/partner/diagnostics.js", "apps/founder/diagnostics.js",
   "supabase/functions/taskbuddy-error-ingest/index.ts",
+  "supabase/functions/taskbuddy-phone-otp/index.ts",
+  "supabase/functions/saarthi-chat/index.ts",
   "supabase/migrations/20261212231020_taskbuddy_central_error_diagnostics.sql",
   "apps/founder/www/admin.js", "apps/founder/www/booking-controls.js",
   "apps/customer/notifications.js", "apps/partner/notifications.js", "apps/founder/notifications.js",
-  "apps/customer/www/notifications.js", "apps/partner/www/notifications.js", "apps/founder/www/notifications.js"
+  "apps/customer/onboarding-ui.js", "apps/partner/onboarding-ui.js", "apps/founder/onboarding-ui.js",
+  "apps/customer/www/onboarding-ui.js", "apps/partner/www/onboarding-ui.js", "apps/founder/www/onboarding-ui.js",
+  "apps/customer/www/notifications.js", "apps/partner/www/notifications.js", "apps/founder/www/notifications.js",
+  "apps/customer/www/saarthi-widget.js", "apps/partner/www/saarthi-widget.js", "apps/founder/www/saarthi-widget.js"
 ];
 for (const p of required) exists(p) ? ok(`file exists: ${p}`) : fail(`missing required file: ${p}`);
 
@@ -64,15 +75,19 @@ for (const p of [
 ]) exists(p) ? ok(`Edge Function source exists: ${p}`) : fail(`missing Edge Function source: ${p}`);
 
 const cfg = exists("supabase/config.toml") ? read("supabase/config.toml") : "";
+const adminManagementFunction = "supabase/functions/department-admin-management/index.ts";
+if (exists(adminManagementFunction) && read(adminManagementFunction).includes('"https://localhost"')) ok("Founder/Admin Edge Function allows secure Android WebView origin");
+else fail("Founder/Admin Edge Function is missing the secure Android WebView origin");
 for (const fn of ["bootstrap-founder-admin","saarthi-chat","saarthi-alert-ingest","partner-kyc-review","taskbuddy-error-ingest"]) {
-  const hasBlock = new RegExp(`\\[functions\\.${fn}\\]\\s*\\nverify_jwt\\s*=\\s*(true|false)`).test(cfg);
-  hasBlock ? ok(`JWT setting declared for ${fn}`) : fail(`JWT setting missing for ${fn}`);
+  const section = cfg.split("[functions." + fn + "]")[1]?.split("\n\n")[0] || "";
+  /verify_jwt\s*=\s*(true|false)/.test(section) ? ok("JWT setting declared for " + fn) : fail("JWT setting missing for " + fn);
 }
 
 const jsFiles = [
   "apps/customer/saarthi-widget.js", "apps/partner/saarthi-widget.js", "apps/founder/saarthi-widget.js",
   "apps/customer/diagnostics.js", "apps/partner/diagnostics.js", "apps/founder/diagnostics.js",
   "apps/customer/notifications.js", "apps/partner/notifications.js", "apps/founder/notifications.js",
+  "apps/customer/onboarding-ui.js", "apps/partner/onboarding-ui.js", "apps/founder/onboarding-ui.js",
   "apps/founder/admin.js"
 ].filter(exists);
 for (const file of jsFiles) {
@@ -82,16 +97,29 @@ for (const file of jsFiles) {
 }
 
 for (const app of ["customer","partner","founder"]) {
+  const indexSource = `apps/${app}/index.html`, indexWeb = `apps/${app}/www/index.html`;
+  if (exists(indexSource) && exists(indexWeb) && read(indexSource) === read(indexWeb)) ok(`${app} source and web/Android entry points match`);
+  else fail(`${app} source/www entry point missing or out of sync`);
   const source = `apps/${app}/diagnostics.js`, web = `apps/${app}/www/diagnostics.js`;
   if (exists(source) && exists(web) && read(source) === read(web)) ok(`${app} diagnostics source and web/Android copy match`);
   else fail(`${app} diagnostics source/www copy missing or out of sync`);
   const ns = `apps/${app}/notifications.js`, nw = `apps/${app}/www/notifications.js`;
   if (exists(ns) && exists(nw) && read(ns) === read(nw)) ok(`${app} notifications source and web/Android copy match`);
   else fail(`${app} notifications source/www copy missing or out of sync`);
+  const ss = "apps/" + app + "/saarthi-widget.js", sw = "apps/" + app + "/www/saarthi-widget.js";
+  if (exists(ss) && exists(sw) && read(ss) === read(sw)) ok(app + " SAARTHI source and web/Android copy match");
+  else fail(app + " SAARTHI source/www copy missing or out of sync");
+  const saarthi = read(ss);
+  const hasHindiSaarthi = [...saarthi].some(ch => { const cp = ch.codePointAt(0); return cp >= 0x0900 && cp <= 0x097f; });
+  if (!hasHindiSaarthi) ok(app + " SAARTHI interface is English");
+  else fail(app + " SAARTHI interface contains Hindi text");
+  const os = "apps/" + app + "/onboarding-ui.js", ow = "apps/" + app + "/www/onboarding-ui.js";
+  if (exists(os) && exists(ow) && read(os) === read(ow)) ok(app + " onboarding source and web/Android copy match");
+  else fail(app + " onboarding source/www copy missing or out of sync");
 }
 if (exists("apps/founder/admin.js") && exists("apps/founder/www/admin.js") && read("apps/founder/admin.js") === read("apps/founder/www/admin.js")) ok("Founder Admin JS source and web/Android copy match");
 else fail("Founder Admin JS source/www copy missing or out of sync");
-if (read("scripts/write-web-version.mjs").includes('"diagnostics.js"') && read("scripts/write-web-version.mjs").includes('"notifications.js"')) ok("Pages builds copy diagnostics and notification modules");
+if (read("scripts/write-web-version.mjs").includes('"diagnostics.js"') && read("scripts/write-web-version.mjs").includes('"notifications.js"') && read("scripts/write-web-version.mjs").includes('"onboarding-ui.js"')) ok("Pages builds copy diagnostics, notifications and onboarding modules");
 else fail("Pages builds do not copy all shared runtime modules");
 for (const app of ["customer","partner"]) {
   const html = read(`apps/${app}/index.html`);
@@ -104,12 +132,64 @@ if (read("apps/founder/admin.js").includes("initTaskBuddyDiagnostics") && read("
 else fail("Founder Admin diagnostics module is not wired");
 const androidWorkflow = read(".github/workflows/android-debug-build.yml");
 const otaWorkflow = read(".github/workflows/taskbuddy-ota-release.yml");
-if (androidWorkflow.includes("apps/${{ matrix.app }}/notifications.js") && otaWorkflow.includes("apps/customer/notifications.js") && otaWorkflow.includes("apps/partner/notifications.js") && otaWorkflow.includes("apps/founder/notifications.js")) ok("Android and OTA workflows bundle all three notification modules");
-else fail("Android/OTA workflows do not bundle all notification modules");
+if (androidWorkflow.includes("node scripts/write-web-version.mjs") && otaWorkflow.includes("node scripts/write-web-version.mjs") && androidWorkflow.includes("android:scheme=\"taskbuddy\"") && androidWorkflow.includes("android:scheme=\"taskbuddypartner\"")) ok("Android and OTA workflows bundle shared modules and register email verification links");
+else fail("Android/OTA workflows do not bundle all shared modules or email callbacks");
 
 if (JSON.parse(read("package.json")).scripts?.["build:admin"] === "node scripts/write-web-version.mjs founder" && read("scripts/write-web-version.mjs").includes('founder: { directory: "apps/founder/www", appId: "com.taskbuddy.admin", sourceFiles:')) ok("Founder Pages build command syncs maintained Admin source");
 else fail("Founder Pages build command/source sync is missing");
 
+
+if (versions?.releaseChannel === "testing" || versions?.releaseChannel === "production") ok("Release channel is " + versions.releaseChannel + "; no Preview channel is configured");
+else fail("Release channel must be testing or production, never preview");
+const expectedSupabaseUrl = "https://" + versions.backend.projectRef + ".supabase.co";
+const backendClients = ["apps/customer/index.html","apps/partner/index.html","apps/founder/admin.js","apps/founder/www/admin.js"];
+if (backendClients.every(path => read(path).includes(expectedSupabaseUrl))) ok("Customer, Partner and Admin clients use the same Main Supabase backend");
+else fail("App and Admin website Supabase backend URLs do not match the shared project");
+const welcomeMigration = read("supabase/migrations/20261213140000_taskbuddy_role_specific_welcome_timestamps.sql");
+const faceMigration = read("supabase/migrations/20261213120000_partner_live_photo_and_face_auth_control.sql");
+if (welcomeMigration.includes("customer_welcome_seen_at") && welcomeMigration.includes("partner_welcome_seen_at") && welcomeMigration.includes("admin_welcome_seen_at")) ok("Welcome state is tracked separately for each app role");
+else fail("Role-specific welcome tracking migration is incomplete");
+if (faceMigration.includes("partner_live_photos") && faceMigration.includes("partner-live-photos-private") && faceMigration.includes("Partner Face Authentication") && faceMigration.includes("partner_controls") && faceMigration.includes("false")) ok("Partner KYC photo storage is private and Partner Face Authentication defaults OFF");
+else fail("Partner KYC privacy or default face-auth OFF migration is incomplete");
+for (const app of ["customer","partner"]) {
+  const html = read("apps/" + app + "/index.html");
+  if (html.includes("signInWithPassword") && html.includes("taskbuddy-phone-otp") && !html.includes("signInWithOAuth") && !html.includes("linkIdentity")) ok(app + " uses email/password login and verified-phone signup only");
+  else fail(app + " authentication is not fully migrated from Google OAuth");
+}
+const partnerPackage = JSON.parse(read("apps/partner/package.json"));
+const partnerHtml = read("apps/partner/index.html");
+const customerPackage = JSON.parse(read("apps/customer/package.json"));
+const customerHtml = read("apps/customer/index.html");
+const livePhotoStart = partnerHtml.indexOf("partner-live-photo-card");
+const livePhotoEnd = partnerHtml.indexOf('<div class="home-card hidden" id="essentialSkillsSection">');
+const livePhotoSection = partnerHtml.slice(livePhotoStart, livePhotoEnd);
+if (partnerPackage.dependencies?.["@capacitor/camera"] && partnerHtml.includes("CameraSource.Camera") && partnerHtml.includes("capture_method:\"in_app_camera\"") && !/type=["']file/i.test(livePhotoSection)) ok("Partner KYC uses native camera-only capture; gallery upload is absent");
+else fail("Partner KYC camera-only capture or native camera dependency is missing");
+if (customerPackage.dependencies?.["@capacitor/geolocation"] && partnerPackage.dependencies?.["@capacitor/geolocation"] && customerHtml.includes('feature_key","maps_provider"') && !androidWorkflow.includes("Keep disabled location and notification permissions out")) ok("Location permission is available only through feature-gated, user-initiated native access");
+else fail("Location permission is missing native support or is not feature-gated");
+const saarthiSource = read("supabase/functions/saarthi-chat/index.ts");
+if (saarthiSource.includes("taskbuddy_user_preferences") && saarthiSource.includes("languageInstruction")) ok("SAARTHI reads the Customer language preference from the shared backend");
+else fail("SAARTHI does not use the saved Customer language preference");
+const otpSource = read("supabase/functions/taskbuddy-phone-otp/index.ts");
+if (otpSource.includes("...(existing.user_metadata || {})") && read("supabase/config.toml").includes("[functions.taskbuddy-phone-otp]\nverify_jwt = false")) ok("Phone OTP preserves account metadata and keeps signup endpoint configuration");
+else fail("Phone OTP metadata preservation or JWT configuration is missing");
+if (!read("apps/founder/index.html").includes("(Preview)")) ok("Admin interface has no Preview label");
+else fail("Admin interface still displays a Preview label");
+for (const app of ["customer","partner","founder"]) {
+  const html = read("apps/" + app + "/index.html");
+  const interfaceHtml = app === "customer" ? html.replace(/<section id="languageIntro"[\s\S]*?<\/section>/, "") : html;
+  const hasHindi = [...interfaceHtml].some(ch => { const cp = ch.codePointAt(0); return cp >= 0x0900 && cp <= 0x097f; });
+  if (html.includes('lang="en"') && !hasHindi) ok(app + " source interface is English");
+  else fail(app + " source interface contains non-English text or missing English document language");
+  if (app !== "customer" || (read("apps/customer/onboarding-ui.js").includes("function languagePicker") && html.includes("tb-language-selected") && html.includes("taskbuddy:language-selected"))) ok("Customer first-launch language selection is wired to the shared preference table");
+  else fail("Customer first-launch language selection is missing");
+  const scripts = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)];
+  for (let i=0;i<scripts.length;i++) {
+    const checked = spawnSync(process.execPath, ["--check","--input-type=module"], { encoding:"utf8", input:scripts[i][1] });
+    if (checked.status===0) ok(app + " inline module script " + (i+1) + " syntax");
+    else fail(app + " inline module script " + (i+1) + " syntax error: " + (checked.stderr || checked.stdout));
+  }
+}
 if (!exists("node_modules")) warn("node_modules absent; JavaScript syntax checks ran, dependency checks were not run");
 console.log(`\nResult: ${failed} failure(s), ${warned} warning(s).`);
 if (failed) process.exitCode = 1;

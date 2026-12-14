@@ -21,6 +21,9 @@ verify_jwt = false
 [functions.taskbuddy-phone-otp]
 verify_jwt = false
 
+[functions.taskbuddy-create-app-account]
+verify_jwt = false
+
 [functions.taskbuddy-send-sms-hook]
 verify_jwt = false
 

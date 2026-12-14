@@ -1,4 +1,5 @@
 name: TaskBuddy Android APKs (Customer Partner Founder)
+# Keep Customer and Partner token-hash email callback changes covered by all-app APK builds.
 
 on:
   workflow_dispatch:
@@ -10,6 +11,10 @@ on:
       - 'apps/founder/**'
       - 'packages/**'
       - 'scripts/set-android-version.mjs'
+      - 'scripts/write-web-version.mjs'
+      - 'scripts/taskbuddy-doctor.mjs'
+      - 'supabase/functions/**'
+      - 'supabase/migrations/**'
       - 'apps/app-versions.json'
       - 'package-lock.json'
   push:
@@ -20,6 +25,10 @@ on:
       - 'apps/founder/**'
       - 'packages/**'
       - 'scripts/set-android-version.mjs'
+      - 'scripts/write-web-version.mjs'
+      - 'scripts/taskbuddy-doctor.mjs'
+      - 'supabase/functions/**'
+      - 'supabase/migrations/**'
       - 'apps/app-versions.json'
       - 'package.json'
       - 'package-lock.json'
@@ -29,7 +38,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-debug-apk:
@@ -67,24 +76,11 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Prepare app web assets
-        run: |
-          mkdir -p apps/${{ matrix.app }}/www
-          cp apps/${{ matrix.app }}/index.html apps/${{ matrix.app }}/www/index.html
-          cp apps/${{ matrix.app }}/taskbuddy-icon.svg apps/${{ matrix.app }}/www/taskbuddy-icon.svg
-          cp apps/${{ matrix.app }}/manifest.webmanifest apps/${{ matrix.app }}/www/manifest.webmanifest
-          if [ "${{ matrix.app }}" = "customer" ]; then cp apps/customer/customer-workspace.js apps/customer/www/customer-workspace.js; fi
-          if [ -f apps/${{ matrix.app }}/saarthi-widget.js ]; then cp apps/${{ matrix.app }}/saarthi-widget.js apps/${{ matrix.app }}/www/saarthi-widget.js; fi
-          if [ -f apps/${{ matrix.app }}/notifications.js ]; then cp apps/${{ matrix.app }}/notifications.js apps/${{ matrix.app }}/www/notifications.js; fi
-          if [ "${{ matrix.app }}" = "founder" ]; then cp apps/founder/admin.js apps/founder/www/admin.js; cp apps/founder/booking-controls.js apps/founder/www/booking-controls.js; fi
+      - name: Run TaskBuddy Doctor
+        run: npm run doctor
 
-      - name: Bundle Customer native Google authentication
-        if: matrix.app == 'customer'
-        run: npx --yes esbuild@0.25.12 apps/customer/native-google-auth.js --bundle --format=esm --platform=browser --target=es2020 --outfile=apps/customer/www/native-google-auth.bundle.js
-
-      - name: Bundle Partner native Google authentication
-        if: matrix.app == 'partner'
-        run: npx --yes esbuild@0.25.12 apps/partner/native-google-auth.js --bundle --format=esm --platform=browser --target=es2020 --outfile=apps/partner/www/native-google-auth.bundle.js
+      - name: Prepare maintained app web assets
+        run: node scripts/write-web-version.mjs ${{ matrix.app }}
 
       - name: Generate Android project
         run: npm run android:add:${{ matrix.app }}
@@ -97,42 +93,7 @@ jobs:
       - name: Sync web assets and Capacitor plugins
         run: npm run android:sync:${{ matrix.app }}
 
-      - name: Verify and explicitly stage native Google auth bundles
-        if: matrix.app == 'customer' || matrix.app == 'partner'
-        run: |
-          set -euo pipefail
-          bundle="apps/${{ matrix.app }}/www/native-google-auth.bundle.js"
-          native_assets="apps/${{ matrix.app }}/android/app/src/main/assets/public"
-          test -s "$bundle" || { echo "::error::Native Google auth bundle was not generated: $bundle"; exit 1; }
-          mkdir -p "$native_assets"
-          install -m 0644 "$bundle" "$native_assets/native-google-auth.bundle.js"
-          test -s "$native_assets/native-google-auth.bundle.js"
-          echo "Verified native Google auth bundle in Capacitor Android assets."
-
-      - name: Keep disabled location and notification permissions out of Android builds
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          manifest = Path("apps/${{ matrix.app }}/android/app/src/main/AndroidManifest.xml")
-          source = manifest.read_text()
-          disabled = (
-              "android.permission.ACCESS_COARSE_LOCATION",
-              "android.permission.ACCESS_FINE_LOCATION",
-              "android.permission.POST_NOTIFICATIONS",
-          )
-          lines = source.splitlines()
-          source = "\n".join(
-              line for line in lines
-              if not any(permission in line for permission in disabled)
-          ) + "\n"
-          manifest.write_text(source)
-          for permission in disabled:
-              if permission in manifest.read_text():
-                  raise SystemExit("Disabled permission remains in manifest: " + permission)
-          print("Maps/location and push-notification permissions remain absent while their feature flags are OFF.")
-          PY
-
-      - name: Register Customer Google OAuth app return link
+      - name: Register Customer email verification return link
         if: matrix.app == 'customer'
         run: |
           python - <<'PY'
@@ -156,7 +117,7 @@ jobs:
               path.write_text(manifest)
           PY
 
-      - name: Register Partner Google OAuth app return link
+      - name: Register Partner email verification return link
         if: matrix.app == 'partner'
         run: |
           python - <<'PY'
@@ -178,6 +139,24 @@ jobs:
                       </intent-filter>"""
               manifest = manifest[:match.end()] + intent_filter + manifest[match.end():]
               path.write_text(manifest)
+          PY
+
+      - name: Declare optional microphone permission for SAARTHI voice input
+        env:
+          APP: ${{ matrix.app }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          manifest = Path(f"apps/{os.environ['APP']}/android/app/src/main/AndroidManifest.xml")
+          text = manifest.read_text()
+          permission = '<uses-permission android:name="android.permission.RECORD_AUDIO" />'
+          if permission not in text:
+              marker = "    <application"
+              if marker not in text:
+                  raise SystemExit("Android application manifest section not found")
+              text = text.replace(marker, f"    {permission}\n{marker}", 1)
+              manifest.write_text(text)
           PY
 
       - name: Set up Python for Android icon generation
@@ -215,7 +194,7 @@ jobs:
           test -s "$HOME/.android/debug.keystore"
           keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | grep -E "SHA1:|SHA256:"
 
-      - name: Build unsigned debug APK
+      - name: Build installable debug APK
         working-directory: apps/${{ matrix.app }}/android
         run: |
           for attempt in 1 2 3; do
@@ -224,17 +203,7 @@ jobs:
           done
           exit 1
 
-      - name: Print Android debug signing fingerprints for Google Cloud
-        if: matrix.app == 'customer' || matrix.app == 'partner'
-        run: |
-          echo "Android package: ${{ matrix.app == 'customer' && 'com.taskbuddy.customer' || 'com.taskbuddy.partner' }}"
-          mkdir -p "$HOME/.android"
-          if [ ! -f "$HOME/.android/debug.keystore" ]; then
-            keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          fi
-          keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey | grep -E "SHA1:|SHA256:"
-
-      - name: Name APK for public release
+      - name: Name installable APK artifact
         run: |
           mkdir -p release-apk
           cp apps/${{ matrix.app }}/android/app/build/outputs/apk/debug/app-debug.apk "release-apk/taskbuddy-${{ matrix.app }}-v${{ steps.app-version.outputs.version }}.apk"
@@ -245,34 +214,5 @@ jobs:
           name: taskbuddy-${{ matrix.app }}-v${{ steps.app-version.outputs.version }}-debug-apk
           path: release-apk/*.apk
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
 
-  publish-public-apks:
-    name: Publish public APK downloads
-    needs: build-debug-apk
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      actions: read
-    steps:
-      - name: Download all three APKs
-        uses: actions/download-artifact@v4
-        with:
-          pattern: taskbuddy-*-debug-apk
-          path: release-apks
-          merge-multiple: true
-
-      - name: Verify all APKs exist
-        run: |
-          ls -lh release-apks
-          test "$(find release-apks -maxdepth 1 -name '*.apk' | wc -l)" -eq 3
-
-      - name: Publish public GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: android-${{ github.run_number }}
-          name: TaskBuddy Android Apps ${{ github.run_number }}
-          prerelease: true
-          generate_release_notes: true
-          files: release-apks/*.apk

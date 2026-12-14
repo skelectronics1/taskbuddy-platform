@@ -1,7 +1,7 @@
 {
   "name": "@taskbuddy/partner",
   "private": true,
-  "version": "0.1.20",
+  "version": "0.1.26",
   "scripts": {
     "android:add": "cap add android",
     "android:sync": "cap sync android",
@@ -12,6 +12,7 @@
     "@capacitor/core": "^9.0.0",
     "@capacitor/app": "^9.0.0",
     "@capgo/capacitor-updater": "^9.1.0",
-    "@capgo/capacitor-social-login": "^9.0.2"
+    "@capacitor/camera": "^9.0.0",
+    "@capacitor/geolocation": "^9.0.0"
   }
 }

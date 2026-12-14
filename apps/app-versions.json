@@ -1,28 +1,28 @@
 {
   "product": "TaskBuddy",
-  "releaseChannel": "preview",
+  "releaseChannel": "testing",
   "backend": {
     "provider": "Supabase",
     "projectRef": "pmfsdxdtaeoahibvcqnx"
   },
   "apps": {
     "customer": {
-      "version": "0.1.18",
-      "versionCode": 19,
+      "version": "0.1.23",
+      "versionCode": 24,
       "platform": "Android",
-      "releaseNotes": "Use standard Google Credential Manager selection and fall back to secure Supabase browser OAuth when native account reauthentication fails."
+      "releaseNotes": "Customer v0.1.23: PKCE-independent token-hash email verification; synchronized package, web and APK versions."
     },
     "partner": {
-      "version": "0.1.20",
-      "versionCode": 21,
+      "version": "0.1.26",
+      "versionCode": 27,
       "platform": "Android",
-      "releaseNotes": "Align Google Credential Manager account selection and add secure Supabase browser OAuth fallback for native reauthentication failures."
+      "releaseNotes": "Partner v0.1.26: PKCE-independent token-hash email verification; synchronized package, web and APK versions."
     },
     "founderAdmin": {
-      "version": "0.2.21",
-      "versionCode": 22,
+      "version": "0.2.24",
+      "versionCode": 25,
       "platform": "Android",
-      "releaseNotes": "Founder-gated service and area activation controls, daily booking limits, launch readiness and coverage checks."
+      "releaseNotes": "Testing build: shared Main Backend, Admin controls, KYC review and release hardening."
     },
     "adminWebsite": {
       "version": "0.1.0",

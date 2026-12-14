@@ -3,7 +3,7 @@ name: Security checks
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, feat/email-password-auth]
   workflow_dispatch:
 
 concurrency:
