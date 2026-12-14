@@ -142,3 +142,10 @@ Run `npm run quality:scan` for local import resolution, local HTML script/styles
 When a gate fails, start with the exact failing file and line in the workflow log. Use `npm run doctor -- --feature <feature-key>` to locate the feature's owner paths. Fix only that module or a proven shared contract, then rerun the targeted check plus all app builds and relevant regression tests. Full scope, limitations and safe boundaries are documented in `docs/architecture/QUALITY_GATES.md`.
 
 These are detection gates, not automatic repair tools. The migration hygiene scan does not parse SQL semantics or apply migrations. Deno type-checking does not prove live Supabase/provider behavior. No green scanner authorizes merge, production deployment or live database changes.
+
+
+### First extended Deno scan: findings and corrections
+
+The new Edge Function type gate exposed a real declaration-order bug in `supabase/functions/department-admin-management/index.ts`: the department-admin directory response referenced `summary` before its declaration. The summary object is now initialized before the department-admin branch. The same scan found Supabase client type-signature and implicit-parameter typing issues in the Partner KYC review, SAARTHI alert ingest and SAARTHI chat rate-limit helpers; those helpers now have explicit boundary typing. The web updater source file is also maintained and synchronized with the Founder web output.
+
+**Verification on commit `4f1bb63ea74ea729dd061fd4068e2df503fa358d`:** extended scanner passed, Doctor passed, all three web builds passed, and every Supabase Edge Function entry point passed Deno type-check. Security and Android artifact workflows are separate checks and must be read independently.
