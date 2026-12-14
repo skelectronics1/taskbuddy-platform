@@ -20,7 +20,8 @@
     "build:web:partner": "node scripts/write-web-version.mjs partner",
     "build:web:admin": "node scripts/write-web-version.mjs founder",
     "build:customer": "node scripts/write-web-version.mjs customer",
-    "build:partner": "node scripts/write-web-version.mjs partner"
+    "build:partner": "node scripts/write-web-version.mjs partner",
+    "quality:scan": "node scripts/taskbuddy-quality-scan.mjs"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.0.0",
