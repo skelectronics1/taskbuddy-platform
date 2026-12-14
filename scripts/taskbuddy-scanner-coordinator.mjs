@@ -123,6 +123,7 @@ function runChild(scanner, root, timeoutMs) {
 }
 
 export async function executePlan(plan, { root = process.cwd(), timeoutMs = 10 * 60 * 1000, runId = randomUUID() } = {}) {
+  const startedAt = new Date().toISOString();
   const release = acquireLock(root, runId);
   const results = [];
   const statuses = new Map();
@@ -155,7 +156,7 @@ export async function executePlan(plan, { root = process.cwd(), timeoutMs = 10 *
   } finally { release(); }
   const all = [...results, ...plan.external, ...plan.unavailable];
   return {
-    schemaVersion: 1, runId, startedAt: new Date().toISOString(),
+    schemaVersion: 1, runId, startedAt,
     host: os.platform(), node: process.version,
     summary: {
       executed: results.length,
