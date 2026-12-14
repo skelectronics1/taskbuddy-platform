@@ -189,6 +189,28 @@ begin
 end;
 $$;
 
+create or replace function private.reset_booking_stage_on_partner_reassignment()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if old.partner_user_id is not null
+     and new.partner_user_id is distinct from old.partner_user_id
+     and old.booking_status not in ('cancelled','completed') then
+    -- A replacement Partner must go through the route/arrival transition again.
+    new.booking_status := 'assigned';
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists reset_booking_stage_on_partner_reassignment on public.bookings;
+create trigger reset_booking_stage_on_partner_reassignment
+before update of partner_user_id on public.bookings
+for each row execute function private.reset_booking_stage_on_partner_reassignment();
+
 create or replace function private.taskbuddy_booking_otp_booking_trigger()
 returns trigger
 language plpgsql
@@ -574,6 +596,7 @@ revoke all on function private.enforce_booking_otp_workflow() from public, anon,
 revoke all on function private.taskbuddy_booking_otp_key() from public, anon, authenticated;
 revoke all on function private.taskbuddy_booking_otp_new_code() from public, anon, authenticated;
 revoke all on function private.taskbuddy_create_booking_otp(uuid,text) from public, anon, authenticated;
+revoke all on function private.reset_booking_stage_on_partner_reassignment() from public, anon, authenticated;
 revoke all on function private.taskbuddy_booking_otp_booking_trigger() from public, anon, authenticated;
 revoke all on function private.require_booking_start_otp() from public, anon, authenticated;
 revoke all on function private.require_booking_completion_otp() from public, anon, authenticated;
