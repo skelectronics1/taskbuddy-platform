@@ -297,11 +297,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   </script>
   <script type="module">
     import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm";
-    import { mountSaarthi } from "./saarthi-widget.js";
-    import { mountCustomerWorkspace } from "./customer-workspace.js";
-    import { initTaskBuddyDiagnostics } from "./diagnostics.js";
-    import { mountTaskBuddyNotifications } from "./notifications.js";
-    import { initTaskBuddyOnboarding } from "./onboarding-ui.js";
+    import { mountSaarthi } from "./features/assistant/saarthi-widget.js";
+    import { mountCustomerWorkspace } from "./features/profile/customer-workspace.js";
+    import { initTaskBuddyDiagnostics } from "./shared/diagnostics.js";
+    import { mountTaskBuddyNotifications } from "./features/notifications/notifications.js";
+    import { initTaskBuddyOnboarding } from "./features/auth/onboarding-ui.js";
     import { initCustomerMarketplaceDashboard } from "./features/dashboard/dashboard.js";
 
     const SUPABASE_URL = "https://pmfsdxdtaeoahibvcqnx.supabase.co";
