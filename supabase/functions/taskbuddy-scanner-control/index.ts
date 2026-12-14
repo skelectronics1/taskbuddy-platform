@@ -37,16 +37,16 @@ const json = (body: unknown, status: number, origin: string | null) => new Respo
     "Vary": "Origin",
   },
 });
-async function github(token: string, path: string, method = "GET") {
+async function github(token: string, path: string, method = "GET", payload?: unknown) {
   const response = await fetch("https://api.github.com/repos/" + OWNER + "/" + REPO + path, {
     method,
     headers: {
       Authorization: "Bearer " + token,
       Accept: "application/vnd.github+json",
       "X-GitHub-Api-Version": "2022-11-28",
-      ...(method === "POST" ? { "Content-Type": "application/json" } : {}),
+      ...(method !== "GET" && method !== "DELETE" ? { "Content-Type": "application/json" } : {}),
     },
-    ...(method === "POST" ? { body: JSON.stringify({ ref: REF }) } : {}),
+    ...(method !== "GET" && method !== "DELETE" ? { body: JSON.stringify(payload ?? { ref: REF }) } : {}),
   });
   if (!response.ok && response.status !== 204) {
     const body = await response.text();
@@ -89,7 +89,7 @@ Deno.serve(async (req: Request) => {
     const token = Deno.env.get("TASKBUDDY_GITHUB_ACTIONS_TOKEN");
     if (!token) return json({
       success: false, configured: false,
-      error: "Scanner control backend is not connected yet. Founder must configure TASKBUDDY_GITHUB_ACTIONS_TOKEN in Supabase Edge Function secrets.",
+      error: "Scanner control backend is not connected yet. Configure TASKBUDDY_GITHUB_ACTIONS_TOKEN in Supabase Edge Function secrets with repository Actions read/write and Variables read/write permissions.",
       requiredSecret: "TASKBUDDY_GITHUB_ACTIONS_TOKEN",
       branch: REF
     }, 503, origin);
