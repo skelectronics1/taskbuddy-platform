@@ -128,6 +128,6 @@ The historical register must preserve these conflicts and missing ranges. Do not
 ## Rule-by-rule audit progress — 15 December 2026
 
 - **Baseline transcription:** 268/268 section-local clauses from the 14 December PDF are transcribed with source page and stable IDs in `MASTER_RULE_TRACEABILITY.md`.
-- **Detailed implementation audits completed:** Customer Profile/Signup/Address/History (17 clauses); Customer Rewards/Referral/Membership/Campaigns (19 clauses); OTP/Safety/Ratings (22 clauses); Partner Training has a section-level implementation audit (39 clauses).
+- **Detailed per-rule implementation audits now cover all 13 baseline sections (268 clauses): Customer Profile (17), Rewards (19), Payments (15), Notifications/Support (12), Cancellation/Chat (17), Matching (24), OTP/Safety/Ratings (22), Partner Incentives (15), Admin/Growth (25), Training (39), Conduct (19), Pending Decisions (29) and Governance (15).
 - **Additional section audits available:** Booking/Matching/Cancellation/Work Chat; Payments/Wallet/Refunds/Receipts; Notifications/Help/Support; Partner Incentives/Leaderboards; Founder/Admin RBAC/Audit; Launch/Governance are recorded in the append-only amendments file.
 - **Not Ready-to-Test:** Several approved features are not implemented or have unresolved E2E/backend dependencies. Historical Rules 1–201 are not fully recoverable; conflicts and missing ranges are explicitly listed. Do not claim full completion until each rule has implementation and acceptance evidence.
