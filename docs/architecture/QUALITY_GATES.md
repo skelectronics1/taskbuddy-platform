@@ -38,3 +38,19 @@ Catch defects during testing and make failures actionable without broad rewrites
 
 ## Existing migration-history findings
 The first CI scan identified three pre-existing duplicate filename-version pairs: `20261212170000`, `20261212171000` and `20261212172000`. A read-only Supabase migration-history check showed these version IDs are not recorded as applied in the live project's migration history; several matching migration names exist there under different applied version IDs. The scanner allowlists only those exact existing filename pairs as warnings so they remain visible without blocking unrelated checks. Any additional duplicate version, or any change to the allowlisted filenames, fails the scanner. Do not rename, delete or reorder these legacy SQL files until their SQL contents and live schema history have been reconciled.
+
+
+## Continuous monitoring and database security
+
+- The extended quality workflow runs on every PR, branch push and manual dispatch, plus a daily scheduled run. It also has a read-only live PostgreSQL catalog scan using `scripts/taskbuddy-database-scan.sql` when the GitHub Actions secret `SUPABASE_DB_URL` is configured. The SQL checks only PostgreSQL catalogs; it does not read application rows or modify anything.
+- The separate security workflow runs on PRs, relevant pushes and a daily schedule. It retains CodeQL, Gitleaks and npm audit, and adds Trivy filesystem vulnerability/misconfiguration/secret scanning plus ClamAV malware scanning of tracked repository files.
+- Failed CI scanners create or refresh a deduplicated GitHub issue containing the exact workflow run and commit. GitHub notifications depend on repository notification/watch settings.
+- A daily read-only **TaskBuddy Database & Security Monitor** checks the connected live Supabase project's Advisors, project health, logs, migration history and aggregate runtime diagnostics. It alerts this conversation when it finds critical/high or new recurring issues. It does not modify the database.
+- For runtime app errors with severity `error` or `critical`, the diagnostics Edge Function now creates a deduplicated high/critical notification for the verified Founder Admin. The existing Admin notification inbox uses Realtime on `taskbuddy_notifications`; selecting the alert opens Technical Diagnostics. Warnings remain in the diagnostics list without generating notification noise.
+
+### Notification and antivirus boundaries
+
+- Runtime error alerts require the diagnostics Edge Function to be deployed with this branch's code and the Founder Admin to have a connected session/network. Offline/pre-login errors and failures that prevent the event from reaching Supabase cannot be reported instantly by this pipeline.
+- CI alerts are GitHub issues/notifications, not SMS or WhatsApp. Closed-app Android push delivery still depends on a separately configured push provider and device permissions.
+- Trivy checks known vulnerabilities, misconfigurations and secrets; ClamAV scans repository files for known malware signatures. Neither is a complete endpoint antivirus or a guarantee against zero-day malware. Generated APKs and uploaded customer/partner files require their own artifact/upload scanning gates before release or processing.
+- To enable the live SQL CI scan, add the database connection string as a masked GitHub Actions secret named `SUPABASE_DB_URL`. Never commit a database URL, password, service-role key or access token.
