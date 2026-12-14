@@ -125,3 +125,11 @@ Client telemetry is session-authenticated. Errors before login/signup completion
 5. Optional integrations must be contained at their feature boundary and be independently disableable through existing feature controls where available. Never catch-and-ignore errors that hide a broken core workflow.
 
 **Important:** The feature index and Doctor navigation are implemented, but they do not yet prove every legacy screen is a separate runtime module. Continue extracting modules only in small, tested changes; do not claim full fault isolation until feature-specific failure tests demonstrate it.
+
+## Expanded Doctor scan and runtime error capture
+
+- Run `npm run doctor` for the repository read-only checks. Doctor now recursively syntax-checks JavaScript source under `apps/`, `scripts/` and `supabase/functions/`, excluding generated/vendor/build folders and duplicate `www` copies. It also validates every indexed feature path.
+- Run `npm run doctor -- --feature repository-doctor` to locate the scanner itself; use a feature key to locate that feature's owner files.
+- Runtime diagnostics in Customer, Partner and Founder/Admin capture unhandled browser errors, unhandled promise rejections, selected HTTP failures and rejected network fetches. Events include feature/screen, app version, request ID and redacted stack details; the central Edge Function verifies the signed-in user and app-role match before storing the event.
+- A failed request to the diagnostics endpoint itself is not recursively reported. A browser error occurring before a user session exists may not be accepted by the authenticated ingest endpoint. Provider-side logs, build/CI scans and device tests remain separate required sources.
+- Doctor is a static repository scanner, not a live production health probe. It cannot guarantee that every runtime, database, provider, Android-device or browser error is captured. Verify those separately; never claim full coverage from a green static scan alone.
