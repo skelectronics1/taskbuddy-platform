@@ -697,6 +697,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         bookingReview.appendChild(detail);
         bookingReview.classList.remove("hidden");
         $("bookingRequestForm").reset();
+        document.getElementById("tbServiceSpecificDetails")?.value="";
         selectedLocation=null;
         status("Your service request is saved in TaskBuddy. "+dispatchMessage, "ok");
         await syncCustomerNow();
