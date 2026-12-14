@@ -497,3 +497,11 @@ Added `.github/workflows/taskbuddy-quality-gates.yml` to run the extended scanne
 **Safety and limitations:** These checks report findings; they do not auto-edit code, apply SQL migrations, alter live Supabase, merge PRs or deploy production. Migration hygiene is not PostgreSQL semantic validation. Deno checks do not verify live secrets/provider behavior. Device, offline, pre-login and real OTP/payment/booking E2E tests remain separate. A passing scan is not a guarantee of defect-free software. Feature-level fault isolation still requires incremental implementation and regression evidence.
 
 No Admin UI redesign, production deployment, live database change or PR merge was performed.
+
+
+### Section V — first CI findings and safe reconciliation
+
+- First extended quality-gate run found that Founder source `index.html` referenced `taskbuddy-web-updater.js` while the maintained source file was missing (only the web output copy existed). Restored the source copy, added it to the Founder build copy list, and added Doctor source/www synchronization validation.
+- First scan found three existing pairs of duplicate migration version prefixes (`20261212170000`, `20261212171000`, `20261212172000`). A read-only check of the live Supabase migration history confirmed those exact version IDs are not recorded as applied; several corresponding migration names are present under other applied version IDs. No SQL migration was renamed, deleted, reordered, or applied. The scanner now warns only for these exact legacy filename pairs and fails on any new/unrecognized duplicate version. Full reconciliation of their SQL contents remains required before changing those files.
+- The Deno CI check initially stopped because npm dependencies were not configured for Deno's node_modules resolution. The workflow was adjusted to use Deno's automatic node_modules mode; the next CI run must verify this correction.
+- No production deploy, live database mutation, merge or Admin UI redesign was performed.
