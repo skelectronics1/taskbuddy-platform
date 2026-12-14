@@ -10,7 +10,7 @@ export async function renderScannerCenter({supabase,content,moduleStatus,role,pe
     ["payment-catalog","Payment Catalog Scanner","Quality workflow"],["security-ci","Security / Supply-chain Scanner","Security workflow"],
     ["watchtower","Scheduled Watchtower (partial)","Scheduled only — no manual run"],["ui-device-e2e","Android UI / Device E2E","Planned — not implemented"],
     ["external-sentinel","External Sentinel","Not implemented"],["performance-load","Performance / Load Scanner","Not implemented"],
-    ["upload-malware-quarantine","Upload Malware Quarantine","Not implemented"],["speed-booster","Speed Booster","Implemented · read-only performance profile"]
+    ["upload-malware-quarantine","Upload Malware Quarantine","Not implemented"],["speed-booster","Speed Booster","Quality workflow"]
   ];
   content.innerHTML = `
     <h3>Master Scanner Control Center</h3>
