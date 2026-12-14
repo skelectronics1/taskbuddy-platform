@@ -1,0 +1,143 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const ORIGINS = new Set([
+  "https://taskbuddy-founder-private.pages.dev",
+  "https://taskbuddy-platform.pages.dev",
+  "capacitor://localhost",
+  "http://localhost",
+]);
+const OWNER = "skelectronics1";
+const REPO = "taskbuddy-platform";
+const REF = "rules-alignment-implementation";
+const WORKFLOWS: Record<string, string> = {
+  quality: "taskbuddy-quality-gates.yml",
+  security: "security.yml",
+  android: "android-debug-build.yml",
+};
+const SCANNER_WORKFLOW: Record<string, string> = {
+  "repository-doctor": "quality",
+  "quality-gates": "quality",
+  "payment-safety": "quality",
+  "supabase-connection": "quality",
+  "gap-register-integrity": "quality",
+  "database-catalog": "quality",
+  "payment-catalog": "quality",
+  "security-ci": "security",
+  "watchtower": "security",
+  "ui-device-e2e": "android",
+};
+const json = (body: unknown, status: number, origin: string | null) => new Response(JSON.stringify(body), {
+  status,
+  headers: {
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store",
+    "Access-Control-Allow-Origin": origin && ORIGINS.has(origin) ? origin : "https://taskbuddy-founder-private.pages.dev",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  },
+});
+async function github(token: string, path: string, method = "GET") {
+  const response = await fetch("https://api.github.com/repos/" + OWNER + "/" + REPO + path, {
+    method,
+    headers: {
+      Authorization: "Bearer " + token,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...(method === "POST" ? { "Content-Type": "application/json" } : {}),
+    },
+    ...(method === "POST" ? { body: JSON.stringify({ ref: REF }) } : {}),
+  });
+  if (!response.ok && response.status !== 204) {
+    const body = await response.text();
+    throw new Error("GitHub Actions request failed (" + response.status + "): " + body.slice(0, 300));
+  }
+  return response.status === 204 ? null : await response.json();
+}
+
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("Origin");
+  if (req.method === "OPTIONS") return new Response("ok", { headers: {
+    "Access-Control-Allow-Origin": origin && ORIGINS.has(origin) ? origin : "https://taskbuddy-founder-private.pages.dev",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS", "Vary": "Origin"
+  }});
+  if (req.method !== "POST") return json({ error: "Method not allowed." }, 405, origin);
+  if (origin && !ORIGINS.has(origin)) return json({ error: "Origin not allowed." }, 403, origin);
+  try {
+    const url = Deno.env.get("SUPABASE_URL");
+    const anon = Deno.env.get("SUPABASE_ANON_KEY");
+    const authorization = req.headers.get("Authorization");
+    if (!url || !anon || !authorization?.startsWith("Bearer ")) return json({ error: "Authenticated Admin session required." }, 401, origin);
+    const auth = createClient(url, anon, { global: { headers: { Authorization: authorization } }, auth: { persistSession: false, autoRefreshToken: false } });
+    const { data, error } = await auth.auth.getUser(authorization.slice(7));
+    if (error || !data.user) return json({ error: "Admin session could not be verified." }, 401, origin);
+    const user = data.user;
+    const role = String(user.app_metadata?.taskbuddy_role ?? "");
+    const active = role === "admin" || (role === "department_admin" && user.app_metadata?.taskbuddy_admin_status === "active");
+    const permissions = Array.isArray(user.app_metadata?.taskbuddy_permissions) ? user.app_metadata.taskbuddy_permissions : [];
+    if (!active) return json({ error: "Active Admin permission required." }, 403, origin);
+    const body = await req.json().catch(() => ({}));
+    const action = String(body.action ?? "status");
+    const canRead = role === "admin" || permissions.includes("scanners.read") || permissions.includes("scanners.control") || permissions.includes("diagnostics.read");
+    const canControl = role === "admin" || permissions.includes("scanners.control");
+    if (action === "status") {
+      if (!canRead) return json({ error: "Scanner read permission required." }, 403, origin);
+    } else if (!canControl) {
+      return json({ error: "Scanner control permission has not been delegated to this Admin." }, 403, origin);
+    }
+    const token = Deno.env.get("TASKBUDDY_GITHUB_ACTIONS_TOKEN");
+    if (!token) return json({
+      success: false, configured: false,
+      error: "Scanner control backend is not connected yet. Founder must configure TASKBUDDY_GITHUB_ACTIONS_TOKEN in Supabase Edge Function secrets.",
+      requiredSecret: "TASKBUDDY_GITHUB_ACTIONS_TOKEN",
+      branch: REF
+    }, 503, origin);
+
+    if (action === "status") {
+      const workflows = await Promise.all(Object.entries(WORKFLOWS).map(async ([key, file]) => {
+        const result = await github(token, "/actions/workflows/" + file + "/runs?branch=" + REF + "&per_page=5");
+        return { key, workflow: file, runs: (result.workflow_runs ?? []).map((run: any) => ({
+          id: run.id, name: run.name, status: run.status, conclusion: run.conclusion,
+          event: run.event, created_at: run.created_at, updated_at: run.updated_at,
+          html_url: run.html_url, head_sha: run.head_sha
+        })) };
+      }));
+      return json({ success: true, configured: true, branch: REF, workflows }, 200, origin);
+    }
+    if (action === "run_all") {
+      const dispatched: string[] = [];
+      for (const file of Object.values(WORKFLOWS)) {
+        await github(token, "/actions/workflows/" + file + "/dispatches", "POST");
+        dispatched.push(file);
+      }
+      return json({ success: true, message: "All available scanner workflows were queued.", dispatched, branch: REF }, 200, origin);
+    }
+    if (action === "run_one") {
+      const scannerId = String(body.scanner_id ?? "");
+      const key = SCANNER_WORKFLOW[scannerId];
+      if (!key) return json({ error: "This scanner is not individually runnable from Admin yet.", scanner_id: scannerId }, 400, origin);
+      const file = WORKFLOWS[key];
+      await github(token, "/actions/workflows/" + file + "/dispatches", "POST");
+      return json({ success: true, message: "Scanner workflow queued.", scanner_id: scannerId, workflow: file, branch: REF }, 200, origin);
+    }
+    if (action === "cancel_run") {
+      const runId = Number(body.run_id);
+      if (!Number.isSafeInteger(runId) || runId <= 0) return json({ error: "Invalid workflow run ID." }, 400, origin);
+      const run = await github(token, "/actions/runs/" + runId);
+      const allowedPaths = new Set(Object.values(WORKFLOWS).map(file => ".github/workflows/" + file));
+      if (!allowedPaths.has(String(run.path ?? "")) || !String(run.head_branch ?? "").startsWith("rules-alignment-implementation")) {
+        return json({ error: "This run is outside the approved TaskBuddy scanner branch/workflows." }, 403, origin);
+      }
+      const response = await fetch("https://api.github.com/repos/" + OWNER + "/" + REPO + "/actions/runs/" + runId + "/cancel", {
+        method: "POST", headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }
+      });
+      if (!response.ok && response.status !== 202) throw new Error("GitHub could not cancel this run (" + response.status + ").");
+      return json({ success: true, message: "Cancellation requested.", run_id: runId }, 200, origin);
+    }
+    return json({ error: "Unsupported scanner action." }, 400, origin);
+  } catch (error) {
+    return json({ error: error instanceof Error ? error.message : "Scanner control request failed." }, 500, origin);
+  }
+});
