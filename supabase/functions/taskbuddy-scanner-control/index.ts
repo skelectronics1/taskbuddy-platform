@@ -104,7 +104,8 @@ Deno.serve(async (req: Request) => {
       }));
       return json({ success: true, configured: true, branch: REF, workflows }, 200, origin);
     }
-    async function hasActiveRun(file: string) {
+    async function hasActiveRun(file: string | undefined) {
+      if (!file) return false;
       const result = await github(token, "/actions/workflows/" + file + "/runs?branch=" + REF + "&per_page=20");
       return (result.workflow_runs ?? []).some((run: any) => ["queued", "in_progress", "waiting", "requested"].includes(String(run.status)));
     }
