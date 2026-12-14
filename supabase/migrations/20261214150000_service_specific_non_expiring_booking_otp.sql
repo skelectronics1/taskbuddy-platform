@@ -157,11 +157,22 @@ as $$
 declare
   v_slug text;
   v_stage text;
+declare
+  v_slug text;
+  v_stage text;
+  v_should_generate boolean := false;
 begin
-  if tg_op = 'UPDATE' and new.partner_user_id is distinct from old.partner_user_id then
-    update public.booking_otp_challenges
-       set consumed_at = coalesce(consumed_at, now())
-     where booking_id = new.id and consumed_at is null;
+  if tg_op = 'UPDATE' then
+    if new.partner_user_id is distinct from old.partner_user_id then
+      update public.booking_otp_challenges
+         set consumed_at = coalesce(consumed_at, now())
+       where booking_id = new.id and consumed_at is null;
+    end if;
+    v_should_generate := new.booking_status = 'partner_en_route'
+      and (old.booking_status is distinct from new.booking_status
+           or old.partner_user_id is distinct from new.partner_user_id);
+  else
+    v_should_generate := new.booking_status = 'partner_en_route';
   end if;
 
   if new.booking_status in ('cancelled','completed') then
@@ -171,10 +182,7 @@ begin
     return new;
   end if;
 
-  if new.booking_status = 'partner_en_route'
-     and (tg_op = 'INSERT' or old.booking_status is distinct from new.booking_status
-          or old.partner_user_id is distinct from new.partner_user_id)
-     and new.partner_user_id is not null then
+  if v_should_generate and new.partner_user_id is not null then
     select slug into v_slug from public.service_categories where id = new.service_category_id;
     v_stage := case
       when v_slug in ('pickup-drop','parcel-item-delivery','parcel-delivery','item-delivery') then 'pickup'
@@ -250,9 +258,11 @@ begin
   if b.booking_status <> 'awaiting_customer_approval' or b.partner_user_id is null then
     raise exception 'BOOKING_OTP_NOT_READY_FOR_COMPLETION';
   end if;
+  if b.slug = 'bike-ride' then
+    raise exception 'BIKE_RIDE_USES_ONLY_RIDE_START_OTP';
+  end if;
   v_stage := case
     when b.slug in ('pickup-drop','parcel-item-delivery','parcel-delivery','item-delivery') then 'delivery'
-    when b.slug = 'bike-ride' then 'ride_start'
     else 'completion'
   end;
   return private.taskbuddy_create_booking_otp(p_booking_id, v_stage);
@@ -354,7 +364,11 @@ begin
   if not found or b.partner_user_id <> p_partner_user_id then
     raise exception 'BOOKING_OTP_PARTNER_FORBIDDEN';
   end if;
-  v_stage := case when b.slug in ('pickup-drop','parcel-item-delivery','parcel-delivery','item-delivery') then 'pickup' else 'arrival' end;
+  v_stage := case
+    when b.slug in ('pickup-drop','parcel-item-delivery','parcel-delivery','item-delivery') then 'pickup'
+    when b.slug = 'bike-ride' then 'ride_start'
+    else 'arrival'
+  end;
   select exists(select 1 from public.booking_otp_challenges
     where booking_id=p_booking_id and stage=v_stage and partner_user_id=p_partner_user_id
       and verified_at is not null) into v_verified;
@@ -383,7 +397,7 @@ begin
     end if;
     if not exists (
       select 1 from public.booking_otp_challenges
-       where booking_id=old.id and stage='arrival'
+       where booking_id=old.id and stage=case when v_slug='bike-ride' then 'ride_start' else 'arrival' end
          and partner_user_id=old.partner_user_id and verified_at is not null
     ) then
       raise exception using errcode='42501', message='BOOKING_ARRIVAL_OTP_REQUIRED: Verify the Customer arrival code before starting work.';
