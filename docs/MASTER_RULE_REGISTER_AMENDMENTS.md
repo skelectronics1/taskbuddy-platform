@@ -639,3 +639,17 @@ ClamAV currently scans tracked source files and generated Android APK artifacts 
 5. This classification change is not a permission change. Do not revoke grants, alter policies or run migrations as part of the scan. Any actual database remediation requires a separate evidence-backed proposal and explicit Founder approval.
 
 **Verification boundary:** The previous workflow's direct-grant Critical finding is reclassified for investigation only after the scanner update is committed and CI verifies the new SQL. This amendment does not certify that current RLS policies are correct or that payment data is safe.
+
+
+## AD — Global Approval Engine: Existing Database Readiness Assessment
+
+**Read-only assessment (14 December 2026):** The live database already contains `public.taskbuddy_founder_approvals`, but its current structure is only a basic request/decision record. Observed fields include action key, title/details, target type/id, proposed payload, status, requester, decider, decision note and timestamps. It does not currently expose dedicated enforced fields for proposal version/hash, approved scope, approver role, expiry/revocation, implementation commit or verification outcome.
+
+1. Current RLS policies permit the `admin` app role to insert, select and update approval rows. The current policy does not implement per-proposal scope-bound Admin delegation or immutable decision history.
+2. The existing `taskbuddy_admin_memberships` table provides department membership and permissions, but its current permission model is not yet a proposal-specific approval delegation record.
+3. The existing `admin_audit_log` is available, but the approval workflow must write a complete, tamper-resistant decision/execution trail server-side; browser-side audit inserts are not sufficient.
+4. Do not label the Global Approval Engine as active. Do not allow a browser client to approve or execute a material change merely because the current row policy permits an Admin update.
+5. Runtime implementation requires a reviewed migration that narrows direct client mutation, adds exact proposal-version/scope/delegation/lifecycle enforcement and audit guarantees, plus a server-side Edge Function and Founder/Admin UI integration. Build and test that migration on a development database before any live application.
+6. This read-only assessment did not modify the live schema or data. No approval rows were created or changed.
+
+**Status:** Approval Governance policy documentation is present; runtime engine remains Planned/Incomplete. The branch-only implementation must not be called complete until server-side authorization, proposal binding, decision lifecycle, audit persistence and negative authorization tests all pass.
