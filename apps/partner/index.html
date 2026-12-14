@@ -1027,12 +1027,31 @@ async function syncPartnerNow(event=null){
   if(!flags.partner_app){$("partner-workspace").hidden=true;$("personalKycCard").hidden=true;$("essentialSkillsSection").classList.add("hidden");$("partner-profile-card").hidden=true;$("homeNotice").textContent="Partner services are temporarily unavailable. Contact TaskBuddy support for updates.";return;}
   $("personalKycCard").hidden=false;
   $("partner-workspace").hidden=false;
-  const [{data:profile,error:profileError},{count:bookingCount,error:bookingError}]=await Promise.all([
+  const [{data:profile,error:profileError},{count:bookingCount,error:bookingError},{data:latestBooking,error:latestBookingError}]=await Promise.all([
    supabase.from("partner_profiles").select("display_name,onboarding_status,availability_status,city,state,vehicle_type,pet_care_opt_in,updated_at").eq("user_id",user.id).maybeSingle(),
-   supabase.from("bookings").select("id",{count:"exact",head:true}).eq("partner_user_id",user.id)
+   supabase.from("bookings").select("id",{count:"exact",head:true}).eq("partner_user_id",user.id),
+   supabase.from("bookings").select("updated_at").eq("partner_user_id",user.id).order("updated_at",{ascending:false}).limit(1).maybeSingle()
   ]);
-  if(profileError)throw profileError;if(bookingError)throw bookingError;
+  if(profileError)throw profileError;if(bookingError)throw bookingError;if(latestBookingError)throw latestBookingError;
+  const signature=[profile?.updated_at||"",bookingCount??0,latestBooking?.updated_at||""].join("|");
+  const firstSync=!partnerLastSyncSignature;
+  if(!event&&!firstSync&&signature===partnerLastSyncSignature)return;
   if(profile){renderPartnerAccountDetails(user);loadPartnerLivePhotoStatus(user).catch(e=>{$("partner-live-photo-status").textContent=e.message||"Could not load live photo status.";});$("welcome").textContent="Welcome"+(profile.display_name?", "+profile.display_name:"")+"!";$("registrationStatus").textContent="Current status: "+profile.onboarding_status+". Availability: "+profile.availability_status+". Activation is completed after verification.";renderPartnerProfileEditor(profile,flags);}
+  const changedTable=event?.table||"";
+  if(event&&!firstSync){
+   if(changedTable==="bookings")await loadPartnerAssignedBookings();
+   else if(changedTable==="booking_partner_offers")await loadPartnerOffers();
+   else if(changedTable==="partner_profiles"){ /* profile fields patched above */ }
+   else if(["partner_kyc_review_cases","partner_kyc_submissions","partner_skill_documents","partner_basic_skill_declarations","partner_compliance_documents"].includes(changedTable))await loadPartnerOnboarding();
+   else if(changedTable==="taskbuddy_finance_ledger")await loadPartnerEarnings();
+   else if(["support_tickets","support_ticket_messages","app_feedback"].includes(changedTable))await loadPartnerSupportForms();
+   else if(["partner_service_areas","partner_service_categories"].includes(changedTable))await loadPartnerPreferences();
+   else if(changedTable==="taskbuddy_feature_controls")await Promise.all([loadPartnerOnboarding(),loadPartnerOffers(),loadPartnerAssignedBookings(),loadPartnerPreferences(),loadPartnerEarnings(),loadPartnerSupportForms()]);
+   else await Promise.all([loadPartnerOnboarding(),loadPartnerOffers(),loadPartnerAssignedBookings(),loadPartnerPreferences(),loadPartnerEarnings(),loadPartnerSupportForms()]);
+   partnerLastSyncSignature=signature;
+   partnerSyncBadge.textContent="Live sync connected · "+(bookingCount??0)+" assigned bookings · Updated "+new Date().toLocaleTimeString();
+   return;
+  }
   await loadPartnerOnboarding();
   $("partner-job-history-card").hidden=!flags.partner_app||!flags.partner_job_history;
   $("partner-preferences-card").hidden=!flags.partner_app||!flags.partner_preferences;
