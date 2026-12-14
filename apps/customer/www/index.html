@@ -597,6 +597,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         $("bookingTask").focus({ preventScroll: true });
       }
     });
+    // Render the full company service catalogue immediately; live controls only govern booking eligibility.
+    customerExperience.render([], new Set(), false);
     let liveServiceAreas = [];
     let bookingGlobalEnabled = false;
     let liveAreaServiceControls = [];
