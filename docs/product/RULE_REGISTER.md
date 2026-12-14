@@ -13,33 +13,52 @@
 
 | Rule | Subject | Status | Recorded decision |
 |---:|---|---|---|
-| 1 | Customer work details | Final | “Customer अपने काम की पूरी जानकारी, पता, समय और जरूरत बताएगा।” Previously recorded as Final in the project history; archive the original source for full provenance. |
-| 2 | Scope increase approval | Final | “काम बढ़ने पर Partner कारण बताएगा और Customer की मंजूरी लेगा।” Previously recorded as Final in the project history; archive the original source for full provenance. |
-| 3 | Extra time and price approval | Final | “अतिरिक्त समय और कीमत पहले मंजूर करवानी होगी।” Previously recorded as Final in the project history; archive the original source for full provenance. |
-| 11 | AI Partner matching | Final | “AI सही Skill, दूरी और उपलब्धता वाला Partner खोजेगा।” Previously recorded as Final in the project history; archive the original source for full provenance. |
-| 17 | AI booking preparation | Final | “AI Customer से जानकारी लेकर Booking तैयार करेगा।” Previously recorded as Final in the project history; archive the original source for full provenance. |
+| 1 | Customer work details | Final | Customer अपने काम की पूरी जानकारी, पता, समय और जरूरत बताएगा। Exact original source should be archived for provenance. |
+| 2 | Scope increase approval | Final | काम बढ़ने पर Partner कारण बताएगा और Customer की मंजूरी लेगा। |
+| 3 | Extra time and price approval | Final | अतिरिक्त समय और कीमत पहले मंजूर करवानी होगी। |
+| 11 | AI Partner matching | Final | AI सही Skill, दूरी और उपलब्धता वाला Partner खोजेगा; core matching must remain AI-independent. |
 | 16 | Service categories | Final | Approved category set is recorded in MASTER_SPEC.md; category launch activation remains readiness-controlled. |
-| 41 | Customer Membership Tiers | Final | Silver, Gold and Platinum membership tiers; exact benefits and eligibility should be recovered from the original approved rule before implementation. |
-| 42 | Partner Live Selfie & AI Face Verification | Final | Partner live selfie and AI-assisted face verification; exact liveness, manual-review and retention controls must be recovered before implementation. |
-| 43 | Cancellation and Advance Refund | Final | If a booking is cancelled and no reassignment is made, full advance refund is due automatically; exact triggering conditions and refund workflow must be recovered before implementation. |
-| 44 | Admin Coupons & Promotions | Final | Admin-managed coupons/promotions; exact eligibility, limits and stacking rules must be recovered before implementation. |
-| 45 | Booking Priority by Membership | Final | Booking priority order: Platinum → Gold → Silver → Regular; exact operational limits must be recovered before implementation. |
-| 46 | Customer Booking History & Book Again | Status conflict: Final in 5 Dec summary; Pending in 11 Dec register | Reuse prior work/instructions/address; editable date/time; current market rate; final approval; old price not auto-applied. Do not activate as Final until status/provenance conflict is reconciled. |
-| 99 | Service-quality feedback | Existing separate workflow | Do not merge service-quality feedback into technical/app usability feedback. Recover exact original wording/status. |
+| 17 | AI booking preparation | Final | AI Customer से जानकारी लेकर Booking तैयार करेगा। |
+| 41 | Customer Membership Tiers | Final (thresholds Pending) | Silver, Gold and Platinum membership tiers; exact thresholds/benefits must remain unset until approved. |
+| 42 | Partner Live Selfie & AI Face Verification | Final (provider activation Pending) | Partner live selfie and AI-assisted face verification; liveness, manual review and retention controls require exact source recovery. Default feature remains OFF. |
+| 43 | Cancellation and Advance Refund | Final (trigger details need reconciliation) | If booking is cancelled and no reassignment is made, full advance refund is due automatically; reconcile exact triggers with baseline no-Partner-found/refund Pending decisions. |
+| 44 | Admin Coupons & Promotions | Final (commercial settings Pending) | Admin-managed coupons/promotions; exact eligibility, limits, budgets and stacking rules require Founder-approved configuration. |
+| 45 | Booking Priority by Membership | Final (implementation unverified) | Priority order Platinum → Gold → Silver → Regular; reconcile with fairness rules and approved matching algorithm before activation. |
+| 46 | Customer Booking History & Book Again | Status conflict: Final in 5 Dec summary; Pending in 11 Dec register | Reuse prior work/instructions/address; editable date/time; current market rate; final approval; old price not auto-applied. Do not activate as Final until provenance/status conflict is reconciled. |
+| 47 | Customer Family Account | Final (summary recovered) | Family members may be added and bookings managed by main Customer with consent/privacy; exact original wording should be recovered. |
+| 48 | Emergency & Family Booking Notifications | Final (summary recovered) | Main Customer receives booking lifecycle and SOS notifications for family bookings; reconcile with current Safety Center design. |
+| 57 | All-in-One Customer Dashboard | Final (summary recovered) | Dashboard covers booking/tracking/payment/refund/family/membership/offers/Partner/safety/support/history/notifications/settings; implementation not verified. |
+| 99 | Service-quality feedback | Separate existing workflow; original status incomplete | Do not merge service-quality feedback into technical/app usability feedback. Rule 173 is technical/app usability only. |
+| 101 | AI Smart Automatic Marketing & Customer Acquisition | Final (summary recovered) | AI suggests/analyses Customer and Partner campaigns, local ads, budgets and results; paid spend requires Founder approval. |
+| 102 | AI Smart Data Backup & Disaster Recovery | Final (summary recovered) | Scheduled encrypted backups, access controls, restore/recovery tests and alerts; actual restore evidence still required. |
+| 103 | AI Smart Cybersecurity & Hacker Protection | Final (summary recovered) | Continuous security monitoring, fake-login/device/attack protection, Admin/Super Admin 2FA, alerts, audits and vulnerability testing; actual implementation evidence required. |
+| 104 | Cybersecurity-related proposal | Proposed / unapproved | No user approval/final record recovered; do not implement as an approved rule. |
+| 105 | AI Smart Customer & Partner Growth Management | Final (summary recovered) | Customer reactivation, offers, Partner growth, area/opportunity analysis, churn and growth strategy; campaign spend requires Founder approval. |
+| 106 | AI Smart Multi-City Operations & Central Control | Final (summary recovered; launch activation deferred) | Multi-city dashboards/records/categories/pricing/operations; does not authorize staff-led launch; Founder-led launch scope remains. |
+| 107 | AI Smart Franchise & Branch Management | Final (future activation deferred) | Branch/franchise management concept; no franchise/branch activation authorized for current launch. |
+| 108 | AI Smart Central Employee & Staff Management | Final (launch activation deferred) | Staff IDs/departments/attendance/pay/leave/performance/access; no launch staff or departments assumed. |
+| 109 | AI Smart Internal Department Coordination | Final (launch activation deferred) | Coordinates Operations, Customer Support, Partner Support, Finance, Safety and Technical with owner/deadline/status/handoffs/alerts; Founder unified view. |
 | 110 | AI Smart Company Legal & Compliance Management | Status conflict: Proposed vs Final | Preserve subject only; original approval evidence/complete wording not reconciled. Do not implement as Final. |
+| 111 | Historical finalized rule; title/text not recovered | Finalization reported 5 Dec 2026 10:25:12Z; wording missing | Do not invent content; recover original transcript. |
 | 112 | Corporate-level proposal | Rejected / Paused | Do not treat as Final or implement. |
-| 109 | AI Smart Internal Department Coordination | Finalized in prior product discussion; launch activation deferred | Coordinates Operations, Customer Support, Partner Support, Finance, Safety and Technical; assigns owner/deadline/status, tracks handoffs and delays, alerts on pending/delayed tasks; Super Admin has unified view. Distinct from HR/staff management. Staff/departments are not active at launch. |
-| 139 | Customer Booking Price Breakdown | Finalized in prior product discussion | Show work price and estimate/effort basis. Recover full approved wording and status metadata. |
-| 140 | Customer Booking Search & Filter | Final | Search Booking ID/Partner name; filter by date/category; separate Pending, Completed and Cancelled lists; open past booking details, bill and available photos. |
-| 186 | Partner Training Question Generation | Final / Confirmed clarification (14 Dec 2026) | No Easy/Medium/Hard tiers; only genuine, necessary work-related questions tied to the exact chapter, applicable service and approved rules; realistic scenarios only when necessary. Training implementation remains absent. |
-| 173 | Customer & Partner App Feedback | Final | Technical/app usability feedback only; AI categorizes/groups recurring reports and surfaces affected feature, frequency and impact to Founder; Founder prioritizes; reporter sees status/resolution. Service-quality feedback remains under Rule 99. |
+| 139 | Customer Booking Price Breakdown | Final (summary only) | Show work price and estimate/effort basis; full approved wording and calculation details need recovery. |
+| 140 | Customer Booking Search & Filter | Final | Search Booking ID/Partner name; filter by date/category; separate Pending/Completed/Cancelled lists; open booking details, bill and available photos. |
+| 143 | Duplicate Booking Protection / Training Language Switching | Conflicting duplicate numbering | Preserve both candidate records; duplicate booking protection was described as Final, while a later training-language record uses the same number. Do not merge or renumber. |
+| 144 | Recurring/Repeat Schedule Booking / Training Chapter Restart | Conflicting duplicate numbering | Preserve both candidate records; do not merge or renumber until original chronology is recovered. |
+| 145 | Training Quiz Language Switching | Confirmed (summary recovered) | Language change updates quiz language and preserves approved training rules; exact full text and E2E still required. |
+| 171 | Startup Customer & Partner Onboarding Guide | Final (summary recovered; provenance incomplete) | AI guides Customers and Partners through registration/onboarding, booking, tracking, completion and payout. Exact screens/eligibility must be recovered. |
+| 172 | Startup Free Trial & First Booking Offer | Final (summary recovered; commercial activation deferred) | Founder controls discount amount/percentage, eligible services and period; show final price; AI flags abuse. Do not activate until Founder configures and approves settings. |
+| 173 | Customer & Partner App Feedback | Final | Technical/app usability feedback only; AI groups recurring reports and surfaces affected feature/frequency/impact to Founder; reporter sees status/resolution. Service-quality feedback remains Rule 99. |
+| 174 | Customer & Partner Help Centre | Pending | Title only recovered; detailed scope, channels, SLA, support hours and approval provenance not recovered. |
+| 186 | Partner Training Question Generation | Final / Confirmed clarification (14 Dec 2026) | No Easy/Medium/Hard tiers; only genuine, necessary work-related questions tied to exact chapter, applicable service and approved rules; realistic scenarios only when necessary. |
 | 195 | Customer-owned vehicle driving service | Final | Customer supplies vehicle; Partner supplies driving service; approved time-based pricing includes hourly, half-day, full-day and approved extended-hour pricing. |
 | 196 | Customer & Partner Driver Service Preferences | Final | Customer chooses Two-Wheeler or Four-Wheeler driver; only Partners with a valid, verified matching licence receive the request. |
-| 197 | Historical rule not recovered | Pending | Do not implement or activate. Recover exact title and text. |
-| 198 | Universal Customer & Partner Live Location Tracking | Final | Owner approved on 2026-12-10: enable mutual live location tracking for Customer and Partner during an active booking across applicable services, with the Founder/Admin alert capability described in the original rule. Stop booking-based mutual tracking when the booking is completed or cancelled. Require clear notice, explicit consent and role-based access. Recover the original full text before implementing details not transcribed here. |
-| 199 | Home Shifting | Final | Customer arranges/pays truck/tempo; AI estimate considers workload factors; multiple Partners as needed; unloading, room placement and arrangement; item verification; Customer approval for scope/price changes; fixed payout for approved workload; no hidden fees. |
+| 197 | Historical rule not recovered | Pending | Do not implement or activate; recover exact title and text. |
+| 198 | Universal Customer & Partner Live Location Tracking | Final (summary recovered) | Mutual live location during active bookings; route/distance/ETA/GPS-off and SOS/Founder alerts; stop on completion/cancellation; explicit notice/consent and role-based access. Separate Partner Duty-ON Admin tracking remains Proposed. |
+| 199 | Home Shifting | Final | Customer arranges/pays truck/tempo; AI assesses workload; multi-Partner as needed; item verification/unloading/room placement; Customer approves scope/price changes; fixed workload payout; no hidden fees; no bike requirement. |
 | 200 | Partner booking notification category prominence | Final | Exact service category must be prominent in Partner booking notification. |
-| 201 | Partner Recruitment Rule 201 | Confirmed with clarification (14 Dec 2026; exact wording not recovered) | Preserve confirmed status; do not infer detailed recruitment filters/thresholds. Furniture Assembly/Installation remains Future/Inactive as a separate service-scope decision. |
+| 201 | Partner Recruitment Rule 201 | Confirmed with clarification (14 Dec 2026; exact wording not recovered) | Preserve confirmed status; do not infer detailed recruitment filters/thresholds. User asked to defer granular Partner recruitment filters until high-level review. |
+| 202 | Later proposed rule | Proposed / Pending | Not Final; do not implement or activate. |
 
 ## Approved cross-cutting requirements (numbering to be cross-checked)
 
@@ -85,7 +104,7 @@ Never infer a missing rule from a neighbouring rule number. Never change Pending
 
 ## Additional historical rule recovery still required
 
-- Exact wording/status for all remaining rules is not available in the verified register. In particular, Rules 75–79 have only partial thematic recollection (alternatives, attendance, fair distribution and backup); do not invent individual titles or wording.
+- Exact wording/status for all remaining rules is not available in the verified register. Missing ranges include Rules 1–40 (reported Final but individual wording unavailable), 49–56, 58–98 (except partial 75–79 themes), 100, 113–138, 141–142, 146–170, 175–185 and 187–194. Do not invent individual titles or wording.
 - Rules 1, 2, 3, 11 and 17 above are recorded from prior discussion, but their original source records should still be archived to complete provenance.
 - The historical report that Rules 1–40 were Final is not enough to reconstruct missing individual rule text. Rules not transcribed here remain unverified and must not be inferred.
 
@@ -129,5 +148,5 @@ The historical register must preserve these conflicts and missing ranges. Do not
 
 - **Baseline transcription:** 268/268 section-local clauses from the 14 December PDF are transcribed with source page and stable IDs in `MASTER_RULE_TRACEABILITY.md`.
 - **Detailed per-rule implementation audits cover all 13 baseline sections (268 clauses):** Customer Profile (17), Rewards (19), Payments (15), Notifications/Support (12), Cancellation/Chat (17), Matching (24), OTP/Safety/Ratings (22), Partner Incentives (15), Admin/Growth (25), Training (39), Conduct (19), Pending Decisions (29) and Governance (15).
-- **Additional section audits available:** Booking/Matching/Cancellation/Work Chat; Payments/Wallet/Refunds/Receipts; Notifications/Help/Support; Partner Incentives/Leaderboards; Founder/Admin RBAC/Audit; Launch/Governance are recorded in the append-only amendments file.
+- Detailed rule outcomes, live database evidence, implementation status and acceptance tests are in `docs/product/MASTER_RULE_TRACEABILITY.md`; later user-approved changes and technical decisions remain in `docs/MASTER_RULE_REGISTER_AMENDMENTS.md`.
 - **Not Ready-to-Test:** Several approved features are not implemented or have unresolved E2E/backend dependencies. Historical Rules 1–201 are not fully recoverable; conflicts and missing ranges are explicitly listed. Do not claim full completion until each rule has implementation and acceptance evidence.
