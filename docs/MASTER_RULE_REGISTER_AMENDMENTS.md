@@ -445,3 +445,11 @@ No SOS/rating tables, storage buckets, policies, or UI were created in this audi
 
 - **Validation update (2026-12-14):** On branch head `b761004f5ba2b31e522b19ff8ec076475712f4e7`, TaskBuddy Doctor, all three static web bundle builds, npm high/critical dependency audit, Gitleaks secret scan, and PostgreSQL 17 privilege regression passed in GitHub Actions. CodeQL analysis and Android APK builds were still running when this entry was updated. This is static/build validation, not a live booking transaction/E2E test.
 - No production app, live database, or deployed function was changed.
+
+
+## T. Founder/Admin Partner activation and suspension audit-failure messaging hotfix
+- Scope: branch-only correction in `apps/founder/admin.js` and the synchronized `apps/founder/www/admin.js` copy.
+- Finding: Partner activation and suspension UI handlers committed the Partner profile status first, then attempted `writeAdminAudit` inside a swallowed error handler. If the audit write failed, the UI still reported a clean success, hiding an audit-integrity gap. A subsequent list refresh failure could also be misreported as if the status mutation itself had failed.
+- Correction: preserve the existing profile mutation and authorization/RLS path; explicitly distinguish failure before save from failure after save. After a successful status mutation, report audit failure and warn against blind retry; separately report list-refresh failure while confirming the status mutation was already saved. No additional permissions or database changes were introduced.
+- Verification status: exact source/www copies updated from the same original blob; static/CI validation pending for this commit. This is an operator-facing mitigation only, not transactional mutation-plus-audit atomicity. A server-side transaction/RPC or durable staged audit workflow remains the proper full correction.
+- Governance: no Partner eligibility, activation policy, suspension threshold, or onboarding requirement changed. No live database, `main`, or deployed application was changed.
