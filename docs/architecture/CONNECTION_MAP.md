@@ -108,3 +108,11 @@ Never call a connection "working" based only on a URL or a successful build.
 - **Admin:** Founder/Admin navigation includes a private Diagnostics module showing recent events, app/version, severity, error code/message, request ID, screen/feature, route, HTTP status, stack trace and Admin resolution status.
 - **Privacy:** Do not store access tokens, passwords, OTP values, full phone numbers, emails, request/response bodies, query strings or raw identity documents. The server redacts common sensitive patterns before insert.
 - **Verification boundary:** Backend table and Edge Function are deployed. End-to-end event submission and the merged production web/Android rollout remain pending CI and authenticated role tests. Events require a valid signed-in app session; unauthenticated signup errors remain visible in Supabase Edge Function logs until a safe anonymous diagnostic channel is implemented.
+
+## 9. Feature ownership and fault isolation
+
+- Feature ownership index: `docs/architecture/FEATURE_MODULE_INDEX.json`.
+- Isolation contract and acceptance checklist: `docs/architecture/MODULE_ISOLATION_STANDARD.md`.
+- A feature must be independently diagnosable and, where optional, independently disableable without blocking app startup or unrelated core workflows.
+- Use `npm run doctor -- --feature <feature-key>` to resolve a feature key to its owning source files and backend functions. The stack trace line/column must be interpreted against the same app version and commit.
+- This index is an initial ownership map, not proof that every listed feature is already independently isolated. Update it as modules are extracted or ownership changes.
