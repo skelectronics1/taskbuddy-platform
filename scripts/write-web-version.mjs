@@ -1,7 +1,7 @@
 import { readFile, writeFile, copyFile, mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 const apps = {
-  customer: { directory: "apps/customer/www", appId: "com.taskbuddy.customer", sourceFiles: ["index.html","customer-workspace.js","manifest.webmanifest","saarthi-widget.js","diagnostics.js","notifications.js","onboarding-ui.js","taskbuddy-icon.svg"] },
+  customer: { directory: "apps/customer/www", appId: "com.taskbuddy.customer", sourceFiles: ["index.html","manifest.webmanifest","taskbuddy-icon.svg","features/dashboard/dashboard.js","features/dashboard/dashboard.css","features/auth/onboarding-ui.js","features/profile/customer-workspace.js","features/assistant/saarthi-widget.js","features/notifications/notifications.js","shared/diagnostics.js","shared/styles/tokens.css"] },
   partner: { directory: "apps/partner/www", appId: "com.taskbuddy.partner", sourceFiles: ["index.html","manifest.webmanifest","saarthi-widget.js","diagnostics.js","notifications.js","onboarding-ui.js","taskbuddy-icon.svg"] },
   founder: { directory: "apps/founder/www", appId: "com.taskbuddy.admin", sourceFiles: ["index.html","manifest.webmanifest","admin.js","booking-controls.js","diagnostics.js","notifications.js","saarthi-widget.js","onboarding-ui.js","taskbuddy-icon.svg"] }
 };
