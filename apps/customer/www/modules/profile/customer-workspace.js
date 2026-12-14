@@ -70,7 +70,7 @@ export function mountCustomerWorkspace({supabase, expectedRole="customer"}) {
     <section class="tbw-panel" data-panel="account"><h3>Account & security</h3><p>Sign in with your registered mobile number or email and password. Your mobile number was verified during signup. Never share your OTP, password or login credentials.</p><button id="tbwSignOut" type="button" class="tbw-danger">Sign out</button><div id="tbwAccountStatus" class="tbw-muted"></div></section>
   `;
   host.append(root);
-  const appVersion=document.querySelector(".foot")?.textContent.match(/Version\\s+([0-9.]+)/)?.[1]||"Current release";
+  const appVersion=document.querySelector(".foot")?.textContent.match(/Version\s+([0-9.]+)/)?.[1]||"Current release";
   const versionNode=root.querySelector("#tbwAppVersion");
   if(versionNode)versionNode.textContent=appVersion;
   const status=(id,msg)=>{const n=root.querySelector("#"+id);if(n)n.textContent=esc(msg);};
