@@ -4,13 +4,14 @@ import { renderBookingControls } from "./booking-controls.js";
 import { initTaskBuddyDiagnostics } from "./diagnostics.js";
 import { mountTaskBuddyNotifications } from "./notifications.js";
 import { initTaskBuddyOnboarding } from "./onboarding-ui.js";
+import { renderScannerCenter } from "./scanner-center.js";
 const supabase=createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG",{auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
 initTaskBuddyDiagnostics({supabase,appId:"admin",appVersion:document.querySelector(".foot")?.textContent.match(/Version\s+([0-9.]+)/)?.[1]||"0.2.23"});
 initTaskBuddyOnboarding({ supabase, role: "admin" });
 const $=id=>document.getElementById(id);
 const statusEl=$("admin-status"),loginBtn=$("admin-login"),logoutBtn=$("admin-logout"),resetBtn=$("admin-reset"),forgotUserIdBtn=$("admin-forgot-user-id"),loginIdEl=$("admin-login-id"),passwordEl=$("admin-password"),newPasswordEl=$("admin-new-password"),loginPanel=$("admin-login-panel"),loginScreen=$("admin-login-screen"),loginFields=$("admin-login-fields"),loginActions=$("admin-login-actions"),forgotUserIdScreen=$("admin-forgot-user-id-screen"),forgotPasswordScreen=$("admin-forgot-password-screen"),forgotUserEmailEl=$("admin-forgot-user-email"),forgotPasswordEmailEl=$("admin-forgot-password-email"),recoveryFields=$("admin-recovery-fields"),workspace=$("admin-workspace"),content=$("admin-content"),moduleStatus=$("admin-module-status"),firstSetup=$("admin-first-setup"),createCredentialsFields=$("admin-create-credentials-fields");
 let widget=null,adminNotifications=null,recoveryMode=false,activeModule="overview",verifyInFlight=false,currentAdminRole="",emailSetupVerified=new URLSearchParams(location.search).get("department_admin_setup")==="1",recoveredLoginIdMessage="";
-let adminLiveChannel=null,adminRefreshBusy=false,visibleAdminModules=new Set();
+let adminLiveChannel=null,adminRefreshBusy=false,visibleAdminModules=new Set(),currentAdminPermissions=[];
 async function refreshAdminLive(){
  if(adminRefreshBusy||workspace.hidden||!navigator.onLine)return;
  const active=document.activeElement;
@@ -611,6 +612,7 @@ async function loadModule(name){
   if(name==="profit-loss")return await loadProfitLoss();
   if(name==="admin-users")return await loadDepartmentAdmins();
   if(name==="overview")return await loadOverview();
+  if(name==="scanners")return await renderScannerCenter({supabase,content,moduleStatus,role:currentAdminRole,permissions:currentAdminPermissions});
    if(name==="diagnostics")return await loadDiagnostics();
   if(name==="booking-controls")return await renderBookingControls({supabase,content,moduleStatus});
   if(name==="feature-controls")return await loadFeatureControls();
@@ -680,11 +682,12 @@ async function verifyAdmin(session){
   const isSuperAdmin=role==="admin";
   currentAdminRole=role;
   const permissions=Array.isArray(verified.app_metadata?.taskbuddy_permissions)?verified.app_metadata.taskbuddy_permissions:[];
-  const modulePermissions={"profit-loss":"finance.read",customers:"customers.read",partners:"partners.read",bookings:"bookings.read",services:"services.read",areas:"services.read",support:"support.read",feedback:"support.read",kyc:"kyc.read",finance:"finance.read",diagnostics:"diagnostics.read",alerts:"diagnostics.read",audit:"security.read",reports:"reports.read"};
+  currentAdminPermissions=permissions;
+  const modulePermissions={"profit-loss":"finance.read",customers:"customers.read",partners:"partners.read",bookings:"bookings.read",services:"services.read",areas:"services.read",support:"support.read",feedback:"support.read",kyc:"kyc.read",finance:"finance.read",diagnostics:"diagnostics.read",scanners:"scanners.read",alerts:"diagnostics.read",audit:"security.read",reports:"reports.read"};
   visibleAdminModules=new Set();
   document.querySelectorAll("#admin-nav [data-module]").forEach(button=>{
     const mod=button.dataset.module;
-    const allowed=isSuperAdmin||mod==="profile"||(mod==="admin-users"&&isSuperAdmin)||(modulePermissions[mod]&&permissions.includes(modulePermissions[mod]));
+    const allowed=isSuperAdmin||mod==="profile"||(mod==="admin-users"&&isSuperAdmin)||(mod==="scanners"&&permissions.some(p=>["scanners.read","scanners.control","diagnostics.read"].includes(p)))||(modulePermissions[mod]&&permissions.includes(modulePermissions[mod]));
     if(allowed)visibleAdminModules.add(mod);
     button.hidden=!allowed;
   });
