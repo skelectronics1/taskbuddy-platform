@@ -452,7 +452,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       if(!phone) return status("Mobile number is missing. Please enter it again.");
       const b=$("resendOtp"); busy(b,true);
       try {
-        const requestId = newOtpRequestId();
+        const requestId = createOtpRequestId();
         sessionStorage.setItem("taskbuddy_customer_otp_request_id", requestId);
         const result = await taskBuddyPhoneOtp("send", phone, requestId);
         sessionStorage.setItem("taskbuddy_customer_otp_challenge_id", result.challenge_id);
