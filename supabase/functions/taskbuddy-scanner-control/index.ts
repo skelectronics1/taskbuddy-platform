@@ -81,6 +81,19 @@ Deno.serve(async (req: Request) => {
     const action = String(body.action ?? "status");
     const canRead = role === "admin" || permissions.includes("scanners.read") || permissions.includes("scanners.control") || permissions.includes("diagnostics.read");
     const canControl = role === "admin" || permissions.includes("scanners.control");
+    if (action === "status") {
+      if (!canRead) return json({ error: "Scanner read permission required." }, 403, origin);
+    } else if (!canControl) {
+      return json({ error: "Scanner control permission has not been delegated to this Admin." }, 403, origin);
+    }
+    const token = Deno.env.get("TASKBUDDY_GITHUB_ACTIONS_TOKEN");
+    if (!token) return json({
+      success: false, configured: false,
+      error: "Scanner control backend is not connected yet. Configure TASKBUDDY_GITHUB_ACTIONS_TOKEN in Supabase Edge Function secrets with repository Actions read/write and Variables read/write permissions.",
+      requiredSecret: "TASKBUDDY_GITHUB_ACTIONS_TOKEN",
+      branch: REF
+    }, 503, origin);
+    const githubToken = token;
     async function readAutoMonitoring() {
       try {
         const variable = await github(githubToken, "/actions/variables/TASKBUDDY_AUTO_MONITORING");
@@ -105,20 +118,6 @@ Deno.serve(async (req: Request) => {
       else await github(githubToken, "/actions/variables", "POST", { name: "TASKBUDDY_AUTO_MONITORING", value });
       return json({ success: true, enabled: body.enabled, message: body.enabled ? "Scheduled Auto-Monitoring resumed. PR/push/manual scans remain available." : "Scheduled Auto-Monitoring paused. PR/push/manual scans remain available." }, 200, origin);
     }
-    if (action === "status") {
-      if (!canRead) return json({ error: "Scanner read permission required." }, 403, origin);
-    } else if (!canControl) {
-      return json({ error: "Scanner control permission has not been delegated to this Admin." }, 403, origin);
-    }
-    const token = Deno.env.get("TASKBUDDY_GITHUB_ACTIONS_TOKEN");
-    if (!token) return json({
-      success: false, configured: false,
-      error: "Scanner control backend is not connected yet. Configure TASKBUDDY_GITHUB_ACTIONS_TOKEN in Supabase Edge Function secrets with repository Actions read/write and Variables read/write permissions.",
-      requiredSecret: "TASKBUDDY_GITHUB_ACTIONS_TOKEN",
-      branch: REF
-    }, 503, origin);
-    const githubToken = token;
-
     if (action === "status") {
       const [monitoring, workflows] = await Promise.all([readAutoMonitoring(), Promise.all(Object.entries(WORKFLOWS).map(async ([key, file]) => {
         const result = await github(githubToken, "/actions/workflows/" + file + "/runs?branch=" + REF + "&per_page=5");
