@@ -117,6 +117,6 @@ begin
     raise exception 'RLS was unexpectedly disabled on a protected TaskBuddy table';
   end if;
 end;
-$;
+$$;
 
 drop table public.privilege_default_probe;
