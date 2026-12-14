@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "description": "Canonical registry for TaskBuddy scanner orchestration. 'implemented' means a runnable repository scanner exists; 'planned' is not counted as coverage.",
+  "version": 2,
+  "description": "Canonical registry for TaskBuddy scanners. Only implemented entries with run=true are locally runnable; CI/external and planned coverage are reported separately.",
   "scanners": [
     {
       "id": "repository-doctor",
@@ -13,7 +13,12 @@
       ],
       "defaultRun": true,
       "note": "",
-      "run": true
+      "run": true,
+      "resourceGroups": [
+        "repository-read"
+      ],
+      "timeoutMs": 600000,
+      "dependsOn": []
     },
     {
       "id": "quality-gates",
@@ -26,7 +31,12 @@
       ],
       "defaultRun": true,
       "note": "",
-      "run": true
+      "run": true,
+      "resourceGroups": [
+        "repository-read"
+      ],
+      "timeoutMs": 600000,
+      "dependsOn": []
     },
     {
       "id": "payment-safety",
@@ -39,7 +49,12 @@
       ],
       "defaultRun": true,
       "note": "Static source-pattern checks only; provider E2E is separate.",
-      "run": true
+      "run": true,
+      "resourceGroups": [
+        "repository-read"
+      ],
+      "timeoutMs": 600000,
+      "dependsOn": []
     },
     {
       "id": "supabase-connection",
@@ -52,7 +67,12 @@
       ],
       "defaultRun": true,
       "note": "Static configuration checks only; live connectivity is separate.",
-      "run": true
+      "run": true,
+      "resourceGroups": [
+        "repository-read"
+      ],
+      "timeoutMs": 600000,
+      "dependsOn": []
     },
     {
       "id": "database-catalog",
