@@ -97,6 +97,18 @@ jobs:
       - name: Sync web assets and Capacitor plugins
         run: npm run android:sync:${{ matrix.app }}
 
+      - name: Verify and explicitly stage native Google auth bundles
+        if: matrix.app == 'customer' || matrix.app == 'partner'
+        run: |
+          set -euo pipefail
+          bundle="apps/${{ matrix.app }}/www/native-google-auth.bundle.js"
+          native_assets="apps/${{ matrix.app }}/android/app/src/main/assets/public"
+          test -s "$bundle" || { echo "::error::Native Google auth bundle was not generated: $bundle"; exit 1; }
+          mkdir -p "$native_assets"
+          install -m 0644 "$bundle" "$native_assets/native-google-auth.bundle.js"
+          test -s "$native_assets/native-google-auth.bundle.js"
+          echo "Verified native Google auth bundle in Capacitor Android assets."
+
       - name: Keep disabled location and notification permissions out of Android builds
         run: |
           python - <<'PY'

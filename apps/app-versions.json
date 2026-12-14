@@ -7,10 +7,10 @@
   },
   "apps": {
     "customer": {
-      "version": "0.1.16",
-      "versionCode": 17,
+      "version": "0.1.17",
+      "versionCode": 18,
       "platform": "Android",
-      "releaseNotes": "New TaskBuddy brand identity and updated customer experience."
+      "releaseNotes": "Fix native Google account authorization bundle loading in the Android app."
     },
     "partner": {
       "version": "0.1.19",
