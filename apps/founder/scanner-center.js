@@ -16,6 +16,8 @@ const SCANNERS = [
   ["ui-device-e2e","Android UI / Device E2E","Not available · instrumented emulator/device suite required",null]
 ];
 const ACTIVE = new Set(["queued","in_progress","waiting","requested"]);
+let activeScannerDispose = null;
+export function disposeScannerCenter(){ if(activeScannerDispose) activeScannerDispose(); activeScannerDispose = null; }
 export async function renderScannerCenter({supabase,content,moduleStatus,role,permissions=[]}) {
   const canControl = role === "admin" || permissions.includes("scanners.control");
   const canRead = canControl || permissions.includes("scanners.read") || permissions.includes("diagnostics.read");
@@ -42,7 +44,9 @@ export async function renderScannerCenter({supabase,content,moduleStatus,role,pe
   const message = content.querySelector("#scanner-message");
   const workflows = content.querySelector("#scanner-workflows");
   const registry = content.querySelector("#scanner-registry");
-  let refreshing = false, disposed = false, nextRefresh = null;
+  disposeScannerCenter();
+  let refreshing = false, disposed = false, nextRefresh = null, lastWorkflowMarkup = null;
+  activeScannerDispose = () => { disposed = true; clearTimeout(nextRefresh); };
   const schedule = delay => {
     if (disposed || !content.isConnected) return;
     clearTimeout(nextRefresh);
@@ -67,7 +71,7 @@ export async function renderScannerCenter({supabase,content,moduleStatus,role,pe
     content.querySelector("#scanner-jobs-count").textContent = jobs.filter(j => j.status === "in_progress").length + " running / " + jobs.filter(j => j.status === "completed").length + " done";
     content.querySelector("#scanner-last-updated").textContent = new Date().toLocaleTimeString();
     if (!runs.length) { workflows.textContent = "No workflow runs found for branch " + data.branch + "."; return activeRuns.length; }
-    workflows.innerHTML = data.workflows.map(w => `
+    const workflowMarkup = data.workflows.map(w => `
       <section class="admin-kpi" style="margin:9px 0">
         <strong style="font-size:16px">${esc(w.workflow)}</strong><span>${w.runs.length} recent runs</span>
         ${w.runs.map(run => `
@@ -83,6 +87,7 @@ export async function renderScannerCenter({supabase,content,moduleStatus,role,pe
             </tbody></table></div>
           </div>`).join("")}
       </section>`).join("");
+    if (workflowMarkup !== lastWorkflowMarkup) { workflows.innerHTML = workflowMarkup; lastWorkflowMarkup = workflowMarkup; }
     return activeRuns.length;
   }
   async function refresh() {
