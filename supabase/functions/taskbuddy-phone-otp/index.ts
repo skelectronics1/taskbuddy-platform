@@ -319,7 +319,7 @@ Deno.serve(async (req: Request) => {
         });
         if (createUserError || !created.user) {
           console.error("OTP account creation failed", createUserError?.message ?? "unknown");
-          return json({ error: "This mobile number could not be registered. Sign in with your email and password or contact support." }, 409, origin);
+          return json({ error: "This mobile number could not be registered. Sign in using your registered mobile number and OTP, or contact support." }, 409, origin);
         }
         userId = created.user.id;
       }

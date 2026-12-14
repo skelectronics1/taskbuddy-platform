@@ -1062,7 +1062,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         }
       } catch (error) {
         show("loginStep");
-        status(error?.message || "The password reset or verification link could not be opened. Request a fresh link and try again.");
+        status(error?.message || "The email verification link could not be opened. Request a fresh verification link and try again.");
       }
     }
     if (window.location.search.includes("token_hash=")) await completeCustomerEmailCallback(window.location.href);
