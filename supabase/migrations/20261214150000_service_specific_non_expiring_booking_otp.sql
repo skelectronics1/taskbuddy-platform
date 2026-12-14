@@ -199,15 +199,22 @@ begin
 
   if v_should_generate and new.partner_user_id is not null then
     select slug into v_slug from public.service_categories where id = new.service_category_id;
-    v_stage := case
-      when v_slug in ('pickup-drop','parcel-item-delivery','parcel-delivery','item-delivery') then 'pickup'
-      when v_slug = 'bike-ride' then 'ride_start'
-      else 'arrival'
-    end;
-    perform private.taskbuddy_create_booking_otp(new.id, v_stage);
-    insert into public.booking_events(booking_id, actor_user_id, actor_role, event_type, details)
-    values(new.id, null, 'system', v_stage || '_otp_generated',
-      jsonb_build_object('stage', v_stage, 'expires_at', null));
+    if v_slug = 'other-personal-tasks'
+       and coalesce(new.scope_snapshot->>'otp_workflow','two_stage') = 'single_stage' then
+      v_stage := null;
+    else
+      v_stage := case
+        when v_slug in ('pickup-drop','parcel-item-delivery','parcel-delivery','item-delivery') then 'pickup'
+        when v_slug = 'bike-ride' then 'ride_start'
+        else 'arrival'
+      end;
+    end if;
+    if v_stage is not null then
+      perform private.taskbuddy_create_booking_otp(new.id, v_stage);
+      insert into public.booking_events(booking_id, actor_user_id, actor_role, event_type, details)
+      values(new.id, null, 'system', v_stage || '_otp_generated',
+        jsonb_build_object('stage', v_stage, 'expires_at', null));
+    end if;
   end if;
   return new;
 end;
@@ -409,6 +416,14 @@ begin
   if not found or b.partner_user_id <> p_partner_user_id then
     raise exception 'BOOKING_OTP_PARTNER_FORBIDDEN';
   end if;
+  if b.slug = 'other-personal-tasks' then
+    -- Single-stage workflows use only the Customer completion OTP.
+    select scope_snapshot->>'otp_workflow' into v_slug from public.bookings where id=p_booking_id;
+    if coalesce(v_slug,'two_stage') = 'single_stage' then
+      return jsonb_build_object('success',true,'stage','single_stage','arrival_verified',true,
+        'can_start_work',b.booking_status='partner_en_route');
+    end if;
+  end if;
   v_stage := case
     when b.slug in ('pickup-drop','parcel-item-delivery','parcel-delivery','item-delivery') then 'pickup'
     when b.slug = 'bike-ride' then 'ride_start'
@@ -480,6 +495,10 @@ begin
      and old.booking_status = 'partner_en_route'
      and new.booking_status = 'in_progress' then
     select slug into v_slug from public.service_categories where id=old.service_category_id;
+    if v_slug = 'other-personal-tasks'
+       and coalesce(old.scope_snapshot->>'otp_workflow','two_stage') = 'single_stage' then
+      return new;
+    end if;
     if v_slug in ('pickup-drop','parcel-item-delivery','parcel-delivery','item-delivery') then
       raise exception using errcode='42501', message='BOOKING_PICKUP_OTP_REQUIRED: Verify the Customer pickup code before continuing delivery.';
     end if;
