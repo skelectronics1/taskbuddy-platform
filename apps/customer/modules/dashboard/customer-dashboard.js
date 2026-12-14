@@ -18,4 +18,25 @@ export function mountCustomerDashboard({ dashboard, brand }) {
   if(searchLabel)searchLabel.textContent="Explore services";
   const search=dashboard.querySelector("#serviceSearch");
   if(search)search.placeholder="Search cleaning, pickup, errands, driving…";
+
+  const nav=document.getElementById("customer-bottom-nav");
+  nav?.querySelectorAll("[data-customer-nav]").forEach(button=>button.addEventListener("click",()=>{
+    const tab=button.dataset.customerNav;
+    nav.querySelectorAll("[data-customer-nav]").forEach(item=>item.classList.toggle("active",item===button));
+    if(tab==="home"){
+      document.getElementById("myBookingsPanel")?.classList.add("hidden");
+      document.getElementById("customerSupportPanel")?.classList.add("hidden");
+      dashboard.scrollIntoView({behavior:"smooth",block:"start"});
+    }else if(tab==="bookings"){
+      const panel=document.getElementById("myBookingsPanel");
+      if(panel?.classList.contains("hidden"))document.getElementById("myBookingsButton")?.click();
+      panel?.scrollIntoView({behavior:"smooth",block:"start"});
+    }else if(tab==="support"){
+      const panel=document.getElementById("customerSupportPanel");
+      if(panel?.classList.contains("hidden"))document.getElementById("customerSupportButton")?.click();
+      panel?.scrollIntoView({behavior:"smooth",block:"start"});
+    }else if(tab==="profile"){
+      document.getElementById("customerWorkspace")?.scrollIntoView({behavior:"smooth",block:"start"});
+    }
+  }));
 }
