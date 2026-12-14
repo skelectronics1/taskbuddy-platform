@@ -67,8 +67,8 @@ Deno.serve(async (req: Request) => {
     if (!providerKey) return json({ error: "OTP provider is not configured." }, 503, origin);
 
     const body = await req.json().catch(() => null);
-    if (!body || !["send", "send_login", "verify", "verify_signup", "login", "verify_password_change", "recover"].includes(body.action)) {
-      return json({ error: "Use action 'send' or 'verify'." }, 400, origin);
+    if (!body || !["send", "send_login", "verify", "verify_signup", "login", "recover"].includes(body.action)) {
+      return json({ error: "Unsupported OTP action. Use the approved signup or login OTP flow." }, 400, origin);
     }
 
     const phone = normalizePhone(body.phone);
