@@ -299,7 +299,7 @@ Baseline references: Payments, Wallet, Refunds & Receipts, Rules 1–15 (pages 2
 
 ### High-priority privilege-hardening finding — not yet changed
 
-A live effective-privilege check found that **anon and authenticated roles both currently have TRUNCATE and TRIGGER table privileges on 21 public tables**. The affected set includes booking controls/offers, Partner skill/KYC documents and access audit, support messages, Admin memberships, feature-control settings/audit, finance ledger, Founder approvals, notification devices/preferences/records, payment orders and user preferences. RLS policies do not restrict the PostgreSQL TRUNCATE privilege. The public REST interface does not provide a general-purpose TRUNCATE operation, so this audit does not claim that an unauthenticated HTTP request has already deleted data; however, these SQL privileges are broader than required and create avoidable exposure if any SQL-capable path or privileged function is misused.
+A live effective-privilege check found that **anon and authenticated roles both currently have TRUNCATE, REFERENCES, TRIGGER and MAINTAIN on 21 public base tables**. `authenticated` also has MAINTAIN on `customer_profiles` (without the other three extras); this makes 22 affected tables for authenticated and 21 for anon. All 49 current public base tables are owned by `postgres`, and the explicit extra grants were made by `postgres`. The 21-table set is: `booking_area_controls`, `booking_area_service_controls`, `booking_control_settings`, `booking_partner_offers`, `partner_basic_skill_declarations`, `partner_compliance_documents`, `partner_kyc_access_audit`, `partner_kyc_submissions`, `partner_live_photos`, `partner_skill_documents`, `support_ticket_messages`, `taskbuddy_admin_memberships`, `taskbuddy_feature_control_audit`, `taskbuddy_feature_controls`, `taskbuddy_finance_ledger`, `taskbuddy_founder_approvals`, `taskbuddy_notification_devices`, `taskbuddy_notification_preferences`, `taskbuddy_notifications`, `taskbuddy_payment_orders`, and `taskbuddy_user_preferences`. RLS policies do not restrict the PostgreSQL TRUNCATE privilege. The public REST interface does not provide a general-purpose TRUNCATE operation, so this audit does not claim that an unauthenticated HTTP request has already deleted data; however, these SQL privileges are broader than required and create avoidable exposure if any SQL-capable path or privileged function is misused.
 
 **Required security correction to prepare and validate:** revoke unnecessary TRUNCATE, TRIGGER, MAINTAIN and REFERENCES privileges from anon/authenticated across the affected public tables; preserve only the minimum SELECT/INSERT/UPDATE/DELETE privileges required by each app and its RLS policy; verify effective privileges with has_table_privilege after migration. Do not apply this migration to the live project until the user explicitly approves the security change and regression checks confirm that app flows still work.
 
@@ -333,3 +333,38 @@ A live effective-privilege check found that **anon and authenticated roles both 
 **Pending—not approved:** Numerical Partner coverage threshold by service/area; service-area booking capacity targets; exact launch-readiness metrics; website release timing; full Android APK device regression; Admin website access verification; rollback and staged cohort evidence.
 
 **Implementation decision:** Do not activate service areas, change public website flags, publish Customer/Partner public websites, merge PR #26 or deploy production from this branch during this audit. First reconcile README and web-hosting configuration to the approved app-first scope, approve launch coverage thresholds, and complete regression/security validation.
+
+
+## P. Approved Branch-only Table Privilege Hardening Preparation
+
+**Approval:** Owner explicitly approved preparation of a branch-only security migration and regression tests. Approval does not authorize applying the migration to the live Supabase project, merging the PR or deploying.
+
+### Prepared branch files
+
+- Migration: `supabase/migrations/20261214180000_revoke_extra_public_table_privileges.sql`
+- Regression assertions: `supabase/tests/public_table_privilege_hardening.test.sql`
+- Isolated PostgreSQL fixture: `supabase/tests/fixtures/public_table_privilege_hardening_fixture.sql`
+- CI workflow: `.github/workflows/public-table-privilege-hardening.yml`
+
+### Migration behavior
+
+- Revokes only `TRUNCATE`, `REFERENCES`, `TRIGGER` and `MAINTAIN` from `anon` and `authenticated` on current public base tables.
+- Fails closed unless executed as `postgres` and all current public base tables are owned by `postgres`.
+- Removes those same four privileges from future public table defaults created by the `postgres` migration role.
+- Does not revoke or rewrite `SELECT`, `INSERT`, `UPDATE`, `DELETE`; does not change RLS, policies, triggers or application data.
+- Does not modify `service_role` privileges.
+- Does not attempt to alter `supabase_admin` default privileges. Supabase documents those defaults as controlled by its internal role; current TaskBuddy public base tables are all `postgres`-owned and the migration guard stops if ownership differs.
+
+### Regression coverage
+
+The SQL test checks that no public base table retains the four extra privileges for either browser role, verifies the `postgres` default ACL, creates a disposable probe table to confirm future-table defaults, checks representative existing Customer/Partner/Booking/Support/Payment CRUD grants, checks a service-role booking grant, and verifies representative RLS remains enabled. The probe table is dropped at the end.
+
+The CI workflow runs the migration and SQL assertions against an isolated PostgreSQL 17 service container only. It does not connect to TaskBuddy production.
+
+### Validation status and limits
+
+- Migration, SQL test, fixture and workflow are committed to `rules-alignment-implementation` only.
+- No Supabase production migration was applied; no live privilege was changed.
+- The container available for this task has no Supabase CLI, Docker or psql client. Therefore the migration filename follows the repository's timestamp convention but was not generated by `supabase migration new` in this environment.
+- The PostgreSQL 17 CI workflow is the executable SQL validation path. Its GitHub Actions result must be checked before calling the migration validated.
+- This branch-only preparation does not close the separate audit-log atomicity or app regression work.
