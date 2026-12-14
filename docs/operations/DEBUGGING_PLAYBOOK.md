@@ -149,3 +149,20 @@ These are detection gates, not automatic repair tools. The migration hygiene sca
 The new Edge Function type gate exposed a real declaration-order bug in `supabase/functions/department-admin-management/index.ts`: the department-admin directory response referenced `summary` before its declaration. The summary object is now initialized before the department-admin branch. The same scan found Supabase client type-signature and implicit-parameter typing issues in the Partner KYC review, SAARTHI alert ingest and SAARTHI chat rate-limit helpers; those helpers now have explicit boundary typing. The web updater source file is also maintained and synchronized with the Founder web output.
 
 **Verification on commit `4f1bb63ea74ea729dd061fd4068e2df503fa358d`:** extended scanner passed, Doctor passed, all three web builds passed, and every Supabase Edge Function entry point passed Deno type-check. Security and Android artifact workflows are separate checks and must be read independently.
+
+
+## Continuous database, runtime and malware monitoring
+
+- **Daily live database monitor:** the saved TaskBuddy Database & Security Monitor checks Supabase Advisors, project health, migration history, logs and aggregate `taskbuddy_error_events` data in read-only mode. Critical/high or new recurring findings are sent to this conversation.
+- **CI database catalog scan:** `scripts/taskbuddy-database-scan.sql` reports public-schema RLS gaps, public tables without primary keys, RLS-enabled tables without policies (informational until grants are reviewed), and SECURITY DEFINER functions executable by PUBLIC/anon/authenticated. It only reads catalog metadata. GitHub Actions runs it against the live database only when `SUPABASE_DB_URL` is configured as a repository secret.
+- **Continuous code/security scans:** quality workflow runs on PR/push and daily; security workflow runs on PR/relevant push and daily. Security gates include CodeQL, Gitleaks, npm audit, Trivy and ClamAV.
+- **CI failure routing:** failed scanner workflows create/update a deduplicated GitHub issue with commit and run link. Repository watch/notification preferences control delivery.
+- **Runtime alert routing:** `taskbuddy-error-ingest` stores the sanitized event first. For `error` or `critical` severity, it attempts to create a deduplicated high/critical notification for verified Founder Admin accounts. The Admin notification bell receives it through the existing Realtime notification channel; selecting it opens Technical Diagnostics. If alert creation fails, the diagnostic event remains stored and the Edge Function logs the routing failure.
+
+### Runtime alert troubleshooting
+1. Check the event in Admin → Technical Diagnostics and note app/version, severity, feature, error code, timestamp and event ID.
+2. Check the matching notification inbox and the `taskbuddy-error-ingest` Edge Function logs for alert-routing failures.
+3. If no event exists, verify the client had an authenticated session and network access and that the diagnostics Edge Function was reachable.
+4. If the event exists but no alert arrived, verify Founder Admin app metadata role, notification insert errors and Realtime connection. Do not expose user IDs, tokens, OTPs or KYC content in issue reports.
+
+These mechanisms do not provide closed-app mobile push or SMS/WhatsApp alerts until a push provider and its credentials/device permissions are configured. No scanner automatically changes database policy or source code.
