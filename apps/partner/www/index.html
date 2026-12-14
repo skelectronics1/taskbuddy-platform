@@ -1009,7 +1009,8 @@ $("partner-notification-settings").addEventListener("click",async()=>{
  try{if(window.Capacitor?.isNativePlatform?.()){const {App}=await import("https://cdn.jsdelivr.net/npm/@capacitor/app@9.0.0/+esm");await App.openUrl({url:"app-settings:"});}else setStatus("Open your device Settings → Apps → TaskBuddy Partner → Notifications.","ok");}catch{setStatus("Open Android Settings → Apps → TaskBuddy Partner → Notifications.","ok");}
 });
 
-async function syncPartnerNow(){
+let partnerLastSyncSignature="";
+async function syncPartnerNow(event=null){
  if(partnerSyncBusy||!navigator.onLine)return;
  partnerSyncBusy=true;
  try{
