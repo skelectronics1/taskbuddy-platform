@@ -6,7 +6,7 @@ One controlled scanner system, with explicit coverage reporting. The Master Meta
 ## Components
 - **Master Meta-Scanner:** validates the scanner registry, verifies required entrypoints, runs registered local scanners, isolates failures and reports exact scanner IDs/results.
 - **Scanner Registry:** canonical list of implemented, planned and externally-run scanners.
-- **Watchtower (planned):** independent process monitoring Meta-Scanner heartbeat, run completion and result delivery.
+- **Scheduled Watchtower (partially implemented):** a scheduled job inside `security.yml` checks recent quality/security workflow runs. It shares the security workflow's GitHub Actions failure domain and cannot detect that workflow failing to start.
 - **External Sentinel (planned):** separate monitoring/failure domain that checks Watchtower and Meta-Scanner and uses an alternate alert route.
 - **Admin Command Center (planned):** Founder/authorized Admin-only controls for Auto Scan, Run All, individual runs, pause/resume, history and alerts. All actions must be server-authorized and audited.
 - **Central Diagnostics:** stores evidence, severity, feature/file/function references, timestamps and retest state.
@@ -16,7 +16,7 @@ One controlled scanner system, with explicit coverage reporting. The Master Meta
 1. A scanner failure must not prevent other independent scanners from running.
 2. Use per-scanner timeout, bounded retry, concurrency limits and duplicate-run protection when a durable scheduler is implemented.
 3. Heartbeats must be independently checked; a process cannot be the sole verifier of its own health.
-4. Watchtower and Sentinel must have separate failure domains and alert routes. No finite design can guarantee detection if all external dependencies fail; report monitoring gaps explicitly.
+4. The current scheduled Watchtower is not independent because it shares the `security.yml` failure domain. The planned External Sentinel must use a genuinely separate scheduler/provider and alternate alert route. No finite design can guarantee detection if all external dependencies fail; report monitoring gaps explicitly.
 5. Run All must show implemented, skipped, unavailable and failed scanners separately.
 6. Automatic monitoring and full scans are distinct. Use event-driven checks and scheduled deep scans to avoid excessive load.
 7. Scanner findings are evidence, not automatic proof of malicious intent. High-risk containment must be pre-authorized, reversible and audited.
@@ -32,4 +32,4 @@ Run:
 Database catalog SQL checks remain CI-only and require the masked `SUPABASE_DB_URL` secret. Security and APK scans remain in their GitHub Actions workflows. These are not silently counted as local runs.
 
 ## Explicitly not complete yet
-Admin controls, true continuous scheduling, Watchtower, External Sentinel, device UI automation, performance/load tests, uploaded-file quarantine malware scanning, live provider E2E and Speed Booster remain planned until independently implemented and tested.
+Admin controls, true continuous scheduling, an independent Watchtower, External Sentinel, device UI automation, performance/load tests, uploaded-file quarantine malware scanning, live provider E2E and Speed Booster remain pending. The scheduled Watchtower job is only a partial workflow-freshness check.
