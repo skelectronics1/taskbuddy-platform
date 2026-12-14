@@ -31,6 +31,8 @@ jobs:
         run: node scripts/taskbuddy-quality-scan.mjs
       - name: Run TaskBuddy Doctor
         run: npm run doctor
+      - name: Run all registered local scanners through Master Meta-Scanner
+        run: npm run scanner:run-all
       - name: Payment safety regression scan
         run: npm run payment:safety:scan
       - name: Supabase connection/configuration scan
