@@ -577,3 +577,19 @@ ClamAV currently scans tracked source files and generated Android APK artifacts 
 12. **No guarantees:** No system can guarantee detection of every hidden defect or attack. Coverage, false positives, false negatives, unavailable dependencies and residual risks must be reported honestly.
 
 **Implementation status:** A branch-only local Meta-Scanner and canonical registry have been added to orchestrate currently runnable local read-only scanners, with registry validation and failure isolation. A scheduled Watchtower job checks recent GitHub workflow freshness, but it runs inside the same `security.yml` workflow and is not an independent failure-domain monitor. Admin UI/server controls, an independent Watchtower, External Sentinel, true continuous scheduling, device UI automation, performance/load testing, upload quarantine, and live gateway E2E remain pending until implemented and verified. No production deployment, live DB change, merge or Admin redesign is authorized by this section.
+
+
+## Z — Global Approval Governance Across All TaskBuddy Systems
+
+**Founder approval granted (14 December 2026) for branch implementation only. Production deployment explicitly not approved.**
+
+1. Establish one approval policy for Customer, Partner, Founder/Admin, Saarthi, booking, matching, payments, payouts, notifications, diagnostics, database, security, storage, integrations, scanners and infrastructure.
+2. Before material changes, present the reason, affected modules, current/proposed behaviour, expected results and acceptance criteria, security/privacy/business risks, cost, dependencies, test plan and rollback plan.
+3. Founder may approve/reject/request changes. Admin may do so only within a scope explicitly delegated by Founder; an Admin role or visible control alone is not approval authority.
+4. Approval binds to an exact proposal version and scope. Material scope changes require new approval.
+5. Database/data/RLS/Auth/Storage changes, financial actions, merge to main and production deployment each require separate explicit approval. Implementation approval does not imply any of these.
+6. Saarthi and scanners may report and recommend, but may not auto-fix code, mutate live data/policies, initiate financial actions, merge or deploy.
+7. Record proposal, approver, role, decision, time, approved scope, implementation reference and verification outcome in an auditable record.
+8. Failed or incomplete verification remains Failed/Incomplete. Rollbacks must be recorded.
+
+**Implementation boundary:** Policy contract and documentation are added on `rules-alignment-implementation`. Runtime Founder/Admin UI, server-side delegation/authorization enforcement, durable audit storage and tests are not yet implemented. Do not claim app-wide enforcement until those controls are built and verified. No live database mutation, merge or production deployment is authorized.
