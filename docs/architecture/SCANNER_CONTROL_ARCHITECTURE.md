@@ -1,35 +1,47 @@
 # TaskBuddy Scanner Control Architecture
 
 ## Purpose
-One controlled scanner system, with explicit coverage reporting. The Master Meta-Scanner orchestrates only registered, implemented, read-only local checks. It must never represent planned scanners as active.
+One governed scanner system with truthful coverage reporting. The Master Meta-Scanner orchestrates only registered, implemented, read-only checks. Planned work is never reported as active.
+
+## Coordination algorithm
+1. Validate unique scanner IDs, entrypoints, allowed commands, safe paths, resource groups and dependency references.
+2. Build a deterministic topological execution plan. Reject unknown dependencies and cycles before running anything.
+3. Acquire one exclusive repository-level run lock. A second invocation fails closed instead of duplicating a scan.
+4. Execute scanners sequentially in stable dependency order in this first safe release. This intentionally prevents resource contention; resource-group locks are also recorded and enforced.
+5. If a dependency fails or is skipped, skip its dependent scanner and explain why. Unrelated scanners continue after a failure.
+6. Apply per-scanner bounded timeouts. Do not auto-retry a scanner that reports a real finding; infrastructure retry policy must be separately bounded and audited.
+7. Record PASS, FAIL, SKIPPED, EXTERNAL and NOT_AVAILABLE distinctly with run ID, duration, exit code/reason and safe output.
+8. Write a machine-readable JSON report and a GitHub Actions job summary. Reports must not contain credentials, OTPs, payment secrets, KYC contents or personal data.
+9. Release the run lock on success, failure or interruption. Stale locks may be reclaimed only when their owning process is confirmed not alive.
 
 ## Components
-- **Master Meta-Scanner:** validates the scanner registry, verifies required entrypoints, runs registered local scanners, isolates failures and reports exact scanner IDs/results.
-- **Scanner Registry:** canonical list of implemented, planned and externally-run scanners.
-- **Scheduled Watchtower (partially implemented):** a scheduled job inside `security.yml` checks recent quality/security workflow runs. It shares the security workflow's GitHub Actions failure domain and cannot detect that workflow failing to start.
-- **External Sentinel (planned):** separate monitoring/failure domain that checks Watchtower and Meta-Scanner and uses an alternate alert route.
-- **Admin Command Center (planned):** Founder/authorized Admin-only controls for Auto Scan, Run All, individual runs, pause/resume, history and alerts. All actions must be server-authorized and audited.
-- **Central Diagnostics:** stores evidence, severity, feature/file/function references, timestamps and retest state.
-- **Speed Booster (planned):** benchmark-first bottleneck analysis; recommendations and reversible test-environment changes only.
+- **Master Meta-Scanner:** validates registry and executes the plan.
+- **Scanner Coordinator:** dependency graph, duplicate-run lock, resource groups, failure isolation, timeout and report generation.
+- **Scanner Registry:** canonical list of local, CI/external and planned scanners.
+- **Scheduled Watchtower (partial):** currently inside `security.yml`; shares its failure domain and cannot detect that workflow failing to start.
+- **External Sentinel (planned):** must use a separate provider/scheduler and alternate alert route.
+- **Admin Command Center (planned):** Founder/explicitly authorized Admin controls for Auto Monitoring, Run All, individual scans, pause/resume, progress, history and alerts. Requires server-side authorization and audit.
+- **Central Diagnostics:** findings with app/module, screen/API, file/function/line where available, severity, timestamp, evidence, scanner version, run ID and retest status.
+- **Speed Booster (planned):** benchmark-first recommendations and test-environment comparisons only.
 
-## Safety and reliability requirements
-1. A scanner failure must not prevent other independent scanners from running.
-2. Use per-scanner timeout, bounded retry, concurrency limits and duplicate-run protection when a durable scheduler is implemented.
-3. Heartbeats must be independently checked; a process cannot be the sole verifier of its own health.
-4. The current scheduled Watchtower is not independent because it shares the `security.yml` failure domain. The planned External Sentinel must use a genuinely separate scheduler/provider and alternate alert route. No finite design can guarantee detection if all external dependencies fail; report monitoring gaps explicitly.
-5. Run All must show implemented, skipped, unavailable and failed scanners separately.
-6. Automatic monitoring and full scans are distinct. Use event-driven checks and scheduled deep scans to avoid excessive load.
-7. Scanner findings are evidence, not automatic proof of malicious intent. High-risk containment must be pre-authorized, reversible and audited.
-8. No scanner may execute payments/refunds/payouts, mutate live data/RLS/Auth/Storage, deploy, merge, or change production settings.
-9. All code fixes require owning-module tests and regression retests. No auto-repair of production code.
-10. Never expose secrets, OTPs, tokens, payment credentials, KYC contents or personal data in logs or alerts.
+## Safety requirements
+- Scanner workers are read-only. They cannot repair code, apply SQL, mutate live Supabase/RLS/Auth/Storage, execute payments/refunds/payouts, merge or deploy.
+- A failed scanner never hides other independent results.
+- A finding is evidence for review, not automatic proof of abuse.
+- No automatic suspension, fee, financial or business-policy change based only on a score.
+- Every scan reports its limitations and unavailable coverage.
 
-## Current runnable integration
-Run:
-- `npm run scanner:all` — runs implemented local read-only scanners registered for the default safe run.
-- `npm run scanner:run-all` — runs all implemented local scanners with a run command.
+## Commands
+- `npm run scanner:all` — default safe local scanners.
+- `npm run scanner:run-all` — all implemented local scanners.
+- `npm run scanner:single -- payment-safety` — one registered local scanner.
+- `npm run scanner:dry-run` — validate and preview the full plan without executing scanners.
+- `npm run scanner:test` — coordinator unit tests.
 
-Database catalog SQL checks remain CI-only and require the masked `SUPABASE_DB_URL` secret. Security and APK scans remain in their GitHub Actions workflows. These are not silently counted as local runs.
+Database catalog SQL and Security/APK workflows run in GitHub Actions, not as local shell children. They must be displayed as EXTERNAL/CI, not falsely counted as locally executed.
 
-## Explicitly not complete yet
-Admin controls, true continuous scheduling, an independent Watchtower, External Sentinel, device UI automation, performance/load tests, uploaded-file quarantine malware scanning, live provider E2E and Speed Booster remain pending. The scheduled Watchtower job is only a partial workflow-freshness check.
+## Coverage status
+Currently implemented local scanners: repository Doctor, extended quality, payment source checks and Supabase connection configuration. Database/payment catalog SQL and repository/security/APK scans are CI/external. Watchtower is partial. Android UI/device E2E, load/performance, uploaded-file quarantine, independent External Sentinel, live provider E2E, Speed Booster and the Founder/Admin Command Center remain planned until runnable tests and evidence exist.
+
+## Deployment boundary
+Branch-only work. No merge, production deployment, live database mutation, payment action or production configuration change is authorized.
