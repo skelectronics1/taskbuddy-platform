@@ -72,11 +72,6 @@ export async function renderScannerCenter({supabase,content,moduleStatus,role,pe
     try{const enabled=button.dataset.enabled!=="true";const data=await call("set_auto_monitoring",{enabled});message.textContent=data.message;await refresh();}
     catch(error){message.textContent="Auto-Monitoring update failed: "+(error.message||"Unknown error");button.disabled=!canControl;}
   });
-  content.querySelector("#scanner-auto-monitoring")?.addEventListener("click",async event=>{
-    const button=event.currentTarget;button.disabled=true;
-    try{const enabled=button.dataset.enabled!=="true";const data=await call("set_auto_monitoring",{enabled});message.textContent=data.message;await refresh();}
-    catch(error){message.textContent="Auto-Monitoring update failed: "+(error.message||"Unknown error");button.disabled=!canControl;}
-  });
   content.querySelectorAll("[data-scanner-run]").forEach(button => button.addEventListener("click",async()=>{
     button.disabled=true;
     try { const data=await call("run_one",{scanner_id:button.dataset.scannerRun}); message.textContent=data.message; await refresh(); }
