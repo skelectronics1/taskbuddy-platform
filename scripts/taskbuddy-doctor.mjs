@@ -48,6 +48,34 @@ if (featureIndex?.features) {
 console.log("TaskBuddy Doctor — read-only repository checks");
 console.log("Scope: source/config consistency only; not a live Supabase or device test.\n");
 
+// Whole-repository JavaScript syntax scan (source files only; generated/vendor folders excluded).
+const scanRoots = ["apps", "scripts", "supabase/functions"];
+const ignoredDirs = new Set(["node_modules", ".git", "dist", "build", "android", "ios", "www"]);
+const jsExtensions = new Set([".js", ".mjs", ".cjs"]);
+const discoveredJs = [];
+function walkForJavaScript(relativeDir) {
+  const absoluteDir = path.join(root, relativeDir);
+  if (!fs.existsSync(absoluteDir)) return;
+  for (const entry of fs.readdirSync(absoluteDir, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      if (!ignoredDirs.has(entry.name)) walkForJavaScript(path.posix.join(relativeDir, entry.name));
+    } else if (entry.isFile() && jsExtensions.has(path.extname(entry.name))) {
+      discoveredJs.push(path.posix.join(relativeDir, entry.name));
+    }
+  }
+}
+for (const scanRoot of scanRoots) walkForJavaScript(scanRoot);
+let syntaxScanFailures = 0;
+for (const file of discoveredJs) {
+  const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
+  if (result.status === 0) ok("Repository JS syntax: " + file);
+  else {
+    syntaxScanFailures++;
+    fail("Repository JS syntax error: " + file + "\\n" + (result.stderr || result.stdout).slice(0, 1600));
+  }
+}
+console.log("Doctor scanned " + discoveredJs.length + " JavaScript source files; syntax failures: " + syntaxScanFailures + ".");
+
 const required = [
   "apps/customer/package.json", "apps/partner/package.json", "apps/founder/package.json",
   "apps/customer/index.html", "apps/partner/index.html", "apps/founder/index.html",
