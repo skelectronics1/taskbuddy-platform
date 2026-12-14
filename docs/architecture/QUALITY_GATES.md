@@ -7,6 +7,8 @@ Catch defects during testing and make failures actionable without broad rewrites
 - `npm run quality:scan`: check relative source imports, local scripts/stylesheets referenced by Customer/Partner/Founder HTML entry points, feature ownership paths, and SQL migration filename/version hygiene.
 - `npm run doctor`: run the existing repository consistency and JavaScript syntax checks.
 - `npm run doctor -- --feature <feature-key>`: print the indexed owner files for one feature.
+- `npm run payment:safety:scan`: inspect payment Edge Function source for required auth, ownership, feature switch, approved quote, balance timing, webhook signature, amount comparison, sandbox endpoint and secret-handling guardrails.
+- `npm run connection:scan`: check Supabase project-ref consistency, local Edge Function entrypoints, config declarations and hard-coded project endpoint candidates.
 - GitHub Actions **TaskBuddy extended quality gates**: runs the quality scanner, Doctor, all three web builds, and Deno type-checks every Supabase Edge Function entry point.
 - GitHub Actions **Security checks**: CodeQL, Gitleaks and npm dependency audit.
 
@@ -19,7 +21,7 @@ Catch defects during testing and make failures actionable without broad rewrites
 | Migration hygiene | Empty SQL files and duplicate 14-digit migration versions | PostgreSQL semantic validity or safety of applying a migration |
 | Deno check | TypeScript/type errors visible to Deno in Edge Function entry points | Deployed secrets, provider connectivity or live database behavior |
 | Web builds | Build-time errors in Customer, Partner and Founder/Admin | Real OTP, payment, push, KYC or booking E2E behavior |
-| Security checks | Selected code vulnerabilities, exposed secrets and dependency advisories | Absence of every security weakness |
+| Security checks | Selected code vulnerabilities, exposed secrets and dependency advisories | Absence of every security weakness |\n| Payment safety scan | Regression tripwires for known payment authorization, quote, amount, webhook and secret-handling controls | Live payment correctness, provider settlement, webhook replay resistance, refunds, chargebacks or ledger reconciliation |\n| Connection scan | Project-ref consistency, local Edge Function entrypoints/config drift candidates and hard-coded endpoint candidates | Live DNS/TLS/API availability, deployed function drift, runtime secrets or provider connectivity |
 
 ## Failure-to-fix workflow
 1. Open the failed GitHub Actions job and identify the exact file, line and check.
@@ -58,3 +60,14 @@ The first CI scan identified three pre-existing duplicate filename-version pairs
 
 ### Not yet covered: uploaded customer/partner files
 ClamAV currently scans repository files and generated Android APKs in CI. It does **not** yet scan files uploaded into Supabase Storage (KYC documents, photos, audio or PDFs). That requires a server-side quarantine-and-scan worker: uploads remain private/quarantined, a malware scanner checks the object, and only clean files are promoted for normal processing. Do not process unscanned uploads as trusted. This worker is pending a cost/hosting decision and a safe Storage lifecycle design; no paid scanner or new server has been enabled.
+
+
+## Payment, money-flow and integration safety scanners
+
+- The read-only payment source scanner is `scripts/taskbuddy-payment-safety-scan.mjs`, run with `npm run payment:safety:scan`. It checks for expected safety controls in the Cashfree payment Edge Function and flags configuration drift. A source-pattern pass is a regression tripwire only; it does not certify the payment flow.
+- The payment catalog scanner is `scripts/taskbuddy-payment-catalog-scan.sql`. When `SUPABASE_DB_URL` is configured, CI checks metadata for payment/finance table RLS and direct client grants, plus payment-related triggers. It does not read customer/payment rows or change grants/policies.
+- The Supabase connection scanner is `scripts/taskbuddy-connection-scan.mjs`, run with `npm run connection:scan`. It checks local config/source consistency. Live project reachability, deployed Edge Function inventory/version/JWT configuration, Auth/PostgREST/Storage/Realtime availability, database pool state and secret presence without secret values are checked by the daily connected monitor where supported.
+- The daily monitor now includes aggregate payment-order status/purpose trends, payment/webhook/settlement/reconciliation logs, payment-table metadata and project/function connection drift. It must never initiate a payment, refund, payout or webhook replay, or read personal/financial row details.
+- Payment safety coverage still requires sandbox E2E tests for success, failure, pending, duplicate webhook, invalid signature, amount mismatch, repeated verification, customer/booking ownership, partial advance, full upfront Gift booking, post-completion balance, refunds and payout/ledger reconciliation. No production gateway activation is implied.
+- No scan may treat a successful HTTP response alone as proof that a payment settled. The trusted state must be reconciled against the provider and TaskBuddy's own order/booking ledger using idempotent server-side logic.
+- Uploaded-file malware quarantine/scanning, live provider settlement testing and full cross-role payment E2E remain separate implementation/verification items. Mark unavailable or not implemented rather than reporting clean.
