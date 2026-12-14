@@ -7,7 +7,8 @@ const config: CapacitorConfig = {
   plugins: {
     CapacitorUpdater: {
       updateUrl: 'https://pmfsdxdtaeoahibvcqnx.supabase.co/functions/v1/taskbuddy-ota-update',
-      autoUpdate: 'atBackground',
+      autoUpdate: 'off',
+      resetWhenUpdate: true,
       allowModifyUrl: false
     }
   }
