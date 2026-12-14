@@ -105,7 +105,9 @@
       "owner": "Repository quality gates / CI",
       "paths": [
         "scripts/taskbuddy-quality-scan.mjs",
-        "scripts/taskbuddy-doctor.mjs"
+        "scripts/taskbuddy-doctor.mjs",
+        "docs/architecture/QUALITY_GATES.md",
+        ".github/workflows/taskbuddy-quality-gates.yml"
       ],
       "backend": [
         "supabase/config.toml",
