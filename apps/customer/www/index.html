@@ -232,6 +232,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             <input id="bookingTime" type="time" required>
             <label for="bookingNeeds">Additional needs or instructions</label>
             <textarea id="bookingNeeds" maxlength="1000" placeholder="Access instructions, timing preferences or other details (optional)"></textarea>
+            <textarea id="bookingServiceSpecificDetails" class="hidden" aria-hidden="true" tabindex="-1"></textarea>
             <button type="submit">Submit Booking Request</button>
           </form>
           <div id="bookingReview" class="booking-review hidden" aria-live="polite"></div>
@@ -588,8 +589,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       grid: $("serviceGrid"),
       search: $("serviceSearch"),
       selection: $("serviceSelection"),
-      onContinue: (category) => {
+      onContinue: (category, guide, serviceDetails) => {
         selectedBookingCategory = { id: category.id, name: category.name, slug: category.slug };
+        $("bookingServiceSpecificDetails").value = serviceDetails || "";
         $("bookingCategory").textContent = category.name || "Selected service";
         bookingDraft.classList.remove("hidden");
         bookingReview.classList.add("hidden");
@@ -648,7 +650,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       const address = $("bookingAddress").value.trim();
       const date = $("bookingDate").value;
       const time = $("bookingTime").value;
-      const needs = $("bookingNeeds").value.trim();
+      const needs = [$("bookingNeeds").value.trim(), $("bookingServiceSpecificDetails").value.trim() ? "Service-specific details: " + $("bookingServiceSpecificDetails").value.trim() : ""].filter(Boolean).join("\n");
       const button = event.submitter || $("bookingRequestForm").querySelector('button[type="submit"]');
       if (!bookingGlobalEnabled) return status("TaskBuddy has temporarily paused all new bookings. Your existing bookings are not affected.");
       const validationError = validateCustomerBooking({ selectedCategory: selectedBookingCategory, task, address, date, time });
