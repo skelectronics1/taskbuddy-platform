@@ -39,6 +39,38 @@ begin
 end;
 $$;
 
+create or replace function private.enforce_booking_otp_workflow()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_slug text;
+  v_workflow text;
+begin
+  select slug into v_slug from public.service_categories where id=new.service_category_id;
+  if v_slug = 'other-personal-tasks' then
+    v_workflow := coalesce(new.scope_snapshot->>'otp_workflow','two_stage');
+    if coalesce(auth.jwt()->>'role','') <> 'service_role'
+       or v_workflow not in ('single_stage','two_stage') then
+      v_workflow := 'two_stage';
+    end if;
+    new.scope_snapshot := coalesce(new.scope_snapshot,'{}'::jsonb)
+      || jsonb_build_object('otp_workflow',v_workflow);
+  else
+    new.scope_snapshot := coalesce(new.scope_snapshot,'{}'::jsonb)
+      || jsonb_build_object('otp_workflow','two_stage');
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists enforce_booking_otp_workflow on public.bookings;
+create trigger enforce_booking_otp_workflow
+before insert or update of scope_snapshot on public.bookings
+for each row execute function private.enforce_booking_otp_workflow();
+
 create or replace function private.taskbuddy_booking_otp_key()
 returns text
 language sql
@@ -538,6 +570,7 @@ create trigger enforce_booking_start_otp
 before update of booking_status on public.bookings
 for each row execute function private.require_booking_start_otp();
 
+revoke all on function private.enforce_booking_otp_workflow() from public, anon, authenticated;
 revoke all on function private.taskbuddy_booking_otp_key() from public, anon, authenticated;
 revoke all on function private.taskbuddy_booking_otp_new_code() from public, anon, authenticated;
 revoke all on function private.taskbuddy_create_booking_otp(uuid,text) from public, anon, authenticated;
