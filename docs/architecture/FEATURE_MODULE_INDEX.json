@@ -113,6 +113,19 @@
         "supabase/config.toml",
         "supabase/functions/taskbuddy-error-ingest/index.ts"
       ]
+    },
+    "database-security-scanner": {
+      "owner": "Database catalog scanner / scheduled Supabase monitor",
+      "paths": [
+        "scripts/taskbuddy-database-scan.sql",
+        "scripts/taskbuddy-quality-scan.mjs",
+        ".github/workflows/taskbuddy-quality-gates.yml",
+        ".github/workflows/security.yml"
+      ],
+      "backend": [
+        "supabase/migrations/20261212231020_taskbuddy_central_error_diagnostics.sql",
+        "supabase/functions/taskbuddy-error-ingest/index.ts"
+      ]
     }
   }
 }
