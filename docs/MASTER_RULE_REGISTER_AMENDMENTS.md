@@ -653,3 +653,21 @@ ClamAV currently scans tracked source files and generated Android APK artifacts 
 6. This read-only assessment did not modify the live schema or data. No approval rows were created or changed.
 
 **Status:** Approval Governance policy documentation is present; runtime engine remains Planned/Incomplete. The branch-only implementation must not be called complete until server-side authorization, proposal binding, decision lifecycle, audit persistence and negative authorization tests all pass.
+
+
+## AE — Error & Gap Register: Permanent Tracking and Resolution Evidence
+
+1. Maintain `docs/ERROR_GAP_REGISTER.md` as the detailed operational register for every confirmed error, security finding, missing capability, blocked dependency and verification gap across Customer, Partner, Founder/Admin, Saarthi, scanners, approval governance, database/security, Android packaging and production readiness.
+2. Every item receives a permanent unique GAP ID. Never reuse an ID after closure. Preserve prior evidence and resolution history.
+3. Each record must include type, severity, affected module, evidence/source and timestamp or commit/workflow context, observed impact, facts versus hypotheses, required correction, acceptance tests, dependencies/approval gates and current status.
+4. Status vocabulary is controlled: Open, In progress, Blocked, Pending verification, Resolved. A code change alone does not qualify as Resolved; required acceptance tests and relevant regression scans must pass.
+5. Severity vocabulary is controlled: Critical, High, Medium, Low. Security severity must distinguish confirmed exposure from an unverified warning or investigation.
+6. Every newly discovered issue must be recorded in the Gap Register and cross-referenced in the Master Rule Register when it creates or changes a governance requirement.
+7. Scanners and Saarthi may classify and recommend but may not automatically remediate, change grants/RLS, modify live data, perform financial actions, merge or deploy.
+8. The Gap Register itself must be checked by an automated integrity scanner for duplicate IDs, missing required metadata, invalid statuses/severities and broken required structure. A failed integrity check must fail CI.
+9. Keep confirmed passing checks separate from open gaps. Do not describe an item as fixed, secure, complete or deployed without supporting verification evidence.
+10. Branch-only implementation remains the boundary. Live database changes, security policy changes, financial actions, merge and production deployment each require separate explicit approval.
+
+**Initial register:** GAP-001 through GAP-012 are recorded in `docs/ERROR_GAP_REGISTER.md`. These include the Customer demo/OTP dashboard blocker, runtime Approval Engine, Admin Scanner Command Center, independent External Sentinel, Android UI E2E, performance/Speed Booster, upload malware quarantine, payment/RLS policy review, production OTP provider integration, Android artifact verification, Watchtower live-app health coverage and payment-provider E2E.
+
+**Status:** Tracking process and initial inventory recorded. Automated register integrity validation is the next implementation step; no item is considered resolved merely because it has been documented.
