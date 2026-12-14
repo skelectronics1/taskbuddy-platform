@@ -21,7 +21,7 @@ export function validateGapRegister(markdown) {
     if (seen.has(id)) errors.push(`Duplicate ID: ${id}`);
     seen.add(id);
     for (const field of REQUIRED_FIELDS) {
-      if (!new RegExp(`^- \\\\*\\\\*${field.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&")}`, "m").test(section)) {
+      if (!section.split("\\n").some(line => line.startsWith(`- **${field}`))) {
         errors.push(`${id} missing required field ${field}`);
       }
     }
