@@ -571,6 +571,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       grid: $("serviceGrid"),
       search: $("serviceSearch"),
       selection: $("serviceSelection"),
+      onSelect: () => {
+        selectedBookingCategory = null;
+        bookingDraft.classList.add("hidden");
+        bookingReview.classList.add("hidden");
+        $("bookingServiceSpecificDetails").value = "";
+      },
       onContinue: (category, guide, serviceDetails) => {
         selectedBookingCategory = { id: category.id, name: category.name, slug: category.slug };
         $("bookingServiceSpecificDetails").value = serviceDetails || "";
