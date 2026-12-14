@@ -23,9 +23,10 @@ initTaskBuddyOnboarding({ supabase, role: "admin" });
 const $=id=>document.getElementById(id);
 const statusEl=$("admin-status"),loginBtn=$("admin-login"),logoutBtn=$("admin-logout"),resetBtn=$("admin-reset"),forgotUserIdBtn=$("admin-forgot-user-id"),loginIdEl=$("admin-login-id"),passwordEl=$("admin-password"),newPasswordEl=$("admin-new-password"),loginPanel=$("admin-login-panel"),loginScreen=$("admin-login-screen"),loginFields=$("admin-login-fields"),loginActions=$("admin-login-actions"),forgotUserIdScreen=$("admin-forgot-user-id-screen"),forgotPasswordScreen=$("admin-forgot-password-screen"),forgotUserEmailEl=$("admin-forgot-user-email"),forgotPasswordEmailEl=$("admin-forgot-password-email"),recoveryFields=$("admin-recovery-fields"),workspace=$("admin-workspace"),content=$("admin-content"),moduleStatus=$("admin-module-status"),firstSetup=$("admin-first-setup"),createCredentialsFields=$("admin-create-credentials-fields");
 let widget=null,adminNotifications=null,recoveryMode=false,activeModule="overview",verifyInFlight=false,currentAdminRole="",emailSetupVerified=new URLSearchParams(location.search).get("department_admin_setup")==="1",recoveredLoginIdMessage="";
-let adminLiveChannel=null,adminRefreshBusy=false,adminRealtimeConnected=false,visibleAdminModules=new Set(),currentAdminPermissions=[];
+let adminLiveChannel=null,adminRefreshBusy=false,adminRealtimeConnected=false,adminPendingRefreshEvent=null,visibleAdminModules=new Set(),currentAdminPermissions=[];
 async function refreshAdminLive(event=null){
- if(adminRefreshBusy||workspace.hidden||!navigator.onLine)return;
+ if(workspace.hidden||!navigator.onLine)return;
+ if(adminRefreshBusy){adminPendingRefreshEvent=event||{table:"fallback"};return;}
  // Healthy Realtime carries changes immediately. The 5-second timer is only a
  // fallback while the socket is disconnected; it must not remount the screen.
  if(!event&&adminRealtimeConnected)return;
@@ -49,6 +50,7 @@ async function refreshAdminLive(event=null){
  }
  const active=document.activeElement;
  if(active&&content.contains(active)&&/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)){
+  adminPendingRefreshEvent=event||{table:"fallback"};
   moduleStatus.textContent="Live data received · Current Admin screen and unsaved form values are being preserved.";
   moduleStatus.dataset.refreshDeferred="true";
   return;
@@ -85,8 +87,12 @@ async function refreshAdminLive(event=null){
    if(activeSelection&&typeof focusTarget.setSelectionRange==="function")focusTarget.setSelectionRange(...activeSelection);
   }
   moduleStatus.dataset.lastBackgroundSync=new Date().toISOString();
- }finally{adminRefreshBusy=false;}
+ }finally{
+  adminRefreshBusy=false;
+  if(adminPendingRefreshEvent&&!document.hidden){const pending=adminPendingRefreshEvent;adminPendingRefreshEvent=null;queueMicrotask(()=>refreshAdminLive(pending));}
+ }
 }
+content.addEventListener("focusout",()=>{if(adminPendingRefreshEvent){const pending=adminPendingRefreshEvent;adminPendingRefreshEvent=null;queueMicrotask(()=>refreshAdminLive(pending));}});
 function startAdminLiveSync(){
  if(adminLiveChannel)supabase.removeChannel(adminLiveChannel);
  const tables=["customer_profiles","partner_profiles","bookings","booking_events","partner_kyc_review_cases","partner_kyc_submissions","partner_identity_verifications","partner_skill_documents","partner_basic_skill_declarations","partner_kyc_access_audit","support_tickets","app_feedback","saarthi_alerts","service_categories","service_areas","booking_control_settings","booking_area_controls","booking_area_service_controls","partner_service_areas","partner_service_categories","admin_audit_log","taskbuddy_error_events","taskbuddy_feature_controls","taskbuddy_feature_control_audit","taskbuddy_ota_releases","taskbuddy_ota_device_events","booking_partner_offers"];
