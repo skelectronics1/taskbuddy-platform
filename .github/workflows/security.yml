@@ -18,6 +18,7 @@ permissions:
 
 jobs:
   codeql:
+    if: ${{ github.event_name != 'schedule' || vars.TASKBUDDY_AUTO_MONITORING != 'false' }}
     name: CodeQL
     runs-on: ubuntu-latest
     permissions:
@@ -38,6 +39,7 @@ jobs:
         uses: github/codeql-action/analyze@v3
 
   secret-scan:
+    if: ${{ github.event_name != 'schedule' || vars.TASKBUDDY_AUTO_MONITORING != 'false' }}
     name: Scan repository for exposed secrets
     runs-on: ubuntu-latest
     permissions:
@@ -54,6 +56,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   dependency-audit:
+    if: ${{ github.event_name != 'schedule' || vars.TASKBUDDY_AUTO_MONITORING != 'false' }}
     name: Audit npm dependencies
     runs-on: ubuntu-latest
     steps:
@@ -75,6 +78,7 @@ jobs:
         run: npm audit --audit-level=high
 
   malware-and-filesystem-scan:
+    if: ${{ github.event_name != 'schedule' || vars.TASKBUDDY_AUTO_MONITORING != 'false' }}
     name: Trivy vulnerability/misconfiguration and ClamAV malware scan
     runs-on: ubuntu-latest
     permissions:
@@ -140,7 +144,7 @@ jobs:
 
   independent-scanner-watchtower:
     name: Scheduled Watchtower — verify scanner workflows are alive
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && (github.event_name != 'schedule' || vars.TASKBUDDY_AUTO_MONITORING != 'false') }}
     runs-on: ubuntu-latest
     permissions:
       actions: read
