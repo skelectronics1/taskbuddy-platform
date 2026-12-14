@@ -1,4 +1,15 @@
 -- Service-specific, non-expiring booking OTPs.
+-- Legacy challenge tables intentionally retain their NOT NULL expires_at contract.
+-- Versioned v2 endpoints below never read or write these legacy tables.
+comment on table public.booking_start_challenges is
+  'LEGACY: used only by the pre-v2 10-minute start OTP endpoint. New service-specific OTPs use public.booking_otp_challenges.';
+comment on column public.booking_start_challenges.expires_at is
+  'LEGACY expiry field. Do not use this table for non-expiring or stage-based OTP challenges.';
+comment on table public.booking_completion_challenges is
+  'LEGACY: used only by the pre-v2 10-minute completion OTP endpoint. New service-specific OTPs use public.booking_otp_challenges.';
+comment on column public.booking_completion_challenges.expires_at is
+  'LEGACY expiry field. Do not use this table for non-expiring or stage-based OTP challenges.';
+
 -- Codes are encrypted with a key stored in Supabase Vault; only service_role RPCs can read them.
 create table if not exists public.booking_otp_challenges (
   id uuid primary key default gen_random_uuid(),
