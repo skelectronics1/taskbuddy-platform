@@ -23,7 +23,9 @@
     "build:partner": "node scripts/write-web-version.mjs partner",
     "quality:scan": "node scripts/taskbuddy-quality-scan.mjs",
     "payment:safety:scan": "node scripts/taskbuddy-payment-safety-scan.mjs",
-    "connection:scan": "node scripts/taskbuddy-connection-scan.mjs"
+    "connection:scan": "node scripts/taskbuddy-connection-scan.mjs",
+    "scanner:all": "node scripts/taskbuddy-meta-scanner.mjs",
+    "scanner:run-all": "node scripts/taskbuddy-meta-scanner.mjs --all"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.0.0",
