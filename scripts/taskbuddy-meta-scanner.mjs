@@ -93,7 +93,7 @@ for (const scanner of requested) {
     console.error("[FAIL] " + scanner.id + ": missing " + missing.join(", "));
     continue;
   }
-  console.log("\\n[RUN] " + scanner.name);
+  console.log("\n[RUN] " + scanner.name);
   const run = spawnSync(scanner.command, scanner.args, {
     cwd: root, stdio: "inherit", env: process.env, timeout: 10 * 60 * 1000
   });
@@ -112,7 +112,7 @@ for (const scanner of requested) {
   }
 }
 
-console.log("\\n=== META-SCANNER SUMMARY ===");
+console.log("\n=== META-SCANNER SUMMARY ===");
 console.log("Executed: " + results.length + " | Passed: " + results.filter((r) => r.status === "passed").length +
   " | Failed: " + failed + " | External/CI: " + externallyRun.length + " | Planned: " + unavailable.length);
 console.log("A scanner PASS means its registered checks passed; it does not certify complete security or production health.");
