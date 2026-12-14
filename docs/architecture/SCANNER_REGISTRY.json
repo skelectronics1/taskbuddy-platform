@@ -75,6 +75,24 @@
       "dependsOn": []
     },
     {
+      "id": "gap-register-integrity",
+      "name": "Error and Gap Register Integrity Scanner",
+      "status": "implemented",
+      "entrypoint": "scripts/taskbuddy-gap-register-scan.mjs",
+      "command": "node",
+      "args": [
+        "scripts/taskbuddy-gap-register-scan.mjs"
+      ],
+      "defaultRun": true,
+      "note": "Validates unique permanent GAP IDs, required metadata, severity and status vocabulary.",
+      "run": true,
+      "resourceGroups": [
+        "repository-read"
+      ],
+      "timeoutMs": 600000,
+      "dependsOn": []
+    },
+    {
       "id": "database-catalog",
       "name": "Database Catalog Scanner",
       "status": "implemented",
