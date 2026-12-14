@@ -165,7 +165,7 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Type:** Error / migration integrity risk
 - **Severity:** High
 - **Affected module:** Supabase schema migrations and deployment pipeline
-- **Evidence/source:** Extended Quality Scanner in workflow job `151842813728` reported three duplicate migration version groups: `20261212170000` (Cashfree sandbox payment orders and Partner granular feature gates), `20261212171000` (Admin-approved provider RC requirement and Partner offer privacy), and `20261212172000` (Customer quote approval and Partner acceptance guard). The scan counted 69 SQL migration files.
+- **Evidence/source:** Extended Quality Scanner in workflow job `151842813728` reported three duplicate migration version groups: `20261212170000` (Cashfree sandbox payment orders and Partner granular feature gates), `20261212171000` (Admin-approved provider RC requirement and Partner offer privacy), and `20261212172000` (Customer quote approval and Partner acceptance guard). The scan counted 69 SQL migration files. A read-only `list_migrations` check against the connected live Supabase project showed none of the three duplicate versions (`20261212170000`, `20261212171000`, `20261212172000`) in the applied migration history at the time of inspection; this does not establish whether those SQL changes were introduced under different version IDs or applied to another environment.
 - **Observed impact:** Duplicate version identifiers can make migration ordering/history ambiguous and may cause migration tooling to reject, misidentify or inconsistently apply migrations. Existing live migration history must be reconciled before any rename.
 - **Required correction:** Compare every duplicate file's SQL, repository history and live `supabase_migrations.schema_migrations` history; determine whether each migration is already applied and whether one or both files were intentionally bundled. Prepare a no-data-loss migration reconciliation plan. Do not rename/delete files until the live history and deployed schema are reconciled.
 - **Acceptance tests:** Unique version identifiers in repository; clean migration status against a disposable database; no migration omitted or applied twice; live history reconciles exactly; no destructive SQL.
@@ -192,7 +192,7 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Required correction:** Normalize terminal punctuation in severity/status labels, add missing dependency metadata, and retain a unit test for punctuation handling. Re-run register unit tests and Master Meta-Scanner.
 - **Acceptance tests:** Complete register passes; duplicate IDs, missing fields and invalid labels fail; punctuation-only differences are accepted; full scanner run passes.
 - **Dependencies:** None; branch-only code and documentation.
-- **Status:** In progress — parser and unit-test fixes committed; full CI verification pending.
+- **Status:** Resolved — punctuation normalization and missing Dependencies metadata were corrected. Workflow `49343402492` on commit `ff6164729dd65dcbea7868580b5ed2534f3c712f` passed the gap-register unit-test step and the full local Master Meta-Scanner; the scanner validated all 15 records with zero errors.
 
 ---
 
