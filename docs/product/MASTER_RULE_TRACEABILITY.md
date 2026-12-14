@@ -1163,15 +1163,24 @@ These legacy rule numbers are a separate historical sequence. They must not be c
 | 173 | Customer & Partner App Feedback: technical/app usability only; AI groups recurring reports and surfaces affected feature/frequency/impact to Founder; reporter sees status/resolution. | Final | Service-quality feedback remains Rule 99. |
 | 174 | Customer & Partner Help Centre — title only recovered. | Pending / incomplete | No detailed workflow, channels, SLA or support hours approved. |
 | 175–185 | No individual rule wording/status recovered. | Unverified / missing | Do not infer. |
+| 186 | Partner Training Question Generation: no Easy/Medium/Hard tiers; only genuine, necessary work-related questions tied to the exact chapter, applicable service and approved TaskBuddy rules; realistic scenarios only when necessary to test real work/safety. | Confirmed clarification (14 Dec 2026; summary recovered) | Training implementation remains absent; preserve no-difficulty-tier rule. |
+| 187–194 | No individual rule wording/status recovered. | Unverified / missing | Do not infer. |
 | 195 | Customer-owned vehicle Driving Service: Customer supplies vehicle; Partner supplies driving; approved time-based hourly/half-day/full-day/extended-hour pricing. | Final | Only eligible verified matching licence; preserve service-specific licence rules. |
 | 196 | Customer & Partner Driver Service Preferences: Customer selects two-wheeler or four-wheeler driver; only Partners with valid verified matching licence receive request. | Final | Implementation and matching E2E not verified. |
 | 197 | Historical rule title/text not recovered. | Pending | Do not implement or activate. |
 | 198 | Universal Customer & Partner Live Location Tracking during active bookings across applicable services; live route/distance/ETA/GPS-off alerts and SOS/Founder alerts; stop on completion/cancellation; app-open location permission check. | Final (summary recovered) | Separate Partner Duty-ON Admin tracking remains Proposed, not Final. |
 | 199 | Home Shifting: Customer arranges/pays truck/tempo; AI assesses workload factors; multiple Partners if needed; unloading/room placement; item verification; Customer approves scope/price changes; fixed workload payout; no hidden fees. | Final | Home Shifting does not require Partner bike ownership. |
 | 200 | Partner booking notification must prominently show the exact service category. | Final | Implementation not independently tested. |
-| 186 | Partner Training Question Generation: no Easy/Medium/Hard tiers; only genuine, necessary work-related questions tied to the exact chapter, applicable service and approved TaskBuddy rules; realistic scenarios only when necessary to test real work/safety. | Confirmed clarification (14 Dec 2026; summary recovered) | Training implementation remains absent; preserve no-difficulty-tier rule. |
-| 187–194 | No individual rule wording/status recovered. | Unverified / missing | Do not infer. |
 | 201 | Partner Recruitment Rule 201 — memory confirms a 14 Dec 2026 clarification, but the exact full wording is not recovered in the current source records. | Confirmed with clarification (summary only) | Preserve confirmed status; do not infer recruitment filters or eligibility details. Furniture Assembly/Installation remains Future/Inactive as a separate service-scope decision, not Rule 201. |
+
+
+
+
+
+
+
+
+
 | 202 | A later proposal was recorded as Pending. | Proposed/Pending | Do not promote to Final without explicit approval. |
 
 ## Amendment reconciliation index
