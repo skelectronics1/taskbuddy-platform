@@ -6,6 +6,7 @@ const ORIGINS = new Set([
   "https://taskbuddy-platform.pages.dev",
   "capacitor://localhost",
   "http://localhost",
+  "https://localhost",
 ]);
 const OWNER = "skelectronics1";
 const REPO = "taskbuddy-platform";
@@ -121,11 +122,32 @@ Deno.serve(async (req: Request) => {
     if (action === "status") {
       const [monitoring, workflows] = await Promise.all([readAutoMonitoring(), Promise.all(Object.entries(WORKFLOWS).map(async ([key, file]) => {
         const result = await github(githubToken, "/actions/workflows/" + file + "/runs?branch=" + REF + "&per_page=5");
-        return { key, workflow: file, runs: (result.workflow_runs ?? []).map((run: any) => ({
-          id: run.id, name: run.name, status: run.status, conclusion: run.conclusion,
-          event: run.event, created_at: run.created_at, updated_at: run.updated_at,
-          html_url: run.html_url, head_sha: run.head_sha
-        })) };
+        const recentRuns = (result.workflow_runs ?? []).slice(0, 5);
+        const runs = await Promise.all(recentRuns.map(async (run: any, index: number) => {
+          let jobs: any[] = [];
+          // Job/step detail is fetched for the newest three runs to keep GitHub API usage bounded.
+          if (index < 3) {
+            try {
+              const jobResult = await github(githubToken, "/actions/runs/" + run.id + "/jobs?per_page=100");
+              jobs = (jobResult.jobs ?? []).map((job: any) => ({
+                id: job.id, name: job.name, status: job.status, conclusion: job.conclusion,
+                started_at: job.started_at, completed_at: job.completed_at,
+                steps: (job.steps ?? []).map((step: any) => ({
+                  name: step.name, status: step.status, conclusion: step.conclusion,
+                  number: step.number, started_at: step.started_at, completed_at: step.completed_at
+                }))
+              }));
+            } catch (_error) {
+              jobs = [];
+            }
+          }
+          return {
+            id: run.id, name: run.name, status: run.status, conclusion: run.conclusion,
+            event: run.event, created_at: run.created_at, updated_at: run.updated_at,
+            html_url: run.html_url, head_sha: run.head_sha, jobs
+          };
+        }));
+        return { key, workflow: file, runs };
       }))]);
       return json({ success: true, configured: true, branch: REF, workflows, autoMonitoringEnabled: monitoring.enabled, autoMonitoringConfigurable: monitoring.configurable }, 200, origin);
     }
