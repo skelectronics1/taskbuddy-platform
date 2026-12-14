@@ -24,8 +24,6 @@ const SCANNER_WORKFLOW: Record<string, string> = {
   "database-catalog": "quality",
   "payment-catalog": "quality",
   "security-ci": "security",
-  "watchtower": "security",
-  "ui-device-e2e": "android",
 };
 const json = (body: unknown, status: number, origin: string | null) => new Response(JSON.stringify(body), {
   status,
