@@ -18,7 +18,7 @@
 | Baseline reference | Baseline requirement | Confirmed amendment / reconciliation | Implementation status |
 |---|---|---|---|
 | Registration & Account Creation Rule 1 | Signup requires verified mobile OTP, name, DOB and password before permanent account creation. | **Passwordless amendment:** Customer account creation requires verified mobile OTP and required profile details; no user-entered password or confirm-password field. Any credential required internally by Supabase is generated and managed server-side and is never a user login method. | Customer UI + account Edge Function changed in branch. OTP flow end-to-end pending. |
-| Registration & Account Creation Rule 2 | Email + Password and Mobile OTP login/signup; no Google sign-in. | **Passwordless OTP-only amendment:** Customer login is mobile number + OTP only. No password login and no Google sign-in. | UI + Edge Function changed in branch; E2E pending. |
+| Registration & Account Creation Rule 2 | Email + Password and Mobile OTP login/signup; no Google sign-in. | **Passwordless OTP-only amendment:** Customer login is mobile number + OTP only. No password login and no Google sign-in. Legacy Customer Forgot Password / Reset Password UI, handlers and PASSWORD_RECOVERY callback route were removed from both source and www copies so the obsolete password path cannot contradict OTP-only login. | UI + Edge Function changed in branch; legacy recovery route removed; OTP/session E2E pending. |
 | Registration & Account Creation Rule 3 | Email verification may remain pending while Dashboard access is granted; deep-link should show success. | Retain non-blocking email verification. Email verification status and change-email flow are provided; deep-link success behavior still needs testing. | Profile code in branch; integration test pending. |
 | Registration & Account Creation Rule 4 | Customer KYC is not mandatory. | No change. | Existing rule retained. |
 | Customer Profile & Settings Rule 1 (baseline page 1, overall section numbering) | Gender required at signup/profile. | Retain required gender values: male, female, other, prefer not to say. | Customer UI + nullable legacy-compatible DB column applied. New signup requires gender. |
@@ -82,6 +82,8 @@ The first OTP-only implementation added `customer_login` and `partner_login` as 
 - partner app: partner_signup or partner_login
 
 The function remains server-role-only (service_role EXECUTE; anon/authenticated denied). Live migration applied. Transactional validation was run without retaining test challenge rows. Full SMS-provider and session E2E tests remain pending.
+
+**Additional auth reconciliation finding:** Partner source still contains legacy password-reset UI/callback code and a separate Password & Security password-change panel. Its `verify_password_change` client action is accepted by the Edge Function, but the function currently derives only signup/login purposes and does not implement a distinct password-change purpose. This is a real flow mismatch. It is recorded for correction after checking all Partner UI references and the intended server-managed credential design; do not treat this path as tested or production-safe.
 
 ## H. Reconciliation Status — Remaining Baseline Sections
 
