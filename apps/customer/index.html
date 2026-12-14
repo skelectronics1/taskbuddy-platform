@@ -759,7 +759,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       return session.user;
     }
     async function loadMyBookings() {
-      const host=$("myBookingsList"); host.textContent="Loading your bookings…";
+      const host=$("myBookingsList"); if(!host.children.length) host.textContent="Loading your bookings…";
       try {
         const user=await getCustomerSession();
         const {data,error}=await supabase.from("bookings").select("id,booking_number,partner_user_id,service_category_id,task_description,required_skill_name,requested_date,requested_time,booking_status,payment_status,estimated_subtotal,platform_fee,gst_amount,estimated_total,advance_percent,quote_approved_at,scope_snapshot,created_at").eq("customer_user_id",user.id).order("created_at",{ascending:false}).limit(50);
