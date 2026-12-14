@@ -1036,8 +1036,8 @@ async function syncPartnerNow(event=null){
    partnerSyncBadge.dataset.sync="deferred";
    return;
   }
-  if(profile){renderPartnerAccountDetails(user);loadPartnerLivePhotoStatus(user).catch(e=>{$("partner-live-photo-status").textContent=e.message||"Could not load live photo status.";});$("welcome").textContent="Welcome"+(profile.display_name?", "+profile.display_name:"")+"!";$("registrationStatus").textContent="Current status: "+profile.onboarding_status+". Availability: "+profile.availability_status+". Activation is completed after verification.";renderPartnerProfileEditor(profile,flags);}
   const changedTable=event?.table||"";
+  if(profile&&(!event||firstSync||changedTable==="partner_profiles"||changedTable==="taskbuddy_feature_controls")){renderPartnerAccountDetails(user);loadPartnerLivePhotoStatus(user).catch(e=>{$("partner-live-photo-status").textContent=e.message||"Could not load live photo status.";});$("welcome").textContent="Welcome"+(profile.display_name?", "+profile.display_name:"")+"!";$("registrationStatus").textContent="Current status: "+profile.onboarding_status+". Availability: "+profile.availability_status+". Activation is completed after verification.";renderPartnerProfileEditor(profile,flags);}
   if(event&&!firstSync){
    if(changedTable==="bookings")await loadPartnerAssignedBookings();
    else if(changedTable==="booking_partner_offers")await loadPartnerOffers();
