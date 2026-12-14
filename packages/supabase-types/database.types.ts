@@ -842,11 +842,58 @@ export type Database = {
         }
         Relationships: []
       }
+      partner_live_photos: {
+        Row: {
+          admin_note: string | null
+          capture_method: string
+          captured_at: string
+          created_at: string
+          id: string
+          mime_type: string
+          object_path: string
+          partner_user_id: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_note?: string | null
+          capture_method?: string
+          captured_at: string
+          created_at?: string
+          id?: string
+          mime_type: string
+          object_path: string
+          partner_user_id: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          admin_note?: string | null
+          capture_method?: string
+          captured_at?: string
+          created_at?: string
+          id?: string
+          mime_type?: string
+          object_path?: string
+          partner_user_id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       partner_profiles: {
         Row: {
           availability_status: string
           city: string
           created_at: string
+          date_of_birth: string | null
           display_name: string
           onboarding_status: string
           pet_care_opt_in: boolean
@@ -860,6 +907,7 @@ export type Database = {
           availability_status?: string
           city?: string
           created_at?: string
+          date_of_birth?: string | null
           display_name?: string
           onboarding_status?: string
           pet_care_opt_in?: boolean
@@ -872,6 +920,7 @@ export type Database = {
           availability_status?: string
           city?: string
           created_at?: string
+          date_of_birth?: string | null
           display_name?: string
           onboarding_status?: string
           pet_care_opt_in?: boolean
@@ -1734,6 +1783,259 @@ export type Database = {
         }
         Relationships: []
       }
+      taskbuddy_notification_devices: {
+        Row: {
+          active: boolean
+          app_role: string
+          created_at: string
+          device_label: string | null
+          id: string
+          last_seen_at: string
+          platform: string
+          provider: string
+          token: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          app_role: string
+          created_at?: string
+          device_label?: string | null
+          id?: string
+          last_seen_at?: string
+          platform: string
+          provider: string
+          token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          app_role?: string
+          created_at?: string
+          device_label?: string | null
+          id?: string
+          last_seen_at?: string
+          platform?: string
+          provider?: string
+          token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      taskbuddy_notification_preferences: {
+        Row: {
+          email_enabled: boolean
+          in_app_enabled: boolean
+          push_enabled: boolean
+          quiet_hours_enabled: boolean
+          quiet_hours_end: string | null
+          quiet_hours_start: string | null
+          sms_enabled: boolean
+          timezone: string
+          updated_at: string
+          user_id: string
+          whatsapp_enabled: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          email_enabled?: boolean
+          in_app_enabled?: boolean
+          push_enabled?: boolean
+          quiet_hours_enabled?: boolean
+          quiet_hours_end?: string | null
+          quiet_hours_start?: string | null
+          sms_enabled?: boolean
+          timezone?: string
+          updated_at?: string
+          user_id: string
+          whatsapp_enabled?: boolean
+        }
+        Update: {
+          email_enabled?: boolean
+          in_app_enabled?: boolean
+          push_enabled?: boolean
+          quiet_hours_enabled?: boolean
+          quiet_hours_end?: string | null
+          quiet_hours_start?: string | null
+          sms_enabled?: boolean
+          timezone?: string
+          updated_at?: string
+          user_id?: string
+          whatsapp_enabled?: boolean
+        }
+        Relationships: []
+      }
+      taskbuddy_notifications: {
+        Row: {
+          action_url: string | null
+          body: string
+          booking_id: string | null
+          category: string
+          created_at: string
+          dedupe_key: string
+          entity_id: string | null
+          entity_type: string | null
+          expires_at: string | null
+          id: string
+          metadata: NonNullable<Json>
+          priority: string
+          read_at: string | null
+          recipient_role: string
+          recipient_user_id: string
+          seen_at: string | null
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          action_url?: string | null
+          body: string
+          booking_id?: string | null
+          category: string
+          created_at?: string
+          dedupe_key: string
+          entity_id?: string | null
+          entity_type?: string | null
+          expires_at?: string | null
+          id?: string
+          metadata?: NonNullable<Json>
+          priority?: string
+          read_at?: string | null
+          recipient_role: string
+          recipient_user_id: string
+          seen_at?: string | null
+          title: string
+        }
+        Update: {
+          action_url?: string | null
+          body?: string
+          booking_id?: string | null
+          category?: string
+          created_at?: string
+          dedupe_key?: string
+          entity_id?: string | null
+          entity_type?: string | null
+          expires_at?: string | null
+          id?: string
+          metadata?: NonNullable<Json>
+          priority?: string
+          read_at?: string | null
+          recipient_role?: string
+          recipient_user_id?: string
+          seen_at?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "taskbuddy_notifications_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      taskbuddy_ota_device_events: {
+        Row: {
+          action: string
+          app_id: string
+          device_id: string
+          event_at: string
+          id: number
+          metadata: NonNullable<Json>
+          percent: number | null
+          platform: string | null
+          plugin_version: string | null
+          release_version: string | null
+          version_build: string | null
+          version_name: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          app_id: string
+          device_id: string
+          event_at?: string
+          id?: never
+          metadata?: NonNullable<Json>
+          percent?: number | null
+          platform?: string | null
+          plugin_version?: string | null
+          release_version?: string | null
+          version_build?: string | null
+          version_name?: string | null
+        }
+        Update: {
+          action?: string
+          app_id?: string
+          device_id?: string
+          event_at?: string
+          id?: never
+          metadata?: NonNullable<Json>
+          percent?: number | null
+          platform?: string | null
+          plugin_version?: string | null
+          release_version?: string | null
+          version_build?: string | null
+          version_name?: string | null
+        }
+        Relationships: []
+      }
+      taskbuddy_ota_releases: {
+        Row: {
+          app_id: string
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          created_by: string
+          id: string
+          manifest_name: string
+          min_native_version_code: number
+          paused_at: string | null
+          release_tag: string
+          rollout_percent: number
+          status: string
+          updated_at: string
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          app_id: string
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          manifest_name: string
+          min_native_version_code?: number
+          paused_at?: string | null
+          release_tag: string
+          rollout_percent?: number
+          status?: string
+          updated_at?: string
+          version: string
+        }
+        Update: {
+          app_id?: string
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          manifest_name?: string
+          min_native_version_code?: number
+          paused_at?: string | null
+          release_tag?: string
+          rollout_percent?: number
+          status?: string
+          updated_at?: string
+          version?: string
+        }
+        Relationships: []
+      }
       taskbuddy_payment_orders: {
         Row: {
           amount: number
@@ -1855,6 +2157,43 @@ export type Database = {
           request_id?: string | null
           status?: string
           verified_at?: string | null
+        }
+        Relationships: []
+      }
+      taskbuddy_user_preferences: {
+        Row: {
+          admin_welcome_seen_at: string | null
+          customer_welcome_seen_at: string | null
+          language_name: string
+          partner_welcome_seen_at: string | null
+          permission_intro_seen_at: string | null
+          preferred_language: string
+          updated_at: string
+          user_id: string
+          welcome_seen_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          admin_welcome_seen_at?: string | null
+          customer_welcome_seen_at?: string | null
+          language_name?: string
+          partner_welcome_seen_at?: string | null
+          permission_intro_seen_at?: string | null
+          preferred_language?: string
+          updated_at?: string
+          user_id: string
+          welcome_seen_at?: string | null
+        }
+        Update: {
+          admin_welcome_seen_at?: string | null
+          customer_welcome_seen_at?: string | null
+          language_name?: string
+          partner_welcome_seen_at?: string | null
+          permission_intro_seen_at?: string | null
+          preferred_language?: string
+          updated_at?: string
+          user_id?: string
+          welcome_seen_at?: string | null
         }
         Relationships: []
       }
