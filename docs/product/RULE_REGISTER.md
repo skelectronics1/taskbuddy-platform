@@ -1,7 +1,7 @@
 # TaskBuddy Rule Register
 
 **Purpose:** Single index for product-rule approval and implementation status.  
-**Status:** Incomplete historical transcription — do not treat missing rows as approved.
+**Status:** The 14 December 2026 baseline PDF has been transcribed into `docs/product/MASTER_RULE_TRACEABILITY.md` (268 section-local clauses). The separate legacy historical Rules 1–201 sequence remains partially recovered; missing wording and numbering/status collisions are explicitly recorded there. Do not treat unverified records as approved.
 
 ## Status definitions
 
@@ -107,3 +107,16 @@ These entries were recovered from prior conversation summaries, not from a compl
 ## Platform scope reconciliation — 15 December 2026
 
 The authoritative 14 December 2026 baseline PDF (page 12) and the owner's later/current delivery direction establish four deliverables: Customer Android app, Partner Android app, private Founder/Admin Android app, and private Founder/Admin website. Customer/Partner public websites are excluded. The older 10 December 2026 Android-only wording in this file is superseded and must not be used to remove or omit the private Admin website. Current sequencing remains Android APKs first; Admin website later/manual. This is a delivery-scope correction only; it does not authorize deployment or public exposure.
+
+
+## Historical Rule Recovery — evidence-bounded update (15 December 2026)
+
+The complete 14 December 2026 baseline is indexed separately in `MASTER_RULE_TRACEABILITY.md`. It contains 268 section-local clauses and is not the same numbering sequence as historical Rules 1–201.
+
+Recovered legacy records are recorded in that traceability file, including Rules 41–48, 57, 99, 101–112, 139–145, 171–174 and 195–202 where evidence exists. This is not a complete transcription of Rules 1–201.
+
+**Unrecovered legacy ranges:** individual wording/status for Rules 1–40 (although previously reported as Final), 49–56, 58–98 (except limited fragments for 75–79), 100, 113–138, 141–142, 146–170, 175–194 and other unspecified numbers is not available in the recovered source records. Do not infer titles or wording.
+
+**Conflicts requiring source reconciliation:** Rule 46 (Final vs Pending), Rule 110 (Proposed vs Final), Rule 143 (Duplicate Booking Protection vs Training Language Switching), Rule 144 (Recurring Booking vs Training Chapter Restart). Rule 112 was rejected/paused and is not Final. Rule 201 is Future/inactive. Rule 202 remains Proposed/Pending.
+
+The historical register must preserve these conflicts and missing ranges. Do not renumber, merge duplicate topics or silently promote status.
