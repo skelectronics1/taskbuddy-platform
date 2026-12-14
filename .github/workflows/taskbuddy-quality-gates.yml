@@ -18,6 +18,7 @@ concurrency:
 
 jobs:
   static-quality:
+    if: ${{ github.event_name != 'schedule' || vars.TASKBUDDY_AUTO_MONITORING != 'false' }}
     name: Imports, assets, feature map and migrations
     runs-on: ubuntu-latest
     steps:
@@ -37,6 +38,7 @@ jobs:
         run: npm run build:customer && npm run build:partner && npm run build:admin
 
   edge-function-types:
+    if: ${{ github.event_name != 'schedule' || vars.TASKBUDDY_AUTO_MONITORING != 'false' }}
     name: Supabase Edge Function TypeScript checks
     runs-on: ubuntu-latest
     steps:
@@ -62,6 +64,7 @@ jobs:
           done
 
   database-catalog-scan:
+    if: ${{ github.event_name != 'schedule' || vars.TASKBUDDY_AUTO_MONITORING != 'false' }}
     name: Read-only live Supabase database catalog scan
     runs-on: ubuntu-latest
     steps:
