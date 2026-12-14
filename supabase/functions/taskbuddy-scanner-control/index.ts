@@ -80,8 +80,6 @@ Deno.serve(async (req: Request) => {
     const action = String(body.action ?? "status");
     const canRead = role === "admin" || permissions.includes("scanners.read") || permissions.includes("scanners.control") || permissions.includes("diagnostics.read");
     const canControl = role === "admin" || permissions.includes("scanners.control");
-    const githubToken = token;
-
     if (action === "status") {
       if (!canRead) return json({ error: "Scanner read permission required." }, 403, origin);
     } else if (!canControl) {
@@ -94,6 +92,7 @@ Deno.serve(async (req: Request) => {
       requiredSecret: "TASKBUDDY_GITHUB_ACTIONS_TOKEN",
       branch: REF
     }, 503, origin);
+    const githubToken = token;
 
     if (action === "status") {
       const workflows = await Promise.all(Object.entries(WORKFLOWS).map(async ([key, file]) => {
