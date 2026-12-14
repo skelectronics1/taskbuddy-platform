@@ -18,15 +18,17 @@ export function mountServiceCatalog({ grid, search, selection, onSelect, onConti
   const allButton=node("button","tb-all-services-toggle","All Services");
   allButton.type="button";
   allButton.setAttribute("aria-expanded","false");
+  const exploreHeading=node("div","tb-service-explore-heading","Explore");
   allButton.addEventListener("click",()=>{
     const expanded=grid.classList.toggle("tb-service-all-open");
     allButton.setAttribute("aria-expanded",String(expanded));
-    allButton.textContent=expanded?"Show featured services":"All Services";
+    allButton.textContent=expanded?"Show featured services ↑":"▦  All Services";
   });
-  grid.insertAdjacentElement("afterend",allButton);
+  grid.insertAdjacentElement("beforebegin",allButton);
+  grid.insertAdjacentElement("beforebegin",exploreHeading);
   if(!document.getElementById("tb-service-catalog-styles")){
     const style=document.createElement("style");style.id="tb-service-catalog-styles";
-    style.textContent=".tb-service-grid .tb-service-extra{display:none}.tb-service-grid.tb-service-all-open .tb-service-extra,.tb-service-grid.tb-service-searching .tb-service-extra{display:block}.tb-all-services-toggle{width:100%;min-height:46px;margin:12px 0 4px;border:1px solid rgba(85,199,255,.35);border-radius:14px;background:linear-gradient(110deg,rgba(18,78,125,.88),rgba(13,43,72,.95));color:#eaf7ff;font-weight:800;letter-spacing:.2px;box-shadow:0 8px 22px rgba(0,0,0,.16)}.tb-service-grid .tb-service-card{position:relative;min-height:116px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:3px}.tb-service-grid .tb-service-card .tb-service-icon{font-size:23px}.tb-service-grid .tb-service-card .tb-service-card-footer{margin-top:auto;padding-top:8px;font-size:10px;color:#8fcfff;font-weight:750}.tb-service-grid .tb-service-card small{min-height:30px}.tb-service-grid .tb-service-card.selected{outline:2px solid rgba(85,199,255,.65);outline-offset:1px}.tb-service-grid .tb-service-extra.hidden{display:none!important}";
+    style.textContent=".tb-service-grid .tb-service-extra{display:none}.tb-service-grid.tb-service-all-open .tb-service-extra,.tb-service-grid.tb-service-searching .tb-service-extra{display:block}.tb-all-services-toggle{width:100%;min-height:62px;margin:0 0 15px;padding:14px 17px;text-align:left;border:1px solid rgba(85,199,255,.38);border-radius:17px;background:linear-gradient(110deg,rgba(20,91,145,.96),rgba(10,39,69,.98));color:#eaf7ff;font-weight:850;letter-spacing:.2px;box-shadow:0 12px 28px rgba(0,0,0,.2);font-size:15px}.tb-service-explore-heading{margin:0 0 10px;color:#eaf7ff;font-size:16px;font-weight:850;letter-spacing:.1px}.tb-service-grid .tb-service-card{position:relative;min-height:116px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:3px}.tb-service-grid .tb-service-card .tb-service-icon{font-size:23px}.tb-service-grid .tb-service-card .tb-service-card-footer{margin-top:auto;padding-top:8px;font-size:10px;color:#8fcfff;font-weight:750}.tb-service-grid .tb-service-card small{min-height:30px}.tb-service-grid .tb-service-card.selected{outline:2px solid rgba(85,199,255,.65);outline-offset:1px}.tb-service-grid .tb-service-extra.hidden{display:none!important}";
     document.head.appendChild(style);
   }
 
@@ -93,7 +95,7 @@ export function mountServiceCatalog({ grid, search, selection, onSelect, onConti
     available=merged.sort((a,b)=>{const ai=featuredOrder.indexOf(a.slug),bi=featuredOrder.indexOf(b.slug);return (ai<0?99:ai)-(bi<0?99:bi)||String(a.name||"").localeCompare(String(b.name||""));});
     grid.classList.remove("tb-service-all-open","tb-service-searching");
     allButton.setAttribute("aria-expanded","false");
-    allButton.textContent="All Services · "+available.length;
+    allButton.textContent="▦  All Services  ·  "+available.length;
     grid.replaceChildren();
     if(!available.length){
       const empty=node("div","tb-service-empty");
