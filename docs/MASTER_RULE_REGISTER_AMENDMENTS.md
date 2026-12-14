@@ -187,7 +187,7 @@ Baseline references: Payments, Wallet, Refunds & Receipts, Rules 1–15 (pages 2
 
 - Public base-table inventory contains no dedicated rewards, points, referral, membership, campaign, leaderboard, incentive, coupon or wallet table.
 - The only matching name from the broad membership search was taskbuddy_admin_memberships, which is department-admin membership/RBAC, not Customer membership tiers.
-- taskbuddy_feature_controls and taskbuddy_feature_control_audit exist as generic feature-control/audit foundations. The live feature-control table returned no configured rows; no reward-specific control keys were present.
+- taskbuddy_feature_controls and taskbuddy_feature_control_audit exist as generic feature-control/audit foundations. The live feature-control table is populated with general app, operations, payment, notification and Saarthi keys; no reward-specific control keys were present.
 - taskbuddy_finance_ledger exists as a generic accounting ledger. It is not a points/referral/incentive ledger and cannot alone enforce the required funding segregation or demonstrate rewards paid.
 - bookings has no points/reward/referral attribution or membership fields.
 - Inspected Customer and Partner app source contained no functional rewards/referral/membership/leaderboard UI. Founder app source contained no reward/campaign/leaderboard controls. Repository tree contained no reward/referral/membership/leaderboard-specific module or migration path.
