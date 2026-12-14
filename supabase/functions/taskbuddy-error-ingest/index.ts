@@ -84,12 +84,61 @@ Deno.serve(async (req: Request) => {
       metadata,
     };
 
-    const { error } = await serviceClient.from("taskbuddy_error_events").insert(row);
-    if (error) {
-      console.error("diagnostics insert failed", { code: error.code, message: clean(error.message, 300), request_id: requestId });
+    const { data: storedEvent, error } = await serviceClient
+      .from("taskbuddy_error_events")
+      .insert(row)
+      .select("id")
+      .single();
+    if (error || !storedEvent) {
+      console.error("diagnostics insert failed", { code: error?.code, message: clean(error?.message, 300), request_id: requestId });
       return json({ success: false, error: "Diagnostics event could not be stored.", request_id: requestId }, 500);
     }
-    return json({ success: true, request_id: requestId });
+
+    // Error/critical events notify the verified Founder Admin through the existing
+    // private notification inbox. Warnings remain visible in Technical Diagnostics
+    // but do not create notification noise.
+    if (severity === "error" || severity === "critical") {
+      try {
+        const { data: adminPage, error: adminListError } = await serviceClient.auth.admin.listUsers({ page: 1, perPage: 1000 });
+        if (adminListError) throw adminListError;
+        const admins = (adminPage?.users ?? []).filter((candidate) => {
+          const candidateRoles = Array.isArray(candidate.app_metadata?.taskbuddy_roles)
+            ? candidate.app_metadata.taskbuddy_roles
+            : [candidate.app_metadata?.taskbuddy_role].filter(Boolean);
+          return candidateRoles.includes("admin");
+        });
+        for (const admin of admins) {
+          const dedupeBucket = Math.floor(Date.now() / 300000);
+          const dedupeKey = "diagnostics:" + await sha256(
+            admin.id + "|" + appId + "|" + row.error_code + "|" + (row.feature ?? "") + "|" + dedupeBucket
+          );
+          const { error: notificationError } = await serviceClient.from("taskbuddy_notifications").insert({
+            recipient_user_id: admin.id,
+            recipient_role: "admin",
+            category: "system",
+            priority: severity === "critical" ? "critical" : "high",
+            title: severity === "critical" ? "TaskBuddy critical error" : "TaskBuddy error detected",
+            body: clean(appId.toUpperCase() + " · " + (row.feature || row.screen || "Unknown feature") + " · " + row.error_code + " · Open Technical Diagnostics.", 300),
+            action_url: "/",
+            entity_type: "taskbuddy_error_event",
+            entity_id: storedEvent.id,
+            dedupe_key: dedupeKey,
+            metadata: { app_id: appId, app_version: row.app_version, severity, error_code: row.error_code }
+          });
+          if (notificationError && notificationError.code !== "23505") {
+            console.error("diagnostics alert notification failed", {
+              code: notificationError.code,
+              message: clean(notificationError.message, 250),
+              request_id: requestId
+            });
+          }
+        }
+      } catch (alertError) {
+        // Preserve the stored diagnostic event even if alert delivery is unavailable.
+        console.error("diagnostics alert routing failed", clean(alertError instanceof Error ? alertError.message : alertError, 300));
+      }
+    }
+    return json({ success: true, request_id: requestId, event_id: storedEvent.id });
   } catch (error) {
     console.error("diagnostics handler failed", clean(error instanceof Error ? error.message : error, 500));
     return json({ success: false, error: "Diagnostics request failed." }, 500);
