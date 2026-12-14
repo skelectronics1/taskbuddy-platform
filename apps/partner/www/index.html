@@ -797,7 +797,21 @@ function patchPartnerCards(host,html,keyAttribute){
  let index=0;
  for(const incoming of [...template.content.children]){
   const key=incoming.getAttribute(keyAttribute),old=existing.get(key);let node=incoming;
-  if(old){if(old.isEqualNode(incoming))node=old;else old.replaceWith(incoming);existing.delete(key);}
+  if(old){
+   if(old.isEqualNode(incoming))node=old;
+   else{
+    const focused=document.activeElement,activeForm=focused&&old.contains(focused)?focused.closest("form"):null;
+    const formAttribute=activeForm?.hasAttribute("data-start-booking")?"data-start-booking":activeForm?.hasAttribute("data-completion-booking")?"data-completion-booking":null;
+    const formValue=formAttribute?activeForm.getAttribute(formAttribute):null,fieldName=focused?.name,fieldValue=focused?.value;
+    old.replaceWith(incoming);
+    if(formAttribute){
+     const nextForm=[...incoming.querySelectorAll("form")].find(form=>form.getAttribute(formAttribute)===formValue);
+     const nextField=nextForm&&[...nextForm.elements].find(field=>field.name===fieldName);
+     if(nextField){nextField.value=fieldValue;nextField.focus({preventScroll:true});}
+    }
+   }
+   existing.delete(key);
+  }
   const current=host.children[index];if(current!==node)host.insertBefore(node,current||null);index++;
  }
  for(const stale of existing.values())stale.remove();
