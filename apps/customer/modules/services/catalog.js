@@ -93,9 +93,11 @@ export function mountServiceCatalog({ grid, search, selection, onSelect, onConti
     const merged=[...live,...preview];
     const featuredOrder=["home-services","pickup-drop","hospital-assistance","government-office-assistance"];
     available=merged.sort((a,b)=>{const ai=featuredOrder.indexOf(a.slug),bi=featuredOrder.indexOf(b.slug);return (ai<0?99:ai)-(bi<0?99:bi)||String(a.name||"").localeCompare(String(b.name||""));});
-    grid.classList.remove("tb-service-all-open","tb-service-searching");
-    allButton.setAttribute("aria-expanded","false");
-    allButton.textContent="▦  All Services  ·  "+available.length;
+    // Keep every company service visible on the Customer dashboard by default.
+    grid.classList.add("tb-service-all-open");
+    grid.classList.remove("tb-service-searching");
+    allButton.setAttribute("aria-expanded","true");
+    allButton.textContent="Show featured services ↑  ·  "+available.length;
     grid.replaceChildren();
     if(!available.length){
       const empty=node("div","tb-service-empty");
