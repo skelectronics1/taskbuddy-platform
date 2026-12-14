@@ -763,12 +763,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             const box=document.createElement("div");box.className="notice";box.dataset.startCode="1";box.textContent="Loading your secure "+(pickupFlow?"pickup":"arrival")+" code…";item.appendChild(box);
             try{
               const result=await getCustomerBookingStartOtp({supabase,bookingId:row.id});
-              box.textContent=(pickupFlow?"Pickup confirmation OTP: ":"Partner arrival OTP: ")+result.code+". This code does not expire, but it can be used only once for this booking and stage. "+result.message;
+              box.textContent=(pickupFlow?"Pickup confirmation OTP: ":result.stage==="ride_start"?"Ride Start OTP: ":"Partner arrival OTP: ")+result.code+". This code does not expire, but it can be used only once for this booking and stage. "+result.message;
             }catch(error){
-              const eventType=pickupFlow?"pickup_otp_verified":"arrival_otp_verified";
-              const {data:events}=await supabase.from("booking_events").select("id").eq("booking_id",row.id).eq("event_type",eventType).limit(1);
-              if(events?.length)box.textContent=pickupFlow?"Pickup has been confirmed. The Partner can continue the delivery.":"Your Partner's arrival has been confirmed. Work will start only when the Partner separately marks it as started.";
-              else box.textContent="Your secure "+(pickupFlow?"pickup":"arrival")+" code is not available yet. Refresh this booking in a moment.";
+              const {data:otpStatus,status:otpStatusError}=await supabase.functions.invoke("taskbuddy-booking-start",{body:{action:"customer_status",booking_id:row.id}});
+              if(!otpStatusError&&otpStatus?.verified)box.textContent=pickupFlow?"Pickup has been confirmed. The Partner can continue the delivery.":otpStatus?.stage==="ride_start"?"Ride Start OTP verified. Your ride has started.":"Your Partner's arrival has been confirmed. Work starts only when the Partner separately marks it as started.";
+              else box.textContent="Your secure "+(pickupFlow?"pickup":result?.stage==="ride_start"?"ride start":"arrival")+" code is not available yet. Refresh this booking in a moment.";
             }
           }
           const progress=document.createElement("div");progress.className="tb-booking-progress";
