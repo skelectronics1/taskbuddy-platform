@@ -668,6 +668,6 @@ ClamAV currently scans tracked source files and generated Android APK artifacts 
 9. Keep confirmed passing checks separate from open gaps. Do not describe an item as fixed, secure, complete or deployed without supporting verification evidence.
 10. Branch-only implementation remains the boundary. Live database changes, security policy changes, financial actions, merge and production deployment each require separate explicit approval.
 
-**Initial register:** GAP-001 through GAP-012 are recorded in `docs/ERROR_GAP_REGISTER.md`. These include the Customer demo/OTP dashboard blocker, runtime Approval Engine, Admin Scanner Command Center, independent External Sentinel, Android UI E2E, performance/Speed Booster, upload malware quarantine, payment/RLS policy review, production OTP provider integration, Android artifact verification, Watchtower live-app health coverage and payment-provider E2E.
+**Initial register:** GAP-001 through GAP-015 are recorded in `docs/ERROR_GAP_REGISTER.md`. The added findings include duplicate Supabase migration version identifiers, undeclared Edge Function JWT configuration, and the Gap Register validator's own format compatibility defect.
 
 **Status:** Detailed register and automated integrity scanner are implemented on the branch. Unit tests and CI execution are pending verification. No item is considered resolved merely because it has been documented.
