@@ -81,6 +81,40 @@ The first OTP-only implementation added `customer_login` and `partner_login` as 
 
 The function remains server-role-only (service_role EXECUTE; anon/authenticated denied). Live migration applied. Transactional validation was run without retaining test challenge rows. Full SMS-provider and session E2E tests remain pending.
 
+## H. Reconciliation Status — Remaining Baseline Sections
+
+The following status reflects the prior application audit. These are not claims that the features are complete.
+
+| Baseline section / reference | Rule alignment | Current implementation status |
+|---|---|---|
+| Customer Profile Rule 3 — Mobile number change | OTP verification and old-number-primary behavior remain required. | Not yet verified or implemented in this batch. |
+| Customer Settings Rules 4–9 | Settings sections, privacy and account controls must match the baseline. | Needs screen-by-screen audit; do not claim complete. |
+| Address & Booking Location Rules 10–13 | GPS/map pin, address search/save and accurate selected location. | Needs full booking flow verification. |
+| Booking History Rules 14–17; History & Retention Rules 10–12 | Long-term booking, receipt and support access; no automatic 90-day deletion. | Needs retention and UI verification. |
+| Payment Policy Rules 1–5; Wallet Rules 6–10; Receipt Rules 11–15 | 50% advance/balance, Gift 100% advance, separate Platform Fee/GST, service-only non-withdrawable wallet, split payment, cash records and receipts. | Cashfree remains sandbox/disabled; cash collection, wallet, refund, receipt and payout workflows are not production-ready. |
+| Notifications Rules 1–4; Help & Support Rules 5–9 | Essential notifications, consent for promotional messaging, Saarthi-to-ticket escalation and booking/payment-linked support. | Push/in-app foundation exists; full notification matrix and Customer support reply flow need verification. |
+| Cancellation Rules 1–6; Late Arrival Rules 7–11 | Stage-aware cancellation, reasons/evidence, delay and reassignment with no silent reassignment. | Important lifecycle paths remain incomplete; exact fees/grace thresholds remain pending. |
+| Work Chat & Privacy Rules 12–17 | Booking-linked chat, safety warning, sensitive-data prohibition, report user; phone masking remains pending. | Customer–Partner chat is not yet complete/available. |
+| Matching Rules 1–24 | AI-independent matching, fair distribution, one-at-a-time offers, 10-second response, transparent quick card, approved fare increase and no-match handling. | Existing offer/dispatch foundation exists; backend acceptance eligibility was hardened. Fairness balancing, complete rejection enforcement, timeout and fare-increase regression remain. |
+| OTP Lifecycle Rules 1–7 | Service-appropriate Arrival OTP and separate Completion OTP, single-use lifecycle, no arbitrary short expiry. | Existing OTP lifecycle migrations exist; end-to-end tests and exceptional resend/recovery review remain. |
+| Safety Center Rules 8–12 | SOS, trusted contacts, live share link and private evidence/audit. | SOS/live location sharing are not implemented/production-ready. |
+| Ratings Rules 13–22 | Two-way post-completion ratings, privacy-safe aggregate reputation and no matching advantage from experience level. | Not fully implemented/verified. |
+| Partner Incentives Rules 1–6; Leaderboard Rules 7–10 | Incentive funding only from TaskBuddy net profit; never Partner payout or Customer GST/tax funds. State monthly cash awards only for Top 3 as recorded in the baseline; leaderboard never changes matching priority. | Policy is documented; reward calculation, budget safeguards, leaderboard and payout implementation remain incomplete. |
+| Customer Rewards Rules 1–19 | Point expiry, eligible booking logic, net-profit funding, referral split and campaign controls. | Rewards/referral/membership are not production-ready; all pending values remain unset. |
+| Admin Controls Rules 1–10; Growth Rules 11–20 | Founder approval for material policy/financial actions, audit trail, private role access, area/service launch readiness and configurable capacity. | Department RBAC foundation exists; full permission matrix, founder approval coverage and operational audit remain to be verified. |
+| Architecture & Launch Rules 21–25 | Central backend, separate apps, Founder-led launch, no paid activation without approval, safe refresh and staged rollback. | Workflow configuration foundation added; deployment/regression controls need final verification. |
+
+### Confirmed financial and launch constraints retained
+
+- Standard booking payment remains 50% advance and 50% after completion; Gift Service remains 100% advance.
+- Platform Fee and GST remain separate line items.
+- Partner sees net earnings; cash is allowed only with complete transaction records.
+- Wallet balance is service-only and non-withdrawable; no wallet implementation is considered complete yet.
+- Customer approval is required before any scope, time, price or Partner change.
+- Partner incentives must be funded only from TaskBuddy's own net profit, never Partner earnings/payout or Customer GST/tax funds.
+- No paid campaign/gateway activation without explicit Founder approval.
+- Do not activate a service/area without sufficient verified Partner coverage and launch readiness.
+
 ## G. Register Governance & Open Items
 
 1. This log supplements the baseline PDF; it does not silently renumber or overwrite its rules.
