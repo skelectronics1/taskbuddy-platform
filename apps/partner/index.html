@@ -1059,6 +1059,7 @@ async function syncPartnerNow(event=null){
   $("partner-earnings-card").hidden=!flags.partner_app||!flags.partner_earnings_view;
   $("partner-support-card").hidden=!flags.partner_app||(!flags.partner_support&&!flags.partner_feedback);
   await Promise.all([loadPartnerOffers(),loadPartnerAssignedBookings(),loadPartnerPreferences(),loadPartnerEarnings(),setPartnerAvailability(),loadPartnerSupportForms()]);
+  partnerLastSyncSignature=signature;
   partnerSyncBadge.textContent="Live sync connected · "+(bookingCount??0)+" assigned bookings · Updated "+new Date().toLocaleTimeString();
  }catch(error){partnerSyncBadge.textContent="Sync failed: "+(error.message||"Could not refresh Partner data")+". Showing last confirmed data.";}
  finally{partnerSyncBusy=false;}
