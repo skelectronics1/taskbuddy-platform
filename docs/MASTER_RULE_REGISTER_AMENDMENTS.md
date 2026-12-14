@@ -399,3 +399,47 @@ The `admin_set_taskbuddy_feature_control` database RPC is an atomic example: it 
 - A successful response with `audit_recorded: false` is not equivalent to the baseline requirement that every privileged action be durably recorded.
 - Browser-side best-effort audit writes are insufficient for privileged actions. Use server-side transactional RPCs or database functions for atomic mutation + audit. Where an operation spans Supabase Auth and Postgres, a single SQL transaction cannot cover the Auth Admin API; implement an explicit staged operation with durable intent/result records and compensating/recovery handling.
 - **No code fix is approved or applied by this audit entry.** Next implementation proposal should prioritize account suspension/reactivation, business expenses/profile, service/area activation, support/feedback/alerts/diagnostics, booking quote/status and OTA release controls. Each proposed change must preserve existing role checks, state rules and app behavior, and receive approval before production application.
+
+## R. Safety Center, SOS, Live Sharing & Two-way Ratings — Existing Implementation Audit
+
+**Baseline reference:** Master Rule Register, page 5, Safety Center & SOS Rules 8–12, Two-way Ratings Rules 13–18, Profile Reputation & Privacy Rules 19–22. The supplementary discussion snapshot `07_OTP_Safety_Ratings_Profile.pdf` is requirements-only; pending details must not be inferred.
+
+### Live database findings (read-only)
+- The current public schema inventory contains no dedicated SOS/emergency-contact, active location-share, safety-complaint/evidence, or two-way rating/review tables.
+- The inspected schema has no dedicated SOS/safety SQL routines.
+- `saarthi_alerts` exists for assigned Admin operational alerts, with categories including `safety`, but it is not a Customer SOS intake/dispatch system and currently has no live rows.
+- Existing support ticket tables are role-scoped and message access is restricted to ticket participants/authorized support Admins. They are general support, not a dedicated emergency channel or evidence vault.
+- Partner live-photo review is implemented with owner/Admin-scoped RLS; it is identity/activation evidence, not booking live-location sharing.
+- No implementation was identified for Customer emergency contact management, shareable live booking links, live-location auto-stop on completion, safety evidence attachments, or two-way booking ratings/aggregates.
+- Supabase security scan still reports Leaked Password Protection disabled and 15 multiple-permissive-policy performance warnings. The latter require per-policy semantic review before any consolidation; do not remove policies merely to silence the linter.
+
+### Confirmed requirements vs pending details
+- Confirmed: Customer Safety Center SOS; alert Customer emergency contacts and TaskBuddy Emergency Support/Admin together; include Booking ID and available live location; no claim of Police/Ambulance dispatch absent real integration/approval.
+- Confirmed: shareable live booking/location link; updates during active booking; automatically stop on completion; old link must no longer expose live location.
+- Confirmed: immediate safety complaint with photo/video/voice attachments; severity-prioritized routing; private/restricted evidence with no public link; access/action audit.
+- Confirmed: post-successful-completion two-way 1–5 star rating, optional written comment, quick popup, role-specific suggested tags, duplicate/invalid submission prevention, aggregate profile counts only.
+- Confirmed privacy: no public per-booking rating/reviewer attribution, mobile/identity-verified badges, sensitive IDs, full ID numbers, OTPs or private verification data.
+- Pending: emergency contact count and verification method.
+- Pending: experience-level thresholds, weighting, minimum rating sample and downgrade rules. Experience level must not influence matching priority.
+
+### Implementation sequencing (proposal within confirmed rules)
+1. Design secure data model and RLS for emergency contacts, SOS incidents/delivery attempts, time-bounded share tokens, location updates, safety complaints, private evidence metadata/access audit, and booking ratings/tag aggregates.
+2. Implement SOS intake and Admin alerting only after an actual notification channel and delivery/acknowledgement behavior are verified. No fabricated SMS/call dispatch or emergency-service claims.
+3. Implement live-share token revocation and server-enforced booking lifecycle stop; do not rely only on client UI to stop tracking.
+4. Implement evidence storage with private bucket, strict participant/Admin authorization, short-lived authorized access, and access audit; never public buckets or public object URLs.
+5. Implement one-rating-per-role-per-booking constraints and aggregate updates transactionally. Do not expose individual attribution or use ratings/experience as matching priority.
+6. Leave pending contact-count/verification and reputation thresholds configurable or unimplemented until approved.
+
+No SOS/rating tables, storage buckets, policies, or UI were created in this audit. This avoids choosing pending verification/threshold rules or shipping an emergency feature without a tested delivery path.
+
+## S. Founder Booking Admin UI — Audit-Failure Messaging Hotfix
+
+**Scope:** Branch-only correction to `apps/founder/admin.js` and its byte-identical `apps/founder/www/admin.js` copy.
+
+- Quote save now verifies the current Admin session before updating the booking.
+- Quote event-log failure is no longer overwritten by a later generic success message. The UI refreshes the current booking state and explicitly says the quote **was saved but its event log failed**, instructing the Admin not to retry blindly and to escalate for audit repair.
+- Booking status update now distinguishes a failure before the booking update from a failure after the booking has already changed. If the event insert or refresh fails after the mutation, the UI explicitly reports that the status **was changed** and warns against a blind retry.
+- Source and web/Android copies were updated to identical blob SHA `6fbcca4823ee39259e25e1a8315d0983663ea2b0`.
+- **Important limitation:** This is an operator-facing correctness hotfix, not a full atomicity fix. Booking mutation and event insert remain separate requests. The durable fix is a server-side transaction/RPC that commits booking update + event/audit together, with role checks and transition validation. That larger correction remains on the remediation list.
+- Branch commit: `87444605a47e64c978e288f0e09c07553141a013`. CI workflows triggered for the PR; their final results must be checked before calling this hotfix validated.
+- No production app, live database, or deployed function was changed.
