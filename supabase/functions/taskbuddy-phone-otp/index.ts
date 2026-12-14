@@ -245,7 +245,7 @@ Deno.serve(async (req: Request) => {
           return json({ error: "This mobile number is not registered for the requested TaskBuddy app." }, 403, origin);
         }
         const { data: existingAuth, error: existingAuthError } = await supabase.auth.admin.getUserById(existing.user_id);
-        if (existingAuthError || !existingAuth.user || existingAuth.user.phone_confirmed_at == null) {
+        if (existingAuthError || !existingAuth.user || normalizePhone(existingAuth.user.phone) !== phone) {
           return json({ error: "Your registered account could not be verified. Contact TaskBuddy support." }, 403, origin);
         }
         const profileTable = appName === "customer" ? "customer_profiles" : "partner_profiles";
