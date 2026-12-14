@@ -767,7 +767,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             }catch(error){
               const {data:otpStatus,status:otpStatusError}=await supabase.functions.invoke("taskbuddy-booking-start",{body:{action:"customer_status",booking_id:row.id}});
               if(!otpStatusError&&otpStatus?.verified)box.textContent=pickupFlow?"Pickup has been confirmed. The Partner can continue the delivery.":otpStatus?.stage==="ride_start"?"Ride Start OTP verified. Your ride has started.":"Your Partner's arrival has been confirmed. Work starts only when the Partner separately marks it as started.";
-              else box.textContent="Your secure "+(pickupFlow?"pickup":result?.stage==="ride_start"?"ride start":"arrival")+" code is not available yet. Refresh this booking in a moment.";
+              else box.textContent="Your secure "+(pickupFlow?"pickup":slugs.get(row.service_category_id)==="bike-ride"?"ride start":"arrival")+" code is not available yet. Refresh this booking in a moment.";
             }
           }
           const progress=document.createElement("div");progress.className="tb-booking-progress";
