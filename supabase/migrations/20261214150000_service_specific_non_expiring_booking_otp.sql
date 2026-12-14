@@ -345,6 +345,25 @@ begin
     raise exception 'BOOKING_OTP_PARTNER_FORBIDDEN';
   end if;
 
+  if p_stage = 'pickup' and b.slug not in ('pickup-drop','parcel-item-delivery','parcel-delivery','item-delivery') then
+    raise exception 'BOOKING_OTP_STAGE_NOT_VALID_FOR_SERVICE';
+  end if;
+  if p_stage = 'delivery' and b.slug not in ('pickup-drop','parcel-item-delivery','parcel-delivery','item-delivery') then
+    raise exception 'BOOKING_OTP_STAGE_NOT_VALID_FOR_SERVICE';
+  end if;
+  if p_stage = 'ride_start' and b.slug <> 'bike-ride' then
+    raise exception 'BOOKING_OTP_STAGE_NOT_VALID_FOR_SERVICE';
+  end if;
+  if p_stage = 'arrival' and (
+    b.slug in ('pickup-drop','parcel-item-delivery','parcel-delivery','item-delivery','bike-ride')
+    or (b.slug='other-personal-tasks' and coalesce((select scope_snapshot->>'otp_workflow' from public.bookings where id=p_booking_id),'two_stage')='single_stage')
+  ) then
+    raise exception 'BOOKING_OTP_STAGE_NOT_VALID_FOR_SERVICE';
+  end if;
+  if p_stage = 'completion' and b.slug in ('pickup-drop','parcel-item-delivery','parcel-delivery','item-delivery','bike-ride') then
+    raise exception 'BOOKING_OTP_STAGE_NOT_VALID_FOR_SERVICE';
+  end if;
+
   if p_stage in ('arrival','pickup','ride_start') and b.booking_status <> 'partner_en_route' then
     raise exception 'BOOKING_OTP_WRONG_BOOKING_STAGE';
   end if;
