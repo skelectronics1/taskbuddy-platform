@@ -43,3 +43,7 @@ A defect in one feature must not disable an unrelated feature or require a whole
 
 ## Extended scanner gates
 Before accepting a module change, run `npm run quality:scan` and `npm run doctor`. CI must also type-check every Supabase Edge Function with Deno, build Customer/Partner/Founder web apps, and run the existing security checks. These checks complement—not replace—feature-specific tests and cross-feature regression tests. A scanner must identify the owning file/line and must never auto-rewrite source or silently suppress a failure.
+
+
+## Runtime error notification contract
+Sanitized runtime diagnostics are stored in `taskbuddy_error_events`. Error and critical events attempt a deduplicated notification to verified Founder Admin accounts through `taskbuddy_notifications`; the existing Admin notification center receives these via Realtime and routes the user to Technical Diagnostics. Diagnostic persistence must succeed independently of notification delivery: an alert failure must never erase or suppress the original error event. Warnings remain searchable but do not create notification noise. Closed-app push and unauthenticated/offline telemetry are outside this contract until a provider and safe capture path are configured.
