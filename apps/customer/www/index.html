@@ -774,9 +774,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         let partnerProfiles=[];
         if(partnerIds.length){const pr=await supabase.from("partner_profiles").select("user_id,display_name,city,state").in("user_id",partnerIds);if(pr.error)throw pr.error;partnerProfiles=pr.data||[];}
         const partnerNames=new Map(partnerProfiles.map(x=>[x.user_id,x.display_name]));
-        const bookingSelect=$("supportBooking"); bookingSelect.replaceChildren(new Option("Not related to a booking",""));
+        const bookingSelect=$("supportBooking"),selectedSupportBooking=bookingSelect.value; bookingSelect.replaceChildren(new Option("Not related to a booking",""));
         for(const row of rows)bookingSelect.add(new Option("#"+row.booking_number+" · "+(names.get(row.service_category_id)||"Task request"),row.id));
-        host.replaceChildren();
+        if([...bookingSelect.options].some(option=>option.value===selectedSupportBooking))bookingSelect.value=selectedSupportBooking;
+        const existingCards=new Map([...host.querySelectorAll("[data-customer-booking]")].map(card=>[card.dataset.customerBooking,card]));
+        let bookingIndex=0;
         if(!rows.length){host.textContent="You have not submitted any booking requests yet.";return;}
         for(const row of rows){
           const item=document.createElement("article");item.className="demo-item";
@@ -844,9 +846,20 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             });
             item.append(paymentButton);
           }
-          host.append(item);
+          item.dataset.customerBooking=row.id;
+          const existing=existingCards.get(row.id);
+          let displayItem=item;
+          if(existing){
+            if(existing.isEqualNode(item))displayItem=existing;
+            else existing.replaceWith(item);
+            existingCards.delete(row.id);
+          }
+          const currentAtPosition=host.children[bookingIndex];
+          if(currentAtPosition!==displayItem)host.insertBefore(displayItem,currentAtPosition||null);
+          bookingIndex++;
         }
-      }catch(error){host.textContent=error.message||"Bookings could not be loaded.";}
+        for(const stale of existingCards.values())stale.remove();
+      }catch(error){if(!host.children.length)host.textContent=error.message||"Bookings could not be loaded.";}
     }
     async function loadMySupportTickets(){
       const host=$("mySupportTickets");host.textContent="Loading support history…";
