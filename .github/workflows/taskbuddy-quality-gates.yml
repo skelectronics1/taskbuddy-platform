@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   static-quality:
-    if: ${{ github.event_name != 'schedule' || vars.TASKBUDDY_AUTO_MONITORING != 'false' }}
+    if: ${{ (github.event_name != 'schedule' || vars.TASKBUDDY_AUTO_MONITORING != 'false') && (github.event_name != 'workflow_dispatch' || (inputs.scanner_id != 'database-catalog' && inputs.scanner_id != 'payment-catalog')) }}
     name: Imports, assets, feature map and migrations
     runs-on: ubuntu-latest
     steps:
