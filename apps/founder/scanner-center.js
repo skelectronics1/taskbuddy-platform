@@ -22,7 +22,8 @@ export async function renderScannerCenter({supabase,content,moduleStatus,role,pe
     </div>
     <div class="admin-mobile-actions">
       <button id="scanner-run-all" type="button" ${canControl ? "" : "disabled"}>▶ Run All Scanners</button>
-      <button id="scanner-refresh" type="button" class="admin-back-button">↻ Refresh Status</button>\n      <button id="scanner-auto-monitoring" type="button" class="admin-back-button" ${canControl ? "" : "disabled"} disabled>Loading Auto-Monitoring…</button>
+      <button id="scanner-refresh" type="button" class="admin-back-button">↻ Refresh Status</button>
+      <button id="scanner-auto-monitoring" type="button" class="admin-back-button" ${canControl ? "" : "disabled"} disabled>Loading Auto-Monitoring…</button>
     </div>
     <div id="scanner-message" class="admin-muted" aria-live="polite">Loading secure scanner status…</div>
     <h3 style="margin-top:18px">Scanner Coverage and Workflow-Group Controls</h3>
@@ -49,7 +50,11 @@ export async function renderScannerCenter({supabase,content,moduleStatus,role,pe
           ${w.runs.map(run => `<tr><td>${esc(run.status)}</td><td>${esc(run.conclusion || "—")}</td><td>${esc(run.created_at || "")}</td><td><a href="${esc(run.html_url || "#")}" target="_blank" rel="noopener">Open</a> ${canControl && ["queued","in_progress","waiting","requested"].includes(run.status) ? `<button type="button" data-scanner-cancel="${Number(run.id)}">Stop</button>` : ""}</td></tr>`).join("")}
           </tbody></table></div>
         </section>`).join("");
-      const monitoringButton = content.querySelector("#scanner-auto-monitoring");\n      monitoringButton.dataset.enabled = String(data.autoMonitoringEnabled);\n      monitoringButton.disabled = !canControl || !data.autoMonitoringConfigurable;\n      monitoringButton.textContent = data.autoMonitoringEnabled ? "Pause Auto-Monitoring" : "Resume Auto-Monitoring";\n      message.textContent = "Live workflow status loaded · Branch: " + data.branch + (data.autoMonitoringConfigurable ? "" : " · Variable permission missing");
+      const monitoringButton = content.querySelector("#scanner-auto-monitoring");
+      monitoringButton.dataset.enabled = String(data.autoMonitoringEnabled);
+      monitoringButton.disabled = !canControl || !data.autoMonitoringConfigurable;
+      monitoringButton.textContent = data.autoMonitoringEnabled ? "Pause Auto-Monitoring" : "Resume Auto-Monitoring";
+      message.textContent = "Live workflow status loaded · Branch: " + data.branch + (data.autoMonitoringConfigurable ? "" : " · Variable permission missing");
     } catch(error) {
       workflows.innerHTML = `<p class="admin-error">${esc(error.message || "Status unavailable")}</p>`;
       message.textContent = "Backend is not configured or permission is missing. No scan was started.";
@@ -61,7 +66,17 @@ export async function renderScannerCenter({supabase,content,moduleStatus,role,pe
     catch(error) { message.textContent = "Run All failed: " + (error.message || "Unknown error"); }
     finally { button.disabled = !canControl; }
   });
-  content.querySelector("#scanner-refresh")?.addEventListener("click",refresh);\n  content.querySelector("#scanner-auto-monitoring")?.addEventListener("click",async event=>{\n    const button=event.currentTarget;button.disabled=true;\n    try{const enabled=button.dataset.enabled!=="true";const data=await call("set_auto_monitoring",{enabled});message.textContent=data.message;await refresh();}\n    catch(error){message.textContent="Auto-Monitoring update failed: "+(error.message||"Unknown error");button.disabled=!canControl;}\n  });
+  content.querySelector("#scanner-refresh")?.addEventListener("click",refresh);
+  content.querySelector("#scanner-auto-monitoring")?.addEventListener("click",async event=>{
+    const button=event.currentTarget;button.disabled=true;
+    try{const enabled=button.dataset.enabled!=="true";const data=await call("set_auto_monitoring",{enabled});message.textContent=data.message;await refresh();}
+    catch(error){message.textContent="Auto-Monitoring update failed: "+(error.message||"Unknown error");button.disabled=!canControl;}
+  });
+  content.querySelector("#scanner-auto-monitoring")?.addEventListener("click",async event=>{
+    const button=event.currentTarget;button.disabled=true;
+    try{const enabled=button.dataset.enabled!=="true";const data=await call("set_auto_monitoring",{enabled});message.textContent=data.message;await refresh();}
+    catch(error){message.textContent="Auto-Monitoring update failed: "+(error.message||"Unknown error");button.disabled=!canControl;}
+  });
   content.querySelectorAll("[data-scanner-run]").forEach(button => button.addEventListener("click",async()=>{
     button.disabled=true;
     try { const data=await call("run_one",{scanner_id:button.dataset.scannerRun}); message.textContent=data.message; await refresh(); }
