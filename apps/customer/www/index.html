@@ -191,16 +191,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           <label for="customerLoginOtp">6-digit OTP</label><input id="customerLoginOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}">
         </div>
         <button id="customerLoginButton" type="submit" disabled>Verify OTP &amp; Sign in</button>
-        <input id="loginEmail" type="hidden"><input id="loginPassword" type="hidden">
-        <button id="forgotCustomerPassword" type="button" class="secondary hidden">Forgot password?</button>
         <button type="button" class="secondary" id="backToSignup">Create a new account</button>
       </form>
 
-      <form id="resetPasswordForm" class="hidden">
-        <label for="resetCustomerPassword">New password</label><input id="resetCustomerPassword" type="password" autocomplete="new-password" minlength="12" required>
-        <label for="resetCustomerPasswordConfirm">Confirm new password</label><input id="resetCustomerPasswordConfirm" type="password" autocomplete="new-password" minlength="12" required>
-        <button id="saveCustomerPassword" type="submit">Save password</button>
-      </form>
 
       <section id="dashboard" class="hidden dashboard">
         <div id="customerEmailVerificationNotice" class="notice hidden" role="status">
@@ -328,7 +321,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     const $ = (id) => document.getElementById(id);
     mountCustomerDashboard({ dashboard: $("dashboard") });
     // Phone OTP delivery is handled by the Supabase Auth Send SMS Hook (APITxT).
-    const steps = ["phoneForm","otpForm","profileForm","loginStep","resetPasswordForm","dashboard"];
+    const steps = ["phoneForm","otpForm","profileForm","loginStep","dashboard"];
     function status(message, kind="error") {
       $("status").textContent = message;
       $("status").className = "status show " + kind;
@@ -370,10 +363,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     }
     function show(step) {
       steps.forEach(id => $(id).classList.toggle("hidden", id !== step));
-      const n = ({phoneForm:1,otpForm:2,profileForm:3,loginStep:0,resetPasswordForm:0,dashboard:3})[step] ?? 1;
-      $("stage").textContent = step === "loginStep" ? "Customer sign in" : step === "resetPasswordForm" ? "Reset password" : "Customer signup · Step " + n + " of 3";
-      $("heading").textContent = ({phoneForm:"Create your customer account",otpForm:"Verify your mobile number",profileForm:"Complete your account",loginStep:"Welcome back",resetPasswordForm:"Choose a new password",dashboard:"Your TaskBuddy home"})[step];
-      $("description").textContent = ({phoneForm:"Enter your Indian mobile number to receive a one-time password.",otpForm:"Enter the 6-digit code sent to your mobile number.",profileForm:"Add your details and create a secure password.",loginStep:"Sign in using your registered email address or mobile number and password.",resetPasswordForm:"Set a new password for your account.",dashboard:"Choose a service to get started."})[step];
+      const n = ({phoneForm:1,otpForm:2,profileForm:3,loginStep:0,dashboard:3})[step] ?? 1;
+      $("stage").textContent = step === "loginStep" ? "Customer sign in" : "Customer signup · Step " + n + " of 3";
+      $("heading").textContent = ({phoneForm:"Create your customer account",otpForm:"Verify your mobile number",profileForm:"Complete your account",loginStep:"Welcome back",dashboard:"Your TaskBuddy home"})[step];
+      $("description").textContent = ({phoneForm:"Enter your Indian mobile number to receive a one-time password.",otpForm:"Enter the 6-digit code sent to your mobile number.",profileForm:"Add your required account details.",loginStep:"Sign in using your registered mobile number and a one-time password.",dashboard:"Choose a service to get started."})[step];
       for(let i=1;i<=4;i++) $("bar"+i).classList.toggle("active", i<=n && n>0);
       clearStatus();
       if (step === "dashboard") {
@@ -995,34 +988,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       finally { busy(button, false, "Verify OTP & Sign in"); }
     });
 
-    $("forgotCustomerPassword").addEventListener("click", async () => {
-      const email = $("loginEmail").value.trim().toLowerCase();
-      if (!email || !email.includes("@")) return status("Enter your registered email address to receive the password reset link.");
-      try {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: customerEmailRedirect });
-        if (error) throw error;
-        status("If the account is eligible, a password reset email has been sent.", "ok");
-      } catch (error) { status(error.message || "Password reset could not be requested."); }
-    });
 
-    $("resetPasswordForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const password = $("resetCustomerPassword").value, confirm = $("resetCustomerPasswordConfirm").value;
-      if (!passwordRecoveryReady) return status("Open the latest password reset link from your email in the TaskBuddy app first.");
-      if (password.length < 12 || password !== confirm) return status("Use a password of at least 12 characters and confirm it correctly.");
-      const button = $("saveCustomerPassword"); busy(button, true);
-      try {
-        const { error } = await supabase.auth.updateUser({ password });
-        if (error) throw error;
-        await supabase.auth.signOut();
-        passwordRecoveryReady = false;
-        $("resetCustomerPassword").value = ""; $("resetCustomerPasswordConfirm").value = "";
-        show("loginStep"); status("Password updated successfully. Sign in with your new password.", "ok");
-      } catch (error) { status(error.message || "Password could not be updated."); }
-      finally { busy(button, false, "Save password"); }
-    });
-
-    let passwordRecoveryReady = false;
     async function completeCustomerEmailCallback(url) {
       try {
         const callbackUrl = new URL(url, window.location.href);
@@ -1030,7 +996,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         if (nativeCallback && !url.startsWith("taskbuddy://auth/callback")) return;
         if (!nativeCallback && !callbackUrl.searchParams.has("token_hash") && !callbackUrl.searchParams.has("code")) return;
         const type = callbackUrl.searchParams.get("type") || "";
-        const recoveryRequested = type === "recovery" || callbackUrl.hash.includes("type=recovery");
+
         const tokenHash = callbackUrl.searchParams.get("token_hash");
         if (tokenHash) {
           const verifyType = type;
@@ -1042,12 +1008,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           if (error) throw error;
         }
         const { data: { session } } = await supabase.auth.getSession();
-        if (recoveryRequested || passwordRecoveryReady) {
-          passwordRecoveryReady = true;
-          show("resetPasswordForm");
-          status("Password reset link verified. Enter and confirm your new password.", "ok");
-          return;
-        }
         if (session) {
           const { data: { user }, error: userError } = await supabase.auth.getUser();
           if (userError) throw userError;
@@ -1082,10 +1042,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     }
 
     supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "PASSWORD_RECOVERY") {
-        passwordRecoveryReady = true;
-        setTimeout(() => { show("resetPasswordForm"); status("Enter and confirm your new password.", "ok"); }, 0);
-      }
       if (event === "SIGNED_IN" || event === "USER_UPDATED") {
         if (session?.user) {
           refreshCustomerEmailNotice(session.user);
