@@ -41,18 +41,31 @@ export function mountServiceCatalog({ grid, search, selection, onContinue }) {
     ask.append(askList);
     columns.append(tasks,ask);
     const note=node("div","tb-service-note",guide.note);
+    const specific=node("div","tb-service-specific");
+    const label=node("label","","Add details for this service (optional)");
+    label.htmlFor="tbServiceSpecificDetails";
+    const field=node("textarea","");
+    field.id="tbServiceSpecificDetails";
+    field.maxLength=1200;
+    field.placeholder=guide.ask?.[0] ? "For example: "+guide.ask[0] : "Add quantities, condition, access or other relevant details.";
+    specific.append(label,field);
     const actions=node("div","tb-service-detail-actions");
     const close=node("button","tb-button-quiet","Back to services");
-    close.type="button";close.addEventListener("click",()=>{detail.classList.add("hidden");grid.querySelectorAll(".service-card").forEach(x=>x.classList.remove("selected"));currentCategory=null;});
+    close.type="button";close.addEventListener("click",()=>{detail.classList.add("hidden");grid.querySelectorAll(".service-card").forEach(x=>x.classList.remove("selected"));currentCategory=null;currentGuide=null;});
     const next=node("button","tb-button-primary",bookingEnabled?"Continue to booking":"Bookings are paused");
     next.type="button";next.disabled=!bookingEnabled;
-    next.addEventListener("click",()=>{if(!currentCategory||!bookingEnabled)return;onContinue?.(currentCategory,guide);document.getElementById("bookingDraft")?.scrollIntoView({behavior:"smooth",block:"start"});});
+    next.addEventListener("click",()=>{
+      if(!currentCategory||!bookingEnabled)return;
+      onContinue?.(currentCategory,guide,field.value.trim());
+      document.getElementById("bookingDraft")?.scrollIntoView({behavior:"smooth",block:"start"});
+    });
     actions.append(close,next);
-    detail.append(top,columns,note,actions);
+    detail.append(top,columns,note,specific,actions);
     detail.classList.remove("hidden");
   }
 
   function render(categories=[],allowedCategoryIds=new Set(),isBookingEnabled=false) {
+    const previouslySelectedId=currentCategory?.id||null;
     bookingEnabled=!!isBookingEnabled;
     available=(categories||[]).filter(category=>allowedCategoryIds.has(category.id));
     grid.replaceChildren();
@@ -63,11 +76,12 @@ export function mountServiceCatalog({ grid, search, selection, onContinue }) {
       card.dataset.service=category.name||"";
       card.dataset.categoryId=category.id;
       card.dataset.slug=category.slug||"";
-      const icon=node("span","tb-service-icon",guide.icon);
-      const title=node("strong","",category.name||guide.title);
-      const description=node("small","",category.description||guide.summary);
-      const footer=node("span","tb-service-card-footer",bookingEnabled?"View service details →":"Currently unavailable");
-      card.append(icon,title,description,footer);
+      card.append(
+        node("span","tb-service-icon",guide.icon),
+        node("strong","",category.name||guide.title),
+        node("small","",category.description||guide.summary),
+        node("span","tb-service-card-footer",bookingEnabled?"View service details →":"Currently unavailable")
+      );
       card.addEventListener("click",()=>{
         currentCategory=category;
         currentGuide=guide;
@@ -78,7 +92,19 @@ export function mountServiceCatalog({ grid, search, selection, onContinue }) {
       });
       grid.append(card);
     });
-    if(selection){
+    if(previouslySelectedId){
+      const stillAvailable=available.find(x=>x.id===previouslySelectedId);
+      if(stillAvailable){
+        currentCategory=stillAvailable;
+        currentGuide=getServiceGuide(stillAvailable);
+        const selectedCard=grid.querySelector('[data-category-id="'+CSS.escape(previouslySelectedId)+'"]');
+        selectedCard?.classList.add("selected");
+        renderDetail(currentCategory,currentGuide);
+      }else{
+        currentCategory=null;currentGuide=null;detail.classList.add("hidden");
+      }
+    }
+    if(selection&&!previouslySelectedId){
       selection.replaceChildren();
       const heading=node("strong","",bookingEnabled?"Choose a service":"Bookings are currently paused");
       const copy=node("span","",bookingEnabled?"Select a service to see its scope, required details and booking steps.":"You can review services, but new booking requests are temporarily paused.");
