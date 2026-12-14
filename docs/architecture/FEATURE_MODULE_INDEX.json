@@ -89,6 +89,17 @@
       "backend": [
         "supabase/functions/saarthi-alert-ingest/index.ts"
       ]
+    },
+    "repository-doctor": {
+      "owner": "Repository-wide static scanner / CI",
+      "paths": [
+        "scripts/taskbuddy-doctor.mjs",
+        "docs/architecture/FEATURE_MODULE_INDEX.json"
+      ],
+      "backend": [
+        "supabase/config.toml",
+        "supabase/functions/taskbuddy-error-ingest/index.ts"
+      ]
     }
   }
 }
