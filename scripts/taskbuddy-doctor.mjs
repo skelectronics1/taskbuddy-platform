@@ -88,6 +88,10 @@ const jsFiles = [
   "apps/customer/diagnostics.js", "apps/partner/diagnostics.js", "apps/founder/diagnostics.js",
   "apps/customer/notifications.js", "apps/partner/notifications.js", "apps/founder/notifications.js",
   "apps/customer/onboarding-ui.js", "apps/partner/onboarding-ui.js", "apps/founder/onboarding-ui.js",
+  "apps/customer/modules/services/service-guides.js", "apps/customer/modules/services/catalog.js",
+  "apps/customer/modules/dashboard/customer-dashboard.js", "apps/customer/modules/booking/booking-validation.js",
+  "apps/customer/modules/booking/booking-start-otp.js", "apps/customer/modules/matching/partner-matching.js",
+  "apps/customer/modules/auth/otp-client.js",
   "apps/founder/admin.js"
 ].filter(exists);
 for (const file of jsFiles) {
@@ -117,10 +121,21 @@ for (const app of ["customer","partner","founder"]) {
   if (exists(os) && exists(ow) && read(os) === read(ow)) ok(app + " onboarding source and web/Android copy match");
   else fail(app + " onboarding source/www copy missing or out of sync");
 }
+const customerModulePairs = [
+  "modules/services/service-guides.js", "modules/services/catalog.js",
+  "modules/dashboard/customer-dashboard.js", "modules/booking/booking-validation.js",
+  "modules/booking/booking-start-otp.js", "modules/matching/partner-matching.js",
+  "modules/auth/otp-client.js", "styles/customer-marketplace.css"
+];
+for (const file of customerModulePairs) {
+  const src="apps/customer/"+file, web="apps/customer/www/"+file;
+  if (exists(src) && exists(web) && read(src)===read(web)) ok("Customer module source and web/Android copy match: "+file);
+  else fail("Customer module source/www copy missing or out of sync: "+file);
+}
 if (exists("apps/founder/admin.js") && exists("apps/founder/www/admin.js") && read("apps/founder/admin.js") === read("apps/founder/www/admin.js")) ok("Founder Admin JS source and web/Android copy match");
 else fail("Founder Admin JS source/www copy missing or out of sync");
-if (read("scripts/write-web-version.mjs").includes('"diagnostics.js"') && read("scripts/write-web-version.mjs").includes('"notifications.js"') && read("scripts/write-web-version.mjs").includes('"onboarding-ui.js"')) ok("Pages builds copy diagnostics, notifications and onboarding modules");
-else fail("Pages builds do not copy all shared runtime modules");
+if (read("scripts/write-web-version.mjs").includes('"diagnostics.js"') && read("scripts/write-web-version.mjs").includes('"notifications.js"') && read("scripts/write-web-version.mjs").includes('"onboarding-ui.js"') && read("scripts/write-web-version.mjs").includes('"modules/services/catalog.js"') && read("scripts/write-web-version.mjs").includes('"styles/customer-marketplace.css"')) ok("Pages and Android builds copy shared runtime and Customer marketplace modules");
+else fail("Pages/Android builds do not copy all shared runtime and Customer marketplace modules");
 for (const app of ["customer","partner"]) {
   const html = read(`apps/${app}/index.html`);
   if (html.includes("initTaskBuddyDiagnostics")) ok(`${app} app initializes central diagnostics`);
@@ -153,7 +168,9 @@ if (faceMigration.includes("partner_live_photos") && faceMigration.includes("par
 else fail("Partner KYC privacy or default face-auth OFF migration is incomplete");
 for (const app of ["customer","partner"]) {
   const html = read("apps/" + app + "/index.html");
-  if (html.includes("signInWithPassword") && html.includes("taskbuddy-phone-otp") && !html.includes("signInWithOAuth") && !html.includes("linkIdentity")) ok(app + " uses email/password login and verified-phone signup only");
+  const authModule = "apps/" + app + "/modules/auth/otp-client.js";
+  const authSource = exists(authModule) ? read(authModule) : html;
+  if (html.includes("signInWithPassword") && authSource.includes("taskbuddy-phone-otp") && !html.includes("signInWithOAuth") && !html.includes("linkIdentity")) ok(app + " uses email/password login and verified-phone signup only");
   else fail(app + " authentication is not fully migrated from Google OAuth");
 }
 const partnerPackage = JSON.parse(read("apps/partner/package.json"));
