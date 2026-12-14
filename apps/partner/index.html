@@ -603,7 +603,6 @@ if(isNativePartnerApp){
     const completeEmailCallback=async(url)=>{
       if(!url||!url.startsWith("taskbuddypartner://auth/callback"))return;
       try{
-        const callbackUrl=new URL(url);
         const {error}=await supabase.auth.exchangeCodeForSession(url);
         if(error)throw error;
         const {data:{session}}=await supabase.auth.getSession();
