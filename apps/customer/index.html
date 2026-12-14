@@ -765,7 +765,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             });
             item.appendChild(startButton);
             const tip=document.createElement("small");tip.className="hint";tip.textContent="Do not share this code before the Partner arrives. It authorizes the work-start transition.";item.appendChild(tip);
-          }}
+          }
           const progress=document.createElement("div");progress.className="tb-booking-progress";
           const stages=["requested","matching","assigned","partner_en_route","in_progress","awaiting_customer_approval","completed"],stageIndex=stages.indexOf(row.booking_status);
           for(let i=0;i<stages.length;i++){const step=document.createElement("span");if(stageIndex>=i)step.className="done";progress.appendChild(step);}
