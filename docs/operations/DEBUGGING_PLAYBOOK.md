@@ -115,3 +115,13 @@ Use the event ID to find the diagnostics row. Correlate the original request wit
 Client telemetry is session-authenticated. Errors before login/signup completion may not be written to the central table; inspect the relevant Supabase function logs for those events. A missing event is not proof that no error occurred.
 
 **Current rollout:** The Supabase diagnostics table and authenticated ingestion function are deployed. App capture and Admin UI are on PR #10 and are not production-live until CI passes and the PR is merged.
+
+## Feature-level fault isolation and direct code lookup
+
+1. From a Diagnostics event, copy the feature key, app/version, error code and request ID (never copy secrets or personal data).
+2. Run `npm run doctor -- --feature <feature-key>`. Doctor prints the owning source and backend paths from `docs/architecture/FEATURE_MODULE_INDEX.json` and checks that each indexed path exists.
+3. Open the indexed path at the stack trace line/column using the exact app version/commit recorded on the event. If the stack is minified or line numbers do not map to source, reproduce against the matching source build; do not guess a line in a newer build.
+4. Make the smallest change in the owning module. Add a targeted regression test and a cross-feature smoke check. Do not refactor unrelated Admin UI or shared code unless the failing contract is proven to be shared.
+5. Optional integrations must be contained at their feature boundary and be independently disableable through existing feature controls where available. Never catch-and-ignore errors that hide a broken core workflow.
+
+**Important:** The feature index and Doctor navigation are implemented, but they do not yet prove every legacy screen is a separate runtime module. Continue extracting modules only in small, tested changes; do not claim full fault isolation until feature-specific failure tests demonstrate it.
