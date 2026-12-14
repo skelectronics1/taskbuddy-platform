@@ -29,7 +29,7 @@ async function refreshAdminLive(event=null){
  // Healthy Realtime carries changes immediately. The 5-second timer is only a
  // fallback while the socket is disconnected; it must not remount the screen.
  if(!event&&adminRealtimeConnected)return;
- if(event?.table){
+ if(event?.table&&event.table!=="initial"){
   const byModule={
    overview:["customer_profiles","partner_profiles","bookings","booking_events","support_tickets","partner_kyc_submissions","partner_identity_verifications","partner_skill_documents","partner_basic_skill_declarations","partner_kyc_review_cases","saarthi_alerts","service_categories","service_areas","admin_audit_log","taskbuddy_finance_ledger","taskbuddy_feature_controls","booking_control_settings","booking_area_controls","booking_area_service_controls"],
    customers:["customer_profiles"],partners:["partner_profiles","partner_kyc_review_cases","partner_kyc_submissions","partner_identity_verifications","partner_skill_documents","partner_basic_skill_declarations","partner_service_areas","partner_service_categories"],
