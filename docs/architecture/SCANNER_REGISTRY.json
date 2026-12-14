@@ -97,9 +97,9 @@
     },
     {
       "id": "watchtower",
-      "name": "Independent Watchtower",
+      "name": "Scheduled Watchtower",
       "status": "implemented",
-      "note": "Scheduled independent GitHub Actions job verifies recent quality/security workflow runs; does not verify live app health.",
+      "note": "Scheduled job inside security.yml verifies recent quality/security workflow runs. Shares the security workflow failure domain and does not verify live app health.",
       "entrypoint": ".github/workflows/security.yml",
       "run": false
     },
