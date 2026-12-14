@@ -93,8 +93,8 @@ function startAdminLiveSync(){
  let channel=supabase.channel("founder-admin-live");
  for(const tableName of tables)channel=channel.on("postgres_changes",{event:"*",schema:"public",table:tableName},refreshAdminLive);
  adminLiveChannel=channel.subscribe(state=>{
-  if(state==="SUBSCRIBED"){moduleStatus.textContent="Realtime connected · All Admin modules auto-refresh.";refreshAdminLive();}
-  else if(state==="CHANNEL_ERROR"||state==="TIMED_OUT")moduleStatus.textContent="Realtime disconnected. Automatic refresh will retry when connection returns.";
+  if(state==="SUBSCRIBED"){adminRealtimeConnected=true;moduleStatus.textContent="Realtime connected · Background updates are active.";refreshAdminLive({table:"initial"});}
+  else if(state==="CHANNEL_ERROR"||state==="TIMED_OUT"||state==="CLOSED"){adminRealtimeConnected=false;moduleStatus.textContent="Realtime disconnected. 5-second fallback sync is active.";}
  });
 }
 window.addEventListener("focus",refreshAdminLive);
