@@ -442,4 +442,6 @@ No SOS/rating tables, storage buckets, policies, or UI were created in this audi
 - Source and web/Android copies were updated to identical blob SHA `6fbcca4823ee39259e25e1a8315d0983663ea2b0`.
 - **Important limitation:** This is an operator-facing correctness hotfix, not a full atomicity fix. Booking mutation and event insert remain separate requests. The durable fix is a server-side transaction/RPC that commits booking update + event/audit together, with role checks and transition validation. That larger correction remains on the remediation list.
 - Branch commit: `87444605a47e64c978e288f0e09c07553141a013`. CI workflows triggered for the PR; their final results must be checked before calling this hotfix validated.
+
+- **Validation update (2026-12-14):** On branch head `b761004f5ba2b31e522b19ff8ec076475712f4e7`, TaskBuddy Doctor, all three static web bundle builds, npm high/critical dependency audit, Gitleaks secret scan, and PostgreSQL 17 privilege regression passed in GitHub Actions. CodeQL analysis and Android APK builds were still running when this entry was updated. This is static/build validation, not a live booking transaction/E2E test.
 - No production app, live database, or deployed function was changed.
