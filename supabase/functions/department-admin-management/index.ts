@@ -6,6 +6,7 @@ const ORIGINS = new Set([
   "https://taskbuddy-customer.pages.dev",
   "https://taskbuddy-partner.pages.dev",
   "https://taskbuddy-platform.pages.dev",
+  "https://localhost",
   "capacitor://localhost",
   "http://localhost",
 ]);

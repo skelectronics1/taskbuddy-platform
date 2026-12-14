@@ -5,13 +5,15 @@ const config: CapacitorConfig = {
   appName: 'TaskBuddy',
   webDir: 'www',
   plugins: {
-    SocialLogin: {
-      providers: { google: true, facebook: false, apple: false, twitter: false },
-      logLevel: 1
-    },
     CapacitorUpdater: {
+      version: '0.1.24',
       updateUrl: 'https://pmfsdxdtaeoahibvcqnx.supabase.co/functions/v1/taskbuddy-ota-update',
+      statsUrl: 'https://pmfsdxdtaeoahibvcqnx.supabase.co/functions/v1/taskbuddy-ota-update',
       autoUpdate: 'atBackground',
+      appReadyTimeout: 10000,
+      autoDeleteFailed: true,
+      autoDeletePrevious: false,
+      resetWhenUpdate: true,
       allowModifyUrl: false
     }
   }

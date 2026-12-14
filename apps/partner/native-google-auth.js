@@ -7,7 +7,7 @@ export async function getTaskBuddyGoogleCredential(){
  if(!GOOGLE_WEB_CLIENT_ID||GOOGLE_WEB_CLIENT_ID.startsWith("__"))throw new Error("Google Sign-In setup is incomplete. Configure the Google Web Client ID.");
  if(!initialization)initialization=SocialLogin.initialize({google:{webClientId:GOOGLE_WEB_CLIENT_ID,mode:"online"}});
  await initialization;const rawNonce=makeNonce();const nonceDigest=await sha256Hex(rawNonce);
- const response=await SocialLogin.login({provider:"google",options:{scopes:["email","profile"],nonce:nonceDigest,style:"standard"}});
+ const response=await SocialLogin.login({provider:"google",options:{scopes:["email","profile"],nonce:nonceDigest,style:"standard",filterByAuthorizedAccounts:false}});
  const result=response?.result;if(result?.responseType!=="online"||!result?.idToken)throw new Error("Google did not return a secure ID token. Please retry.");
  return {idToken:result.idToken,accessToken:result.accessToken||undefined,nonce:rawNonce};
 }

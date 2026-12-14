@@ -1,28 +1,28 @@
 {
   "product": "TaskBuddy",
-  "releaseChannel": "preview",
+  "releaseChannel": "testing",
   "backend": {
     "provider": "Supabase",
     "projectRef": "pmfsdxdtaeoahibvcqnx"
   },
   "apps": {
     "customer": {
-      "version": "0.1.17",
-      "versionCode": 18,
+      "version": "0.1.24",
+      "versionCode": 25,
       "platform": "Android",
-      "releaseNotes": "Fix native Google account authorization bundle loading in the Android app."
+      "releaseNotes": "Customer v0.1.24: OTA auto-apply disabled to prevent stale bundle rollback; native APK is authoritative."
     },
     "partner": {
-      "version": "0.1.19",
-      "versionCode": 20,
+      "version": "0.1.27",
+      "versionCode": 28,
       "platform": "Android",
-      "releaseNotes": "New TaskBuddy brand identity, secure account directory integration and partner experience refresh."
+      "releaseNotes": "Partner v0.1.27: OTA auto-apply disabled to prevent stale bundle rollback; native APK is authoritative."
     },
     "founderAdmin": {
-      "version": "0.2.21",
-      "versionCode": 22,
+      "version": "0.2.25",
+      "versionCode": 26,
       "platform": "Android",
-      "releaseNotes": "Founder-gated service and area activation controls, daily booking limits, launch readiness and coverage checks."
+      "releaseNotes": "Founder/Admin v0.2.25: OTA auto-apply disabled to prevent stale bundle rollback; native APK is authoritative."
     },
     "adminWebsite": {
       "version": "0.1.0",
