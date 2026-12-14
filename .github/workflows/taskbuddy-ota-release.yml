@@ -8,6 +8,7 @@ on:
       - 'apps/partner/**'
       - 'apps/founder/**'
       - 'apps/app-versions.json'
+      - 'scripts/write-web-version.mjs'
       - '.github/workflows/taskbuddy-ota-release.yml'
   workflow_dispatch:
 
@@ -33,24 +34,13 @@ jobs:
       - name: Install pinned workspace dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Prepare all three web bundles
+      - name: Build all three shared web bundles
         run: |
           set -euo pipefail
-          mkdir -p apps/customer/www apps/partner/www apps/founder/www
-          cp apps/customer/index.html apps/customer/www/index.html
-          cp apps/customer/saarthi-widget.js apps/customer/www/saarthi-widget.js
-          cp apps/customer/customer-workspace.js apps/customer/www/customer-workspace.js
-          cp apps/customer/notifications.js apps/customer/www/notifications.js
-          cp apps/partner/index.html apps/partner/www/index.html
-          cp apps/partner/saarthi-widget.js apps/partner/www/saarthi-widget.js
-          cp apps/partner/notifications.js apps/partner/www/notifications.js
-          cp apps/founder/index.html apps/founder/www/index.html
-          cp apps/founder/admin.js apps/founder/www/admin.js
-          cp apps/founder/booking-controls.js apps/founder/www/booking-controls.js
-          cp apps/founder/saarthi-widget.js apps/founder/www/saarthi-widget.js
-          cp apps/founder/notifications.js apps/founder/www/notifications.js
           for APP in customer partner founder; do
+            node scripts/write-web-version.mjs "$APP"
             grep -Fq 'notifyAppReady()' "apps/$APP/www/index.html" || { echo "Missing notifyAppReady() in $APP bundle"; exit 1; }
+            test -s "apps/$APP/www/onboarding-ui.js"
           done
 
       - name: Create Capgo-compatible OTA archives and checksums
