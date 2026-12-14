@@ -131,9 +131,18 @@ begin
       'created_at', v_row.created_at);
   end if;
 
+  if exists (
+    select 1 from public.booking_otp_challenges
+     where booking_id=p_booking_id and stage=p_stage
+       and partner_user_id=b.partner_user_id
+       and consumed_at is not null and verified_at is null and attempts >= 5
+  ) then
+    raise exception 'BOOKING_OTP_ATTEMPTS_EXCEEDED';
+  end if;
+
   v_code := private.taskbuddy_booking_otp_new_code();
   v_hash := extensions.digest(
-    convert_to(p_booking_id::text || ':' || p_stage || ':' || b.customer_user_id::text || ':' || b.partner_user_id::text || ':' || v_code, 'UTF8'),
+    convert_to(v_key || ':' || p_booking_id::text || ':' || p_stage || ':' || b.customer_user_id::text || ':' || b.partner_user_id::text || ':' || v_code, 'UTF8'),
     'sha256'
   );
 
@@ -176,6 +185,15 @@ begin
     update public.booking_otp_challenges
        set consumed_at = coalesce(consumed_at, now())
      where booking_id = new.id and consumed_at is null;
+    if tg_op = 'UPDATE' and old.booking_status = 'in_progress'
+       and new.booking_status = 'completed' then
+      select slug into v_slug from public.service_categories where id = new.service_category_id;
+      if v_slug = 'bike-ride' then
+        insert into public.booking_events(booking_id, actor_user_id, actor_role, event_type, details)
+        values(new.id, coalesce(auth.uid(), new.partner_user_id), 'partner', 'ride_completed',
+          jsonb_build_object('completion_method','verified_ride_start_otp','completion_otp_required',false));
+      end if;
+    end if;
     return new;
   end if;
 
@@ -232,6 +250,35 @@ begin
     'code', extensions.pgp_sym_decrypt(c.code_ciphertext, v_key));
 end;
 $$;
+
+create or replace function public.taskbuddy_booking_otp_customer_status(
+  p_booking_id uuid, p_customer_user_id uuid, p_stage text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  b record;
+  v_verified boolean;
+begin
+  select id, customer_user_id, partner_user_id, booking_status
+    into b from public.bookings where id=p_booking_id;
+  if not found or b.customer_user_id <> p_customer_user_id then
+    raise exception 'BOOKING_OTP_CUSTOMER_FORBIDDEN';
+  end if;
+  select exists(
+    select 1 from public.booking_otp_challenges
+     where booking_id=p_booking_id and stage=p_stage
+       and customer_user_id=p_customer_user_id
+       and partner_user_id=b.partner_user_id
+       and verified_at is not null
+  ) into v_verified;
+  return jsonb_build_object('success',true,'stage',p_stage,'verified',v_verified,
+    'booking_status',b.booking_status);
+end;
+$;
 
 create or replace function public.taskbuddy_booking_otp_generate_completion(
   p_booking_id uuid, p_customer_user_id uuid
@@ -307,8 +354,9 @@ begin
   if not found then raise exception 'BOOKING_OTP_NOT_FOUND'; end if;
   if c.attempts >= 5 then raise exception 'BOOKING_OTP_ATTEMPTS_EXCEEDED'; end if;
 
+  v_key := private.taskbuddy_booking_otp_key();
   v_expected := extensions.digest(
-    convert_to(p_booking_id::text || ':' || p_stage || ':' || b.customer_user_id::text || ':' || p_partner_user_id::text || ':' || p_code, 'UTF8'),
+    convert_to(v_key || ':' || p_booking_id::text || ':' || p_stage || ':' || b.customer_user_id::text || ':' || p_partner_user_id::text || ':' || p_code, 'UTF8'),
     'sha256'
   );
   if c.code_hash <> v_expected then
@@ -374,6 +422,49 @@ begin
 end;
 $$;
 
+create or replace function private.require_booking_completion_otp()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_slug text;
+begin
+  if coalesce(auth.jwt()->>'role','') = 'service_role' then
+    return new;
+  end if;
+  if (select public.taskbuddy_app_role()) = 'partner'
+     and old.partner_user_id = (select auth.uid())
+     and old.booking_status = 'in_progress'
+     and new.booking_status = 'completed' then
+    select slug into v_slug from public.service_categories where id=old.service_category_id;
+    if v_slug = 'bike-ride' and exists (
+      select 1 from public.booking_otp_challenges
+       where booking_id=old.id and stage='ride_start'
+         and partner_user_id=old.partner_user_id and verified_at is not null
+    ) then
+      return new;
+    end if;
+    raise exception using errcode='42501',
+      message='BOOKING_COMPLETION_OTP_REQUIRED: Verify the Customer completion code before completing this booking.';
+  end if;
+  if (select public.taskbuddy_app_role()) = 'partner'
+     and old.partner_user_id = (select auth.uid())
+     and old.booking_status = 'awaiting_customer_approval'
+     and new.booking_status = 'completed' then
+    raise exception using errcode='42501',
+      message='BOOKING_COMPLETION_OTP_REQUIRED: Verify the Customer completion code before completing this booking.';
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists enforce_booking_completion_otp on public.bookings;
+create trigger enforce_booking_completion_otp
+before update of booking_status on public.bookings
+for each row execute function private.require_booking_completion_otp();
+
 -- Direct Partner work-start updates require a previously verified Arrival OTP.
 create or replace function private.require_booking_start_otp()
 returns trigger
@@ -414,11 +505,14 @@ revoke all on function private.taskbuddy_booking_otp_new_code() from public, ano
 revoke all on function private.taskbuddy_create_booking_otp(uuid,text) from public, anon, authenticated;
 revoke all on function private.taskbuddy_booking_otp_booking_trigger() from public, anon, authenticated;
 revoke all on function private.require_booking_start_otp() from public, anon, authenticated;
+revoke all on function private.require_booking_completion_otp() from public, anon, authenticated;
 revoke all on function public.taskbuddy_booking_otp_customer_code(uuid,text,uuid) from public, anon, authenticated;
+revoke all on function public.taskbuddy_booking_otp_customer_status(uuid,uuid,text) from public, anon, authenticated;
 revoke all on function public.taskbuddy_booking_otp_generate_completion(uuid,uuid) from public, anon, authenticated;
 revoke all on function public.taskbuddy_booking_otp_verify(uuid,text,uuid,text) from public, anon, authenticated;
 revoke all on function public.taskbuddy_booking_otp_partner_status(uuid,uuid) from public, anon, authenticated;
 grant execute on function public.taskbuddy_booking_otp_customer_code(uuid,text,uuid) to service_role;
+grant execute on function public.taskbuddy_booking_otp_customer_status(uuid,uuid,text) to service_role;
 grant execute on function public.taskbuddy_booking_otp_generate_completion(uuid,uuid) to service_role;
 grant execute on function public.taskbuddy_booking_otp_verify(uuid,text,uuid,text) to service_role;
 grant execute on function public.taskbuddy_booking_otp_partner_status(uuid,uuid) to service_role;
