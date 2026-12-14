@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "description": "Canonical registry for TaskBuddy scanners. Only implemented entries with run=true are locally runnable; CI/external and planned coverage are reported separately.",
+  "version": 3,
+  "description": "Canonical scanner registry. Implemented local runners are executable; CI/external and planned integrations remain separately identified.",
   "scanners": [
     {
       "id": "repository-doctor",
@@ -123,19 +123,21 @@
       "id": "ui-device-e2e",
       "name": "Screen / Button / Navigation / Device E2E",
       "status": "planned",
-      "note": "Requires instrumented Android emulator/device test suite and stable test accounts."
+      "note": "Not implemented: requires instrumented Android emulator/device suite, stable non-production accounts and deterministic test data."
     },
     {
       "id": "performance-load",
       "name": "Performance / Load / Stress",
       "status": "planned",
-      "note": "Requires benchmark baselines and controlled test environment."
+      "note": "Guarded bounded HTTPS GET benchmark runner is prepared. Activation requires dedicated staging target and explicit TASKBUDDY_LOAD_TEST_APPROVED=true; full stress testing remains pending.",
+      "entrypoint": "scripts/taskbuddy-performance-load.mjs"
     },
     {
       "id": "upload-malware-quarantine",
       "name": "Uploaded File Malware Quarantine",
       "status": "planned",
-      "note": "Requires private quarantine, server-side scanner worker and safe promotion lifecycle."
+      "note": "ClamAV staged-directory scanner is prepared. Production Storage quarantine, audited promotion/rejection lifecycle and service worker remain pending.",
+      "entrypoint": "scripts/taskbuddy-upload-malware-quarantine-scan.mjs"
     },
     {
       "id": "watchtower",
@@ -149,7 +151,8 @@
       "id": "external-sentinel",
       "name": "External Sentinel",
       "status": "planned",
-      "note": "Independent external monitor and alternate alert route not yet deployed; remains unavailable in Admin."
+      "note": "Bounded HTTPS endpoint monitor runner is prepared. Activation requires TASKBUDDY_SENTINEL_URLS, independent scheduler and alternate alert route.",
+      "entrypoint": "scripts/taskbuddy-external-sentinel.mjs"
     },
     {
       "id": "admin-command-center",
