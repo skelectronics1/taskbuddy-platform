@@ -133,3 +133,12 @@ Client telemetry is session-authenticated. Errors before login/signup completion
 - Runtime diagnostics in Customer, Partner and Founder/Admin capture unhandled browser errors, unhandled promise rejections, selected HTTP failures and rejected network fetches. Events include feature/screen, app version, request ID and redacted stack details; the central Edge Function verifies the signed-in user and app-role match before storing the event.
 - A failed request to the diagnostics endpoint itself is not recursively reported. A browser error occurring before a user session exists may not be accepted by the authenticated ingest endpoint. Provider-side logs, build/CI scans and device tests remain separate required sources.
 - Doctor is a static repository scanner, not a live production health probe. It cannot guarantee that every runtime, database, provider, Android-device or browser error is captured. Verify those separately; never claim full coverage from a green static scan alone.
+
+
+## Extended quality scanners (testing branch)
+
+Run `npm run quality:scan` for local import resolution, local HTML script/stylesheet references, feature-index ownership paths, and empty/duplicate-version SQL migration hygiene. Run `npm run doctor` for repository consistency and JavaScript syntax checks. The GitHub Actions **TaskBuddy extended quality gates** workflow additionally runs all three web builds and Deno type-checks every Supabase Edge Function entry point. The existing **Security checks** workflow runs CodeQL, Gitleaks and npm dependency audit.
+
+When a gate fails, start with the exact failing file and line in the workflow log. Use `npm run doctor -- --feature <feature-key>` to locate the feature's owner paths. Fix only that module or a proven shared contract, then rerun the targeted check plus all app builds and relevant regression tests. Full scope, limitations and safe boundaries are documented in `docs/architecture/QUALITY_GATES.md`.
+
+These are detection gates, not automatic repair tools. The migration hygiene scan does not parse SQL semantics or apply migrations. Deno type-checking does not prove live Supabase/provider behavior. No green scanner authorizes merge, production deployment or live database changes.
