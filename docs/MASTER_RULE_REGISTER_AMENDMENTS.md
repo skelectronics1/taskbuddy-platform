@@ -670,4 +670,4 @@ ClamAV currently scans tracked source files and generated Android APK artifacts 
 
 **Initial register:** GAP-001 through GAP-012 are recorded in `docs/ERROR_GAP_REGISTER.md`. These include the Customer demo/OTP dashboard blocker, runtime Approval Engine, Admin Scanner Command Center, independent External Sentinel, Android UI E2E, performance/Speed Booster, upload malware quarantine, payment/RLS policy review, production OTP provider integration, Android artifact verification, Watchtower live-app health coverage and payment-provider E2E.
 
-**Status:** Tracking process and initial inventory recorded. Automated register integrity validation is the next implementation step; no item is considered resolved merely because it has been documented.
+**Status:** Detailed register and automated integrity scanner are implemented on the branch. Unit tests and CI execution are pending verification. No item is considered resolved merely because it has been documented.
