@@ -30,17 +30,17 @@ const required = [
   "supabase/migrations/20261213140000_taskbuddy_role_specific_welcome_timestamps.sql",
   "apps/app-versions.json", "CHANGELOG.md", "docs/architecture/CONNECTION_MAP.md",
   "docs/operations/DEBUGGING_PLAYBOOK.md",
-  "apps/customer/diagnostics.js", "apps/partner/diagnostics.js", "apps/founder/diagnostics.js",
+  "apps/customer/shared/diagnostics.js", "apps/partner/diagnostics.js", "apps/founder/diagnostics.js",
   "supabase/functions/taskbuddy-error-ingest/index.ts",
   "supabase/functions/taskbuddy-phone-otp/index.ts",
   "supabase/functions/saarthi-chat/index.ts",
   "supabase/migrations/20261212231020_taskbuddy_central_error_diagnostics.sql",
   "apps/founder/www/admin.js", "apps/founder/www/booking-controls.js",
-  "apps/customer/notifications.js", "apps/partner/notifications.js", "apps/founder/notifications.js",
-  "apps/customer/onboarding-ui.js", "apps/partner/onboarding-ui.js", "apps/founder/onboarding-ui.js",
-  "apps/customer/www/onboarding-ui.js", "apps/partner/www/onboarding-ui.js", "apps/founder/www/onboarding-ui.js",
-  "apps/customer/www/notifications.js", "apps/partner/www/notifications.js", "apps/founder/www/notifications.js",
-  "apps/customer/www/saarthi-widget.js", "apps/partner/www/saarthi-widget.js", "apps/founder/www/saarthi-widget.js"
+  "apps/customer/features/notifications/notifications.js", "apps/partner/notifications.js", "apps/founder/notifications.js",
+  "apps/customer/features/auth/onboarding-ui.js", "apps/customer/features/profile/customer-workspace.js", "apps/customer/features/dashboard/dashboard.js", "apps/customer/features/dashboard/dashboard.css", "apps/customer/shared/styles/tokens.css", "apps/partner/onboarding-ui.js", "apps/founder/onboarding-ui.js",
+  "apps/customer/www/features/auth/onboarding-ui.js", "apps/partner/www/onboarding-ui.js", "apps/founder/www/onboarding-ui.js",
+  "apps/customer/www/features/notifications/notifications.js", "apps/partner/www/notifications.js", "apps/founder/www/notifications.js",
+  "apps/customer/www/features/assistant/saarthi-widget.js", "apps/customer/www/features/profile/customer-workspace.js", "apps/customer/www/features/dashboard/dashboard.js", "apps/customer/www/features/dashboard/dashboard.css", "apps/customer/www/shared/styles/tokens.css", "apps/partner/www/saarthi-widget.js", "apps/founder/www/saarthi-widget.js"
 ];
 for (const p of required) exists(p) ? ok(`file exists: ${p}`) : fail(`missing required file: ${p}`);
 
@@ -61,8 +61,8 @@ if (versions) {
 }
 
 for (const name of ["customer","partner","founder"]) {
-  const src = `apps/${name}/saarthi-widget.js`;
-  const www = `apps/${name}/www/saarthi-widget.js`;
+  const src = name === "customer" ? "apps/customer/features/assistant/saarthi-widget.js" : `apps/${name}/saarthi-widget.js`;
+  const www = name === "customer" ? "apps/customer/www/features/assistant/saarthi-widget.js" : `apps/${name}/www/saarthi-widget.js`;
   if (exists(src) && exists(www) && read(src) === read(www)) ok(`${name} SAARTHI source and Android www copy match`);
   else fail(`${name} SAARTHI source/www copy missing or out of sync; run the app's documented sync process`);
 }
@@ -84,10 +84,11 @@ for (const fn of ["bootstrap-founder-admin","saarthi-chat","saarthi-alert-ingest
 }
 
 const jsFiles = [
-  "apps/customer/saarthi-widget.js", "apps/partner/saarthi-widget.js", "apps/founder/saarthi-widget.js",
-  "apps/customer/diagnostics.js", "apps/partner/diagnostics.js", "apps/founder/diagnostics.js",
-  "apps/customer/notifications.js", "apps/partner/notifications.js", "apps/founder/notifications.js",
-  "apps/customer/onboarding-ui.js", "apps/partner/onboarding-ui.js", "apps/founder/onboarding-ui.js",
+  "apps/customer/features/assistant/saarthi-widget.js", "apps/partner/saarthi-widget.js", "apps/founder/saarthi-widget.js",
+  "apps/customer/shared/diagnostics.js", "apps/partner/diagnostics.js", "apps/founder/diagnostics.js",
+  "apps/customer/features/notifications/notifications.js", "apps/partner/notifications.js", "apps/founder/notifications.js",
+  "apps/customer/features/auth/onboarding-ui.js", "apps/partner/onboarding-ui.js", "apps/founder/onboarding-ui.js",
+  "apps/customer/features/profile/customer-workspace.js", "apps/customer/features/dashboard/dashboard.js",
   "apps/founder/admin.js"
 ].filter(exists);
 for (const file of jsFiles) {
@@ -100,26 +101,31 @@ for (const app of ["customer","partner","founder"]) {
   const indexSource = `apps/${app}/index.html`, indexWeb = `apps/${app}/www/index.html`;
   if (exists(indexSource) && exists(indexWeb) && read(indexSource) === read(indexWeb)) ok(`${app} source and web/Android entry points match`);
   else fail(`${app} source/www entry point missing or out of sync`);
-  const source = `apps/${app}/diagnostics.js`, web = `apps/${app}/www/diagnostics.js`;
-  if (exists(source) && exists(web) && read(source) === read(web)) ok(`${app} diagnostics source and web/Android copy match`);
-  else fail(`${app} diagnostics source/www copy missing or out of sync`);
-  const ns = `apps/${app}/notifications.js`, nw = `apps/${app}/www/notifications.js`;
-  if (exists(ns) && exists(nw) && read(ns) === read(nw)) ok(`${app} notifications source and web/Android copy match`);
-  else fail(`${app} notifications source/www copy missing or out of sync`);
-  const ss = "apps/" + app + "/saarthi-widget.js", sw = "apps/" + app + "/www/saarthi-widget.js";
-  if (exists(ss) && exists(sw) && read(ss) === read(sw)) ok(app + " SAARTHI source and web/Android copy match");
-  else fail(app + " SAARTHI source/www copy missing or out of sync");
-  const saarthi = read(ss);
+  const modulePaths = app === "customer" ? {
+    diagnostics: ["apps/customer/shared/diagnostics.js","apps/customer/www/shared/diagnostics.js"],
+    notifications: ["apps/customer/features/notifications/notifications.js","apps/customer/www/features/notifications/notifications.js"],
+    saarthi: ["apps/customer/features/assistant/saarthi-widget.js","apps/customer/www/features/assistant/saarthi-widget.js"],
+    onboarding: ["apps/customer/features/auth/onboarding-ui.js","apps/customer/www/features/auth/onboarding-ui.js"]
+  } : {
+    diagnostics: [`apps/${app}/diagnostics.js`,`apps/${app}/www/diagnostics.js`],
+    notifications: [`apps/${app}/notifications.js`,`apps/${app}/www/notifications.js`],
+    saarthi: [`apps/${app}/saarthi-widget.js`,`apps/${app}/www/saarthi-widget.js`],
+    onboarding: [`apps/${app}/onboarding-ui.js`,`apps/${app}/www/onboarding-ui.js`]
+  };
+  for (const [feature, [source, web]] of Object.entries(modulePaths)) {
+    if (exists(source) && exists(web) && read(source) === read(web)) ok(`${app} ${feature} source and web/Android copy match`);
+    else fail(`${app} ${feature} source/www copy missing or out of sync`);
+  }
+  const saarthi = read(modulePaths.saarthi[0]);
   const hasHindiSaarthi = [...saarthi].some(ch => { const cp = ch.codePointAt(0); return cp >= 0x0900 && cp <= 0x097f; });
   if (!hasHindiSaarthi) ok(app + " SAARTHI interface is English");
   else fail(app + " SAARTHI interface contains Hindi text");
-  const os = "apps/" + app + "/onboarding-ui.js", ow = "apps/" + app + "/www/onboarding-ui.js";
-  if (exists(os) && exists(ow) && read(os) === read(ow)) ok(app + " onboarding source and web/Android copy match");
-  else fail(app + " onboarding source/www copy missing or out of sync");
+  const [os, ow] = modulePaths.onboarding;
+
 }
 if (exists("apps/founder/admin.js") && exists("apps/founder/www/admin.js") && read("apps/founder/admin.js") === read("apps/founder/www/admin.js")) ok("Founder Admin JS source and web/Android copy match");
 else fail("Founder Admin JS source/www copy missing or out of sync");
-if (read("scripts/write-web-version.mjs").includes('"diagnostics.js"') && read("scripts/write-web-version.mjs").includes('"notifications.js"') && read("scripts/write-web-version.mjs").includes('"onboarding-ui.js"')) ok("Pages builds copy diagnostics, notifications and onboarding modules");
+if (read("scripts/write-web-version.mjs").includes('"shared/diagnostics.js"') && read("scripts/write-web-version.mjs").includes('"features/notifications/notifications.js"') && read("scripts/write-web-version.mjs").includes('"features/auth/onboarding-ui.js"')) ok("Pages builds copy organized Customer runtime modules");
 else fail("Pages builds do not copy all shared runtime modules");
 for (const app of ["customer","partner"]) {
   const html = read(`apps/${app}/index.html`);
@@ -181,7 +187,7 @@ for (const app of ["customer","partner","founder"]) {
   const hasHindi = [...interfaceHtml].some(ch => { const cp = ch.codePointAt(0); return cp >= 0x0900 && cp <= 0x097f; });
   if (html.includes('lang="en"') && !hasHindi) ok(app + " source interface is English");
   else fail(app + " source interface contains non-English text or missing English document language");
-  if (app !== "customer" || (read("apps/customer/onboarding-ui.js").includes("function languagePicker") && html.includes("tb-language-selected") && html.includes("taskbuddy:language-selected"))) ok("Customer first-launch language selection is wired to the shared preference table");
+  if (app !== "customer" || (read("apps/customer/features/auth/onboarding-ui.js").includes("function languagePicker") && html.includes("tb-language-selected") && html.includes("taskbuddy:language-selected"))) ok("Customer first-launch language selection is wired to the shared preference table");
   else fail("Customer first-launch language selection is missing");
   const scripts = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)];
   for (let i=0;i<scripts.length;i++) {
