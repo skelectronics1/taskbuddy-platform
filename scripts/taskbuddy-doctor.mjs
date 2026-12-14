@@ -16,6 +16,35 @@ const warn = (m) => { warned++; console.warn(`[WARN] ${m}`); };
 const exists = (p) => fs.existsSync(path.join(root, p));
 const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
 
+const featureIndexPath = "docs/architecture/FEATURE_MODULE_INDEX.json";
+const featureIndex = exists(featureIndexPath) ? JSON.parse(read(featureIndexPath)) : null;
+const featureArg = process.argv.indexOf("--feature");
+const requestedFeature = featureArg >= 0 ? process.argv[featureArg + 1] : null;
+if (featureIndex?.features) {
+  ok("Feature ownership index is valid JSON");
+  for (const [key, entry] of Object.entries(featureIndex.features)) {
+    for (const file of [...(entry.paths || []), ...(entry.backend || [])]) {
+      if (file.startsWith("/") || file.split("/").includes("..")) fail("Unsafe feature-index path: " + file);
+      else if (!exists(file)) fail("Feature index points to missing file (" + key + "): " + file);
+    }
+  }
+  if (requestedFeature) {
+    const entry = featureIndex.features[requestedFeature];
+    if (!entry) {
+      fail("Unknown feature key: " + requestedFeature + ". Known keys: " + Object.keys(featureIndex.features).join(", "));
+    } else {
+      console.log("\\nFeature Doctor — " + requestedFeature + " (" + entry.owner + ")");
+      console.log("Owning source files:");
+      for (const file of entry.paths || []) console.log("  -> " + file);
+      console.log("Backend / database files:");
+      for (const file of entry.backend || []) console.log("  -> " + file);
+      console.log("Use the stack trace line/column from the same app version to open the exact failing location.");
+    }
+  }
+} else {
+  fail("Feature ownership index is missing or invalid: " + featureIndexPath);
+}
+
 console.log("TaskBuddy Doctor — read-only repository checks");
 console.log("Scope: source/config consistency only; not a live Supabase or device test.\n");
 
@@ -30,6 +59,7 @@ const required = [
   "supabase/migrations/20261213140000_taskbuddy_role_specific_welcome_timestamps.sql",
   "supabase/migrations/20261214103000_enforce_booking_start_otp_for_partner.sql",
   "apps/app-versions.json", "CHANGELOG.md", "docs/architecture/CONNECTION_MAP.md",
+  "docs/architecture/FEATURE_MODULE_INDEX.json", "docs/architecture/MODULE_ISOLATION_STANDARD.md",
   "docs/operations/DEBUGGING_PLAYBOOK.md",
   "apps/customer/diagnostics.js", "apps/partner/diagnostics.js", "apps/founder/diagnostics.js",
   "supabase/functions/taskbuddy-error-ingest/index.ts",
