@@ -116,6 +116,7 @@ declare
   b record;
   v_code text;
   v_key text;
+  v_hmac_key bytea;
   v_hash bytea;
   v_row public.booking_otp_challenges%rowtype;
 begin
@@ -156,6 +157,7 @@ begin
   if v_key is null or length(v_key) < 32 then
     raise exception 'BOOKING_OTP_ENCRYPTION_NOT_CONFIGURED';
   end if;
+  v_hmac_key := extensions.digest(convert_to(v_key || ':booking-otp-hmac','UTF8'),'sha256');
 
   if found then
     return jsonb_build_object('success', true, 'stage', p_stage,
@@ -175,7 +177,7 @@ begin
   v_code := private.taskbuddy_booking_otp_new_code();
   v_hash := extensions.hmac(
     convert_to(p_booking_id::text || ':' || p_stage || ':' || b.customer_user_id::text || ':' || b.partner_user_id::text || ':' || v_code, 'UTF8'),
-    convert_to(v_key, 'UTF8'),
+    v_hmac_key,
     'sha256'
   );
 
@@ -388,6 +390,7 @@ declare
   c public.booking_otp_challenges%rowtype;
   v_expected bytea;
   v_key text;
+  v_hmac_key bytea;
   v_next_status text;
   v_event text;
 begin
@@ -436,9 +439,10 @@ begin
   if c.attempts >= 5 then raise exception 'BOOKING_OTP_ATTEMPTS_EXCEEDED'; end if;
 
   v_key := private.taskbuddy_booking_otp_key();
+  v_hmac_key := extensions.digest(convert_to(v_key || ':booking-otp-hmac','UTF8'),'sha256');
   v_expected := extensions.hmac(
     convert_to(p_booking_id::text || ':' || p_stage || ':' || b.customer_user_id::text || ':' || p_partner_user_id::text || ':' || p_code, 'UTF8'),
-    convert_to(v_key, 'UTF8'),
+    v_hmac_key,
     'sha256'
   );
   if c.code_hash <> v_expected then
