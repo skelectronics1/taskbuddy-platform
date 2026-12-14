@@ -104,7 +104,14 @@ Deno.serve(async (req: Request) => {
       }));
       return json({ success: true, configured: true, branch: REF, workflows }, 200, origin);
     }
+    async function hasActiveRun(file: string) {
+      const result = await github(token, "/actions/workflows/" + file + "/runs?branch=" + REF + "&per_page=20");
+      return (result.workflow_runs ?? []).some((run: any) => ["queued", "in_progress", "waiting", "requested"].includes(String(run.status)));
+    }
     if (action === "run_all") {
+      const files = Object.values(WORKFLOWS);
+      const active = (await Promise.all(files.map(async file => await hasActiveRun(file) ? file : null))).filter(Boolean);
+      if (active.length) return json({ error: "One or more scanner workflows are already running. Refresh status before starting another run.", active_workflows: active }, 409, origin);
       const dispatched: string[] = [];
       for (const file of Object.values(WORKFLOWS)) {
         await github(token, "/actions/workflows/" + file + "/dispatches", "POST");
@@ -117,6 +124,7 @@ Deno.serve(async (req: Request) => {
       const key = SCANNER_WORKFLOW[scannerId];
       if (!key) return json({ error: "This scanner is not individually runnable from Admin yet.", scanner_id: scannerId }, 400, origin);
       const file = WORKFLOWS[key];
+      if (await hasActiveRun(file)) return json({ error: "This scanner workflow is already running. Refresh status before retrying.", scanner_id: scannerId, workflow: file }, 409, origin);
       await github(token, "/actions/workflows/" + file + "/dispatches", "POST");
       return json({ success: true, message: "Scanner workflow queued.", scanner_id: scannerId, workflow: file, branch: REF }, 200, origin);
     }
@@ -125,7 +133,7 @@ Deno.serve(async (req: Request) => {
       if (!Number.isSafeInteger(runId) || runId <= 0) return json({ error: "Invalid workflow run ID." }, 400, origin);
       const run = await github(token, "/actions/runs/" + runId);
       const allowedPaths = new Set(Object.values(WORKFLOWS).map(file => ".github/workflows/" + file));
-      if (!allowedPaths.has(String(run.path ?? "")) || !String(run.head_branch ?? "").startsWith("rules-alignment-implementation")) {
+      if (!allowedPaths.has(String(run.path ?? "")) || String(run.head_branch ?? "") !== REF) {
         return json({ error: "This run is outside the approved TaskBuddy scanner branch/workflows." }, 403, origin);
       }
       const response = await fetch("https://api.github.com/repos/" + OWNER + "/" + REPO + "/actions/runs/" + runId + "/cancel", {
