@@ -258,7 +258,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   b record;
   v_verified boolean;
