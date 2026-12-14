@@ -194,7 +194,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   if old.partner_user_id is not null
      and new.partner_user_id is distinct from old.partner_user_id
@@ -204,7 +204,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists reset_booking_stage_on_partner_reassignment on public.bookings;
 create trigger reset_booking_stage_on_partner_reassignment
