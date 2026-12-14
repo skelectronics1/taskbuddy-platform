@@ -54,3 +54,7 @@ The first CI scan identified three pre-existing duplicate filename-version pairs
 - CI alerts are GitHub issues/notifications, not SMS or WhatsApp. Closed-app Android push delivery still depends on a separately configured push provider and device permissions.
 - Trivy checks known vulnerabilities, misconfigurations and secrets; ClamAV scans tracked repository files and each generated Customer/Partner/Founder debug APK for known malware signatures. Neither is a complete endpoint antivirus or a guarantee against zero-day malware. Generated APKs and uploaded customer/partner files require their own artifact/upload scanning gates before release or processing.
 - To enable the live SQL CI scan, add the database connection string as a masked GitHub Actions secret named `SUPABASE_DB_URL`. Never commit a database URL, password, service-role key or access token.
+
+
+### Not yet covered: uploaded customer/partner files
+ClamAV currently scans repository files and generated Android APKs in CI. It does **not** yet scan files uploaded into Supabase Storage (KYC documents, photos, audio or PDFs). That requires a server-side quarantine-and-scan worker: uploads remain private/quarantined, a malware scanner checks the object, and only clean files are promoted for normal processing. Do not process unscanned uploads as trusted. This worker is pending a cost/hosting decision and a safe Storage lifecycle design; no paid scanner or new server has been enabled.
