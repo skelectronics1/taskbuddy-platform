@@ -124,6 +124,15 @@
       "name": "Speed Booster",
       "status": "planned",
       "note": "Benchmark-first optimization recommendations; no automatic production tuning."
+    },
+    {
+      "id": "global-approval-governance",
+      "name": "Global Approval Governance",
+      "status": "implemented",
+      "entrypoint": "docs/architecture/APPROVAL_GOVERNANCE.md",
+      "run": false,
+      "defaultRun": false,
+      "note": "Policy contract/documentation foundation only; runtime Founder/Admin enforcement is planned and not yet active."
     }
   ]
 }
