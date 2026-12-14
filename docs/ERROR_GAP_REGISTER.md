@@ -60,7 +60,7 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Acceptance tests:** Founder can run all and individual scans; unauthorized customer/partner denied; Admin limited to delegated permissions; duplicate run rejected/queued safely; UI status matches backend report; audit trail recorded; no auto-remediation or deployment.
 - **Dependencies:** Deploy `taskbuddy-scanner-control` with JWT verification; configure Supabase Edge Function secret `TASKBUDDY_GITHUB_ACTIONS_TOKEN` with least-privilege Actions read/write access; verify branch dispatch and Admin permission tests. Auto-Monitoring and durable audit need separate implementation.
 - **Status:** In progress — Admin UI and branch-only backend implemented; runtime activation and verification blocked on deployment/secret configuration.
-- **Verification log (14 December 2026):** On branch head `bdfe5fbcfbbf308a9bdbb1a48cf9ac9b7bef45aa`, workflow `49345632603` passed feature/import/migration validation, the read-only database catalog scan and Supabase Edge Function TypeScript checks. Workflow `49345632491` security jobs and `49345632508` Android APK builds were still running at the last check. Runtime UI-to-backend integration and negative permission tests remain pending because the Edge Function is not deployed.
+- **Verification log (14 December 2026):** On branch head `bdfe5fbcfbbf308a9bdbb1a48cf9ac9b7bef45aa`, workflow `49345632603` passed feature/import/migration validation, the read-only database catalog scan and Supabase Edge Function TypeScript checks; workflow `49345632491` security checks passed. Android workflow `49345632508` completed with conclusion `cancelled`; its Customer Gradle build was cancelled during `:app:mergeDebugAssets`, while Partner and Founder jobs were also cancelled. This is an interrupted build, not evidence of a compiler/build failure and not a successful APK artifact. Runtime UI-to-backend integration and negative permission tests remain pending because the Edge Function is not deployed.
 
 ### GAP-004 — External Sentinel is not independently deployed
 - **Type:** Missing capability / monitoring resilience
@@ -132,12 +132,12 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Type:** Verification pending
 - **Severity:** Medium
 - **Affected module:** Customer, Partner and Founder Android apps
-- **Evidence/source:** Latest workflow run `49341821626` had Customer APK build steps through APK build/name successful, while Partner and Founder jobs were queued at last inspection. Artifact upload, malware scan completion and device installation were not yet verified.
-- **Observed impact:** Successful build steps do not prove all three APK artifacts were uploaded, scanned and installable.
+- **Evidence/source:** Android workflow run `49345632508` on commit `bdfe5fbcfbbf308a9bdbb1a48cf9ac9b7bef45aa` ended `cancelled`. Customer build reached Gradle task `:app:mergeDebugAssets` before GitHub Actions reported `The operation was canceled`; Partner and Founder jobs were also cancelled. No APK artifact upload or ClamAV scan was completed in this run. This is an interrupted run, not a confirmed code/build defect.
+- **Observed impact:** This run provides no verified APK artifact for any of the three apps. The cancellation reason is not established by the logs, so it must not be misclassified as a source-code build failure.
 - **Required correction:** Verify all three jobs finish; inspect artifact names and checksums; confirm ClamAV scan; install on a clean emulator/device and launch each app.
 - **Acceptance tests:** Three expected artifacts present; scan succeeds; package IDs/version/signature verified; each app launches and routes to correct app; no production secrets bundled.
 - **Dependencies:** Workflow completion and test device/emulator.
-- **Status:** Pending verification.
+- **Status:** Open — latest all-app workflow was cancelled before APK artifact creation; rerun and full artifact/scan/device verification remain pending.
 
 ### GAP-011 — Watchtower is not an independent live-app health monitor
 - **Type:** Monitoring coverage gap
