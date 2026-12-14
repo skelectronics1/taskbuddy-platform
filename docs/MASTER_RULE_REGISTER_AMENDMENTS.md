@@ -128,6 +128,21 @@ Baseline references: Cancellation, Late Arrival, Reassignment & Work Chat (page 
 
 Implementation decision for this audit: Do not patch dispatch by merely limiting the initial SQL insert to one Partner. A complete sequential-offer correction must atomically select the next eligible Partner after rejection/timeout, record no-response separately, apply the approved 10-second configurable timeout, prevent duplicate concurrent offers, and preserve acceptance row-locking. The current schema also lacks Partner location and workload inputs required by Rule 4/7. These dependencies must be designed and regression-tested together; no live matching schema or dispatch behavior was changed during this audit.
 
+## J. Payments, Wallet, Refund & Receipt Audit
+
+Baseline references: Payments, Wallet, Refunds & Receipts, Rules 1–15 (pages 2–3). This is an implementation audit; all payment gateways remain subject to Founder approval.
+
+| Baseline reference | Required behavior | Verified current state / gap |
+|---|---|---|
+| Payment Rule 1 | Standard booking: 50% advance and remaining 50% only after work completion. Gift Service: 100% advance. | Booking rows default advance_percent to 50. Cashfree Edge Function identifies Gift services and calculates 100% upfront. A code mismatch was found: after the advance was paid, the remaining balance could be requested before work completion. Branch correction now blocks balance orders until booking_status is completed and hides the balance button until completion. E2E test pending. |
+| Payment Rule 2 | UPI, debit/credit card, net banking, wallet and cash with complete cash records; gateway may remain OFF until Founder approval; PhonePe is the preferred future option. | Cashfree is hard-coded to Sandbox. Live feature controls show cashfree_payments=false and razorpay_payments=false. No PhonePe production integration or complete cash-collection workflow was found. No gateway was activated. |
+| Payment Rules 3–4 | Admin-configurable independent ON/OFF for normal 50% advance and Gift 100% advance; alternate payment timing when OFF remains Pending. | Per-booking advance_percent exists, but a verified Admin policy control for independently enabling/disabling the normal and Gift advance rules was not found. Alternate workflow remains pending; do not infer it. |
+| Payment Rule 5 | Separate Platform Fee/GST; show Partner net earnings; no scope/time/price/Partner change without Customer approval. | Booking schema stores estimated_subtotal, platform_fee, gst_amount and estimated_total separately. Customer quote approval is gated and audited. Complete fee calculation, Partner net earnings visibility and change approval workflow require further audit. |
+| Wallet Rules 6–10 | Customer top-up and refund credits; wallet is separate from points, service-only/non-withdrawable, explicit checkout choice, split payment and refund credit to wallet. | No wallet balance/transaction tables or complete wallet UI/workflow exist in the current public schema. Not implemented. |
+| Receipt Rules 11–15 | Complete payment history; per-transaction and consolidated PDF receipts; all fee/tax/discount/wallet/external/refund components; Admin controls and audit. | Payment order records exist for Cashfree Sandbox, but no live orders currently exist. No complete receipt/PDF or refund ledger/workflow was found. Finance ledger is a generic accounting foundation, not proof of completed customer receipts/refunds. |
+
+**Payment correction details:** The Cashfree order function now rejects a booking-balance order until the booking reaches completed status. Customer UI now offers the remaining-balance action only after completion and labels a still-unpaid advance as an advance, not as a balance. The gateway remains OFF; this is branch-only code and requires sandbox regression testing before any release.
+
 ### Confirmed financial and launch constraints retained
 
 - Standard booking payment remains 50% advance and 50% after completion; Gift Service remains 100% advance.
