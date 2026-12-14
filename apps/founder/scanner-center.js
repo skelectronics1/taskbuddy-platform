@@ -1,63 +1,108 @@
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const SCANNERS = [
+  ["repository-doctor","Repository Doctor","Implemented · local quality workflow","quality"],
+  ["quality-gates","Extended Quality Scanner","Implemented · local quality workflow","quality"],
+  ["payment-safety","Payment Safety Scanner","Implemented · static checks; provider E2E separate","quality"],
+  ["supabase-connection","Supabase Connection Scanner","Implemented · config checks; live probe separate","quality"],
+  ["gap-register-integrity","Error & Gap Register Scanner","Implemented · registry validation","quality"],
+  ["database-catalog","Database Catalog Scanner","CI scanner · requires SUPABASE_DB_URL","quality"],
+  ["payment-catalog","Payment Catalog Scanner","CI scanner · requires SUPABASE_DB_URL","quality"],
+  ["security-ci","Security / Supply-chain Scanner","Implemented · Security workflow","security"],
+  ["watchtower","Scheduled Watchtower","Partial · scheduled workflow health only","security"],
+  ["speed-booster","Speed Booster","Implemented · static payload profiler only","quality"],
+  ["external-sentinel","External Sentinel","Not available · independent monitor and alert route needed",null],
+  ["performance-load","Performance / Load Scanner","Not available · controlled benchmark worker and target required",null],
+  ["upload-malware-quarantine","Upload Malware Quarantine","Not available · private quarantine lifecycle and worker required",null],
+  ["ui-device-e2e","Android UI / Device E2E","Not available · instrumented emulator/device suite required",null]
+];
+const ACTIVE = new Set(["queued","in_progress","waiting","requested"]);
 export async function renderScannerCenter({supabase,content,moduleStatus,role,permissions=[]}) {
   const canControl = role === "admin" || permissions.includes("scanners.control");
   const canRead = canControl || permissions.includes("scanners.read") || permissions.includes("diagnostics.read");
   if (!canRead) throw new Error("Scanner read permission has not been delegated to this Admin.");
-  const scanners = [
-    ["repository-doctor","Repository Doctor","Quality workflow"],["quality-gates","Extended Quality Scanner","Quality workflow"],
-    ["payment-safety","Payment Safety Scanner","Quality workflow"],["supabase-connection","Supabase Connection Scanner","Quality workflow"],
-    ["gap-register-integrity","Error & Gap Register Scanner","Quality workflow"],["database-catalog","Database Catalog Scanner","Quality workflow"],
-    ["payment-catalog","Payment Catalog Scanner","Quality workflow"],["security-ci","Security / Supply-chain Scanner","Security workflow"],
-    ["watchtower","Scheduled Watchtower (partial)","Scheduled only — no manual run"],["ui-device-e2e","Android UI / Device E2E","Planned — not implemented"],
-    ["external-sentinel","External Sentinel","Not implemented"],["performance-load","Performance / Load Scanner","Not implemented"],
-    ["upload-malware-quarantine","Upload Malware Quarantine","Not implemented"],["speed-booster","Speed Booster","Quality workflow"]
-  ];
   content.innerHTML = `
     <h3>Master Scanner Control Center</h3>
-    <p class="admin-muted">Scanner orchestration and workflow-group controls. A Run action dispatches its complete CI workflow, not an isolated scanner. Every command is checked again by the secure server.</p>
+    <p class="admin-muted">Live GitHub Actions telemetry. A scanner is never shown as implemented merely because its name is registered.</p>
     <div class="admin-kpis">
-      <div class="admin-kpi"><strong>Run All</strong><span>Quality, Security and Android workflows</span></div>
-      <div class="admin-kpi"><strong>Read-only</strong><span>No automatic code, database or production repair</span></div>
-      <div class="admin-kpi"><strong>Permission gated</strong><span>Founder or explicitly delegated Admin</span></div>
+      <div class="admin-kpi"><strong id="scanner-running-count">—</strong><span>Active workflow runs</span></div>
+      <div class="admin-kpi"><strong id="scanner-jobs-count">—</strong><span>Active / completed jobs</span></div>
+      <div class="admin-kpi"><strong id="scanner-last-updated">—</strong><span>Last status refresh</span></div>
     </div>
     <div class="admin-mobile-actions">
       <button id="scanner-run-all" type="button" ${canControl ? "" : "disabled"}>▶ Run All Scanners</button>
-      <button id="scanner-refresh" type="button" class="admin-back-button">↻ Refresh Status</button>
+      <button id="scanner-refresh" type="button" class="admin-back-button">↻ Refresh Now</button>
       <button id="scanner-auto-monitoring" type="button" class="admin-back-button" ${canControl ? "" : "disabled"} disabled>Loading Auto-Monitoring…</button>
     </div>
-    <div id="scanner-message" class="admin-muted" aria-live="polite">Loading secure scanner status…</div>
-    <h3 style="margin-top:18px">Scanner Coverage and Workflow-Group Controls</h3>
-    <div style="overflow:auto"><table class="admin-table"><thead><tr><th>Scanner</th><th>Execution group / status</th><th>Control</th></tr></thead><tbody>
-      ${scanners.map(([id,name,group]) => `<tr><td>${esc(name)}</td><td>${esc(group)}</td><td>${["Quality workflow","Security workflow"].includes(group) && canControl ? `<button type="button" data-scanner-run="${esc(id)}">Run scanner</button>` : "—"}</td></tr>`).join("")}
-    </tbody></table></div>
-    <h3 style="margin-top:18px">Recent Workflow Runs</h3><div id="scanner-workflows" class="admin-muted">Not loaded.</div>
-    <p class="admin-muted">Auto-Monitoring controls only scheduled scanner runs. Pausing does not disable pull-request, push or manual scans. External Sentinel, Android device E2E, load/stress testing and upload malware quarantine remain unavailable. Speed Booster performs static payload profiling only; real-device timing is still required.</p>`;
+    <div id="scanner-message" class="admin-muted" aria-live="polite">Connecting to scanner telemetry…</div>
+    <h3 style="margin-top:18px">Scanner Registry & Availability</h3>
+    <div style="overflow:auto"><table class="admin-table"><thead><tr><th>Scanner</th><th>Real capability / status</th><th>Action</th></tr></thead><tbody id="scanner-registry"></tbody></table></div>
+    <h3 style="margin-top:18px">Workflow Runs & Live Job Progress</h3>
+    <div id="scanner-workflows" class="admin-muted">Loading workflow history…</div>
+    <p class="admin-muted">Auto-refresh runs every 8 seconds while a workflow is active and every 20 seconds otherwise. Step progress comes from GitHub Actions; it is not fabricated local progress. Planned scanners remain unavailable until their required infrastructure and tests exist.</p>`;
   const message = content.querySelector("#scanner-message");
   const workflows = content.querySelector("#scanner-workflows");
+  const registry = content.querySelector("#scanner-registry");
+  let refreshing = false, disposed = false, nextRefresh = null;
+  const schedule = delay => {
+    if (disposed || !content.isConnected) return;
+    clearTimeout(nextRefresh);
+    nextRefresh = setTimeout(() => refresh(), delay);
+  };
   async function call(action, extra={}) {
     const {data,error} = await supabase.functions.invoke("taskbuddy-scanner-control",{body:{action,...extra}});
     if(error || !data?.success) throw new Error(data?.error || error?.message || "Scanner control backend is unavailable.");
     return data;
   }
+  function renderRegistry() {
+    registry.innerHTML = SCANNERS.map(([id,name,status,group]) => {
+      const canRun = Boolean(group) && canControl;
+      return `<tr><td>${esc(name)}</td><td>${esc(status)}</td><td>${canRun ? `<button type="button" data-scanner-run="${esc(id)}">Run</button>` : "—"}</td></tr>`;
+    }).join("");
+  }
+  function renderRuns(data) {
+    const runs = data.workflows.flatMap(w => w.runs.map(run => ({...run,workflow:w.workflow,workflowKey:w.key})));
+    const activeRuns = runs.filter(r => ACTIVE.has(r.status));
+    const jobs = runs.flatMap(r => r.jobs || []);
+    content.querySelector("#scanner-running-count").textContent = String(activeRuns.length);
+    content.querySelector("#scanner-jobs-count").textContent = jobs.filter(j => j.status === "in_progress").length + " running / " + jobs.filter(j => j.status === "completed").length + " done";
+    content.querySelector("#scanner-last-updated").textContent = new Date().toLocaleTimeString();
+    if (!runs.length) { workflows.textContent = "No workflow runs found for branch " + data.branch + "."; return activeRuns.length; }
+    workflows.innerHTML = data.workflows.map(w => `
+      <section class="admin-kpi" style="margin:9px 0">
+        <strong style="font-size:16px">${esc(w.workflow)}</strong><span>${w.runs.length} recent runs</span>
+        ${w.runs.map(run => `
+          <div style="border-top:1px solid var(--admin-border,#ddd);padding:9px 0;margin-top:8px">
+            <div><strong>${esc(run.status.toUpperCase())}</strong> · ${esc(run.conclusion || "Awaiting result")} · ${esc(run.event || "")}</div>
+            <div class="admin-muted">${esc(run.created_at || "")} · Run #${Number(run.id)}</div>
+            <div style="margin:7px 0"><a href="${esc(run.html_url || "#")}" target="_blank" rel="noopener">Open GitHub run</a> ${canControl && ACTIVE.has(run.status) ? `<button type="button" data-scanner-cancel="${Number(run.id)}">Stop run</button>` : ""}</div>
+            <div style="overflow:auto"><table class="admin-table"><thead><tr><th>Job / Step</th><th>Status</th><th>Result</th></tr></thead><tbody>
+              ${(run.jobs || []).map(job => `
+                <tr><td><strong>${esc(job.name)}</strong></td><td>${esc(job.status)}</td><td>${esc(job.conclusion || "—")}</td></tr>
+                ${(job.steps || []).map(step => `<tr><td style="padding-left:18px">↳ ${esc(step.name)}</td><td>${esc(step.status)}</td><td>${esc(step.conclusion || (step.status === "in_progress" ? "Running now" : "—"))}</td></tr>`).join("")}
+              `).join("") || '<tr><td colspan="3">Job telemetry not available yet.</td></tr>'}
+            </tbody></table></div>
+          </div>`).join("")}
+      </section>`).join("");
+    return activeRuns.length;
+  }
   async function refresh() {
-    message.textContent = "Refreshing workflow status…";
+    if (refreshing || disposed || !content.isConnected) return;
+    refreshing = true; message.textContent = "Fetching live workflow, job and step status…";
+    let activeCount = 0;
     try {
       const data = await call("status");
-      workflows.innerHTML = data.workflows.map(w => `
-        <section class="admin-kpi" style="margin:9px 0">
-          <strong style="font-size:16px">${esc(w.workflow)}</strong><span>${w.runs.length} recent runs</span>
-          <div style="overflow:auto"><table class="admin-table"><thead><tr><th>Status</th><th>Result</th><th>Started</th><th>Action</th></tr></thead><tbody>
-          ${w.runs.map(run => `<tr><td>${esc(run.status)}</td><td>${esc(run.conclusion || "—")}</td><td>${esc(run.created_at || "")}</td><td><a href="${esc(run.html_url || "#")}" target="_blank" rel="noopener">Open</a> ${canControl && ["queued","in_progress","waiting","requested"].includes(run.status) ? `<button type="button" data-scanner-cancel="${Number(run.id)}">Stop</button>` : ""}</td></tr>`).join("")}
-          </tbody></table></div>
-        </section>`).join("");
+      activeCount = renderRuns(data);
       const monitoringButton = content.querySelector("#scanner-auto-monitoring");
       monitoringButton.dataset.enabled = String(data.autoMonitoringEnabled);
       monitoringButton.disabled = !canControl || !data.autoMonitoringConfigurable;
       monitoringButton.textContent = data.autoMonitoringEnabled ? "Pause Auto-Monitoring" : "Resume Auto-Monitoring";
-      message.textContent = "Live workflow status loaded · Branch: " + data.branch + (data.autoMonitoringConfigurable ? "" : " · Variable permission missing");
+      message.textContent = "Live telemetry connected · Branch: " + data.branch + (data.autoMonitoringConfigurable ? "" : " · GitHub variable permission missing");
     } catch(error) {
       workflows.innerHTML = `<p class="admin-error">${esc(error.message || "Status unavailable")}</p>`;
-      message.textContent = "Backend is not configured or permission is missing. No scan was started.";
+      message.textContent = "Telemetry error: " + (error.message || "Unknown error") + ". No new scan was started.";
+    } finally {
+      refreshing = false;
+      schedule(activeCount ? 8000 : 20000);
     }
   }
   content.querySelector("#scanner-run-all")?.addEventListener("click", async event => {
@@ -66,7 +111,7 @@ export async function renderScannerCenter({supabase,content,moduleStatus,role,pe
     catch(error) { message.textContent = "Run All failed: " + (error.message || "Unknown error"); }
     finally { button.disabled = !canControl; }
   });
-  content.querySelector("#scanner-refresh")?.addEventListener("click",refresh);
+  content.querySelector("#scanner-refresh")?.addEventListener("click",() => { clearTimeout(nextRefresh); refresh(); });
   content.querySelector("#scanner-auto-monitoring")?.addEventListener("click",async event=>{
     const button=event.currentTarget;button.disabled=true;
     try{const enabled=button.dataset.enabled!=="true";const data=await call("set_auto_monitoring",{enabled});message.textContent=data.message;await refresh();}
@@ -84,6 +129,7 @@ export async function renderScannerCenter({supabase,content,moduleStatus,role,pe
     catch(error) { message.textContent="Stop request failed: "+(error.message||"Unknown error"); }
     finally { button.disabled=false; }
   }));
-  moduleStatus.textContent = canControl ? "Scanner controls loaded. Server-side authorization is required for every action." : "Read-only scanner status. Ask Founder to delegate scanners.control for execution.";
+  renderRegistry();
+  moduleStatus.textContent = canControl ? "Scanner controls and live job telemetry enabled; server-side authorization applies." : "Read-only live scanner telemetry.";
   await refresh();
 }
