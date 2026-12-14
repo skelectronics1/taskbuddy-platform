@@ -133,6 +133,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(prefers-reduced-motion:reduce){.tb-bottom-nav{animation:none}.tb-bottom-nav button{transition:none}}
 
 </style>
+<link rel="stylesheet" href="./styles/customer-marketplace.css">
 <link rel="icon" type="image/svg+xml" href="./taskbuddy-icon.svg"><link rel="manifest" href="./manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TaskBuddy">
 <style id="taskbuddy-readable-text">
   :root{font-size:16px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -649,13 +650,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       const needs = $("bookingNeeds").value.trim();
       const button = event.submitter || $("bookingRequestForm").querySelector('button[type="submit"]');
       if (!bookingGlobalEnabled) return status("TaskBuddy has temporarily paused all new bookings. Your existing bookings are not affected.");
-      if (!selectedBookingCategory || !task || task.length < 10 || !address || !date || !time) {
-        status("Please select an active service and complete the task, address, date and time details.");
-        return;
-      }
-      if (date < new Date().toISOString().slice(0,10)) return status("Please choose today or a future date.");
+      const validationError = validateCustomerBooking({ selectedCategory: selectedBookingCategory, task, address, date, time });
+      if (validationError) return status(validationError);
       const pinMatch = address.match(/(?:^|\D)([1-9][0-9]{5})(?:\D|$)/);
-      if (!pinMatch) return status("Please include the 6-digit PIN code in your complete service address.");
       const area = liveServiceAreas.find(item => Array.isArray(item.postal_codes) && item.postal_codes.includes(pinMatch[1]));
       if (!area) return status("TaskBuddy is not active at this PIN code yet. No booking was created.");
       const areaControl = area.bookingControl;
