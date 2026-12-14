@@ -135,7 +135,7 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Required correction:** Download each artifact from the verified workflow, inspect package ID/version/signing metadata, install on clean Android emulator/device, launch and execute role-specific smoke/regression journeys. Produce device logs and test evidence.
 - **Acceptance tests:** Three expected artifacts present; CI malware scan passed; package IDs/version/signature verified; each app installs and launches; correct role routing and native permissions; no production secrets bundled; critical app journeys pass on Android.
 - **Dependencies:** Workflow artifacts and Android emulator/device access; non-production test accounts and deterministic test fixtures for authenticated journeys.
-- **Status:** Pending Verification — all three Debug APK artifacts were built, scanned and uploaded successfully; installation and real-device acceptance remain unverified.
+- **Status:** Pending verification — all three Debug APK artifacts were built, scanned and uploaded successfully; installation and real-device acceptance remain unverified.
 - **Verification log (14 December 2026):** Workflow `49386119114` on commit `8918c8918a96030d00838a871a443ca121a37742` produced all three APK artifacts. This supersedes the earlier cancelled-workflow evidence; the earlier cancellation remains historical and is not the current build status.### GAP-011 — Watchtower is not an independent live-app health monitor
 - **Type:** Monitoring coverage gap
 - **Severity:** Medium
@@ -244,3 +244,18 @@ For every newly discovered item:
 ## Rule Book relationship
 
 This register is maintained alongside `docs/MASTER_RULE_REGISTER_AMENDMENTS.md`. New governance rules and material decisions belong in the Rule Book; detailed operational defect/gap records belong here. Both must cross-reference each other.
+
+
+## Latest branch-head verification — 15 December 2026
+
+Branch: `rules-alignment-implementation`  
+Commit: `f83bdcda5a5dc5eb7de715384c167424aee036d6`
+
+- Security checks `49389562785`: **success**.
+- Duplicate security run `49389546810`: **success**.
+- Public table privilege validation `49389562809`: **success**.
+- Extended quality gates `49389562810` and `49389546728`: **failure** because the integrity scanner rejected GAP-010's non-canonical status label (`Pending Verification`); the underlying APK/device verification remains pending, not resolved.
+- The same quality run confirmed repository-level app source syntax, source/www parity, feature-path checks, OTP-stage static checks and Speed Booster static profile. It also retained warnings for three duplicate migration-version groups, payment/Edge Function JWT configuration review, and absence of dependency checks because `node_modules` was not installed.
+- Android workflow `49389562866` was queued at the time of this review; no result is claimed here.
+- The canonical GAP-010 status label has been normalized to the validator's accepted vocabulary. Re-run quality gates to verify the correction.
+- Baseline PDF page 12 confirms the delivery scope: Customer Android app, Partner Android app, private Admin Android app and private Admin website; no public Customer/Partner websites. It also confirms central Supabase, preserve existing DB/RLS unless necessary, no fake/demo success, background refresh without navigation/state loss, and explicit approval before policy/implementation/deployment. The roadmap's conflicting Android-only/no-website statements must be reconciled against this baseline and later explicit owner decisions before release.
