@@ -1034,13 +1034,15 @@ $("partner-notification-settings").addEventListener("click",async()=>{
  try{if(window.Capacitor?.isNativePlatform?.()){const {App}=await import("https://cdn.jsdelivr.net/npm/@capacitor/app@9.0.0/+esm");await App.openUrl({url:"app-settings:"});}else setStatus("Open your device Settings → Apps → TaskBuddy Partner → Notifications.","ok");}catch{setStatus("Open Android Settings → Apps → TaskBuddy Partner → Notifications.","ok");}
 });
 
-let partnerLastSyncSignature="";
+let partnerLastSyncSignature="",partnerLastFallbackAt=0;
 async function syncPartnerNow(event=null){
  if(partnerSyncBusy||!navigator.onLine)return;
  partnerSyncBusy=true;
  try{
   const {data:{session}}=await supabase.auth.getSession(),user=session?.user;
   if(!user||!isTaskBuddyAppRole(user,"partner"))return;
+  // One-second heartbeat; query the server only every 5 seconds when Realtime is unavailable.
+  if(!event){const now=Date.now();if(now-partnerLastFallbackAt<5000)return;partnerLastFallbackAt=now;}
   const flags=await loadPartnerFeatureFlags();
   if(!flags.partner_app){$("partner-workspace").hidden=true;$("personalKycCard").hidden=true;$("essentialSkillsSection").classList.add("hidden");$("partner-profile-card").hidden=true;$("homeNotice").textContent="Partner services are temporarily unavailable. Contact TaskBuddy support for updates.";return;}
   $("personalKycCard").hidden=false;
