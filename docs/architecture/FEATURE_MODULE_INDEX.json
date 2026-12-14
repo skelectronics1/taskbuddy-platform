@@ -61,7 +61,8 @@
         "apps/customer/diagnostics.js",
         "apps/partner/diagnostics.js",
         "apps/founder/diagnostics.js",
-        "apps/founder/admin.js"
+        "apps/founder/admin.js",
+        "apps/founder/notifications.js"
       ],
       "backend": [
         "supabase/functions/taskbuddy-error-ingest/index.ts",
@@ -120,7 +121,8 @@
         "scripts/taskbuddy-database-scan.sql",
         "scripts/taskbuddy-quality-scan.mjs",
         ".github/workflows/taskbuddy-quality-gates.yml",
-        ".github/workflows/security.yml"
+        ".github/workflows/security.yml",
+        ".github/workflows/android-debug-build.yml"
       ],
       "backend": [
         "supabase/migrations/20261212231020_taskbuddy_central_error_diagnostics.sql",
