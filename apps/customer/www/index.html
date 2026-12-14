@@ -1191,22 +1191,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 
 <script>(function(){const s=document.getElementById('taskbuddy-splash');if(!s)return;const hide=()=>setTimeout(()=>s.classList.add('tb-hidden'),650);if(document.readyState==='complete')hide();else window.addEventListener('load',hide,{once:true});setTimeout(hide,2800);})();
-    const customerBottomNav=$("customer-bottom-nav");
-    customerBottomNav?.querySelectorAll("[data-customer-nav]").forEach(button=>button.addEventListener("click",async()=>{
-      const tab=button.dataset.customerNav;
-      customerBottomNav.querySelectorAll("[data-customer-nav]").forEach(x=>x.classList.toggle("active",x===button));
-      if(tab==="home"){
-        $("myBookingsPanel").classList.add("hidden");$("customerSupportPanel").classList.add("hidden");
-        $("dashboard").scrollIntoView({behavior:"smooth",block:"start"});
-      }else if(tab==="bookings"){
-        if($("myBookingsPanel").classList.contains("hidden"))$("myBookingsButton").click();
-        $("myBookingsPanel").scrollIntoView({behavior:"smooth",block:"start"});
-      }else if(tab==="support"){
-        if($("customerSupportPanel").classList.contains("hidden"))$("customerSupportButton").click();
-        $("customerSupportPanel").scrollIntoView({behavior:"smooth",block:"start"});
-      }else if(tab==="profile"){
-        $("customerWorkspace").scrollIntoView({behavior:"smooth",block:"start"});
-      }
-    }));
+;
 </script></body>
 </html>
