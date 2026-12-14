@@ -145,6 +145,11 @@ Deno.serve(async (req: Request) => {
           String(existingUser.user.email ?? "").toLowerCase() !== email) {
         return json({ error: "This mobile number is already registered. Please sign in instead." }, 409, origin);
       }
+      const { error: retryPasswordError } = await supabase.auth.admin.updateUserById(existing.user_id, {
+        password,
+        phone_confirm: true,
+      });
+      if (retryPasswordError) return json({ error: "Your signup could not be resumed securely. Request a fresh OTP and try again." }, 503, origin);
       userId = existing.user_id;
     } else {
       const { data: created, error: createError } = await supabase.auth.admin.createUser({
@@ -188,7 +193,7 @@ Deno.serve(async (req: Request) => {
     const loginClient = createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: login, error: loginError } = await loginClient.auth.signInWithPassword({ phone, password });
     if (loginError || !login.session || login.user?.id !== userId) {
-      throw new Error("Account was created, but secure sign-in could not finish. Please sign in with your mobile number and password.");
+      throw new Error("Account was created, but secure sign-in could not finish. Please retry with a fresh mobile OTP.");
     }
     return json({ success: true, created: createdInThisRequest, email_verification: "pending", session: {
       access_token: login.session.access_token, refresh_token: login.session.refresh_token,
