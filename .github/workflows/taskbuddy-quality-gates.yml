@@ -5,6 +5,12 @@ on:
   push:
     branches: [rules-alignment-implementation]
   workflow_dispatch:
+    inputs:
+      scanner_id:
+        description: 'Optional registered scanner ID for a single-scanner run'
+        required: false
+        type: string
+        default: ''
   schedule:
     - cron: '15 2 * * *' # Daily 07:45 Asia/Kolkata
 
@@ -29,16 +35,23 @@ jobs:
         with:
           node-version: 24
       - name: Test scanner coordinator dependency and isolation rules
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.scanner_id == '' }}
         run: npm run scanner:test
       - name: Validate full scanner plan without executing it
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.scanner_id == '' }}
         run: npm run scanner:dry-run
       - name: Run all registered local scanners through Master Meta-Scanner
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.scanner_id == '' }}
         run: npm run scanner:run-all
+      - name: Run selected registered scanner
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.scanner_id != '' }}
+        run: npm run scanner:single -- "${{ inputs.scanner_id }}"
       - name: Build Customer, Partner and Founder web apps
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.scanner_id == '' }}
         run: npm run build:customer && npm run build:partner && npm run build:admin
 
   edge-function-types:
-    if: ${{ github.event_name != 'schedule' || vars.TASKBUDDY_AUTO_MONITORING != 'false' }}
+    if: ${{ (github.event_name != 'schedule' || vars.TASKBUDDY_AUTO_MONITORING != 'false') && (github.event_name != 'workflow_dispatch' || inputs.scanner_id == '') }}
     name: Supabase Edge Function TypeScript checks
     runs-on: ubuntu-latest
     steps:
@@ -64,7 +77,7 @@ jobs:
           done
 
   database-catalog-scan:
-    if: ${{ github.event_name != 'schedule' || vars.TASKBUDDY_AUTO_MONITORING != 'false' }}
+    if: ${{ (github.event_name != 'schedule' || vars.TASKBUDDY_AUTO_MONITORING != 'false') && (github.event_name != 'workflow_dispatch' || inputs.scanner_id == '' || inputs.scanner_id == 'database-catalog' || inputs.scanner_id == 'payment-catalog') }}
     name: Read-only live Supabase database catalog scan
     runs-on: ubuntu-latest
     steps:
@@ -73,17 +86,19 @@ jobs:
       - name: Run read-only catalog scan when DB connection secret is configured
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          INPUT_SCANNER_ID: ${{ inputs.scanner_id }}
         shell: bash
         run: |
           set -euo pipefail
           if [ -z "${SUPABASE_DB_URL}" ]; then
-            echo "::warning::Live database catalog scan skipped. Configure the repository Actions secret SUPABASE_DB_URL to enable this CI check. The connected daily Supabase monitor remains active."
+            if [ -n "${INPUT_SCANNER_ID}" ]; then echo "::error::Cannot run ${INPUT_SCANNER_ID}: configure repository secret SUPABASE_DB_URL."; exit 1; fi
+            echo "::warning::Live database catalog scan skipped. Configure the repository Actions secret SUPABASE_DB_URL to enable this CI check."
             exit 0
           fi
           sudo apt-get update
           sudo apt-get install -y postgresql-client
-          psql "${SUPABASE_DB_URL}" -X -v ON_ERROR_STOP=1 -f scripts/taskbuddy-database-scan.sql
-          psql "${SUPABASE_DB_URL}" -X -v ON_ERROR_STOP=1 -f scripts/taskbuddy-payment-catalog-scan.sql
+          if [ -z "${INPUT_SCANNER_ID}" ] || [ "${INPUT_SCANNER_ID}" = "database-catalog" ]; then psql "${SUPABASE_DB_URL}" -X -v ON_ERROR_STOP=1 -f scripts/taskbuddy-database-scan.sql; fi
+          if [ -z "${INPUT_SCANNER_ID}" ] || [ "${INPUT_SCANNER_ID}" = "payment-catalog" ]; then psql "${SUPABASE_DB_URL}" -X -v ON_ERROR_STOP=1 -f scripts/taskbuddy-payment-catalog-scan.sql; fi
 
   scanner-failure-alert:
     name: Notify on scanner failure
