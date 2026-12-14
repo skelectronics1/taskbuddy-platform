@@ -685,3 +685,41 @@ ClamAV currently scans tracked source files and generated Android APK artifacts 
 9. Branch code is not runtime activation. The Scanner Control Center is not operational until the JWT-protected Edge Function is deployed, the least-privilege GitHub Actions secret is configured and positive/negative authorization plus workflow tests pass.
 
 **Status:** Admin Scanner Control Center UI and Edge Function source have been added on the implementation branch. Runtime activation, persistent monitoring controls, durable audit and full coverage remain pending. No production deployment has been performed.
+
+
+## AG — Historical Rule 186, Rules 195–202 and Partner Recruitment/Service Scope Clarifications
+
+This section preserves later user-approved historical decisions that were not fully represented in the 14 December baseline PDF. It does not renumber the 268 baseline clauses.
+
+### Rule 186 — Partner Training Question Generation
+
+**Status: Confirmed (14 December 2026).**
+
+- Do not classify training questions as Easy/Medium/Hard.
+- Include only genuine, necessary, work-related questions directly tied to the specific training chapter, applicable service and approved TaskBuddy rules.
+- Scenario questions are permitted only when they reflect situations a Partner may actually face and are necessary to test correct work or safety.
+- No artificial difficulty tiers or unnecessary questions may be added merely to make a quiz harder.
+- Training content must not be fabricated; videos/questions require approved source material.
+
+### Rules 195–200 — recovered historical summary
+
+- **Rule 195 — Customer-owned vehicle Driving Service (Final):** Customer supplies the vehicle; Partner supplies driving service. Approved pricing modes include hourly, half-day, full-day and extended-hour pricing.
+- **Rule 196 — Customer & Partner Driver Service Preferences (Final):** Customer selects a two-wheeler or four-wheeler driver; only Partners with the matching valid, verified driving licence may receive the request.
+- **Rule 197:** Pending; no implementation or activation without recovered approved wording.
+- **Rule 198 — Universal active-booking live location tracking (Final):** Customer and Partner can view live location/route/distance/ETA during an active booking; GPS-off alerts and SOS/Founder alerts; tracking stops on completion/cancellation; app-open location permission check. Separate Partner Duty-ON continuous Admin tracking remains Proposed, not Final.
+- **Rule 199 — Home Shifting (Final):** Customer arranges/pays truck/tempo; AI assesses workload factors; multiple Partners may be used; item inventory/verification and unloading/room placement; Customer approves scope/price changes; fixed workload payout and no hidden fees. Home Shifting does not require Partner bike ownership.
+- **Rule 200 — Partner booking notification service label (Final):** Partner notification must prominently display the exact service category.
+- **Rule 201 — Partner Recruitment Rule 201:** Confirmed with clarification on 14 December 2026 in the current user memory record; exact complete wording is not recoverable in this source snapshot. Do not invent its recruitment filters, thresholds or eligibility rules. The user separately directed that granular Partner recruitment quality filters be deferred while the high-level Rules Book is consolidated.
+- **Rule 202:** Proposed/Pending; do not promote to Final.
+
+### Separate service-scope correction
+
+Furniture Assembly/Installation remains **Future/Inactive**. This is a service-scope decision and must not be incorrectly assigned to historical Rule 201.
+
+### Pickup & Drop vehicle eligibility correction
+
+A previous amendment line allowed a cycle or two-wheeler. The later confirmed user clarification is that a **bike/two-wheeler is essential** for Partners performing Pickup & Drop because they transport items and travel between pickup/drop locations. A cycle alone is not sufficient. Where a two-wheeler is used, applicable RC verification is required. Do not apply this requirement to Home Shifting or universally to unrelated services.
+
+### Governance boundary
+
+Rule 201's status is preserved, but detailed wording is missing. Rule 202 remains pending. Do not add detailed Partner recruitment filters until the user resumes that discussion. No live DB, production, payment or deployment changes are authorized by this documentation entry.

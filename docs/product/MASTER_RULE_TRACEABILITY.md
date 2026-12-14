@@ -17,42 +17,42 @@
 
 | Stable ID | Source page | Original section | Original local no. | Decision classification | Implementation/test status |
 |---|---:|---|---:|---|---|
-| MB-CUST-01 | 1 | Customer Profile, Signup, Address & Booking History | 1 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CUST-02 | 1 | Customer Profile, Signup, Address & Booking History | 2 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CUST-03 | 1 | Customer Profile, Signup, Address & Booking History | 3 | Confirmed principle; parameters pending | Not individually audited |
-| MB-CUST-04 | 1 | Customer Profile, Signup, Address & Booking History | 4 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CUST-05 | 1 | Customer Profile, Signup, Address & Booking History | 5 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CUST-06 | 1 | Customer Profile, Signup, Address & Booking History | 6 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CUST-07 | 1 | Customer Profile, Signup, Address & Booking History | 7 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CUST-08 | 1 | Customer Profile, Signup, Address & Booking History | 8 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CUST-09 | 1 | Customer Profile, Signup, Address & Booking History | 9 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CUST-10 | 1 | Customer Profile, Signup, Address & Booking History | 10 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CUST-11 | 1 | Customer Profile, Signup, Address & Booking History | 11 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CUST-12 | 1 | Customer Profile, Signup, Address & Booking History | 12 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CUST-13 | 1 | Customer Profile, Signup, Address & Booking History | 13 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CUST-14 | 1 | Customer Profile, Signup, Address & Booking History | 14 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CUST-15 | 1 | Customer Profile, Signup, Address & Booking History | 15 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CUST-16 | 1 | Customer Profile, Signup, Address & Booking History | 16 | Confirmed principle; parameters pending | Not individually audited |
-| MB-CUST-17 | 1 | Customer Profile, Signup, Address & Booking History | 17 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-REWARD-01 | 1 | Customer Rewards, Membership, Referral & Campaigns | 1 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-REWARD-02 | 1 | Customer Rewards, Membership, Referral & Campaigns | 2 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-REWARD-03 | 2 | Customer Rewards, Membership, Referral & Campaigns | 3 | Confirmed principle; parameters pending | Not individually audited |
-| MB-REWARD-04 | 2 | Customer Rewards, Membership, Referral & Campaigns | 4 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-REWARD-05 | 2 | Customer Rewards, Membership, Referral & Campaigns | 5 | Confirmed principle; parameters pending | Not individually audited |
-| MB-REWARD-06 | 2 | Customer Rewards, Membership, Referral & Campaigns | 6 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-REWARD-07 | 2 | Customer Rewards, Membership, Referral & Campaigns | 7 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-REWARD-08 | 2 | Customer Rewards, Membership, Referral & Campaigns | 8 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-REWARD-09 | 2 | Customer Rewards, Membership, Referral & Campaigns | 9 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-REWARD-10 | 2 | Customer Rewards, Membership, Referral & Campaigns | 10 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-REWARD-11 | 2 | Customer Rewards, Membership, Referral & Campaigns | 11 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-REWARD-12 | 2 | Customer Rewards, Membership, Referral & Campaigns | 12 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-REWARD-13 | 2 | Customer Rewards, Membership, Referral & Campaigns | 13 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-REWARD-14 | 2 | Customer Rewards, Membership, Referral & Campaigns | 14 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-REWARD-15 | 2 | Customer Rewards, Membership, Referral & Campaigns | 15 | Confirmed principle; parameters pending | Not individually audited |
-| MB-REWARD-16 | 2 | Customer Rewards, Membership, Referral & Campaigns | 16 | Confirmed principle; parameters pending | Not individually audited |
-| MB-REWARD-17 | 2 | Customer Rewards, Membership, Referral & Campaigns | 17 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-REWARD-18 | 2 | Customer Rewards, Membership, Referral & Campaigns | 18 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-REWARD-19 | 2 | Customer Rewards, Membership, Referral & Campaigns | 19 | Recorded baseline requirement — approval label not explicit | Not individually audited |
+| MB-CUST-01 | 1 | Customer Profile, Signup, Address & Booking History | 1 | Recorded baseline requirement — approval label not explicit | Audited — see Customer first-section audit |
+| MB-CUST-02 | 1 | Customer Profile, Signup, Address & Booking History | 2 | Recorded baseline requirement — approval label not explicit | Audited — see Customer first-section audit |
+| MB-CUST-03 | 1 | Customer Profile, Signup, Address & Booking History | 3 | Confirmed principle; parameters pending | Audited — see Customer first-section audit |
+| MB-CUST-04 | 1 | Customer Profile, Signup, Address & Booking History | 4 | Recorded baseline requirement — approval label not explicit | Audited — see Customer first-section audit |
+| MB-CUST-05 | 1 | Customer Profile, Signup, Address & Booking History | 5 | Recorded baseline requirement — approval label not explicit | Audited — see Customer first-section audit |
+| MB-CUST-06 | 1 | Customer Profile, Signup, Address & Booking History | 6 | Recorded baseline requirement — approval label not explicit | Audited — see Customer first-section audit |
+| MB-CUST-07 | 1 | Customer Profile, Signup, Address & Booking History | 7 | Recorded baseline requirement — approval label not explicit | Audited — see Customer first-section audit |
+| MB-CUST-08 | 1 | Customer Profile, Signup, Address & Booking History | 8 | Recorded baseline requirement — approval label not explicit | Audited — see Customer first-section audit |
+| MB-CUST-09 | 1 | Customer Profile, Signup, Address & Booking History | 9 | Recorded baseline requirement — approval label not explicit | Audited — see Customer first-section audit |
+| MB-CUST-10 | 1 | Customer Profile, Signup, Address & Booking History | 10 | Recorded baseline requirement — approval label not explicit | Audited — see Customer first-section audit |
+| MB-CUST-11 | 1 | Customer Profile, Signup, Address & Booking History | 11 | Recorded baseline requirement — approval label not explicit | Audited — see Customer first-section audit |
+| MB-CUST-12 | 1 | Customer Profile, Signup, Address & Booking History | 12 | Recorded baseline requirement — approval label not explicit | Audited — see Customer first-section audit |
+| MB-CUST-13 | 1 | Customer Profile, Signup, Address & Booking History | 13 | Recorded baseline requirement — approval label not explicit | Audited — see Customer first-section audit |
+| MB-CUST-14 | 1 | Customer Profile, Signup, Address & Booking History | 14 | Recorded baseline requirement — approval label not explicit | Audited — see Customer first-section audit |
+| MB-CUST-15 | 1 | Customer Profile, Signup, Address & Booking History | 15 | Recorded baseline requirement — approval label not explicit | Audited — see Customer first-section audit |
+| MB-CUST-16 | 1 | Customer Profile, Signup, Address & Booking History | 16 | Confirmed principle; parameters pending | Audited — see Customer first-section audit |
+| MB-CUST-17 | 1 | Customer Profile, Signup, Address & Booking History | 17 | Recorded baseline requirement — approval label not explicit | Audited — see Customer first-section audit |
+| MB-REWARD-01 | 1 | Customer Rewards, Membership, Referral & Campaigns | 1 | Recorded baseline requirement — approval label not explicit | Audited — see Customer Rewards audit |
+| MB-REWARD-02 | 1 | Customer Rewards, Membership, Referral & Campaigns | 2 | Recorded baseline requirement — approval label not explicit | Audited — see Customer Rewards audit |
+| MB-REWARD-03 | 2 | Customer Rewards, Membership, Referral & Campaigns | 3 | Confirmed principle; parameters pending | Audited — see Customer Rewards audit |
+| MB-REWARD-04 | 2 | Customer Rewards, Membership, Referral & Campaigns | 4 | Recorded baseline requirement — approval label not explicit | Audited — see Customer Rewards audit |
+| MB-REWARD-05 | 2 | Customer Rewards, Membership, Referral & Campaigns | 5 | Confirmed principle; parameters pending | Audited — see Customer Rewards audit |
+| MB-REWARD-06 | 2 | Customer Rewards, Membership, Referral & Campaigns | 6 | Recorded baseline requirement — approval label not explicit | Audited — see Customer Rewards audit |
+| MB-REWARD-07 | 2 | Customer Rewards, Membership, Referral & Campaigns | 7 | Recorded baseline requirement — approval label not explicit | Audited — see Customer Rewards audit |
+| MB-REWARD-08 | 2 | Customer Rewards, Membership, Referral & Campaigns | 8 | Recorded baseline requirement — approval label not explicit | Audited — see Customer Rewards audit |
+| MB-REWARD-09 | 2 | Customer Rewards, Membership, Referral & Campaigns | 9 | Recorded baseline requirement — approval label not explicit | Audited — see Customer Rewards audit |
+| MB-REWARD-10 | 2 | Customer Rewards, Membership, Referral & Campaigns | 10 | Recorded baseline requirement — approval label not explicit | Audited — see Customer Rewards audit |
+| MB-REWARD-11 | 2 | Customer Rewards, Membership, Referral & Campaigns | 11 | Recorded baseline requirement — approval label not explicit | Audited — see Customer Rewards audit |
+| MB-REWARD-12 | 2 | Customer Rewards, Membership, Referral & Campaigns | 12 | Recorded baseline requirement — approval label not explicit | Audited — see Customer Rewards audit |
+| MB-REWARD-13 | 2 | Customer Rewards, Membership, Referral & Campaigns | 13 | Recorded baseline requirement — approval label not explicit | Audited — see Customer Rewards audit |
+| MB-REWARD-14 | 2 | Customer Rewards, Membership, Referral & Campaigns | 14 | Recorded baseline requirement — approval label not explicit | Audited — see Customer Rewards audit |
+| MB-REWARD-15 | 2 | Customer Rewards, Membership, Referral & Campaigns | 15 | Confirmed principle; parameters pending | Audited — see Customer Rewards audit |
+| MB-REWARD-16 | 2 | Customer Rewards, Membership, Referral & Campaigns | 16 | Confirmed principle; parameters pending | Audited — see Customer Rewards audit |
+| MB-REWARD-17 | 2 | Customer Rewards, Membership, Referral & Campaigns | 17 | Recorded baseline requirement — approval label not explicit | Audited — see Customer Rewards audit |
+| MB-REWARD-18 | 2 | Customer Rewards, Membership, Referral & Campaigns | 18 | Recorded baseline requirement — approval label not explicit | Audited — see Customer Rewards audit |
+| MB-REWARD-19 | 2 | Customer Rewards, Membership, Referral & Campaigns | 19 | Recorded baseline requirement — approval label not explicit | Audited — see Customer Rewards audit |
 | MB-PAY-01 | 2 | Payments, Wallet, Refunds & Receipts | 1 | Recorded baseline requirement — approval label not explicit | Not individually audited |
 | MB-PAY-02 | 2 | Payments, Wallet, Refunds & Receipts | 2 | Recorded baseline requirement — approval label not explicit | Not individually audited |
 | MB-PAY-03 | 2 | Payments, Wallet, Refunds & Receipts | 3 | Confirmed principle; parameters pending | Not individually audited |
@@ -121,126 +121,126 @@
 | MB-MATCH-22 | 5 | Matching Algorithm, Fair Distribution & Fare Increase | 22 | Recorded baseline requirement — approval label not explicit | Not individually audited |
 | MB-MATCH-23 | 5 | Matching Algorithm, Fair Distribution & Fare Increase | 23 | Recorded baseline requirement — approval label not explicit | Not individually audited |
 | MB-MATCH-24 | 5 | Matching Algorithm, Fair Distribution & Fare Increase | 24 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-OTP-01 | 5 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 1 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-OTP-02 | 5 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 2 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-OTP-03 | 5 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 3 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-OTP-04 | 5 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 4 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-OTP-05 | 5 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 5 | Confirmed principle; parameters pending | Not individually audited |
-| MB-OTP-06 | 5 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 6 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-OTP-07 | 5 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 7 | Confirmed principle; parameters pending | Not individually audited |
-| MB-OTP-08 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 8 | Confirmed principle; parameters pending | Not individually audited |
-| MB-OTP-09 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 9 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-OTP-10 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 10 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-OTP-11 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 11 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-OTP-12 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 12 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-OTP-13 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 13 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-OTP-14 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 14 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-OTP-15 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 15 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-OTP-16 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 16 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-OTP-17 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 17 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-OTP-18 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 18 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-OTP-19 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 19 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-OTP-20 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 20 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-OTP-21 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 21 | Confirmed principle; parameters pending | Not individually audited |
-| MB-OTP-22 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 22 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-PARTNER-01 | 6 | Partner Rewards, Leaderboards & Customer Growth Benefits | 1 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-PARTNER-02 | 6 | Partner Rewards, Leaderboards & Customer Growth Benefits | 2 | Confirmed principle; parameters pending | Not individually audited |
-| MB-PARTNER-03 | 6 | Partner Rewards, Leaderboards & Customer Growth Benefits | 3 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-PARTNER-04 | 6 | Partner Rewards, Leaderboards & Customer Growth Benefits | 4 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-PARTNER-05 | 6 | Partner Rewards, Leaderboards & Customer Growth Benefits | 5 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-PARTNER-06 | 6 | Partner Rewards, Leaderboards & Customer Growth Benefits | 6 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-PARTNER-07 | 6 | Partner Rewards, Leaderboards & Customer Growth Benefits | 7 | Confirmed principle; parameters pending | Not individually audited |
-| MB-PARTNER-08 | 6 | Partner Rewards, Leaderboards & Customer Growth Benefits | 8 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-PARTNER-09 | 7 | Partner Rewards, Leaderboards & Customer Growth Benefits | 9 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-PARTNER-10 | 7 | Partner Rewards, Leaderboards & Customer Growth Benefits | 10 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-PARTNER-11 | 7 | Partner Rewards, Leaderboards & Customer Growth Benefits | 11 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-PARTNER-12 | 7 | Partner Rewards, Leaderboards & Customer Growth Benefits | 12 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-PARTNER-13 | 7 | Partner Rewards, Leaderboards & Customer Growth Benefits | 13 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-PARTNER-14 | 7 | Partner Rewards, Leaderboards & Customer Growth Benefits | 14 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-PARTNER-15 | 7 | Partner Rewards, Leaderboards & Customer Growth Benefits | 15 | Confirmed principle; parameters pending | Not individually audited |
-| MB-ADMIN-01 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 1 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-ADMIN-02 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 2 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-ADMIN-03 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 3 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-ADMIN-04 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 4 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-ADMIN-05 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 5 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-ADMIN-06 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 6 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-ADMIN-07 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 7 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-ADMIN-08 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 8 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-ADMIN-09 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 9 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-ADMIN-10 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 10 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-ADMIN-11 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 11 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-ADMIN-12 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 12 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-ADMIN-13 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 13 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-ADMIN-14 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 14 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-ADMIN-15 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 15 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-ADMIN-16 | 8 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 16 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-ADMIN-17 | 8 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 17 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-ADMIN-18 | 8 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 18 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-ADMIN-19 | 8 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 19 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-ADMIN-20 | 8 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 20 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-ADMIN-21 | 8 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 21 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-ADMIN-22 | 8 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 22 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-ADMIN-23 | 8 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 23 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-ADMIN-24 | 8 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 24 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-ADMIN-25 | 8 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 25 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-01 | 8 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 1 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-02 | 8 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 2 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-03 | 8 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 3 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-04 | 8 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 4 | Confirmed principle; parameters pending | Not individually audited |
-| MB-TRAINING-05 | 8 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 5 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-06 | 8 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 6 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-07 | 8 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 7 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-08 | 8 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 8 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-09 | 8 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 9 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-10 | 8 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 10 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-11 | 8 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 11 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-12 | 8 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 12 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-13 | 8 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 13 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-14 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 14 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-15 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 15 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-16 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 16 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-17 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 17 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-18 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 18 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-19 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 19 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-20 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 20 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-21 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 21 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-22 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 22 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-23 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 23 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-24 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 24 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-25 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 25 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-26 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 26 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-27 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 27 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-28 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 28 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-29 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 29 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-30 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 30 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-31 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 31 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-32 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 32 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-33 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 33 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-34 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 34 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-35 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 35 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-36 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 36 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-37 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 37 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-TRAINING-38 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 38 | Confirmed principle; parameters pending | Not individually audited |
-| MB-TRAINING-39 | 10 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 39 | Confirmed principle; parameters pending | Not individually audited |
-| MB-CONDUCT-01 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 1 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CONDUCT-02 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 2 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CONDUCT-03 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 3 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CONDUCT-04 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 4 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CONDUCT-05 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 5 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CONDUCT-06 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 6 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CONDUCT-07 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 7 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CONDUCT-08 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 8 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CONDUCT-09 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 9 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CONDUCT-10 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 10 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CONDUCT-11 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 11 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CONDUCT-12 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 12 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CONDUCT-13 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 13 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CONDUCT-14 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 14 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CONDUCT-15 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 15 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-CONDUCT-16 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 16 | Confirmed principle; parameters pending | Not individually audited |
-| MB-CONDUCT-17 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 17 | Confirmed principle; parameters pending | Not individually audited |
-| MB-CONDUCT-18 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 18 | Confirmed principle; parameters pending | Not individually audited |
-| MB-CONDUCT-19 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 19 | Confirmed principle; parameters pending | Not individually audited |
+| MB-OTP-01 | 5 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 1 | Recorded baseline requirement — approval label not explicit | Audited — see OTP lifecycle audit |
+| MB-OTP-02 | 5 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 2 | Recorded baseline requirement — approval label not explicit | Audited — see OTP lifecycle audit |
+| MB-OTP-03 | 5 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 3 | Recorded baseline requirement — approval label not explicit | Audited — see OTP lifecycle audit |
+| MB-OTP-04 | 5 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 4 | Recorded baseline requirement — approval label not explicit | Audited — see OTP lifecycle audit |
+| MB-OTP-05 | 5 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 5 | Confirmed principle; parameters pending | Audited — see OTP lifecycle audit |
+| MB-OTP-06 | 5 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 6 | Recorded baseline requirement — approval label not explicit | Audited — see OTP lifecycle audit |
+| MB-OTP-07 | 5 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 7 | Confirmed principle; parameters pending | Audited — see OTP lifecycle audit |
+| MB-OTP-08 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 8 | Confirmed principle; parameters pending | Audited — see Safety/Ratings audit; implementation absent |
+| MB-OTP-09 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 9 | Recorded baseline requirement — approval label not explicit | Audited — see Safety/Ratings audit; implementation absent |
+| MB-OTP-10 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 10 | Recorded baseline requirement — approval label not explicit | Audited — see Safety/Ratings audit; implementation absent |
+| MB-OTP-11 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 11 | Recorded baseline requirement — approval label not explicit | Audited — see Safety/Ratings audit; implementation absent |
+| MB-OTP-12 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 12 | Recorded baseline requirement — approval label not explicit | Audited — see Safety/Ratings audit; implementation absent |
+| MB-OTP-13 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 13 | Recorded baseline requirement — approval label not explicit | Audited — see Safety/Ratings audit; implementation absent |
+| MB-OTP-14 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 14 | Recorded baseline requirement — approval label not explicit | Audited — see Safety/Ratings audit; implementation absent |
+| MB-OTP-15 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 15 | Recorded baseline requirement — approval label not explicit | Audited — see Safety/Ratings audit; implementation absent |
+| MB-OTP-16 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 16 | Recorded baseline requirement — approval label not explicit | Audited — see Safety/Ratings audit; implementation absent |
+| MB-OTP-17 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 17 | Recorded baseline requirement — approval label not explicit | Audited — see Safety/Ratings audit; implementation absent |
+| MB-OTP-18 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 18 | Recorded baseline requirement — approval label not explicit | Audited — see Safety/Ratings audit; implementation absent |
+| MB-OTP-19 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 19 | Recorded baseline requirement — approval label not explicit | Audited — see Safety/Ratings audit; implementation absent |
+| MB-OTP-20 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 20 | Recorded baseline requirement — approval label not explicit | Audited — see Safety/Ratings audit; implementation absent |
+| MB-OTP-21 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 21 | Confirmed principle; parameters pending | Audited — see Safety/Ratings audit; implementation absent |
+| MB-OTP-22 | 6 | OTP Lifecycle, Safety Center, Ratings & Public Profile | 22 | Recorded baseline requirement — approval label not explicit | Audited — see Safety/Ratings audit; implementation absent |
+| MB-PARTNER-01 | 6 | Partner Rewards, Leaderboards & Customer Growth Benefits | 1 | Recorded baseline requirement — approval label not explicit | Section audit — see Partner Incentives/Leaderboards audit |
+| MB-PARTNER-02 | 6 | Partner Rewards, Leaderboards & Customer Growth Benefits | 2 | Confirmed principle; parameters pending | Section audit — see Partner Incentives/Leaderboards audit |
+| MB-PARTNER-03 | 6 | Partner Rewards, Leaderboards & Customer Growth Benefits | 3 | Recorded baseline requirement — approval label not explicit | Section audit — see Partner Incentives/Leaderboards audit |
+| MB-PARTNER-04 | 6 | Partner Rewards, Leaderboards & Customer Growth Benefits | 4 | Recorded baseline requirement — approval label not explicit | Section audit — see Partner Incentives/Leaderboards audit |
+| MB-PARTNER-05 | 6 | Partner Rewards, Leaderboards & Customer Growth Benefits | 5 | Recorded baseline requirement — approval label not explicit | Section audit — see Partner Incentives/Leaderboards audit |
+| MB-PARTNER-06 | 6 | Partner Rewards, Leaderboards & Customer Growth Benefits | 6 | Recorded baseline requirement — approval label not explicit | Section audit — see Partner Incentives/Leaderboards audit |
+| MB-PARTNER-07 | 6 | Partner Rewards, Leaderboards & Customer Growth Benefits | 7 | Confirmed principle; parameters pending | Section audit — see Partner Incentives/Leaderboards audit |
+| MB-PARTNER-08 | 6 | Partner Rewards, Leaderboards & Customer Growth Benefits | 8 | Recorded baseline requirement — approval label not explicit | Section audit — see Partner Incentives/Leaderboards audit |
+| MB-PARTNER-09 | 7 | Partner Rewards, Leaderboards & Customer Growth Benefits | 9 | Recorded baseline requirement — approval label not explicit | Section audit — see Partner Incentives/Leaderboards audit |
+| MB-PARTNER-10 | 7 | Partner Rewards, Leaderboards & Customer Growth Benefits | 10 | Recorded baseline requirement — approval label not explicit | Section audit — see Partner Incentives/Leaderboards audit |
+| MB-PARTNER-11 | 7 | Partner Rewards, Leaderboards & Customer Growth Benefits | 11 | Recorded baseline requirement — approval label not explicit | Section audit — see Partner Incentives/Leaderboards audit |
+| MB-PARTNER-12 | 7 | Partner Rewards, Leaderboards & Customer Growth Benefits | 12 | Recorded baseline requirement — approval label not explicit | Section audit — see Partner Incentives/Leaderboards audit |
+| MB-PARTNER-13 | 7 | Partner Rewards, Leaderboards & Customer Growth Benefits | 13 | Recorded baseline requirement — approval label not explicit | Section audit — see Partner Incentives/Leaderboards audit |
+| MB-PARTNER-14 | 7 | Partner Rewards, Leaderboards & Customer Growth Benefits | 14 | Recorded baseline requirement — approval label not explicit | Section audit — see Partner Incentives/Leaderboards audit |
+| MB-PARTNER-15 | 7 | Partner Rewards, Leaderboards & Customer Growth Benefits | 15 | Confirmed principle; parameters pending | Section audit — see Partner Incentives/Leaderboards audit |
+| MB-ADMIN-01 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 1 | Recorded baseline requirement — approval label not explicit | Section audit — see Founder/Admin RBAC audit |
+| MB-ADMIN-02 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 2 | Recorded baseline requirement — approval label not explicit | Section audit — see Founder/Admin RBAC audit |
+| MB-ADMIN-03 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 3 | Recorded baseline requirement — approval label not explicit | Section audit — see Founder/Admin RBAC audit |
+| MB-ADMIN-04 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 4 | Recorded baseline requirement — approval label not explicit | Section audit — see Founder/Admin RBAC audit |
+| MB-ADMIN-05 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 5 | Recorded baseline requirement — approval label not explicit | Section audit — see Founder/Admin RBAC audit |
+| MB-ADMIN-06 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 6 | Recorded baseline requirement — approval label not explicit | Section audit — see Founder/Admin RBAC audit |
+| MB-ADMIN-07 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 7 | Recorded baseline requirement — approval label not explicit | Section audit — see Founder/Admin RBAC audit |
+| MB-ADMIN-08 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 8 | Recorded baseline requirement — approval label not explicit | Section audit — see Founder/Admin RBAC audit |
+| MB-ADMIN-09 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 9 | Recorded baseline requirement — approval label not explicit | Section audit — see Founder/Admin RBAC audit |
+| MB-ADMIN-10 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 10 | Recorded baseline requirement — approval label not explicit | Section audit — see Founder/Admin RBAC audit |
+| MB-ADMIN-11 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 11 | Recorded baseline requirement — approval label not explicit | Section audit — see Founder/Admin RBAC audit |
+| MB-ADMIN-12 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 12 | Recorded baseline requirement — approval label not explicit | Section audit — see Founder/Admin RBAC audit |
+| MB-ADMIN-13 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 13 | Recorded baseline requirement — approval label not explicit | Section audit — see Founder/Admin RBAC audit |
+| MB-ADMIN-14 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 14 | Recorded baseline requirement — approval label not explicit | Section audit — see Founder/Admin RBAC audit |
+| MB-ADMIN-15 | 7 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 15 | Recorded baseline requirement — approval label not explicit | Section audit — see Founder/Admin RBAC audit |
+| MB-ADMIN-16 | 8 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 16 | Recorded baseline requirement — approval label not explicit | Section audit — see Founder/Admin RBAC audit |
+| MB-ADMIN-17 | 8 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 17 | Recorded baseline requirement — approval label not explicit | Section audit — see Founder/Admin RBAC audit |
+| MB-ADMIN-18 | 8 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 18 | Recorded baseline requirement — approval label not explicit | Section audit — see Founder/Admin RBAC audit |
+| MB-ADMIN-19 | 8 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 19 | Recorded baseline requirement — approval label not explicit | Section audit — see Founder/Admin RBAC audit |
+| MB-ADMIN-20 | 8 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 20 | Recorded baseline requirement — approval label not explicit | Section audit — see Founder/Admin RBAC audit |
+| MB-ADMIN-21 | 8 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 21 | Recorded baseline requirement — approval label not explicit | Section audit — see Founder/Admin RBAC audit |
+| MB-ADMIN-22 | 8 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 22 | Recorded baseline requirement — approval label not explicit | Section audit — see Founder/Admin RBAC audit |
+| MB-ADMIN-23 | 8 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 23 | Recorded baseline requirement — approval label not explicit | Section audit — see Founder/Admin RBAC audit |
+| MB-ADMIN-24 | 8 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 24 | Recorded baseline requirement — approval label not explicit | Section audit — see Founder/Admin RBAC audit |
+| MB-ADMIN-25 | 8 | Admin Controls, Financial Loss Prevention, Growth & Area Operations | 25 | Recorded baseline requirement — approval label not explicit | Section audit — see Founder/Admin RBAC audit |
+| MB-TRAINING-01 | 8 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 1 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-02 | 8 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 2 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-03 | 8 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 3 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-04 | 8 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 4 | Confirmed principle; parameters pending | Section audit — training implementation absent; see C |
+| MB-TRAINING-05 | 8 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 5 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-06 | 8 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 6 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-07 | 8 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 7 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-08 | 8 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 8 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-09 | 8 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 9 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-10 | 8 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 10 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-11 | 8 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 11 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-12 | 8 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 12 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-13 | 8 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 13 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-14 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 14 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-15 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 15 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-16 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 16 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-17 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 17 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-18 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 18 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-19 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 19 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-20 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 20 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-21 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 21 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-22 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 22 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-23 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 23 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-24 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 24 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-25 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 25 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-26 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 26 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-27 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 27 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-28 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 28 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-29 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 29 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-30 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 30 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-31 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 31 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-32 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 32 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-33 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 33 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-34 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 34 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-35 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 35 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-36 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 36 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-37 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 37 | Recorded baseline requirement — approval label not explicit | Section audit — training implementation absent; see C |
+| MB-TRAINING-38 | 9 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 38 | Confirmed principle; parameters pending | Section audit — training implementation absent; see C |
+| MB-TRAINING-39 | 10 | Partner Eligibility, A–Z Training Video, Practical Demos & Quiz | 39 | Confirmed principle; parameters pending | Section audit — training implementation absent; see C |
+| MB-CONDUCT-01 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 1 | Recorded baseline requirement — approval label not explicit | Section audit — see Partner Conduct audit |
+| MB-CONDUCT-02 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 2 | Recorded baseline requirement — approval label not explicit | Section audit — see Partner Conduct audit |
+| MB-CONDUCT-03 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 3 | Recorded baseline requirement — approval label not explicit | Section audit — see Partner Conduct audit |
+| MB-CONDUCT-04 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 4 | Recorded baseline requirement — approval label not explicit | Section audit — see Partner Conduct audit |
+| MB-CONDUCT-05 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 5 | Recorded baseline requirement — approval label not explicit | Section audit — see Partner Conduct audit |
+| MB-CONDUCT-06 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 6 | Recorded baseline requirement — approval label not explicit | Section audit — see Partner Conduct audit |
+| MB-CONDUCT-07 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 7 | Recorded baseline requirement — approval label not explicit | Section audit — see Partner Conduct audit |
+| MB-CONDUCT-08 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 8 | Recorded baseline requirement — approval label not explicit | Section audit — see Partner Conduct audit |
+| MB-CONDUCT-09 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 9 | Recorded baseline requirement — approval label not explicit | Section audit — see Partner Conduct audit |
+| MB-CONDUCT-10 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 10 | Recorded baseline requirement — approval label not explicit | Section audit — see Partner Conduct audit |
+| MB-CONDUCT-11 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 11 | Recorded baseline requirement — approval label not explicit | Section audit — see Partner Conduct audit |
+| MB-CONDUCT-12 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 12 | Recorded baseline requirement — approval label not explicit | Section audit — see Partner Conduct audit |
+| MB-CONDUCT-13 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 13 | Recorded baseline requirement — approval label not explicit | Section audit — see Partner Conduct audit |
+| MB-CONDUCT-14 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 14 | Recorded baseline requirement — approval label not explicit | Section audit — see Partner Conduct audit |
+| MB-CONDUCT-15 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 15 | Recorded baseline requirement — approval label not explicit | Section audit — see Partner Conduct audit |
+| MB-CONDUCT-16 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 16 | Confirmed principle; parameters pending | Section audit — see Partner Conduct audit |
+| MB-CONDUCT-17 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 17 | Confirmed principle; parameters pending | Section audit — see Partner Conduct audit |
+| MB-CONDUCT-18 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 18 | Confirmed principle; parameters pending | Section audit — see Partner Conduct audit |
+| MB-CONDUCT-19 | 10 | Partner Conduct, Common Mistakes, Suspension & Deactivation | 19 | Confirmed principle; parameters pending | Section audit — see Partner Conduct audit |
 | MB-PENDING-01 | 10 | Pending Decisions — Do Not Assume or Implement | 1 | Pending — do not implement | Not individually audited |
 | MB-PENDING-02 | 10 | Pending Decisions — Do Not Assume or Implement | 2 | Pending — do not implement | Not individually audited |
 | MB-PENDING-03 | 10 | Pending Decisions — Do Not Assume or Implement | 3 | Pending — do not implement | Not individually audited |
@@ -270,21 +270,21 @@
 | MB-PENDING-27 | 11 | Pending Decisions — Do Not Assume or Implement | 27 | Pending — do not implement | Not individually audited |
 | MB-PENDING-28 | 11 | Pending Decisions — Do Not Assume or Implement | 28 | Pending — do not implement | Not individually audited |
 | MB-PENDING-29 | 11 | Pending Decisions — Do Not Assume or Implement | 29 | Pending — do not implement | Not individually audited |
-| MB-GOV-01 | 11 | Master Register Governance, Project Scope & Implementation Guardrails | 1 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-GOV-02 | 11 | Master Register Governance, Project Scope & Implementation Guardrails | 2 | Confirmed principle; parameters pending | Not individually audited |
-| MB-GOV-03 | 11 | Master Register Governance, Project Scope & Implementation Guardrails | 3 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-GOV-04 | 12 | Master Register Governance, Project Scope & Implementation Guardrails | 4 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-GOV-05 | 12 | Master Register Governance, Project Scope & Implementation Guardrails | 5 | Confirmed principle; parameters pending | Not individually audited |
-| MB-GOV-06 | 12 | Master Register Governance, Project Scope & Implementation Guardrails | 6 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-GOV-07 | 12 | Master Register Governance, Project Scope & Implementation Guardrails | 7 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-GOV-08 | 12 | Master Register Governance, Project Scope & Implementation Guardrails | 8 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-GOV-09 | 12 | Master Register Governance, Project Scope & Implementation Guardrails | 9 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-GOV-10 | 12 | Master Register Governance, Project Scope & Implementation Guardrails | 10 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-GOV-11 | 12 | Master Register Governance, Project Scope & Implementation Guardrails | 11 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-GOV-12 | 12 | Master Register Governance, Project Scope & Implementation Guardrails | 12 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-GOV-13 | 12 | Master Register Governance, Project Scope & Implementation Guardrails | 13 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-GOV-14 | 12 | Master Register Governance, Project Scope & Implementation Guardrails | 14 | Recorded baseline requirement — approval label not explicit | Not individually audited |
-| MB-GOV-15 | 12 | Master Register Governance, Project Scope & Implementation Guardrails | 15 | Recorded baseline requirement — approval label not explicit | Not individually audited |
+| MB-GOV-01 | 11 | Master Register Governance, Project Scope & Implementation Guardrails | 1 | Recorded baseline requirement — approval label not explicit | Section audit — see Governance/Launch audit |
+| MB-GOV-02 | 11 | Master Register Governance, Project Scope & Implementation Guardrails | 2 | Confirmed principle; parameters pending | Section audit — see Governance/Launch audit |
+| MB-GOV-03 | 11 | Master Register Governance, Project Scope & Implementation Guardrails | 3 | Recorded baseline requirement — approval label not explicit | Section audit — see Governance/Launch audit |
+| MB-GOV-04 | 12 | Master Register Governance, Project Scope & Implementation Guardrails | 4 | Recorded baseline requirement — approval label not explicit | Section audit — see Governance/Launch audit |
+| MB-GOV-05 | 12 | Master Register Governance, Project Scope & Implementation Guardrails | 5 | Confirmed principle; parameters pending | Section audit — see Governance/Launch audit |
+| MB-GOV-06 | 12 | Master Register Governance, Project Scope & Implementation Guardrails | 6 | Recorded baseline requirement — approval label not explicit | Section audit — see Governance/Launch audit |
+| MB-GOV-07 | 12 | Master Register Governance, Project Scope & Implementation Guardrails | 7 | Recorded baseline requirement — approval label not explicit | Section audit — see Governance/Launch audit |
+| MB-GOV-08 | 12 | Master Register Governance, Project Scope & Implementation Guardrails | 8 | Recorded baseline requirement — approval label not explicit | Section audit — see Governance/Launch audit |
+| MB-GOV-09 | 12 | Master Register Governance, Project Scope & Implementation Guardrails | 9 | Recorded baseline requirement — approval label not explicit | Section audit — see Governance/Launch audit |
+| MB-GOV-10 | 12 | Master Register Governance, Project Scope & Implementation Guardrails | 10 | Recorded baseline requirement — approval label not explicit | Section audit — see Governance/Launch audit |
+| MB-GOV-11 | 12 | Master Register Governance, Project Scope & Implementation Guardrails | 11 | Recorded baseline requirement — approval label not explicit | Section audit — see Governance/Launch audit |
+| MB-GOV-12 | 12 | Master Register Governance, Project Scope & Implementation Guardrails | 12 | Recorded baseline requirement — approval label not explicit | Section audit — see Governance/Launch audit |
+| MB-GOV-13 | 12 | Master Register Governance, Project Scope & Implementation Guardrails | 13 | Recorded baseline requirement — approval label not explicit | Section audit — see Governance/Launch audit |
+| MB-GOV-14 | 12 | Master Register Governance, Project Scope & Implementation Guardrails | 14 | Recorded baseline requirement — approval label not explicit | Section audit — see Governance/Launch audit |
+| MB-GOV-15 | 12 | Master Register Governance, Project Scope & Implementation Guardrails | 15 | Recorded baseline requirement — approval label not explicit | Section audit — see Governance/Launch audit |
 
 ## Full source wording — all 268 clauses
 
@@ -1162,14 +1162,16 @@ These legacy rule numbers are a separate historical sequence. They must not be c
 | 172 | Startup Free Trial & First Booking Offer: Founder controls discount value, eligible services and period; show final price; AI flags obvious abuse. | Final (recovered summary; provenance incomplete) | No offer value/eligibility activated until Founder configures and approves. |
 | 173 | Customer & Partner App Feedback: technical/app usability only; AI groups recurring reports and surfaces affected feature/frequency/impact to Founder; reporter sees status/resolution. | Final | Service-quality feedback remains Rule 99. |
 | 174 | Customer & Partner Help Centre — title only recovered. | Pending / incomplete | No detailed workflow, channels, SLA or support hours approved. |
-| 175–194 | No individual rule wording/status recovered. | Unverified / missing | Do not infer. |
+| 175–185 | No individual rule wording/status recovered. | Unverified / missing | Do not infer. |
 | 195 | Customer-owned vehicle Driving Service: Customer supplies vehicle; Partner supplies driving; approved time-based hourly/half-day/full-day/extended-hour pricing. | Final | Only eligible verified matching licence; preserve service-specific licence rules. |
 | 196 | Customer & Partner Driver Service Preferences: Customer selects two-wheeler or four-wheeler driver; only Partners with valid verified matching licence receive request. | Final | Implementation and matching E2E not verified. |
 | 197 | Historical rule title/text not recovered. | Pending | Do not implement or activate. |
 | 198 | Universal Customer & Partner Live Location Tracking during active bookings across applicable services; live route/distance/ETA/GPS-off alerts and SOS/Founder alerts; stop on completion/cancellation; app-open location permission check. | Final (summary recovered) | Separate Partner Duty-ON Admin tracking remains Proposed, not Final. |
 | 199 | Home Shifting: Customer arranges/pays truck/tempo; AI assesses workload factors; multiple Partners if needed; unloading/room placement; item verification; Customer approves scope/price changes; fixed workload payout; no hidden fees. | Final | Home Shifting does not require Partner bike ownership. |
 | 200 | Partner booking notification must prominently show the exact service category. | Final | Implementation not independently tested. |
-| 201 | Furniture Assembly/Installation. | Future / inactive | Do not launch or activate. |
+| 186 | Partner Training Question Generation: no Easy/Medium/Hard tiers; only genuine, necessary work-related questions tied to the exact chapter, applicable service and approved TaskBuddy rules; realistic scenarios only when necessary to test real work/safety. | Confirmed clarification (14 Dec 2026; summary recovered) | Training implementation remains absent; preserve no-difficulty-tier rule. |
+| 187–194 | No individual rule wording/status recovered. | Unverified / missing | Do not infer. |
+| 201 | Partner Recruitment Rule 201 — memory confirms a 14 Dec 2026 clarification, but the exact full wording is not recovered in the current source records. | Confirmed with clarification (summary only) | Preserve confirmed status; do not infer recruitment filters or eligibility details. Furniture Assembly/Installation remains Future/Inactive as a separate service-scope decision, not Rule 201. |
 | 202 | A later proposal was recorded as Pending. | Proposed/Pending | Do not promote to Final without explicit approval. |
 
 ## Amendment reconciliation index
@@ -1235,3 +1237,82 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 ### First-section readiness
 
 **MB-CUST-01 through MB-CUST-17 are not all Ready-to-Test yet.** Rules 7, 10, 12 and 14 are incomplete; Rules 3, 6, 8, 9, 13, 15 and 17 are partial; Rule 16 remains Pending. The branch has no live database schema changes and no production deployment.
+
+## One-by-one implementation audit — Customer Rewards, Membership, Referral & Campaigns (MB-REWARD-01 to MB-REWARD-19)
+
+**Audit date:** 15 December 2026.  
+**Evidence:** Live Supabase public-table inventory, feature-control catalog, repository tree and Customer/Partner/Founder source search. The only table name matching membership is `taskbuddy_admin_memberships`, which is Department Admin RBAC—not Customer membership.
+
+| Stable ID | Requirement | Verified state | Result / required acceptance test |
+|---|---|---|---|
+| MB-REWARD-01 | Points only on new eligible, successfully completed bookings; never spend-proportional. | No reward ledger, credit trigger, qualifying-booking processor or Customer points UI. | Not implemented. Build idempotent completion-only accrual; prove repeat events cannot double-credit. |
+| MB-REWARD-02 | Each point expires exactly 15 days after its own credit timestamp. | No points ledger or per-credit expiry processor. | Not implemented. Test exact 15-day boundary per credit lot and no premature/late expiry. |
+| MB-REWARD-03 | Available points auto-redeem on next eligible booking, subject to Founder-approved conversion/cap/settlement. | No balance/redemption/checkout flow. Conversion value, cap and settlement stage remain Pending. | Not implemented; do not invent values. |
+| MB-REWARD-04 | Reverse/adjust points after refund or cancellation. | No reward ledger or refund-linked reversal. | Not implemented. Test full/partial reversal and idempotency after refund lifecycle is approved. |
+| MB-REWARD-05 | Membership tiers qualify from successfully completed bookings in rolling prior 12 months; Silver/Gold/Platinum. | No Customer tier table, rolling-window query/job, tier history or UI. Thresholds/benefits Pending. | Not implemented; thresholds must remain unset. |
+| MB-REWARD-06 | Reward funding only from TaskBuddy net margin/net profit after costs, taxes and charges; never Partner payout or GST/tax. | Policy recorded in memory/amendment log; no reward funding engine or ledger segregation. Generic finance ledger does not prove compliance. | Policy only; no financial execution. Test funding-source constraints before any credit. |
+| MB-REWARD-07 | ₹2 is minimum profit safety floor, not target; optimize for sustainable higher profit. | No reward margin validator. | Policy only; test floor as lower bound and Founder-approved margin calculation when implemented. |
+| MB-REWARD-08 | SAARTHI may advise/optimize but is optional; core reward processing must work without AI. | No reward logic exists; Saarthi customer/partner controls are OFF. | Not implemented. Deterministic backend must remain primary; AI failure must not stop bookings/rewards. |
+| MB-REWARD-09 | Founder/Admin controls points, expiry, conversion, cap, tiers, campaigns, schedules, eligibility and pause/resume; every change audited. | Generic feature controls/audit tables exist, but no reward-specific keys, controls or audit events. | Not implemented. Add role-gated config with immutable audit and effective dates after all pending values are approved. |
+| MB-REWARD-10 | Referral attribution and one-time two-sided reward after first qualifying booking. | No referral code/link, attribution, referral relationship or trigger. | Not implemented. Test first-booking-only and no reward on later bookings. |
+| MB-REWARD-11 | Referral pool = 1% of actual net profit from first qualifying booking; 0.5% referrer + 0.5% referred Customer. | Policy confirmed in memory; no calculation or reward ledger. | Policy only. Test exact split from net profit, never gross booking value. |
+| MB-REWARD-12 | Net profit after applicable costs/taxes/charges; exclude Partner payout and GST/tax funds. | No booking-level net-profit calculation linked to referral. | Not implemented. Test each excluded cost/fund source and reconciliation. |
+| MB-REWARD-13 | Detect self-referral/duplicate/fraud; suspicious rewards may be held for Admin review; suspicion alone is not permanent account closure. | No referral fraud/hold/review workflow. | Not implemented. Test hold/release, false positives and audit; no automatic permanent closure. |
+| MB-REWARD-14 | Admin campaign/condition controls; base 1% split changes require Founder approval. | No referral Admin screen/config or approval integration. | Not implemented. Test Founder-only base-split changes and delegated Admin scope. |
+| MB-REWARD-15 | Membership benefits, bonuses, coupons, badges and Platinum Priority Support; exact values/benefits Pending. | No benefits, coupon, badge or membership implementation. | Pending parameters; no UI values or entitlements invented. |
+| MB-REWARD-16 | State-wise monthly Customer leaderboard; only genuine completed eligible bookings. | No leaderboard, eligible-booking query or anti-fraud pipeline. | Not implemented; ranking/reward/winner count/start date remain Pending. |
+| MB-REWARD-17 | Customer leaderboard/campaign may remain OFF at launch. | No reward-specific launch switches exist; no reward controls seeded. | Must remain unavailable until approved, funded and tested. |
+| MB-REWARD-18 | Admin campaigns with independent ON/OFF, pause/resume, schedule, budget, eligibility, reporting and audit. | No campaign module, settings or reporting. | Not implemented. |
+| MB-REWARD-19 | Track CAC, conversion, repeat bookings and net profit for campaign decisions. | No campaign analytics or reward-linked attribution. | Not implemented. |
+
+**Outcome:** All 19 Customer Rewards/Referral/Membership/Campaign clauses have been audited at the section level. None is end-to-end implemented. Confirmed financial restrictions are preserved; all pending monetary/eligibility values remain unset. Do not create fake balances or report rewards as active.
+
+## One-by-one implementation audit — OTP Lifecycle, Safety Center, Ratings & Public Profile (MB-OTP-01 to MB-OTP-22)
+
+**Audit date:** 15 December 2026.  
+**Evidence:** Live schema, live PostgreSQL function/trigger definitions, feature controls, Customer/Partner source, Deno type-check, repaired SQL security assertions and read-only live execution.
+
+| Stable ID | Requirement | Verified state | Result / required acceptance test |
+|---|---|---|---|
+| MB-OTP-01 | Service-appropriate first arrival/at-location OTP; not mandatory for every service. | Database trigger creates stage OTP when booking enters `partner_en_route`: pickup for Pickup & Drop, ride_start for Bike Ride, arrival for other two-stage services; approved single-stage Other Personal Tasks may skip. | Partial: service-specific stage logic exists, but generation is on en-route transition rather than directly at acceptance. Test all service slugs and reassignment. |
+| MB-OTP-02 | Second Completion OTP automatically generated after first OTP verifies. | Current function generates completion/delivery OTP only when Customer requests it after Partner moves booking to `awaiting_customer_approval`; it is not generated automatically at first-stage verification. | Not compliant. Requires a reviewed database function/migration; do not change live schema without approval. |
+| MB-OTP-03 | Partner enters completion OTP; booking cannot complete without successful verification. | Database trigger blocks non-ride Partner completion without verified completion/delivery OTP. Bike Ride is the documented one-OTP exception: verified ride_start allows completion. | Implemented in DB guard; E2E Partner/Customer flow pending. |
+| MB-OTP-04 | OTPs are distinct, stage-specific and single-use; cannot be reused across booking/stage. | OTP HMAC binds booking ID, stage, Customer ID, Partner ID and code; ciphertext is Vault-encrypted; attempts capped at five; verified code is consumed; row lock protects verification. | Strong backend implementation. Test cross-booking, cross-stage, wrong Partner, replay and concurrent verify. |
+| MB-OTP-05 | No short fixed expiry; valid until stage verification or booking cancellation/termination; invalidate on use and lifecycle termination. | `booking_otp_challenges` has no `expires_at`; trigger consumes pending codes on cancellation/completion and partner reassignment. | Implemented at DB lifecycle level; test every terminal and reassignment path. |
+| MB-OTP-06 | Legacy OTP tables retain required `expires_at`; secure stage lifecycle must not weaken the old contract. | Legacy `booking_start_challenges` and `booking_completion_challenges` retain their expiry columns; new v2 stage-based table is separate and has no expiry column. | Implemented in schema; live SQL assertions passed. |
+| MB-OTP-07 | Resend and exceptional verification flow are Pending. | No additional resend/exception policy is implemented. Existing non-expiring code retrieval returns the same active stage code. | Correctly remains Pending; do not invent alternate verification. |
+| MB-OTP-08 | Safety Center SOS and emergency contacts. | No SOS/emergency-contact table or Customer screen. Contact count and verification method remain Pending. | Not implemented; do not show a non-working SOS action. |
+| MB-OTP-09 | SOS alerts emergency contacts and TaskBuddy Emergency Support/Admin together with booking ID/location; no unsupported police/ambulance claim. | No SOS fan-out, delivery/acknowledgement or dispatch integration. | Not implemented. |
+| MB-OTP-10 | Shareable live booking location; updates only while active; auto-stop and revoke old link on completion. | No location session, share-token, live-coordinate store or revoke endpoint; app shows live-map placeholder. | Not implemented. |
+| MB-OTP-11 | Immediate safety complaint with photo/video/voice. | Generic support exists; no dedicated safety intake or evidence upload workflow. | Not implemented. |
+| MB-OTP-12 | Severity-prioritized routing; private evidence, no public links; access/action audit. | No dedicated evidence vault, severity routing or safety evidence access audit. | Not implemented. |
+| MB-OTP-13 | Customer and Partner each get post-completion rating/review. | No ratings/reviews table or post-completion rating prompt. | Not implemented. |
+| MB-OTP-14 | 1–5 stars, optional written comment, quick popup. | No rating submission API/UI. | Not implemented. |
+| MB-OTP-15 | Customer-to-Partner suggested tags. | No tag catalog or submission flow. | Not implemented. |
+| MB-OTP-16 | Partner-to-Customer suggested tags. | No tag catalog or submission flow. | Not implemented. |
+| MB-OTP-17 | Reviewer identity/per-booking rating private; public profile shows aggregate stars/review/tag counts only. | No rating aggregates. No reviewed public profile exposes individual rating data; full cross-role privacy tests remain pending. | Partial privacy constraint only; rating feature absent. |
+| MB-OTP-18 | Valid rating updates aggregates; duplicates/invalid submissions blocked. | No rating constraints, aggregate calculation or idempotent submission. | Not implemented. |
+| MB-OTP-19 | Profile may show aggregate ratings, feedback tags, verified skills, experience/completed bookings and reputation. | Partner profile has basic display/operational data and skill verification; no reputation/rating aggregates. | Partial; no reputation implementation. |
+| MB-OTP-20 | No public mobile/identity-verified badges, sensitive ID documents, full ID numbers, OTP or private verification details. | Public profile source inspected does not render KYC documents or OTP; KYC evidence is Admin/private-storage workflow. | Partial; run public API/Storage negative-access tests before release. |
+| MB-OTP-21 | Beginner/Experienced/Professional/Expert levels based on completed bookings and quality; exact thresholds/weights/minimum sample/downgrade Pending. | No level calculation or reputation history. | Not implemented; all thresholds remain Pending. |
+| MB-OTP-22 | Small samples/outlier rating cannot cause sudden downgrade; experience level never affects matching priority. | No experience-level scoring; current matching audit found no reputation input. | Matching-priority restriction currently preserved; downgrade behavior not implemented. |
+
+### OTP test evidence
+
+- The prior `supabase/tests/booking_otp_security.test.sql` was malformed (broken regex literal and duplicate statements outside its DO block). It has been rewritten as a valid read-only assertion block.
+- Added a CI step to execute the SQL assertions against the configured `SUPABASE_DB_URL` without creating booking/OTP rows.
+- Live read-only execution on 15 December 2026 completed without exception.
+- GitHub Booking OTP validation run `49397756426` passed, including Deno type-check and the live SQL assertion step.
+- Extended quality and security checks for commit `7b9373385692385d70346661b3e4ef551a418c7a` passed.
+- These tests verify schema/function/security invariants; they do not prove live Customer/Partner Android OTP user journey, actual SMS delivery, or physical-location safety behavior.
+
+## Partner Training implementation audit (MB-TRAINING-01 to MB-TRAINING-39)
+
+**Evidence:** Live public schema search for training/quiz/certificate/chapter objects returned no matching tables. Repository tree has no training/quiz/certificate/chapter module or training Edge Function. Partner app has skill-document upload only; Founder Admin has KYC/skill-document review, not a training management system.
+
+- Training video content, the approved 12 chapters, service practical demonstrations, chapter progress, pause/play-only player, chapter-wise quiz, 100% pass, unlimited retakes, question validation, Start Work gate, certificate generation, QR verification and Admin training-version controls are not implemented.
+- Skill certificates uploaded for KYC/qualification are not equivalent to a TaskBuddy Training Certificate.
+- Rule 186 is separately recorded as a historical training-question rule: no Easy/Medium/Hard tiers; only genuine, necessary, work-related questions directly tied to the exact chapter, applicable service and approved rules; scenario questions only when realistic and necessary to test safe/correct work.
+- Training Certificate has no routine expiry; QR must reflect current operational eligibility while preserving historical certificate records; public QR must not expose address/mobile/KYC.
+- No training videos or questions are to be fabricated. Actual training media must be supplied/approved before publication.
+- **Result:** MB-TRAINING-01 to MB-TRAINING-39 remain not implemented; chapter/content approval, media assets, runtime player, assessment and certificate E2E are required before this section can be Ready-to-Test.
