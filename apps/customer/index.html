@@ -133,7 +133,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(prefers-reduced-motion:reduce){.tb-bottom-nav{animation:none}.tb-bottom-nav button{transition:none}}
 
 </style>
-<link rel="icon" type="image/svg+xml" href="./taskbuddy-icon.svg"><link rel="manifest" href="./manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TaskBuddy">
+<link rel="icon" type="image/svg+xml" href="./taskbuddy-icon.svg"><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./shared/styles/tokens.css"><link rel="stylesheet" href="./features/dashboard/dashboard.css"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TaskBuddy">
 <style id="taskbuddy-readable-text">
   :root{font-size:16px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
   small,.hint,.foot,.tag,.eyebrow,.notice,.status,.admin-muted,.admin-kpi span,.admin-table,.demo-pill,.demo-warning,.map-status,.service-card small,.demo-item small,.tb-route-label,.tbw-muted,.tbw-pill,.tb-saarthi-filelist{font-size:max(12px,.75rem)!important;line-height:1.45}
@@ -302,6 +302,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     import { initTaskBuddyDiagnostics } from "./diagnostics.js";
     import { mountTaskBuddyNotifications } from "./notifications.js";
     import { initTaskBuddyOnboarding } from "./onboarding-ui.js";
+    import { initCustomerMarketplaceDashboard } from "./features/dashboard/dashboard.js";
 
     const SUPABASE_URL = "https://pmfsdxdtaeoahibvcqnx.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG";
@@ -310,6 +311,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     });
     initTaskBuddyDiagnostics({ supabase, appId: "customer", appVersion: document.querySelector(".foot")?.textContent.match(/Version\s+([0-9.]+)/)?.[1] || "0.1.20" });
     initTaskBuddyOnboarding({ supabase, role: "customer" });
+    initCustomerMarketplaceDashboard();
     function hasTaskBuddyRole(user, role) {
       const meta = user?.app_metadata || {};
       const roles = Array.isArray(meta.taskbuddy_roles) ? meta.taskbuddy_roles : [meta.taskbuddy_role];
