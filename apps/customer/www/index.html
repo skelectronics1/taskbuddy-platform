@@ -206,16 +206,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         <div class="dash-head"><div><div class="eyebrow">Customer home</div><h2 id="dashGreeting">Welcome to TaskBuddy</h2><p>What do you need help with today?</p></div></div>
         <label for="serviceSearch">Find a service</label>
         <input id="serviceSearch" class="dash-search" type="search" placeholder="Search available services">
-        <div class="service-grid" id="serviceGrid">
-          <button type="button" class="service-card" data-service="Home Services"><span>🏠</span><strong>Home Services</strong><small>Help with permitted home tasks</small></button>
-          <button type="button" class="service-card" data-service="Hospital Assistance"><span>🏥</span><strong>Hospital Assistance</strong><small>Non-medical assistance and support</small></button>
-          <button type="button" class="service-card" data-service="Government Office Assistance"><span>🏛️</span><strong>Government Office Assistance</strong><small>Permitted in-person assistance</small></button>
-          <button type="button" class="service-card" data-service="Document & Form Assistance"><span>📄</span><strong>Document & Form Assistance</strong><small>Help with documents and forms</small></button>
-          <button type="button" class="service-card" data-service="Office & Business Assistance"><span>💼</span><strong>Office & Business Assistance</strong><small>Permitted office and business tasks</small></button>
-          <button type="button" class="service-card" data-service="Pickup & Drop"><span>📦</span><strong>Pickup & Drop</strong><small>Eligible pickup and delivery tasks</small></button>
-          <button type="button" class="service-card" data-service="Senior Citizen Assistance"><span>🤝</span><strong>Senior Citizen Assistance</strong><small>Everyday non-medical support</small></button>
-          <button type="button" class="service-card" data-service="Other Personal Tasks"><span>✨</span><strong>Other Personal Tasks</strong><small>Other permitted personal tasks</small></button>
-        </div>
+        <div class="service-grid" id="serviceGrid" aria-live="polite" aria-label="Available TaskBuddy services"></div>
         <div class="dash-note" id="serviceSelection" aria-live="polite"><strong>Choose a service</strong>TaskBuddy checks service availability and Partner eligibility automatically. Select a service to begin.</div>
         <section id="bookingDraft" class="booking-draft hidden">
           <h3>Tell TaskBuddy about your task</h3>
@@ -303,6 +294,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     import { initTaskBuddyDiagnostics } from "./diagnostics.js";
     import { mountTaskBuddyNotifications } from "./notifications.js";
     import { initTaskBuddyOnboarding } from "./onboarding-ui.js";
+    import { mountServiceCatalog } from "./modules/services/catalog.js";
+    import { mountCustomerDashboard } from "./modules/dashboard/customer-dashboard.js";
+    import { requestPartnerMatching } from "./modules/matching/partner-matching.js";
+    import { validateCustomerBooking } from "./modules/booking/booking-validation.js";
 
     const SUPABASE_URL = "https://pmfsdxdtaeoahibvcqnx.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG";
@@ -323,6 +318,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
     const isNativeCustomerApp = !!window.Capacitor?.isNativePlatform?.();
     const $ = (id) => document.getElementById(id);
+    mountCustomerDashboard({ dashboard: $("dashboard") });
     // Phone OTP delivery is handled by the Supabase Auth Send SMS Hook (APITxT).
     const steps = ["phoneForm","otpForm","profileForm","loginStep","resetPasswordForm","dashboard"];
     function status(message, kind="error") {
@@ -588,6 +584,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     const bookingDraft = $("bookingDraft");
     const bookingReview = $("bookingReview");
     let selectedBookingCategory = null;
+    const customerExperience = mountServiceCatalog({
+      grid: $("serviceGrid"),
+      search: $("serviceSearch"),
+      selection: $("serviceSelection"),
+      onContinue: (category) => {
+        selectedBookingCategory = { id: category.id, name: category.name, slug: category.slug };
+        $("bookingCategory").textContent = category.name || "Selected service";
+        bookingDraft.classList.remove("hidden");
+        bookingReview.classList.add("hidden");
+        $("bookingTask").focus({ preventScroll: true });
+      }
+    });
     let liveServiceAreas = [];
     let bookingGlobalEnabled = false;
     let liveAreaServiceControls = [];
@@ -610,14 +618,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       liveAreaServiceControls = (serviceControlsRes.data||[]).filter(x=>x.daily_limit == null || Number(x.daily_limit) > 0);
       liveServiceAreas = (areasRes.data||[]).filter(area=>areaControlMap.has(area.id) && Number(areaControlMap.get(area.id).daily_limit ?? area.daily_booking_limit) > 0).map(area=>({...area,bookingControl:areaControlMap.get(area.id)}));
       const allowedCategoryIds = new Set(liveAreaServiceControls.filter(x=>liveServiceAreas.some(a=>a.id===x.area_id)).map(x=>x.service_category_id));
-      const activeByName = new Map((categoriesRes.data||[]).filter(item=>allowedCategoryIds.has(item.id)).map(item => [item.name.toLowerCase(), item]));
-      let visible = 0;
-      document.querySelectorAll(".service-card").forEach(card => {
-        const item = activeByName.get(String(card.dataset.service || "").toLowerCase());
-        card.dataset.categoryId = item?.id || "";
-        card.classList.toggle("hidden", !item);
-        if (item) visible++;
-      });
+      const visible = customerExperience.render(categoriesRes.data || [], allowedCategoryIds, bookingGlobalEnabled);
       if (!bookingGlobalEnabled) {
         $("serviceSelection").innerHTML = "<strong>Bookings are currently paused</strong>TaskBuddy is not accepting new bookings right now. Your existing bookings remain available in My Bookings.";
         bookingDraft.classList.add("hidden");
@@ -700,9 +701,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         if (bookingError) throw bookingError;
         let dispatchMessage="Partner matching is pending.";
         try{
-          const {data:dispatch,error:dispatchError}=await supabase.functions.invoke("taskbuddy-booking-dispatch",{body:{booking_id:booking.id}});
-          if(dispatchError)throw dispatchError;
-          dispatchMessage=dispatch?.message||((dispatch?.matched_count||0)+" matching Partners notified.");
+          const dispatch=await requestPartnerMatching({supabase,bookingId:booking.id});
+          dispatchMessage=dispatch.message;
         }catch(dispatchError){console.warn("[TaskBuddy] Booking saved but automatic Partner dispatch did not complete:",dispatchError);dispatchMessage="Your request is saved. Partner matching is pending.";}
         bookingReview.replaceChildren();
         const heading=document.createElement("strong");
