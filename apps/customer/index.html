@@ -1133,19 +1133,25 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     customerSyncBadge.className = "notice";
     customerSyncBadge.textContent = "Live sync starting…";
     $("dashboard").prepend(customerSyncBadge);
-    async function syncCustomerNow() {
+    let customerLastSyncSignature = "";
+    async function syncCustomerNow(event = null) {
       if (customerSyncBusy || !navigator.onLine) return;
       customerSyncBusy = true;
       try {
         const { data: { session } } = await supabase.auth.getSession();
         const user = session?.user;
         if (!user || !isTaskBuddyAppRole(user, "customer")) return;
-        const [{ data: profile, error: profileError }, { count: bookingCount, error: bookingError }] = await Promise.all([
+        const [{ data: profile, error: profileError }, { count: bookingCount, error: bookingError }, { data: latestBooking, error: latestBookingError }] = await Promise.all([
           supabase.from("customer_profiles").select("first_name,last_name,updated_at").eq("user_id", user.id).maybeSingle(),
-          supabase.from("bookings").select("id", { count: "exact", head: true }).eq("customer_user_id", user.id)
+          supabase.from("bookings").select("id", { count: "exact", head: true }).eq("customer_user_id", user.id),
+          supabase.from("bookings").select("updated_at").eq("customer_user_id", user.id).order("updated_at", { ascending: false }).limit(1).maybeSingle()
         ]);
         if (profileError) throw profileError;
         if (bookingError) throw bookingError;
+        if (latestBookingError) throw latestBookingError;
+        const signature = [profile?.updated_at || "", bookingCount ?? 0, latestBooking?.updated_at || ""].join("|");
+        const firstSync = !customerLastSyncSignature;
+        if (!event && !firstSync && signature === customerLastSyncSignature) return;
         const active = document.activeElement;
         const customerEditing = !!active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) && !!active.closest("#dashboard form");
         const bookingDraftHasWork = !!$("bookingRequestForm") && [...$("bookingRequestForm").querySelectorAll("input,textarea,select")].some(el => String(el.value || "").trim() !== "");
@@ -1154,8 +1160,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           customerSyncBadge.dataset.sync = "deferred";
           return;
         }
-        if (profile) $("dashGreeting").textContent = "Welcome, " + (profile.first_name || "Customer");
-        await loadCustomerCatalog();
+        const changedTable = event?.table || "";
+        if (!changedTable || changedTable === "customer_profiles") {
+          if (profile) $("dashGreeting").textContent = "Welcome, " + (profile.first_name || "Customer");
+        }
+        if (firstSync || ["service_categories","service_areas","booking_control_settings","booking_area_controls","booking_area_service_controls","taskbuddy_feature_controls"].includes(changedTable)) {
+          await loadCustomerCatalog();
+        }
+        if (firstSync || changedTable === "bookings" || (!event && signature !== customerLastSyncSignature)) {
+          await loadMyBookings();
+        }
+        customerLastSyncSignature = signature;
         customerSyncBadge.textContent = "Live sync connected · " + (bookingCount ?? 0) + " bookings · Updated " + new Date().toLocaleTimeString();
         customerSyncBadge.dataset.sync = "ok";
       } catch (error) {
