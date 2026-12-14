@@ -37,6 +37,9 @@ jobs:
       - name: Test scanner coordinator dependency and isolation rules
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.scanner_id == '' }}
         run: npm run scanner:test
+      - name: Preflight guarded Sentinel, performance and quarantine runners
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.scanner_id == '' }}
+        run: npm run sentinel:scan && npm run performance:probe && npm run malware:quarantine:scan
       - name: Validate full scanner plan without executing it
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.scanner_id == '' }}
         run: npm run scanner:dry-run
