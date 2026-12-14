@@ -80,6 +80,8 @@ Deno.serve(async (req: Request) => {
     const action = String(body.action ?? "status");
     const canRead = role === "admin" || permissions.includes("scanners.read") || permissions.includes("scanners.control") || permissions.includes("diagnostics.read");
     const canControl = role === "admin" || permissions.includes("scanners.control");
+    const githubToken = token;
+
     if (action === "status") {
       if (!canRead) return json({ error: "Scanner read permission required." }, 403, origin);
     } else if (!canControl) {
@@ -95,7 +97,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "status") {
       const workflows = await Promise.all(Object.entries(WORKFLOWS).map(async ([key, file]) => {
-        const result = await github(token, "/actions/workflows/" + file + "/runs?branch=" + REF + "&per_page=5");
+        const result = await github(githubToken, "/actions/workflows/" + file + "/runs?branch=" + REF + "&per_page=5");
         return { key, workflow: file, runs: (result.workflow_runs ?? []).map((run: any) => ({
           id: run.id, name: run.name, status: run.status, conclusion: run.conclusion,
           event: run.event, created_at: run.created_at, updated_at: run.updated_at,
@@ -106,7 +108,7 @@ Deno.serve(async (req: Request) => {
     }
     async function hasActiveRun(file: string | undefined) {
       if (!file) return false;
-      const result = await github(token, "/actions/workflows/" + file + "/runs?branch=" + REF + "&per_page=20");
+      const result = await github(githubToken, "/actions/workflows/" + file + "/runs?branch=" + REF + "&per_page=20");
       return (result.workflow_runs ?? []).some((run: any) => ["queued", "in_progress", "waiting", "requested"].includes(String(run.status)));
     }
     if (action === "run_all") {
@@ -115,7 +117,7 @@ Deno.serve(async (req: Request) => {
       if (active.length) return json({ error: "One or more scanner workflows are already running. Refresh status before starting another run.", active_workflows: active }, 409, origin);
       const dispatched: string[] = [];
       for (const file of Object.values(WORKFLOWS)) {
-        await github(token, "/actions/workflows/" + file + "/dispatches", "POST");
+        await github(githubToken, "/actions/workflows/" + file + "/dispatches", "POST");
         dispatched.push(file);
       }
       return json({ success: true, message: "All available scanner workflows were queued.", dispatched, branch: REF }, 200, origin);
@@ -126,13 +128,13 @@ Deno.serve(async (req: Request) => {
       if (!key) return json({ error: "This scanner is not individually runnable from Admin yet.", scanner_id: scannerId }, 400, origin);
       const file = WORKFLOWS[key];
       if (await hasActiveRun(file)) return json({ error: "This scanner workflow is already running. Refresh status before retrying.", scanner_id: scannerId, workflow: file }, 409, origin);
-      await github(token, "/actions/workflows/" + file + "/dispatches", "POST");
+      await github(githubToken, "/actions/workflows/" + file + "/dispatches", "POST");
       return json({ success: true, message: "Scanner workflow queued.", scanner_id: scannerId, workflow: file, branch: REF }, 200, origin);
     }
     if (action === "cancel_run") {
       const runId = Number(body.run_id);
       if (!Number.isSafeInteger(runId) || runId <= 0) return json({ error: "Invalid workflow run ID." }, 400, origin);
-      const run = await github(token, "/actions/runs/" + runId);
+      const run = await github(githubToken, "/actions/runs/" + runId);
       const allowedPaths = new Set(Object.values(WORKFLOWS).map(file => ".github/workflows/" + file));
       if (!allowedPaths.has(String(run.path ?? "")) || String(run.head_branch ?? "") !== REF) {
         return json({ error: "This run is outside the approved TaskBuddy scanner branch/workflows." }, 403, origin);
