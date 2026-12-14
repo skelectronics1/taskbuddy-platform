@@ -44,7 +44,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_slug text;
   v_workflow text;
@@ -64,7 +64,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists enforce_booking_otp_workflow on public.bookings;
 create trigger enforce_booking_otp_workflow
