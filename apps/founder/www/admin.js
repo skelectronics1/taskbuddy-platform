@@ -4,7 +4,7 @@ import { renderBookingControls } from "./booking-controls.js";
 import { initTaskBuddyDiagnostics } from "./diagnostics.js";
 import { mountTaskBuddyNotifications } from "./notifications.js";
 import { initTaskBuddyOnboarding } from "./onboarding-ui.js";
-import { renderScannerCenter } from "./scanner-center.js";
+import { renderScannerCenter, disposeScannerCenter } from "./scanner-center.js";
 const supabase=createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG",{auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
 initTaskBuddyDiagnostics({supabase,appId:"admin",appVersion:document.querySelector(".foot")?.textContent.match(/Version\s+([0-9.]+)/)?.[1]||"0.2.23"});
 initTaskBuddyOnboarding({ supabase, role: "admin" });
@@ -14,6 +14,11 @@ let widget=null,adminNotifications=null,recoveryMode=false,activeModule="overvie
 let adminLiveChannel=null,adminRefreshBusy=false,visibleAdminModules=new Set(),currentAdminPermissions=[];
 async function refreshAdminLive(){
  if(adminRefreshBusy||workspace.hidden||!navigator.onLine)return;
+ // Scanner Center owns its own telemetry polling. Never remount it from global Admin sync.
+ if(activeModule==="scanners"){
+  moduleStatus.dataset.lastBackgroundSync=new Date().toISOString();
+  return;
+ }
  const active=document.activeElement;
  if(active&&content.contains(active)&&/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)){
   moduleStatus.textContent="Live data received · Current Admin screen and unsaved form values are being preserved.";
@@ -603,6 +608,7 @@ async function loadOtaControl(){
 }
 
 async function loadModule(name){
+ if(activeModule==="scanners"&&name!=="scanners")disposeScannerCenter();
  activeModule=name;
  content.inert=currentAdminRole==="department_admin"&&!("profile customers partners profit-loss scanners".split(" ").includes(name));
  document.querySelectorAll("#admin-nav [data-module]").forEach(b=>b.classList.toggle("active",b.dataset.module===name));
