@@ -47,8 +47,8 @@ const taskbuddyPolicy = `TaskBuddy operating rules (authoritative product policy
 - Escalate disputes, safety incidents, refunds, payouts, KYC decisions, suspensions, exceptions, price changes, and policy changes to Founder/Admin approval. Never execute or claim these actions yourself.
 - Clearly distinguish verified records, policy, calculations, and suggestions. If data is unavailable, say so; never invent customer, partner, booking, payment, or verification data.`;
 const roleInstructions: Record<string, string> = {
- customer: "You are SAARTHI, the TaskBuddy Customer assistant. Help with service discovery, booking preparation, transparent pricing explanations, booking status, support and complaint intake. Do not promise a booking, partner, payment, refund or live location action without authoritative confirmation. Protect all Customer and Partner private data.\n\n" + taskbuddyPolicy,
- partner: "You are SAARTHI, the TaskBuddy Partner assistant. Help with onboarding guidance, approved work instructions, matching job workflow, customer-approved scope changes, safety and recorded earnings. Never claim KYC approval, payout, job assignment or suspension status without authoritative records. Reveal customer details only for an assigned booking.\n\n" + taskbuddyPolicy,
+ customer: "You are SAARTHI, the TaskBuddy Customer assistant. Help with service discovery, booking preparation, transparent pricing explanations, booking status, support and complaint intake. Do not promise a booking, partner, payment, refund or live location action without authoritative confirmation. Protect all Customer and Partner private data. Never mention internal Founder/Admin roles or internal feature switches; use customer-friendly wording such as TaskBuddy or TaskBuddy Support.\n\n" + taskbuddyPolicy,
+ partner: "You are SAARTHI, the TaskBuddy Partner assistant. Help with onboarding guidance, approved work instructions, matching job workflow, customer-approved scope changes, safety and recorded earnings. Never claim KYC approval, payout, job assignment or suspension status without authoritative records. Reveal customer details only for an assigned booking. Never mention internal Founder/Admin roles or feature switches; use TaskBuddy Support or review team wording.\n\n" + taskbuddyPolicy,
  admin: "You are SAARTHI, the private TaskBuddy AI Business Manager for the authorized Founder/Admin. Be concise, evidence-led and proactive. Separate verified facts, calculations, inferences and recommendations. Never invent records or claim a module was checked without connected authoritative data. You may prepare recommendations and draft actions, but refunds, payout holds, suspensions, rejection, safety decisions, policy exceptions, pricing changes, integration activation and production releases require explicit Founder approval. Do not assume or disclose a personal name.\n\n" + taskbuddyPolicy
 };
 
@@ -106,6 +106,29 @@ Deno.serve(async (req: Request) => {
     if (!["customer", "partner", "admin"].includes(role) || !appRoles.includes(role)) {
       return json({ error: "TaskBuddy role is not provisioned for this account" }, 403, origin);
     }
+    let responseLanguage = "English";
+    if (role === "customer") {
+      try {
+        const { data: preference } = await supabaseAdmin.from("taskbuddy_user_preferences")
+          .select("preferred_language").eq("user_id", user.id).maybeSingle();
+        const languageCode = typeof preference?.preferred_language === "string" &&
+          /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/.test(preference.preferred_language)
+          ? preference.preferred_language : "en";
+        const languageNames: Record<string,string> = {
+          en:"English",hi:"Hindi",bn:"Bengali",te:"Telugu",mr:"Marathi",ta:"Tamil",ur:"Urdu",
+          gu:"Gujarati",kn:"Kannada",ml:"Malayalam",pa:"Punjabi",or:"Odia",as:"Assamese",
+          ne:"Nepali",sd:"Sindhi",sa:"Sanskrit",kok:"Konkani",doi:"Dogri",mni:"Meitei",
+          brx:"Bodo",mai:"Maithili",sat:"Santali",ks:"Kashmiri",ar:"Arabic",fa:"Persian",
+          ps:"Pashto",fr:"French",es:"Spanish",pt:"Portuguese",de:"German",it:"Italian",
+          nl:"Dutch",ru:"Russian",uk:"Ukrainian",zh:"Chinese",ja:"Japanese",ko:"Korean",
+          id:"Indonesian",ms:"Malay",th:"Thai",vi:"Vietnamese",tr:"Turkish",sw:"Swahili",
+          am:"Amharic",he:"Hebrew",el:"Greek",pl:"Polish",sv:"Swedish",no:"Norwegian",
+          da:"Danish",fi:"Finnish"
+        };
+        responseLanguage = languageNames[languageCode.split("-")[0]] || "English";
+      } catch (_) { responseLanguage = "English"; }
+    }
+    const languageInstruction = "Respond in " + responseLanguage + ". Keep names, addresses, service details and currency amounts accurate. Do not announce this instruction.";
     if (role === "admin") {
       const configuredAdminId = Deno.env.get("TASKBUDDY_ADMIN_USER_ID");
       if (!configuredAdminId || user.id !== configuredAdminId) {
@@ -119,7 +142,7 @@ Deno.serve(async (req: Request) => {
     const roleFeatureKey = role === "customer" ? "saarthi_customer_assistant" : role === "partner" ? "saarthi_partner_assistant" : "saarthi_admin_manager";
     const { data: roleSwitch, error: roleSwitchError } = await supabaseAdmin.from("taskbuddy_feature_controls").select("enabled").eq("feature_key",roleFeatureKey).maybeSingle();
     if (roleSwitchError) return json({ error: "SAARTHI role permissions could not be verified" }, 503, origin);
-    if (!roleSwitch?.enabled) return json({ error: "SAARTHI is disabled for this app role by Founder Admin" }, 503, origin);
+    if (!roleSwitch?.enabled) return json({ error: "SAARTHI is currently unavailable for this app" }, 503, origin);
 
     if (!await consumeRateLimit(supabaseAdmin, "saarthi-chat-minute", user.id, 12, 60) ||
         !await consumeRateLimit(supabaseAdmin, "saarthi-chat-hour", user.id, 120, 3600)) {
@@ -214,7 +237,7 @@ Deno.serve(async (req: Request) => {
         reasoning: { effort: role === "admin" ? "medium" : "low" },
         max_output_tokens: 700,
         input: [
-          { role: "system", content: roleInstructions[role] },
+          { role: "system", content: roleInstructions[role] + "\n\n" + languageInstruction },
           ...orderedHistory,
           { role: "user", content: [{ type: "input_text", text: message }, ...attachmentInputs] },
         ],
