@@ -21,7 +21,9 @@
     "build:web:admin": "node scripts/write-web-version.mjs founder",
     "build:customer": "node scripts/write-web-version.mjs customer",
     "build:partner": "node scripts/write-web-version.mjs partner",
-    "quality:scan": "node scripts/taskbuddy-quality-scan.mjs"
+    "quality:scan": "node scripts/taskbuddy-quality-scan.mjs",
+    "payment:safety:scan": "node scripts/taskbuddy-payment-safety-scan.mjs",
+    "connection:scan": "node scripts/taskbuddy-connection-scan.mjs"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.0.0",
