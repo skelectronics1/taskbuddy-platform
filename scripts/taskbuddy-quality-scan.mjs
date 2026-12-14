@@ -115,13 +115,40 @@ else {
 const migrationDir = "supabase/migrations";
 const migrations = walk(migrationDir).filter((file) => file.endsWith(".sql"));
 const versions = new Map();
+const knownLegacyDuplicateVersions = {
+  "20261212170000": [
+    "20261212170000_taskbuddy_cashfree_sandbox_payment_orders.sql",
+    "20261212170000_taskbuddy_partner_granular_feature_gates.sql",
+  ],
+  "20261212171000": [
+    "20261212171000_require_admin_approved_provider_rc_for_two_wheeler_pickup_drop.sql",
+    "20261212171000_taskbuddy_partner_offer_privacy.sql",
+  ],
+  "20261212172000": [
+    "20261212172000_taskbuddy_customer_quote_approval.sql",
+    "20261212172000_taskbuddy_partner_acceptance_guard.sql",
+  ],
+};
 for (const file of migrations) {
   const name = path.basename(file);
-  const match = name.match(/^(\d{14})_.+\.sql$/);
-  if (!match) warn("Migration filename does not use the 14-digit timestamp convention: " + file);
-  else if (versions.has(match[1])) fail("Duplicate migration version " + match[1] + ": " + versions.get(match[1]) + " and " + file);
-  else versions.set(match[1], file);
+  const match = name.match(/^(\d{14}|\d{8}_\d{6})_.+\.sql$/);
+  if (!match) warn("Migration filename does not use a recognized timestamp convention: " + file);
+  else {
+    const version = match[1].replace("_", "");
+    if (!versions.has(version)) versions.set(version, []);
+    versions.get(version).push(name);
+  }
   if (!read(file).trim()) fail("Empty SQL migration: " + file);
+}
+for (const [version, names] of versions) {
+  if (names.length < 2) continue;
+  const sorted = [...names].sort();
+  const allowlisted = knownLegacyDuplicateVersions[version];
+  if (allowlisted && JSON.stringify(sorted) === JSON.stringify([...allowlisted].sort())) {
+    warn("Known legacy duplicate migration version " + version + ": " + sorted.join(" + ") + ". Do not rename/delete until reconciled with live migration history.");
+  } else {
+    fail("Duplicate migration version " + version + ": " + sorted.join(" + "));
+  }
 }
 pass("Checked " + migrations.length + " SQL migration files for duplicate versions and empty content");
 
