@@ -509,13 +509,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     });
 
 
-    $("serviceSearch").addEventListener("input", () => {
-      const q = $("serviceSearch").value.trim().toLowerCase();
-      function loadCustomerCatalog() {
+    function loadCustomerCatalog() {
       if(!customerCatalogLoadPromise) customerCatalogLoadPromise=loadCustomerCatalogData().finally(()=>{customerCatalogLoadPromise=null;});
       return customerCatalogLoadPromise;
     }
-    document.querySelectorAll(".service-card").forEach(card => {
+    $("serviceSearch").addEventListener("input", () => {
+      const q = $("serviceSearch").value.trim().toLowerCase();
+      document.querySelectorAll(".service-card").forEach(card => {
         card.classList.toggle("hidden", !card.dataset.service.toLowerCase().includes(q));
       });
     });
