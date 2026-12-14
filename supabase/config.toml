@@ -21,6 +21,9 @@ verify_jwt = false
 [functions.taskbuddy-phone-otp]
 verify_jwt = false
 
+[functions.taskbuddy-create-app-account]
+verify_jwt = false
+
 [functions.taskbuddy-send-sms-hook]
 verify_jwt = false
 
@@ -28,6 +31,9 @@ verify_jwt = false
 verify_jwt = true
 
 [functions.taskbuddy-booking-dispatch]
+verify_jwt = true
+
+[functions.taskbuddy-booking-start]
 verify_jwt = true
 
 [functions.taskbuddy-booking-completion]
@@ -41,3 +47,6 @@ verify_jwt = true
 
 [functions.department-admin-management]
 verify_jwt = true
+
+[functions.taskbuddy-ota-update]
+verify_jwt = false
