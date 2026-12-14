@@ -167,6 +167,16 @@
         "docs/architecture/SCANNER_REGISTRY.json"
       ],
       "backend": []
+    },
+    "global-approval-governance": {
+      "owner": "Cross-platform governance — all TaskBuddy modules and systems",
+      "paths": [
+        "docs/architecture/APPROVAL_GOVERNANCE.md",
+        "docs/architecture/APPROVAL_POLICY.json",
+        "docs/architecture/SCANNER_REGISTRY.json"
+      ],
+      "backend": [],
+      "note": "Policy foundation only; runtime authorization and audit enforcement remain pending."
     }
   }
 }
