@@ -24,3 +24,16 @@ export function getServiceGuide(category={}) {
     note:"TaskBuddy confirms availability, Partner eligibility and final scope before work begins."
   };
 }
+
+export function getServiceCatalogPreview() {
+  return [
+    {id:null,slug:"home-services",name:"Home Services",description:"Basic household and home assistance. Scope and price are confirmed before launch."},
+    {id:null,slug:"hospital-assistance",name:"Hospital Assistance",description:"Non-medical assistance and support only; no diagnosis or clinical treatment."},
+    {id:null,slug:"government-office-assistance",name:"Government Office Assistance",description:"Permitted official-office assistance. Bank-related work is excluded."},
+    {id:null,slug:"document-form-assistance",name:"Document & Form Assistance",description:"Permitted document and form assistance; no legal or financial representation."},
+    {id:null,slug:"office-business-assistance",name:"Office & Business Assistance",description:"Permitted office and business errands; bank-related work is excluded."},
+    {id:null,slug:"pickup-drop",name:"Pickup & Drop",description:"Cycle or two-wheeler delivery only, subject to item and capacity checks."},
+    {id:null,slug:"senior-citizen-assistance",name:"Senior Citizen Assistance",description:"Everyday non-medical assistance for senior citizens."},
+    {id:null,slug:"other-personal-tasks",name:"Other Personal Tasks",description:"Only lawful, safe and explicitly approved personal tasks."}
+  ];
+}
