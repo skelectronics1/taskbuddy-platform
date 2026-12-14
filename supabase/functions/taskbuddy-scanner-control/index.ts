@@ -78,7 +78,7 @@ function errorMessage(error: unknown): string {
 // optional workflow as a failure of the entire scanner dashboard.
 async function workflowAvailability(token: string, file: string) {
   try {
-    const meta = await github(githubToken, "/actions/workflows/" + encodeURIComponent(file));
+    const meta = await github(token, "/actions/workflows/" + encodeURIComponent(file));
     return { available: meta?.state === "active", workflow_id: meta?.id ?? null, state: meta?.state ?? "unknown", reason: meta?.state === "active" ? null : "Workflow exists but is not active on the repository default branch." };
   } catch (error) {
     if (errorStatus(error) === 404) {
