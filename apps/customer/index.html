@@ -372,7 +372,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       $("description").textContent = ({phoneForm:"Enter your Indian mobile number to receive a one-time password.",otpForm:"Enter the 6-digit code sent to your mobile number.",profileForm:"Add your details and create a secure password.",loginStep:"Sign in using your registered email address or mobile number and password.",resetPasswordForm:"Set a new password for your account.",dashboard:"Choose a service to get started."})[step];
       for(let i=1;i<=4;i++) $("bar"+i).classList.toggle("active", i<=n && n>0);
       clearStatus();
-      if (step === "dashboard") void refreshCustomerLocationControl();
+      if (step === "dashboard") {
+        void refreshCustomerLocationControl();
+        void loadCustomerCatalog().catch(error => {
+          const panel=$("serviceSelection");
+          if(panel) panel.textContent="Services could not be refreshed right now. Your account is still signed in; please retry shortly.";
+          console.warn("[TaskBuddy] Customer service catalogue refresh failed:",error);
+        });
+      }
     }
     function busy(button, yes, label) { button.disabled=yes; if(label) button.textContent=yes ? "Please wait…" : label; }
     let resendCooldownTimer = null;
@@ -504,7 +511,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
     $("serviceSearch").addEventListener("input", () => {
       const q = $("serviceSearch").value.trim().toLowerCase();
-      document.querySelectorAll(".service-card").forEach(card => {
+      function loadCustomerCatalog() {
+      if(!customerCatalogLoadPromise) customerCatalogLoadPromise=loadCustomerCatalogData().finally(()=>{customerCatalogLoadPromise=null;});
+      return customerCatalogLoadPromise;
+    }
+    document.querySelectorAll(".service-card").forEach(card => {
         card.classList.toggle("hidden", !card.dataset.service.toLowerCase().includes(q));
       });
     });
@@ -589,7 +600,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     let liveServiceAreas = [];
     let bookingGlobalEnabled = false;
     let liveAreaServiceControls = [];
-    async function loadCustomerCatalog() {
+    let customerCatalogLoadPromise = null;
+    async function loadCustomerCatalogData() {
       const { data: sessionData } = await supabase.auth.getSession();
       const user = sessionData?.session?.user;
       if (!user || !isTaskBuddyAppRole(user, "customer")) return;
