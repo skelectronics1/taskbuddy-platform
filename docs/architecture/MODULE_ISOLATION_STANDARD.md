@@ -39,3 +39,7 @@ A defect in one feature must not disable an unrelated feature or require a whole
 - Do not add broad catch-and-ignore handlers that hide failures.
 - Do not change the Founder/Admin visual design or unrelated screen layout.
 - Do not turn a successful static check into a claim of live end-to-end verification.
+
+
+## Extended scanner gates
+Before accepting a module change, run `npm run quality:scan` and `npm run doctor`. CI must also type-check every Supabase Edge Function with Deno, build Customer/Partner/Founder web apps, and run the existing security checks. These checks complement—not replace—feature-specific tests and cross-feature regression tests. A scanner must identify the owning file/line and must never auto-rewrite source or silently suppress a failure.
