@@ -15,6 +15,8 @@ const WORKFLOWS: Record<string, string> = {
   quality: "taskbuddy-quality-gates.yml",
   security: "security.yml",
   android: "android-debug-build.yml",
+  sentinel: "taskbuddy-external-sentinel.yml",
+  performance: "taskbuddy-performance-probe.yml",
 };
 const SCANNER_WORKFLOW: Record<string, string> = {
   "repository-doctor": "quality",
@@ -26,6 +28,8 @@ const SCANNER_WORKFLOW: Record<string, string> = {
   "payment-catalog": "quality",
   "security-ci": "security",
   "watchtower": "security",
+  "external-sentinel": "sentinel",
+  "performance-load": "performance",
   "speed-booster": "quality",
 };
 const json = (body: unknown, status: number, origin: string | null) => new Response(JSON.stringify(body), {
