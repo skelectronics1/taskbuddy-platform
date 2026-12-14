@@ -198,7 +198,7 @@ const bookingStartOtp = read("supabase/functions/taskbuddy-booking-start/index.t
 const bookingCompletionOtp = read("supabase/functions/taskbuddy-booking-completion/index.ts");
 const customerBookingOtp = read("apps/customer/modules/booking/booking-start-otp.js");
 const partnerBookingOtp = read("apps/partner/modules/booking/booking-start-otp.js");
-if (["arrival","pickup","delivery","ride_start","completion"].every(stage => bookingOtpMigration.includes("'" + stage + "'")) && bookingOtpMigration.includes("verified_at") && bookingOtpMigration.includes("code_ciphertext") && bookingOtpMigration.includes("v_key ||") && !/expires_at\s+timestamptz\s+not null/i.test(bookingOtpMigration)) ok("Service-specific OTP stages use encrypted codes, keyed hashes and no expiry");
+if (["arrival","pickup","delivery","ride_start","completion"].every(stage => bookingOtpMigration.includes("'" + stage + "'")) && bookingOtpMigration.includes("verified_at") && bookingOtpMigration.includes("code_ciphertext") && bookingOtpMigration.includes("extensions.hmac") && !/expires_at\s+timestamptz\s+not null/i.test(bookingOtpMigration)) ok("Service-specific OTP stages use encrypted codes, keyed hashes and no expiry");
 else fail("Service-specific OTP migration is missing a required stage or security property");
 if (bookingStartOtp.includes("customer_code") && bookingStartOtp.includes("customer_status") && bookingStartOtp.includes("partner_status") && bookingStartOtp.includes("expires: false") && bookingStartOtp.includes("BOOKING_OTP_INVALID")) ok("Booking start API covers Customer retrieval/status and assigned Partner verification without expiry");
 else fail("Booking start API is missing a Customer or Partner OTP action");
