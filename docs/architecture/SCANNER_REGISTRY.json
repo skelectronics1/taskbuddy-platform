@@ -12,7 +12,8 @@
         "scripts/taskbuddy-doctor.mjs"
       ],
       "defaultRun": true,
-      "note": ""
+      "note": "",
+      "run": true
     },
     {
       "id": "quality-gates",
@@ -24,7 +25,8 @@
         "scripts/taskbuddy-quality-scan.mjs"
       ],
       "defaultRun": true,
-      "note": ""
+      "note": "",
+      "run": true
     },
     {
       "id": "payment-safety",
@@ -36,7 +38,8 @@
         "scripts/taskbuddy-payment-safety-scan.mjs"
       ],
       "defaultRun": true,
-      "note": "Static source-pattern checks only; provider E2E is separate."
+      "note": "Static source-pattern checks only; provider E2E is separate.",
+      "run": true
     },
     {
       "id": "supabase-connection",
@@ -48,7 +51,8 @@
         "scripts/taskbuddy-connection-scan.mjs"
       ],
       "defaultRun": true,
-      "note": "Static configuration checks only; live connectivity is separate."
+      "note": "Static configuration checks only; live connectivity is separate.",
+      "run": true
     },
     {
       "id": "database-catalog",
