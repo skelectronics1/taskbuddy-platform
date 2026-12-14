@@ -5,6 +5,18 @@ import { initTaskBuddyDiagnostics } from "./diagnostics.js";
 import { mountTaskBuddyNotifications } from "./notifications.js";
 import { initTaskBuddyOnboarding } from "./onboarding-ui.js";
 import { renderScannerCenter, disposeScannerCenter } from "./scanner-center.js";
+/* TaskBuddy Stable DOM Guard: avoid destroying unchanged Admin DOM on polling. */
+(function installTaskBuddyStableDomGuard(){
+ if(window.__taskBuddyStableDomGuardInstalled || !window.Element) return;
+ const descriptor=Object.getOwnPropertyDescriptor(Element.prototype,"innerHTML");
+ if(!descriptor || !descriptor.get || !descriptor.set) return;
+ Object.defineProperty(Element.prototype,"innerHTML",{
+  configurable:descriptor.configurable,enumerable:descriptor.enumerable,get:descriptor.get,
+  set(value){try{if(descriptor.get.call(this)===String(value??""))return;}catch{}return descriptor.set.call(this,value);}
+ });
+ window.__taskBuddyStableDomGuardInstalled=true;
+})();
+
 const supabase=createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG",{auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
 initTaskBuddyDiagnostics({supabase,appId:"admin",appVersion:document.querySelector(".foot")?.textContent.match(/Version\s+([0-9.]+)/)?.[1]||"0.2.23"});
 initTaskBuddyOnboarding({ supabase, role: "admin" });
@@ -72,7 +84,7 @@ function startAdminLiveSync(){
 window.addEventListener("focus",refreshAdminLive);
 window.addEventListener("online",refreshAdminLive);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshAdminLive();});
-setInterval(refreshAdminLive,30000);
+setInterval(refreshAdminLive,5000);
 const say=m=>statusEl.textContent=m;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function showLoginView(view="login"){
