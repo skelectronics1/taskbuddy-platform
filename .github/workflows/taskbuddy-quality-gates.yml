@@ -27,16 +27,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Run extended quality scanner
-        run: node scripts/taskbuddy-quality-scan.mjs
-      - name: Run TaskBuddy Doctor
-        run: npm run doctor
       - name: Run all registered local scanners through Master Meta-Scanner
         run: npm run scanner:run-all
-      - name: Payment safety regression scan
-        run: npm run payment:safety:scan
-      - name: Supabase connection/configuration scan
-        run: npm run connection:scan
       - name: Build Customer, Partner and Founder web apps
         run: npm run build:customer && npm run build:partner && npm run build:admin
 
