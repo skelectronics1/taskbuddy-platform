@@ -679,7 +679,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             longitude: selectedLocation?.lng ?? null,
             location_source: selectedLocation?.source ?? "manual_address"
           },
-          scope_snapshot: { service_name: selectedBookingCategory.name, pricing_mode: "scope", required_skill_name: $("bookingRequiredSkill").value.trim() || null, customer_name: [profile?.first_name,profile?.last_name].filter(Boolean).join(" ") },
+          scope_snapshot: { service_name: selectedBookingCategory.name, pricing_mode: "scope", otp_workflow: "two_stage", required_skill_name: $("bookingRequiredSkill").value.trim() || null, customer_name: [profile?.first_name,profile?.last_name].filter(Boolean).join(" ") },
           estimated_subtotal: 0,
           platform_fee: 0,
           gst_amount: 0,
@@ -732,7 +732,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       const host=$("myBookingsList"); host.textContent="Loading your bookings…";
       try {
         const user=await getCustomerSession();
-        const {data,error}=await supabase.from("bookings").select("id,booking_number,partner_user_id,service_category_id,task_description,required_skill_name,requested_date,requested_time,booking_status,payment_status,estimated_subtotal,platform_fee,gst_amount,estimated_total,advance_percent,quote_approved_at,created_at").eq("customer_user_id",user.id).order("created_at",{ascending:false}).limit(50);
+        const {data,error}=await supabase.from("bookings").select("id,booking_number,partner_user_id,service_category_id,task_description,required_skill_name,requested_date,requested_time,booking_status,payment_status,estimated_subtotal,platform_fee,gst_amount,estimated_total,advance_percent,quote_approved_at,scope_snapshot,created_at").eq("customer_user_id",user.id).order("created_at",{ascending:false}).limit(50);
         if(error)throw error;
         const rows=data||[];
         const {data:cashfreeSwitch,error:cashfreeSwitchError}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","cashfree_payments").maybeSingle();if(cashfreeSwitchError)throw cashfreeSwitchError;const cashfreeEnabled=cashfreeSwitch?.enabled===true;
@@ -758,17 +758,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           const pay=document.createElement("small");pay.textContent="Payment: "+String(row.payment_status||"pending").replaceAll("_"," ")+" · Total: ₹"+Number(row.estimated_total||0).toFixed(2)+" (Base ₹"+Number(row.estimated_subtotal||0).toFixed(2)+" + Platform Fee ₹"+Number(row.platform_fee||0).toFixed(2)+" + GST ₹"+Number(row.gst_amount||0).toFixed(2)+")";
           item.append(title,detail,desc,state,pay);
           if(row.partner_user_id){const assigned=document.createElement("small");assigned.textContent="Assigned Partner: "+(partnerNames.get(row.partner_user_id)||"TaskBuddy Partner");item.appendChild(assigned);}
-          if(row.booking_status==="partner_en_route"){
+          if(row.booking_status==="partner_en_route" && !(slugs.get(row.service_category_id)==="other-personal-tasks" && row.scope_snapshot?.otp_workflow==="single_stage")){
             const pickupFlow=["pickup-drop","parcel-item-delivery","parcel-delivery","item-delivery"].includes(slugs.get(row.service_category_id));
             const box=document.createElement("div");box.className="notice";box.dataset.startCode="1";box.textContent="Loading your secure "+(pickupFlow?"pickup":"arrival")+" code…";item.appendChild(box);
             try{
               const result=await getCustomerBookingStartOtp({supabase,bookingId:row.id});
-              box.textContent=(pickupFlow?"Pickup confirmation OTP: ":"Partner arrival OTP: ")+result.code+". This code does not expire, but it can be used only once for this booking and stage. "+result.message;
+              box.textContent=(pickupFlow?"Pickup confirmation OTP: ":result.stage==="ride_start"?"Ride Start OTP: ":"Partner arrival OTP: ")+result.code+". This code does not expire, but it can be used only once for this booking and stage. "+result.message;
             }catch(error){
-              const eventType=pickupFlow?"pickup_otp_verified":"arrival_otp_verified";
-              const {data:events}=await supabase.from("booking_events").select("id").eq("booking_id",row.id).eq("event_type",eventType).limit(1);
-              if(events?.length)box.textContent=pickupFlow?"Pickup has been confirmed. The Partner can continue the delivery.":"Your Partner's arrival has been confirmed. Work will start only when the Partner separately marks it as started.";
-              else box.textContent="Your secure "+(pickupFlow?"pickup":"arrival")+" code is not available yet. Refresh this booking in a moment.";
+              const {data:otpStatus,status:otpStatusError}=await supabase.functions.invoke("taskbuddy-booking-start",{body:{action:"customer_status",booking_id:row.id}});
+              if(!otpStatusError&&otpStatus?.verified)box.textContent=pickupFlow?"Pickup has been confirmed. The Partner can continue the delivery.":otpStatus?.stage==="ride_start"?"Ride Start OTP verified. Your ride has started.":"Your Partner's arrival has been confirmed. Work starts only when the Partner separately marks it as started.";
+              else box.textContent="Your secure "+(pickupFlow?"pickup":slugs.get(row.service_category_id)==="bike-ride"?"ride start":"arrival")+" code is not available yet. Refresh this booking in a moment.";
             }
           }
           const progress=document.createElement("div");progress.className="tb-booking-progress";
@@ -779,7 +778,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             const live=document.createElement("div");live.className="tb-live-route";live.innerHTML='<span class="tb-route-node">⌂</span><span class="tb-route-label">You</span><span class="tb-route-node">●</span><span class="tb-route-label">Partner status: '+String(row.booking_status).replaceAll("_"," ")+'</span>';
             const mapNote=document.createElement("small");mapNote.className="hint";mapNote.textContent="Live booking status is connected. Live map, route and moving Partner marker will activate after Maps API setup.";item.append(live,mapNote);
           }
-          if(row.booking_status==="awaiting_customer_approval"){
+          if(row.booking_status==="awaiting_customer_approval" && slugs.get(row.service_category_id)!=="bike-ride"){
             const codeButton=document.createElement("button");codeButton.type="button";codeButton.textContent="Generate completion OTP";codeButton.style.marginTop="8px";
             codeButton.addEventListener("click",async()=>{codeButton.disabled=true;codeButton.textContent="Generating secure code…";try{const {data,error}=await supabase.functions.invoke("taskbuddy-booking-completion",{body:{booking_id:row.id}});if(error)throw error;if(!data?.success||!data.code)throw new Error(data?.error||"Completion code could not be generated.");let box=item.querySelector("[data-completion-code]");if(!box){box=document.createElement("div");box.dataset.completionCode="1";box.className="notice";item.appendChild(box);}box.textContent=(data.stage==="delivery"?"Your delivery confirmation OTP: ":"Your completion OTP: ")+data.code+". This code does not expire. It is one-time and is invalidated after verification, cancellation, or Partner reassignment. "+(data.message||"Share it only after checking the work.");codeButton.textContent="Generate a new code";}catch(e){status(e.message||"Completion code unavailable.");codeButton.textContent="Generate completion OTP";}finally{codeButton.disabled=false;}});
             item.appendChild(codeButton);
