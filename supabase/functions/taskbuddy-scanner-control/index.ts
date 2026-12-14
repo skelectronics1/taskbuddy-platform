@@ -78,7 +78,7 @@ function errorMessage(error: unknown): string {
 // optional workflow as a failure of the entire scanner dashboard.
 async function workflowAvailability(token: string, file: string) {
   try {
-    const meta = await github(token, "/actions/workflows/" + encodeURIComponent(file));
+    const meta = await github(githubToken, "/actions/workflows/" + encodeURIComponent(file));
     return { available: meta?.state === "active", workflow_id: meta?.id ?? null, state: meta?.state ?? "unknown", reason: meta?.state === "active" ? null : "Workflow exists but is not active on the repository default branch." };
   } catch (error) {
     if (errorStatus(error) === 404) {
@@ -129,10 +129,11 @@ Deno.serve(async (req: Request) => {
       error: "Scanner control backend is not connected yet. Configure TASKBUDDY_GITHUB_ACTIONS_TOKEN in Supabase Edge Function secrets with repository Actions read/write and Variables read/write permissions.",
       requiredSecret: "TASKBUDDY_GITHUB_ACTIONS_TOKEN", branch: REF
     }, 503, origin);
+    const githubToken: string = token;
 
     async function readAutoMonitoring() {
       try {
-        const variable = await github(token, "/actions/variables/TASKBUDDY_AUTO_MONITORING");
+        const variable = await github(githubToken, "/actions/variables/TASKBUDDY_AUTO_MONITORING");
         return { enabled: String(variable.value).toLowerCase() !== "false", configurable: true, error: null };
       } catch (error) {
         const status = errorStatus(error);
@@ -146,12 +147,12 @@ Deno.serve(async (req: Request) => {
       if (typeof body.enabled !== "boolean") return json({ error: "enabled must be a boolean." }, 400, origin);
       const value = body.enabled ? "true" : "false";
       let exists = false;
-      try { await github(token, "/actions/variables/TASKBUDDY_AUTO_MONITORING"); exists = true; }
+      try { await github(githubToken, "/actions/variables/TASKBUDDY_AUTO_MONITORING"); exists = true; }
       catch (error) {
         if (errorStatus(error) !== 404) throw error;
       }
-      if (exists) await github(token, "/actions/variables/TASKBUDDY_AUTO_MONITORING", "PATCH", { value });
-      else await github(token, "/actions/variables", "POST", { name: "TASKBUDDY_AUTO_MONITORING", value });
+      if (exists) await github(githubToken, "/actions/variables/TASKBUDDY_AUTO_MONITORING", "PATCH", { value });
+      else await github(githubToken, "/actions/variables", "POST", { name: "TASKBUDDY_AUTO_MONITORING", value });
       return json({ success: true, enabled: body.enabled, message: body.enabled ? "Scheduled Auto-Monitoring resumed. PR/push/manual scans remain available." : "Scheduled Auto-Monitoring paused. PR/push/manual scans remain available." }, 200, origin);
     }
 
@@ -159,18 +160,18 @@ Deno.serve(async (req: Request) => {
       const [monitoring, workflows] = await Promise.all([
         readAutoMonitoring(),
         Promise.all(Object.entries(WORKFLOWS).map(async ([key, file]) => {
-          const availability = await workflowAvailability(token, file);
+          const availability = await workflowAvailability(githubToken, file);
           if (!availability.available) {
             return { key, workflow: file, ...availability, runs: [], telemetry_error: availability.reason };
           }
           try {
-            const result = await github(token, "/actions/workflows/" + encodeURIComponent(file) + "/runs?branch=" + encodeURIComponent(REF) + "&per_page=5");
+            const result = await github(githubToken, "/actions/workflows/" + encodeURIComponent(file) + "/runs?branch=" + encodeURIComponent(REF) + "&per_page=5");
             const recentRuns = (result.workflow_runs ?? []).slice(0, 5);
             const runs = await Promise.all(recentRuns.map(async (run: any, index: number) => {
               let jobs: any[] = [];
               if (index < 3) {
                 try {
-                  const jobResult = await github(token, "/actions/runs/" + run.id + "/jobs?per_page=100");
+                  const jobResult = await github(githubToken, "/actions/runs/" + run.id + "/jobs?per_page=100");
                   jobs = (jobResult.jobs ?? []).map((job: any) => ({
                     id: job.id, name: job.name, status: job.status, conclusion: job.conclusion,
                     started_at: job.started_at, completed_at: job.completed_at,
@@ -208,10 +209,10 @@ Deno.serve(async (req: Request) => {
     }
 
     async function hasActiveRun(file: string) {
-      const availability = await workflowAvailability(token, file);
+      const availability = await workflowAvailability(githubToken, file);
       if (!availability.available) return { active: false, availability };
       try {
-        const result = await github(token, "/actions/workflows/" + encodeURIComponent(file) + "/runs?branch=" + encodeURIComponent(REF) + "&per_page=20");
+        const result = await github(githubToken, "/actions/workflows/" + encodeURIComponent(file) + "/runs?branch=" + encodeURIComponent(REF) + "&per_page=20");
         return {
           active: (result.workflow_runs ?? []).some((run: any) => ["queued", "in_progress", "waiting", "requested"].includes(String(run.status))),
           availability
@@ -236,7 +237,7 @@ Deno.serve(async (req: Request) => {
       const results: Array<{ workflow: string; status: string; error?: string }> = [];
       for (const item of available) {
         try {
-          await github(token, "/actions/workflows/" + encodeURIComponent(item.file) + "/dispatches", "POST", { ref: REF });
+          await github(githubToken, "/actions/workflows/" + encodeURIComponent(item.file) + "/dispatches", "POST", { ref: REF });
           results.push({ workflow: item.file, status: "queued" });
         } catch (error) {
           results.push({ workflow: item.file, status: "failed", error: errorMessage(error) });
@@ -263,14 +264,14 @@ Deno.serve(async (req: Request) => {
         scanner_id: scannerId, workflow: file, reason: check.availability.reason
       }, 424, origin);
       if (check.active) return json({ error: "This scanner workflow is already running. Refresh status before retrying.", scanner_id: scannerId, workflow: file }, 409, origin);
-      await github(token, "/actions/workflows/" + encodeURIComponent(file) + "/dispatches", "POST", key === "quality" ? { ref: REF, inputs: { scanner_id: scannerId } } : { ref: REF });
+      await github(githubToken, "/actions/workflows/" + encodeURIComponent(file) + "/dispatches", "POST", key === "quality" ? { ref: REF, inputs: { scanner_id: scannerId } } : { ref: REF });
       return json({ success: true, message: key === "quality" ? "Selected scanner queued." : "Security workflow queued.", scanner_id: scannerId, workflow: file, branch: REF }, 200, origin);
     }
 
     if (action === "cancel_run") {
       const runId = Number(body.run_id);
       if (!Number.isSafeInteger(runId) || runId <= 0) return json({ error: "Invalid workflow run ID." }, 400, origin);
-      const run = await github(token, "/actions/runs/" + runId);
+      const run = await github(githubToken, "/actions/runs/" + runId);
       const allowedPaths = new Set(Object.values(WORKFLOWS).map(file => ".github/workflows/" + file));
       if (!allowedPaths.has(String(run.path ?? "")) || String(run.head_branch ?? "") !== REF) {
         return json({ error: "This run is outside the approved TaskBuddy scanner branch/workflows." }, 403, origin);
