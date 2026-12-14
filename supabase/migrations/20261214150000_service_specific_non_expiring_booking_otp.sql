@@ -309,7 +309,7 @@ begin
        set attempts = attempts + 1,
            consumed_at = case when attempts + 1 >= 5 then now() else null end
      where id=c.id;
-    raise exception 'BOOKING_OTP_INVALID';
+    return jsonb_build_object('success',false,'error','BOOKING_OTP_INVALID','attempts_remaining',greatest(0,4-c.attempts));
   end if;
 
   update public.booking_otp_challenges
