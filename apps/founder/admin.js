@@ -23,9 +23,25 @@ initTaskBuddyOnboarding({ supabase, role: "admin" });
 const $=id=>document.getElementById(id);
 const statusEl=$("admin-status"),loginBtn=$("admin-login"),logoutBtn=$("admin-logout"),resetBtn=$("admin-reset"),forgotUserIdBtn=$("admin-forgot-user-id"),loginIdEl=$("admin-login-id"),passwordEl=$("admin-password"),newPasswordEl=$("admin-new-password"),loginPanel=$("admin-login-panel"),loginScreen=$("admin-login-screen"),loginFields=$("admin-login-fields"),loginActions=$("admin-login-actions"),forgotUserIdScreen=$("admin-forgot-user-id-screen"),forgotPasswordScreen=$("admin-forgot-password-screen"),forgotUserEmailEl=$("admin-forgot-user-email"),forgotPasswordEmailEl=$("admin-forgot-password-email"),recoveryFields=$("admin-recovery-fields"),workspace=$("admin-workspace"),content=$("admin-content"),moduleStatus=$("admin-module-status"),firstSetup=$("admin-first-setup"),createCredentialsFields=$("admin-create-credentials-fields");
 let widget=null,adminNotifications=null,recoveryMode=false,activeModule="overview",verifyInFlight=false,currentAdminRole="",emailSetupVerified=new URLSearchParams(location.search).get("department_admin_setup")==="1",recoveredLoginIdMessage="";
-let adminLiveChannel=null,adminRefreshBusy=false,visibleAdminModules=new Set(),currentAdminPermissions=[];
-async function refreshAdminLive(){
+let adminLiveChannel=null,adminRefreshBusy=false,adminRealtimeConnected=false,visibleAdminModules=new Set(),currentAdminPermissions=[];
+async function refreshAdminLive(event=null){
  if(adminRefreshBusy||workspace.hidden||!navigator.onLine)return;
+ // Healthy Realtime carries changes immediately. The 5-second timer is only a
+ // fallback while the socket is disconnected; it must not remount the screen.
+ if(!event&&adminRealtimeConnected)return;
+ if(event?.table){
+  const byModule={
+   overview:["customer_profiles","partner_profiles","bookings","booking_events","support_tickets","partner_kyc_submissions","partner_identity_verifications","partner_skill_documents","partner_basic_skill_declarations","partner_kyc_review_cases","saarthi_alerts","service_categories","service_areas","admin_audit_log","taskbuddy_finance_ledger","taskbuddy_feature_controls","booking_control_settings","booking_area_controls","booking_area_service_controls"],
+   customers:["customer_profiles"],partners:["partner_profiles","partner_kyc_review_cases","partner_kyc_submissions","partner_identity_verifications","partner_skill_documents","partner_basic_skill_declarations","partner_service_areas","partner_service_categories"],
+   bookings:["bookings","booking_events","booking_partner_offers"],finance:["taskbuddy_finance_ledger","bookings"],approvals:["booking_partner_offers","bookings","admin_audit_log"],
+   kyc:["partner_kyc_review_cases","partner_kyc_submissions","partner_identity_verifications","partner_skill_documents","partner_basic_skill_declarations","partner_kyc_access_audit"],
+   support:["support_tickets","support_ticket_messages"],feedback:["app_feedback"],alerts:["saarthi_alerts"],audit:["admin_audit_log"],
+   services:["service_categories","taskbuddy_feature_controls"],areas:["service_areas","booking_area_controls","booking_area_service_controls"],
+   "feature-controls":["taskbuddy_feature_controls"],"booking-controls":["booking_control_settings","booking_area_controls","booking_area_service_controls"]
+  };
+  const relevant=byModule[activeModule]||(modules[activeModule]?.table?[modules[activeModule].table]:[]);
+  if(relevant.length&&!relevant.includes(event.table))return;
+ }
  // Scanner Center owns its own telemetry polling. Never remount it from global Admin sync.
  if(activeModule==="scanners"){
   moduleStatus.dataset.lastBackgroundSync=new Date().toISOString();
