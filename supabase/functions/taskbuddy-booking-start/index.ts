@@ -62,6 +62,17 @@ Deno.serve(async (req: Request) => {
           "Share this code only after the assigned Partner has reached your service location. This confirms arrival; it does not start the work." });
     }
 
+    if (action === "customer_status") {
+      if (!roles.includes("customer") || selectedApp !== "customer" || booking.customer_user_id !== user.id) {
+        return json({ success: false, error: "Only this booking's signed-in Customer can view its OTP status." }, 403);
+      }
+      const { data, error } = await admin.rpc("taskbuddy_booking_otp_customer_status", {
+        p_booking_id: bookingId, p_customer_user_id: user.id, p_stage: stage,
+      });
+      if (error) throw error;
+      return json(data ?? { success: false, error: "Booking OTP status is unavailable." });
+    }
+
     if (action === "partner_status") {
       if (!roles.includes("partner") || selectedApp !== "partner" || booking.partner_user_id !== user.id) {
         return json({ success: false, error: "Only the assigned Partner can check this booking stage." }, 403);
