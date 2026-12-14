@@ -81,6 +81,30 @@ Deno.serve(async (req: Request) => {
     const action = String(body.action ?? "status");
     const canRead = role === "admin" || permissions.includes("scanners.read") || permissions.includes("scanners.control") || permissions.includes("diagnostics.read");
     const canControl = role === "admin" || permissions.includes("scanners.control");
+    async function readAutoMonitoring() {
+      try {
+        const variable = await github(githubToken, "/actions/variables/TASKBUDDY_AUTO_MONITORING");
+        return { enabled: String(variable.value).toLowerCase() !== "false", configurable: true };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (message.includes("(404)")) return { enabled: true, configurable: true };
+        if (message.includes("(403)")) return { enabled: true, configurable: false };
+        throw error;
+      }
+    }
+    if (action === "set_auto_monitoring") {
+      if (typeof body.enabled !== "boolean") return json({ error: "enabled must be a boolean." }, 400, origin);
+      const value = body.enabled ? "true" : "false";
+      let exists = false;
+      try { await github(githubToken, "/actions/variables/TASKBUDDY_AUTO_MONITORING"); exists = true; }
+      catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (!message.includes("(404)")) throw error;
+      }
+      if (exists) await github(githubToken, "/actions/variables/TASKBUDDY_AUTO_MONITORING", "PATCH", { value });
+      else await github(githubToken, "/actions/variables", "POST", { name: "TASKBUDDY_AUTO_MONITORING", value });
+      return json({ success: true, enabled: body.enabled, message: body.enabled ? "Scheduled Auto-Monitoring resumed. PR/push/manual scans remain available." : "Scheduled Auto-Monitoring paused. PR/push/manual scans remain available." }, 200, origin);
+    }
     if (action === "status") {
       if (!canRead) return json({ error: "Scanner read permission required." }, 403, origin);
     } else if (!canControl) {
@@ -96,15 +120,15 @@ Deno.serve(async (req: Request) => {
     const githubToken = token;
 
     if (action === "status") {
-      const workflows = await Promise.all(Object.entries(WORKFLOWS).map(async ([key, file]) => {
+      const [monitoring, workflows] = await Promise.all([readAutoMonitoring(), Promise.all(Object.entries(WORKFLOWS).map(async ([key, file]) => {
         const result = await github(githubToken, "/actions/workflows/" + file + "/runs?branch=" + REF + "&per_page=5");
         return { key, workflow: file, runs: (result.workflow_runs ?? []).map((run: any) => ({
           id: run.id, name: run.name, status: run.status, conclusion: run.conclusion,
           event: run.event, created_at: run.created_at, updated_at: run.updated_at,
           html_url: run.html_url, head_sha: run.head_sha
         })) };
-      }));
-      return json({ success: true, configured: true, branch: REF, workflows }, 200, origin);
+      }))]);
+      return json({ success: true, configured: true, branch: REF, workflows, autoMonitoringEnabled: monitoring.enabled, autoMonitoringConfigurable: monitoring.configurable }, 200, origin);
     }
     async function hasActiveRun(file: string | undefined) {
       if (!file) return false;
