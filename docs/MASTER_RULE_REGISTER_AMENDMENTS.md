@@ -464,3 +464,14 @@ A focused review found five Founder/Admin mutation handlers where a database upd
 Updated the Support Ticket status/priority action, Support reply action, App Feedback status action, SAARTHI Alert status action, and Technical Diagnostics status action. Each now distinguishes the primary mutation from the audit and refresh outcomes, explicitly warns against blind retries when the primary action already succeeded, and preserves the saved-state message if a later list refresh fails. The source and `www` copies are synchronized.
 
 **Limit:** This is an operator-facing correctness hotfix. Mutation and audit insert remain separate database requests; it does not provide transaction-level atomicity or durable audit guarantees. A server-side transactional RPC remains the proper follow-up. No pending policy detail was inferred.
+
+
+## U — Modular Feature Ownership, Fault Isolation & Doctor Navigation
+
+**Status: Implemented on `rules-alignment-implementation` branch only.**
+
+Added `docs/architecture/MODULE_ISOLATION_STANDARD.md` defining feature ownership, narrow interfaces, optional-feature failure containment, server-side authorization boundaries, backward-compatible migrations, targeted regression gates, diagnostics privacy and rollback expectations. Added `docs/architecture/FEATURE_MODULE_INDEX.json` mapping Customer Auth/Booking, Partner Booking, Matching, Founder/Admin, Diagnostics, SAARTHI and Notifications to their current source and backend owners.
+
+Updated `scripts/taskbuddy-doctor.mjs` to validate that indexed source/backend paths exist and accept `npm run doctor -- --feature <feature-key>` to print the relevant source and backend paths. Updated the Connection Map and Debugging Playbook with the diagnostic-to-code workflow and explicit same-version stack-trace requirement.
+
+**Limit:** This creates the ownership map and direct path lookup; it does not magically isolate all legacy code or create source-map line navigation. Runtime fault containment must be completed feature-by-feature with regression tests. No Admin visual redesign, production deployment, live database change or PR merge was performed.
