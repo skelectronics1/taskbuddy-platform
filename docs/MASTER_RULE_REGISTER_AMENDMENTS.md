@@ -538,3 +538,8 @@ No Admin UI redesign, production deployment, live database change or PR merge wa
 - Verified all eight current public tables reported as RLS-enabled/no-policy are restricted to `service_role`: `anon` and `authenticated` have no SELECT or INSERT privilege. These are informational server-only patterns, not instructions to add client policies.
 - The live catalog contains 11 public SECURITY DEFINER functions, but the new catalog scan found no EXECUTE grants to `PUBLIC`, `anon` or `authenticated` among them. No function grants were changed.
 - Added ClamAV scanning of each generated Customer, Partner and Founder debug APK before artifact upload. This is in addition to repository-file malware scanning.
+
+
+### Section W — uploaded-file scanning boundary
+
+ClamAV currently scans tracked source files and generated Android APK artifacts in CI. Supabase Storage uploads (KYC documents, photos, audio and PDFs) are not yet malware-scanned. A separate private quarantine → server-side scan → clean-file promotion pipeline is required before those uploads can be treated as trusted. It remains pending a cost/hosting decision and Storage lifecycle design; no paid scanner, external service or production Storage behavior has been enabled.
