@@ -188,6 +188,20 @@
       ],
       "backend": [],
       "note": "Permanent defect/gap inventory with automated validation of unique IDs, required metadata, severity and status."
+    },
+    "scanner-control-center": {
+      "owner": "Founder/Admin app — scanner execution and status controls",
+      "paths": [
+        "apps/founder/admin.js",
+        "apps/founder/scanner-center.js",
+        "apps/founder/www/admin.js",
+        "apps/founder/www/scanner-center.js",
+        "docs/architecture/SCANNER_CONTROL_ARCHITECTURE.md"
+      ],
+      "backend": [
+        "supabase/functions/taskbuddy-scanner-control/index.ts"
+      ],
+      "note": "Branch implementation only. Runtime requires deployment of the Edge Function and TASKBUDDY_GITHUB_ACTIONS_TOKEN secret. Auto-monitoring toggle, independent sentinel, durable control audit and complete scanner coverage remain pending."
     }
   }
 }
