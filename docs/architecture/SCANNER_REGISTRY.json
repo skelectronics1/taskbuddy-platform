@@ -149,19 +149,19 @@
       "id": "external-sentinel",
       "name": "External Sentinel",
       "status": "planned",
-      "note": "Independent external monitor and alternate alert route not yet deployed."
+      "note": "Independent external monitor and alternate alert route not yet deployed; remains unavailable in Admin."
     },
     {
       "id": "admin-command-center",
       "name": "Admin Scanner Command Center",
       "status": "planned",
-      "note": "Secure Admin-only backend orchestration and UI controls not yet wired."
+      "note": "Branch implementation now includes Admin navigation, scanner status/run UI, a JWT-protected Edge Function, GitHub Actions dispatch/status/cancel and a Scanner Operations department permission. Runtime is not active until the function is deployed and TASKBUDDY_GITHUB_ACTIONS_TOKEN is configured. Persistent auto-monitoring controls and durable control audit remain pending."
     },
     {
       "id": "speed-booster",
       "name": "Speed Booster",
       "status": "planned",
-      "note": "Benchmark-first optimization recommendations; no automatic production tuning."
+      "note": "Benchmark-first optimization recommendations; no automatic production tuning. Remains unavailable until benchmark workers and safe comparison environment exist."
     },
     {
       "id": "global-approval-governance",
