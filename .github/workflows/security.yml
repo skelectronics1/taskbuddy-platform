@@ -139,7 +139,7 @@ jobs:
             }
 
   independent-scanner-watchtower:
-    name: Independent Watchtower — verify scanner workflows are alive
+    name: Scheduled Watchtower — verify scanner workflows are alive
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
@@ -170,12 +170,12 @@ jobs:
             }
             if (problems.length) {
               const title = "[TaskBuddy Watchtower] Scanner monitoring gap or failure";
-              const body = ["Independent Watchtower detected a scanner workflow gap/failure.", "", ...problems, "", "This monitor verifies GitHub workflow activity only; it does not prove live app, database, payment provider or device health."].join("\\n");
+              const body = ["Scheduled Watchtower detected a scanner workflow gap/failure.", "", ...problems, "", "This monitor runs inside the security workflow and therefore shares its GitHub Actions failure domain. It verifies workflow activity only; it does not prove live app, database, payment provider or device health."].join("\n");
               const open = await github.rest.issues.listForRepo({ ...context.repo, state: "open", per_page: 100 });
               const existing = open.data.find(i => i.title === title);
               if (existing) await github.rest.issues.update({ ...context.repo, issue_number: existing.number, body });
               else await github.rest.issues.create({ ...context.repo, title, body });
               core.setFailed("Watchtower detected a scanner workflow monitoring gap/failure.");
             } else {
-              core.info("Watchtower verified recent successful quality and security workflow runs.");
+              core.info("Scheduled Watchtower verified recent successful quality and security workflow runs; this is not an independent failure-domain check.");
             }
