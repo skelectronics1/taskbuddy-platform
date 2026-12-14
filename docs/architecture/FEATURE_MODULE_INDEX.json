@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "description": "Canonical feature-to-code ownership index. Keep paths accurate when modules move.",
+  "features": {
+    "customer-auth": {
+      "owner": "Customer app",
+      "paths": [
+        "apps/customer/modules/auth/otp-client.js",
+        "apps/customer/index.html"
+      ],
+      "backend": [
+        "supabase/functions/taskbuddy-phone-otp/index.ts",
+        "supabase/functions/taskbuddy-create-app-account/index.ts"
+      ]
+    },
+    "customer-booking": {
+      "owner": "Customer app",
+      "paths": [
+        "apps/customer/modules/booking/booking-validation.js",
+        "apps/customer/modules/booking/booking-start-otp.js"
+      ],
+      "backend": [
+        "supabase/functions/taskbuddy-booking-start-v2/index.ts",
+        "supabase/functions/taskbuddy-booking-completion-v2/index.ts"
+      ]
+    },
+    "partner-booking": {
+      "owner": "Partner app",
+      "paths": [
+        "apps/partner/modules/booking/booking-start-otp.js",
+        "apps/partner/index.html"
+      ],
+      "backend": [
+        "supabase/functions/taskbuddy-booking-start-v2/index.ts",
+        "supabase/functions/taskbuddy-booking-completion-v2/index.ts"
+      ]
+    },
+    "partner-matching": {
+      "owner": "Matching service",
+      "paths": [
+        "apps/customer/modules/matching/partner-matching.js"
+      ],
+      "backend": [
+        "supabase/functions/taskbuddy-booking-dispatch/index.ts",
+        "supabase/functions/taskbuddy-partner-offers/index.ts"
+      ]
+    },
+    "founder-admin": {
+      "owner": "Founder/Admin app — preserve existing UI design",
+      "paths": [
+        "apps/founder/admin.js",
+        "apps/founder/www/admin.js"
+      ],
+      "backend": [
+        "supabase/functions/department-admin-management/index.ts"
+      ]
+    },
+    "diagnostics": {
+      "owner": "All app clients + private Admin Diagnostics",
+      "paths": [
+        "apps/customer/diagnostics.js",
+        "apps/partner/diagnostics.js",
+        "apps/founder/diagnostics.js",
+        "apps/founder/admin.js"
+      ],
+      "backend": [
+        "supabase/functions/taskbuddy-error-ingest/index.ts",
+        "supabase/migrations/20261212231020_taskbuddy_central_error_diagnostics.sql"
+      ]
+    },
+    "saarthi": {
+      "owner": "Shared SAARTHI assistant",
+      "paths": [
+        "apps/customer/saarthi-widget.js",
+        "apps/partner/saarthi-widget.js",
+        "apps/founder/saarthi-widget.js"
+      ],
+      "backend": [
+        "supabase/functions/saarthi-chat/index.ts"
+      ]
+    },
+    "notifications": {
+      "owner": "Notifications",
+      "paths": [
+        "apps/customer/notifications.js",
+        "apps/partner/notifications.js",
+        "apps/founder/notifications.js"
+      ],
+      "backend": [
+        "supabase/functions/saarthi-alert-ingest/index.ts"
+      ]
+    }
+  }
+}
