@@ -543,3 +543,17 @@ No Admin UI redesign, production deployment, live database change or PR merge wa
 ### Section W — uploaded-file scanning boundary
 
 ClamAV currently scans tracked source files and generated Android APK artifacts in CI. Supabase Storage uploads (KYC documents, photos, audio and PDFs) are not yet malware-scanned. A separate private quarantine → server-side scan → clean-file promotion pipeline is required before those uploads can be treated as trusted. It remains pending a cost/hosting decision and Storage lifecycle design; no paid scanner, external service or production Storage behavior has been enabled.
+
+
+## X — Payment, Money-Flow, and Supabase Connection Safety Scanners
+
+**Status: Scanner source and CI wiring added on `rules-alignment-implementation` branch; validation pending. Daily monitoring instructions expanded. No live database, payment, deployment, or production change.**
+
+1. Added `scripts/taskbuddy-payment-safety-scan.mjs` and the `npm run payment:safety:scan` command. It checks for the known Cashfree payment controls: Customer authentication/role, Founder-controlled payment switch, booking ownership, approved quote, balance-payment timing, webhook signature verification, provider amount reconciliation, random order IDs, server-side provider secret references and sandbox endpoint. It also checks Customer/Partner/Admin client source for privileged payment/service-role secret references.
+2. Added `scripts/taskbuddy-payment-catalog-scan.sql`, a catalog-only check for RLS and direct anon/authenticated grants on payment and finance tables, and metadata-only payment trigger inventory. It never reads payment rows or changes RLS/grants.
+3. Added `scripts/taskbuddy-connection-scan.mjs` and `npm run connection:scan`. It checks Supabase project-ref consistency, local Edge Function entrypoints, config declarations and hard-coded project endpoint candidates. Live connection status and deployed function inventory remain checks for the connected daily monitor, not this static script.
+4. Extended the quality workflow to run both new static scanners and, when `SUPABASE_DB_URL` is securely configured, the payment catalog SQL check in addition to the existing database catalog scan. Scanner failures feed the existing GitHub issue alert job.
+5. Expanded the existing daily TaskBuddy Database & Security Monitor to cover aggregate payment order status/purpose trends, payment/webhook/reconciliation logs, payment schema/RLS/grants, deployed function/config drift, Auth/PostgREST/Storage/Realtime connectivity evidence, and connection/pool issues. It remains strictly read-only and must not initiate payments, refunds, payouts or webhook replays.
+6. Registered payment and connection scanner ownership in `docs/architecture/FEATURE_MODULE_INDEX.json`; documented coverage and limits in `docs/architecture/QUALITY_GATES.md`.
+
+**Important limits:** Static source patterns do not prove live payment safety. Provider sandbox E2E for success/failure/pending, invalid/duplicate webhooks, amount mismatch, ownership, partial/full payment, post-completion balance, refunds and ledger/payout reconciliation remains necessary. Live checks require valid connected Supabase tools and/or the optional masked `SUPABASE_DB_URL` Actions secret. No secrets were requested or committed. Uploaded Storage malware quarantine remains a separate unimplemented pipeline. No migration, RLS/grant/Auth change, extension install, payment, payout, merge, production deploy or Admin UI redesign was performed.
