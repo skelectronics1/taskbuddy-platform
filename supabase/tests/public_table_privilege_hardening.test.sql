@@ -1,8 +1,11 @@
 -- TaskBuddy public-table privilege hardening regression test.
 -- Run after migration 20261214180000_revoke_extra_public_table_privileges.sql.
--- This test is read-only and does not create, update, or delete application rows.
+-- This test does not create, update, or delete application rows. It creates one
+-- disposable probe table to verify future-table defaults, then drops that table.
 
-do $$
+create table public.privilege_default_probe (id bigint primary key);
+
+do $
 declare
   v_count integer;
 begin
@@ -43,6 +46,17 @@ begin
 
   if v_count <> 0 then
     raise exception 'Postgres default privileges still grant extra public-table privileges to browser roles';
+  end if;
+
+  if has_table_privilege('anon', 'public.privilege_default_probe', 'TRUNCATE')
+     or has_table_privilege('anon', 'public.privilege_default_probe', 'REFERENCES')
+     or has_table_privilege('anon', 'public.privilege_default_probe', 'TRIGGER')
+     or has_table_privilege('anon', 'public.privilege_default_probe', 'MAINTAIN')
+     or has_table_privilege('authenticated', 'public.privilege_default_probe', 'TRUNCATE')
+     or has_table_privilege('authenticated', 'public.privilege_default_probe', 'REFERENCES')
+     or has_table_privilege('authenticated', 'public.privilege_default_probe', 'TRIGGER')
+     or has_table_privilege('authenticated', 'public.privilege_default_probe', 'MAINTAIN') then
+    raise exception 'A newly created public table inherited extra browser-role privileges';
   end if;
 
   -- Existing application CRUD grants are deliberately preserved.
@@ -103,4 +117,6 @@ begin
     raise exception 'RLS was unexpectedly disabled on a protected TaskBuddy table';
   end if;
 end;
-$$;
+$;
+
+drop table public.privilege_default_probe;
