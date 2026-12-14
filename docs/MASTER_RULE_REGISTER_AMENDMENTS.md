@@ -613,3 +613,16 @@ ClamAV currently scans tracked source files and generated Android APK artifacts 
 12. UI/device E2E, performance/load, upload malware quarantine, independent External Sentinel, Speed Booster, live payment-provider E2E and Founder/Admin scanner controls remain Planned until implemented and verified.
 
 **Implementation status:** A branch-only coordinator module, dependency planner, exclusive run lock, sequential resource-safe execution, fault isolation, bounded timeout, JSON report and coordinator unit tests have been added. The Master Meta-Scanner now delegates to this coordinator. CI verification is pending. This does not mean every planned scanner is ready. No production deployment, PR merge, live DB change, payment action or Admin UI redesign is authorized.
+
+
+## AB — Live Database Scan Findings and Safe Escalation
+
+**Verification record (14 December 2026):** The latest branch-head extended quality workflow successfully ran the local coordinator tests, dry-run plan, all registered local read-only scanners, and Customer/Partner/Founder web builds. The separate read-only live database catalog scan connected successfully and reported the following findings; the payment catalog step correctly failed closed with exit code 3:
+
+1. The catalog scan reported direct `anon`/`authenticated` table privileges on `public.bookings` and `public.taskbuddy_payment_orders` as CRITICAL payment-data exposure findings. This is a review alert, not proof by itself that sensitive rows are readable; effective RLS policies, grants, views, functions and actual access paths must be assessed together.
+2. The scan reported eight RLS-enabled tables with no policies as INFO, including OTP challenge, admin bootstrap allowlist, business profile/expenses and rate-limit tables. These may intentionally be service-role-only; verify grants and server-side access before deciding whether any policy is needed.
+3. The payment scan also listed RLS-enabled payment/finance tables, including `taskbuddy_finance_ledger` and `taskbuddy_founder_approvals`, for policy/ownership review.
+4. Do not revoke grants, alter RLS, change database objects or apply a migration automatically. Prepare a read-only privilege/policy evidence review and a proposed least-privilege remediation plan for Founder approval before any live change.
+5. A failing critical security scan is an intentional safety gate and must remain visible; do not suppress or downgrade the finding merely to make CI green.
+
+**Verification status:** The coordinator/local scanners and three other workflow jobs passed. The extended quality workflow remains FAILED because the live payment catalog scan raised the critical direct-grant finding. Security checks and public-table privilege hardening validation passed. Android APK workflow was still queued at the time of this record. No production DB changes were made.
