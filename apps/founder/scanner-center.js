@@ -8,13 +8,13 @@ export async function renderScannerCenter({supabase,content,moduleStatus,role,pe
     ["payment-safety","Payment Safety Scanner","Quality workflow"],["supabase-connection","Supabase Connection Scanner","Quality workflow"],
     ["gap-register-integrity","Error & Gap Register Scanner","Quality workflow"],["database-catalog","Database Catalog Scanner","Quality workflow"],
     ["payment-catalog","Payment Catalog Scanner","Quality workflow"],["security-ci","Security / Supply-chain Scanner","Security workflow"],
-    ["watchtower","Scheduled Watchtower (partial)","Security workflow"],["ui-device-e2e","Android UI / Device E2E","Android workflow"],
+    ["watchtower","Scheduled Watchtower (partial)","Scheduled only — no manual run"],["ui-device-e2e","Android UI / Device E2E","Planned — not implemented"],
     ["external-sentinel","External Sentinel","Not implemented"],["performance-load","Performance / Load Scanner","Not implemented"],
     ["upload-malware-quarantine","Upload Malware Quarantine","Not implemented"],["speed-booster","Speed Booster","Not implemented"]
   ];
   content.innerHTML = `
     <h3>Master Scanner Control Center</h3>
-    <p class="admin-muted">Scanner orchestration and workflow controls. Every command is checked again by the secure server.</p>
+    <p class="admin-muted">Scanner orchestration and workflow-group controls. A Run action dispatches its complete CI workflow, not an isolated scanner. Every command is checked again by the secure server.</p>
     <div class="admin-kpis">
       <div class="admin-kpi"><strong>Run All</strong><span>Quality, Security and Android workflows</span></div>
       <div class="admin-kpi"><strong>Read-only</strong><span>No automatic code, database or production repair</span></div>
@@ -25,9 +25,9 @@ export async function renderScannerCenter({supabase,content,moduleStatus,role,pe
       <button id="scanner-refresh" type="button" class="admin-back-button">↻ Refresh Status</button>
     </div>
     <div id="scanner-message" class="admin-muted" aria-live="polite">Loading secure scanner status…</div>
-    <h3 style="margin-top:18px">Scanner Coverage and Individual Controls</h3>
-    <div style="overflow:auto"><table class="admin-table"><thead><tr><th>Scanner</th><th>Execution group</th><th>Control</th></tr></thead><tbody>
-      ${scanners.map(([id,name,group]) => `<tr><td>${esc(name)}</td><td>${esc(group)}</td><td>${group !== "Not implemented" && canControl ? `<button type="button" data-scanner-run="${esc(id)}">Run</button>` : "—"}</td></tr>`).join("")}
+    <h3 style="margin-top:18px">Scanner Coverage and Workflow-Group Controls</h3>
+    <div style="overflow:auto"><table class="admin-table"><thead><tr><th>Scanner</th><th>Execution group / status</th><th>Control</th></tr></thead><tbody>
+      ${scanners.map(([id,name,group]) => `<tr><td>${esc(name)}</td><td>${esc(group)}</td><td>${["Quality workflow","Security workflow"].includes(group) && canControl ? `<button type="button" data-scanner-run="${esc(id)}">Run workflow</button>` : "—"}</td></tr>`).join("")}
     </tbody></table></div>
     <h3 style="margin-top:18px">Recent Workflow Runs</h3><div id="scanner-workflows" class="admin-muted">Not loaded.</div>
     <p class="admin-muted">Auto-Monitoring: scheduled CI checks exist, but the Admin pause/resume switch and persistent monitoring configuration are not connected yet. External Sentinel and Speed Booster are not operational yet.</p>`;
