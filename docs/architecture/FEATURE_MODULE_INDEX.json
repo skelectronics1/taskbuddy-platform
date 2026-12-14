@@ -177,6 +177,17 @@
       ],
       "backend": [],
       "note": "Policy foundation only; runtime authorization and audit enforcement remain pending."
+    },
+    "error-gap-register": {
+      "owner": "Repository governance / CI quality gate",
+      "paths": [
+        "docs/ERROR_GAP_REGISTER.md",
+        "docs/MASTER_RULE_REGISTER_AMENDMENTS.md",
+        "scripts/taskbuddy-gap-register-scan.mjs",
+        "tests/gap-register.test.mjs"
+      ],
+      "backend": [],
+      "note": "Permanent defect/gap inventory with automated validation of unique IDs, required metadata, severity and status."
     }
   }
 }
