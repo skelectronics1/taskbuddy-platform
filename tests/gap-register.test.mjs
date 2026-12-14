@@ -38,3 +38,8 @@ test("rejects missing required metadata", () => {
   assert.equal(result.ok, false);
   assert.ok(result.errors.some(error => error.includes("missing required field")));
 });
+
+test("accepts trailing punctuation in status and severity labels", () => {
+  const result = validateGapRegister(record("GAP-004", "Pending verification.", "Medium."));
+  assert.equal(result.ok, true);
+});
