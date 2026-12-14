@@ -53,7 +53,7 @@ export function mountServiceCatalog({ grid, search, selection, onSelect, onConti
     specific.append(label,field);
     const actions=node("div","tb-service-detail-actions");
     const close=node("button","tb-button-quiet","Back to services");
-    close.type="button";close.addEventListener("click",()=>{detail.classList.add("hidden");grid.querySelectorAll(".service-card").forEach(x=>x.classList.remove("selected"));currentCategory=null;currentGuide=null;selectedCategoryAllowed=false;onSelect?.(null,null);});
+    close.type="button";close.addEventListener("click",()=>{detail.classList.add("hidden");grid.querySelectorAll(".service-card").forEach(x=>x.classList.remove("selected"));currentCategory=null;currentGuide=null;selectedCategoryAllowed=false;onSelect?.(null,null);if(selection){selection.replaceChildren(node("strong","","Choose a service"),node("span","","Select a service to review its details and booking requirements."));}});
     const next=node("button","tb-button-primary",!category.id?"Not launched yet":!bookingEnabled?"Bookings are paused":categoryAllowed?"Continue to booking":"Not available in your area yet");
     next.type="button";next.disabled=!category.id||!bookingEnabled||!categoryAllowed;
     next.addEventListener("click",()=>{
