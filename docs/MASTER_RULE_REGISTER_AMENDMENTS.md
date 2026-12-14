@@ -626,3 +626,16 @@ ClamAV currently scans tracked source files and generated Android APK artifacts 
 5. A failing critical security scan is an intentional safety gate and must remain visible; do not suppress or downgrade the finding merely to make CI green.
 
 **Verification status:** The coordinator/local scanners and three other workflow jobs passed. The extended quality workflow remains FAILED because the live payment catalog scan raised the critical direct-grant finding. Security checks and public-table privilege hardening validation passed. Android APK workflow was still queued at the time of this record. No production DB changes were made.
+
+
+## AC — Payment Catalog Scanner: RLS-Aware Grant Assessment
+
+**Scanner refinement (14 December 2026):**
+
+1. A direct `anon` or `authenticated` SQL table grant is not, by itself, proof that protected rows are exposed when Row Level Security is enabled. The scanner must assess RLS state and expose applicable policy metadata before classifying the finding.
+2. A payment/finance table with RLS disabled remains CRITICAL and must fail the safety gate.
+3. Direct client grants on an RLS-enabled payment/finance table remain visible as WARNING pending review of policy roles, commands, `USING` and `WITH CHECK` expressions, plus effective ownership and API access paths. Do not call this a confirmed data leak based on the grant alone.
+4. The scanner must print policy metadata for the payment orders, finance ledger and bookings tables. This is catalog-only; no payment or customer rows are read.
+5. This classification change is not a permission change. Do not revoke grants, alter policies or run migrations as part of the scan. Any actual database remediation requires a separate evidence-backed proposal and explicit Founder approval.
+
+**Verification boundary:** The previous workflow's direct-grant Critical finding is reclassified for investigation only after the scanner update is committed and CI verifies the new SQL. This amendment does not certify that current RLS policies are correct or that payment data is safe.
