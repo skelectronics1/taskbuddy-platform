@@ -26,9 +26,9 @@ export function validateGapRegister(markdown) {
         errors.push(id + " missing required field " + field);
       }
     }
-    const severity = section.match(/^- \*\*Severity:\*\* (.+)$/m)?.[1]?.trim();
+    const severity = section.match(/^- \*\*Severity:\*\* (.+)$/m)?.[1]?.trim().replace(/[.]+$/, "");
     if (severity && !VALID_SEVERITY.has(severity.split(" ")[0])) errors.push(id + " has invalid severity: " + severity);
-    const status = section.match(/^- \*\*Status:\*\* (.+)$/m)?.[1]?.trim();
+    const status = section.match(/^- \*\*Status:\*\* (.+)$/m)?.[1]?.trim().replace(/[.]+$/, "");
     if (status && ![...VALID_STATUS].some(value => status === value || status.startsWith(value + " —") || status.startsWith(value + " -"))) {
       errors.push(id + " has invalid status: " + status);
     }
