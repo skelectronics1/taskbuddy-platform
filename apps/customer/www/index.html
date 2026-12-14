@@ -133,6 +133,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(prefers-reduced-motion:reduce){.tb-bottom-nav{animation:none}.tb-bottom-nav button{transition:none}}
 
 </style>
+<link rel="stylesheet" href="./styles/customer-marketplace.css">
 <link rel="icon" type="image/svg+xml" href="./taskbuddy-icon.svg"><link rel="manifest" href="./manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TaskBuddy">
 <style id="taskbuddy-readable-text">
   :root{font-size:16px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -205,16 +206,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         <div class="dash-head"><div><div class="eyebrow">Customer home</div><h2 id="dashGreeting">Welcome to TaskBuddy</h2><p>What do you need help with today?</p></div></div>
         <label for="serviceSearch">Find a service</label>
         <input id="serviceSearch" class="dash-search" type="search" placeholder="Search available services">
-        <div class="service-grid" id="serviceGrid">
-          <button type="button" class="service-card" data-service="Home Services"><span>🏠</span><strong>Home Services</strong><small>Help with permitted home tasks</small></button>
-          <button type="button" class="service-card" data-service="Hospital Assistance"><span>🏥</span><strong>Hospital Assistance</strong><small>Non-medical assistance and support</small></button>
-          <button type="button" class="service-card" data-service="Government Office Assistance"><span>🏛️</span><strong>Government Office Assistance</strong><small>Permitted in-person assistance</small></button>
-          <button type="button" class="service-card" data-service="Document & Form Assistance"><span>📄</span><strong>Document & Form Assistance</strong><small>Help with documents and forms</small></button>
-          <button type="button" class="service-card" data-service="Office & Business Assistance"><span>💼</span><strong>Office & Business Assistance</strong><small>Permitted office and business tasks</small></button>
-          <button type="button" class="service-card" data-service="Pickup & Drop"><span>📦</span><strong>Pickup & Drop</strong><small>Eligible pickup and delivery tasks</small></button>
-          <button type="button" class="service-card" data-service="Senior Citizen Assistance"><span>🤝</span><strong>Senior Citizen Assistance</strong><small>Everyday non-medical support</small></button>
-          <button type="button" class="service-card" data-service="Other Personal Tasks"><span>✨</span><strong>Other Personal Tasks</strong><small>Other permitted personal tasks</small></button>
-        </div>
+        <div class="service-grid" id="serviceGrid" aria-live="polite" aria-label="Available TaskBuddy services"></div>
         <div class="dash-note" id="serviceSelection" aria-live="polite"><strong>Choose a service</strong>TaskBuddy checks service availability and Partner eligibility automatically. Select a service to begin.</div>
         <section id="bookingDraft" class="booking-draft hidden">
           <h3>Tell TaskBuddy about your task</h3>
@@ -240,6 +232,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             <input id="bookingTime" type="time" required>
             <label for="bookingNeeds">Additional needs or instructions</label>
             <textarea id="bookingNeeds" maxlength="1000" placeholder="Access instructions, timing preferences or other details (optional)"></textarea>
+            <textarea id="bookingServiceSpecificDetails" class="hidden" aria-hidden="true" tabindex="-1"></textarea>
             <button type="submit">Submit Booking Request</button>
           </form>
           <div id="bookingReview" class="booking-review hidden" aria-live="polite"></div>
@@ -298,16 +291,23 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <script type="module">
     import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm";
     import { mountSaarthi } from "./saarthi-widget.js";
-    import { mountCustomerWorkspace } from "./customer-workspace.js";
+    import { mountCustomerWorkspace } from "./modules/profile/customer-workspace.js";
     import { initTaskBuddyDiagnostics } from "./diagnostics.js";
     import { mountTaskBuddyNotifications } from "./notifications.js";
     import { initTaskBuddyOnboarding } from "./onboarding-ui.js";
+    import { mountServiceCatalog } from "./modules/services/catalog.js";
+    import { mountCustomerDashboard } from "./modules/dashboard/customer-dashboard.js";
+    import { requestPartnerMatching } from "./modules/matching/partner-matching.js";
+    import { validateCustomerBooking } from "./modules/booking/booking-validation.js";
+    import { createOtpRequestId, createPhoneOtpClient } from "./modules/auth/otp-client.js";
+    import { getCustomerBookingStartOtp } from "./modules/booking/booking-start-otp.js";
 
     const SUPABASE_URL = "https://pmfsdxdtaeoahibvcqnx.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG";
     const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
       auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
     });
+    const taskBuddyPhoneOtp = createPhoneOtpClient(supabase);
     initTaskBuddyDiagnostics({ supabase, appId: "customer", appVersion: document.querySelector(".foot")?.textContent.match(/Version\s+([0-9.]+)/)?.[1] || "0.1.20" });
     initTaskBuddyOnboarding({ supabase, role: "customer" });
     function hasTaskBuddyRole(user, role) {
@@ -322,6 +322,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
     const isNativeCustomerApp = !!window.Capacitor?.isNativePlatform?.();
     const $ = (id) => document.getElementById(id);
+    mountCustomerDashboard({ dashboard: $("dashboard") });
     // Phone OTP delivery is handled by the Supabase Auth Send SMS Hook (APITxT).
     const steps = ["phoneForm","otpForm","profileForm","loginStep","resetPasswordForm","dashboard"];
     function status(message, kind="error") {
@@ -414,33 +415,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       } catch {}
       return null;
     }
-    function newOtpRequestId() {
-      return "TB-CUST-" + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2));
-    }
-    async function taskBuddyPhoneOtp(action, phone, requestId, extra = {}) {
-      const { data, error } = await supabase.functions.invoke("taskbuddy-phone-otp", {
-        body: { action, phone, app: "customer", request_id: requestId, ...extra }
-      });
-      if (error) {
-        let message = error.message || "OTP service is temporarily unavailable.";
-        try { const payload = await error.context?.json(); if (payload?.error) message = payload.error; } catch {}
-        throw new Error(message);
-      }
-      if (!data?.success) {
-        const failure = new Error(data?.error || "OTP request could not be completed.");
-        failure.code = data?.code || "";
-        failure.attempts_remaining = data?.attempts_remaining;
-        throw failure;
-      }
-      return data;
-    }
-
     $("phoneForm").addEventListener("submit", async (e) => {
       e.preventDefault(); clearStatus();
       const phone = "+91" + $("phone").value.trim();
       const b=$("sendOtp"); busy(b,true);
       try {
-        const requestId = newOtpRequestId();
+        const requestId = createOtpRequestId();
         sessionStorage.setItem("taskbuddy_signup_phone", phone);
         sessionStorage.setItem("taskbuddy_customer_otp_request_id", requestId);
         const result = await taskBuddyPhoneOtp("send", phone, requestId);
@@ -472,7 +452,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       if(!phone) return status("Mobile number is missing. Please enter it again.");
       const b=$("resendOtp"); busy(b,true);
       try {
-        const requestId = newOtpRequestId();
+        const requestId = createOtpRequestId();
         sessionStorage.setItem("taskbuddy_customer_otp_request_id", requestId);
         const result = await taskBuddyPhoneOtp("send", phone, requestId);
         sessionStorage.setItem("taskbuddy_customer_otp_challenge_id", result.challenge_id);
@@ -587,6 +567,25 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     const bookingDraft = $("bookingDraft");
     const bookingReview = $("bookingReview");
     let selectedBookingCategory = null;
+    const customerExperience = mountServiceCatalog({
+      grid: $("serviceGrid"),
+      search: $("serviceSearch"),
+      selection: $("serviceSelection"),
+      onSelect: () => {
+        selectedBookingCategory = null;
+        bookingDraft.classList.add("hidden");
+        bookingReview.classList.add("hidden");
+        $("bookingServiceSpecificDetails").value = "";
+      },
+      onContinue: (category, guide, serviceDetails) => {
+        selectedBookingCategory = { id: category.id, name: category.name, slug: category.slug };
+        $("bookingServiceSpecificDetails").value = serviceDetails || "";
+        $("bookingCategory").textContent = category.name || "Selected service";
+        bookingDraft.classList.remove("hidden");
+        bookingReview.classList.add("hidden");
+        $("bookingTask").focus({ preventScroll: true });
+      }
+    });
     let liveServiceAreas = [];
     let bookingGlobalEnabled = false;
     let liveAreaServiceControls = [];
@@ -609,14 +608,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       liveAreaServiceControls = (serviceControlsRes.data||[]).filter(x=>x.daily_limit == null || Number(x.daily_limit) > 0);
       liveServiceAreas = (areasRes.data||[]).filter(area=>areaControlMap.has(area.id) && Number(areaControlMap.get(area.id).daily_limit ?? area.daily_booking_limit) > 0).map(area=>({...area,bookingControl:areaControlMap.get(area.id)}));
       const allowedCategoryIds = new Set(liveAreaServiceControls.filter(x=>liveServiceAreas.some(a=>a.id===x.area_id)).map(x=>x.service_category_id));
-      const activeByName = new Map((categoriesRes.data||[]).filter(item=>allowedCategoryIds.has(item.id)).map(item => [item.name.toLowerCase(), item]));
-      let visible = 0;
-      document.querySelectorAll(".service-card").forEach(card => {
-        const item = activeByName.get(String(card.dataset.service || "").toLowerCase());
-        card.dataset.categoryId = item?.id || "";
-        card.classList.toggle("hidden", !item);
-        if (item) visible++;
-      });
+      const visible = customerExperience.render(categoriesRes.data || [], allowedCategoryIds, bookingGlobalEnabled);
       if (!bookingGlobalEnabled) {
         $("serviceSelection").innerHTML = "<strong>Bookings are currently paused</strong>TaskBuddy is not accepting new bookings right now. Your existing bookings remain available in My Bookings.";
         bookingDraft.classList.add("hidden");
@@ -646,16 +638,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       const address = $("bookingAddress").value.trim();
       const date = $("bookingDate").value;
       const time = $("bookingTime").value;
-      const needs = $("bookingNeeds").value.trim();
+      const needs = [$("bookingNeeds").value.trim(), $("bookingServiceSpecificDetails").value.trim() ? "Service-specific details: " + $("bookingServiceSpecificDetails").value.trim() : ""].filter(Boolean).join("\n");
       const button = event.submitter || $("bookingRequestForm").querySelector('button[type="submit"]');
       if (!bookingGlobalEnabled) return status("TaskBuddy has temporarily paused all new bookings. Your existing bookings are not affected.");
-      if (!selectedBookingCategory || !task || task.length < 10 || !address || !date || !time) {
-        status("Please select an active service and complete the task, address, date and time details.");
-        return;
-      }
-      if (date < new Date().toISOString().slice(0,10)) return status("Please choose today or a future date.");
+      const validationError = validateCustomerBooking({ selectedCategory: selectedBookingCategory, task, address, date, time });
+      if (validationError) return status(validationError);
       const pinMatch = address.match(/(?:^|\D)([1-9][0-9]{5})(?:\D|$)/);
-      if (!pinMatch) return status("Please include the 6-digit PIN code in your complete service address.");
       const area = liveServiceAreas.find(item => Array.isArray(item.postal_codes) && item.postal_codes.includes(pinMatch[1]));
       if (!area) return status("TaskBuddy is not active at this PIN code yet. No booking was created.");
       const areaControl = area.bookingControl;
@@ -691,7 +679,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             longitude: selectedLocation?.lng ?? null,
             location_source: selectedLocation?.source ?? "manual_address"
           },
-          scope_snapshot: { service_name: selectedBookingCategory.name, pricing_mode: "scope", required_skill_name: $("bookingRequiredSkill").value.trim() || null, customer_name: [profile?.first_name,profile?.last_name].filter(Boolean).join(" ") },
+          scope_snapshot: { service_name: selectedBookingCategory.name, pricing_mode: "scope", otp_workflow: "two_stage", required_skill_name: $("bookingRequiredSkill").value.trim() || null, customer_name: [profile?.first_name,profile?.last_name].filter(Boolean).join(" ") },
           estimated_subtotal: 0,
           platform_fee: 0,
           gst_amount: 0,
@@ -703,9 +691,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         if (bookingError) throw bookingError;
         let dispatchMessage="Partner matching is pending.";
         try{
-          const {data:dispatch,error:dispatchError}=await supabase.functions.invoke("taskbuddy-booking-dispatch",{body:{booking_id:booking.id}});
-          if(dispatchError)throw dispatchError;
-          dispatchMessage=dispatch?.message||((dispatch?.matched_count||0)+" matching Partners notified.");
+          const dispatch=await requestPartnerMatching({supabase,bookingId:booking.id});
+          dispatchMessage=dispatch.message;
         }catch(dispatchError){console.warn("[TaskBuddy] Booking saved but automatic Partner dispatch did not complete:",dispatchError);dispatchMessage="Your request is saved. Partner matching is pending.";}
         bookingReview.replaceChildren();
         const heading=document.createElement("strong");
@@ -716,6 +703,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         bookingReview.appendChild(detail);
         bookingReview.classList.remove("hidden");
         $("bookingRequestForm").reset();
+        const serviceDetailsField=document.getElementById("tbServiceSpecificDetails");
+        if(serviceDetailsField)serviceDetailsField.value="";
         selectedLocation=null;
         status("Your service request is saved in TaskBuddy. "+dispatchMessage, "ok");
         await syncCustomerNow();
@@ -743,14 +732,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       const host=$("myBookingsList"); host.textContent="Loading your bookings…";
       try {
         const user=await getCustomerSession();
-        const {data,error}=await supabase.from("bookings").select("id,booking_number,partner_user_id,service_category_id,task_description,required_skill_name,requested_date,requested_time,booking_status,payment_status,estimated_subtotal,platform_fee,gst_amount,estimated_total,advance_percent,quote_approved_at,created_at").eq("customer_user_id",user.id).order("created_at",{ascending:false}).limit(50);
+        const {data,error}=await supabase.from("bookings").select("id,booking_number,partner_user_id,service_category_id,task_description,required_skill_name,requested_date,requested_time,booking_status,payment_status,estimated_subtotal,platform_fee,gst_amount,estimated_total,advance_percent,quote_approved_at,scope_snapshot,created_at").eq("customer_user_id",user.id).order("created_at",{ascending:false}).limit(50);
         if(error)throw error;
         const rows=data||[];
         const {data:cashfreeSwitch,error:cashfreeSwitchError}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","cashfree_payments").maybeSingle();if(cashfreeSwitchError)throw cashfreeSwitchError;const cashfreeEnabled=cashfreeSwitch?.enabled===true;
         const ids=[...new Set(rows.map(x=>x.service_category_id).filter(Boolean))];
         let categories=[];
-        if(ids.length){const r=await supabase.from("service_categories").select("id,name").in("id",ids);if(r.error)throw r.error;categories=r.data||[];}
-        const names=new Map(categories.map(x=>[x.id,x.name]));
+        if(ids.length){const r=await supabase.from("service_categories").select("id,name,slug").in("id",ids);if(r.error)throw r.error;categories=r.data||[];}
+        const names=new Map(categories.map(x=>[x.id,x.name])),slugs=new Map(categories.map(x=>[x.id,x.slug]));
         const partnerIds=[...new Set(rows.map(x=>x.partner_user_id).filter(Boolean))];
         let partnerProfiles=[];
         if(partnerIds.length){const pr=await supabase.from("partner_profiles").select("user_id,display_name,city,state").in("user_id",partnerIds);if(pr.error)throw pr.error;partnerProfiles=pr.data||[];}
@@ -769,6 +758,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           const pay=document.createElement("small");pay.textContent="Payment: "+String(row.payment_status||"pending").replaceAll("_"," ")+" · Total: ₹"+Number(row.estimated_total||0).toFixed(2)+" (Base ₹"+Number(row.estimated_subtotal||0).toFixed(2)+" + Platform Fee ₹"+Number(row.platform_fee||0).toFixed(2)+" + GST ₹"+Number(row.gst_amount||0).toFixed(2)+")";
           item.append(title,detail,desc,state,pay);
           if(row.partner_user_id){const assigned=document.createElement("small");assigned.textContent="Assigned Partner: "+(partnerNames.get(row.partner_user_id)||"TaskBuddy Partner");item.appendChild(assigned);}
+          if(row.booking_status==="partner_en_route" && !(slugs.get(row.service_category_id)==="other-personal-tasks" && row.scope_snapshot?.otp_workflow==="single_stage")){
+            const pickupFlow=["pickup-drop","parcel-item-delivery","parcel-delivery","item-delivery"].includes(slugs.get(row.service_category_id));
+            const box=document.createElement("div");box.className="notice";box.dataset.startCode="1";box.textContent="Loading your secure "+(pickupFlow?"pickup":"arrival")+" code…";item.appendChild(box);
+            try{
+              const result=await getCustomerBookingStartOtp({supabase,bookingId:row.id});
+              box.textContent=(pickupFlow?"Pickup confirmation OTP: ":result.stage==="ride_start"?"Ride Start OTP: ":"Partner arrival OTP: ")+result.code+". This code does not expire, but it can be used only once for this booking and stage. "+result.message;
+            }catch(error){
+              const {data:otpStatus,status:otpStatusError}=await supabase.functions.invoke("taskbuddy-booking-start",{body:{action:"customer_status",booking_id:row.id}});
+              if(!otpStatusError&&otpStatus?.verified)box.textContent=pickupFlow?"Pickup has been confirmed. The Partner can continue the delivery.":otpStatus?.stage==="ride_start"?"Ride Start OTP verified. Your ride has started.":"Your Partner's arrival has been confirmed. Work starts only when the Partner separately marks it as started.";
+              else box.textContent="Your secure "+(pickupFlow?"pickup":slugs.get(row.service_category_id)==="bike-ride"?"ride start":"arrival")+" code is not available yet. Refresh this booking in a moment.";
+            }
+          }
           const progress=document.createElement("div");progress.className="tb-booking-progress";
           const stages=["requested","matching","assigned","partner_en_route","in_progress","awaiting_customer_approval","completed"],stageIndex=stages.indexOf(row.booking_status);
           for(let i=0;i<stages.length;i++){const step=document.createElement("span");if(stageIndex>=i)step.className="done";progress.appendChild(step);}
@@ -777,11 +778,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             const live=document.createElement("div");live.className="tb-live-route";live.innerHTML='<span class="tb-route-node">⌂</span><span class="tb-route-label">You</span><span class="tb-route-node">●</span><span class="tb-route-label">Partner status: '+String(row.booking_status).replaceAll("_"," ")+'</span>';
             const mapNote=document.createElement("small");mapNote.className="hint";mapNote.textContent="Live booking status is connected. Live map, route and moving Partner marker will activate after Maps API setup.";item.append(live,mapNote);
           }
-          if(row.booking_status==="awaiting_customer_approval"){
-            const codeButton=document.createElement("button");codeButton.type="button";codeButton.textContent="Generate completion OTP";codeButton.style.marginTop="8px";
-            codeButton.addEventListener("click",async()=>{codeButton.disabled=true;codeButton.textContent="Generating secure code…";try{const {data,error}=await supabase.functions.invoke("taskbuddy-booking-completion",{body:{booking_id:row.id}});if(error)throw error;if(!data?.success||!data.code)throw new Error(data?.error||"Completion code could not be generated.");let box=item.querySelector("[data-completion-code]");if(!box){box=document.createElement("div");box.dataset.completionCode="1";box.className="notice";item.appendChild(box);}box.textContent="Your one-time completion code: "+data.code+". Share it with your assigned Partner only after checking the work. It expires in 10 minutes.";codeButton.textContent="Generate a new code";}catch(e){status(e.message||"Completion code unavailable.");codeButton.textContent="Generate completion OTP";}finally{codeButton.disabled=false;}});
+          if(row.booking_status==="awaiting_customer_approval" && slugs.get(row.service_category_id)!=="bike-ride"){
+            const deliveryFlow=["pickup-drop","parcel-item-delivery","parcel-delivery","item-delivery"].includes(slugs.get(row.service_category_id));const codeButton=document.createElement("button");codeButton.type="button";codeButton.textContent=deliveryFlow?"Generate delivery confirmation OTP":"Generate completion OTP";codeButton.style.marginTop="8px";
+            codeButton.addEventListener("click",async()=>{codeButton.disabled=true;codeButton.textContent="Generating secure code…";try{const {data,error}=await supabase.functions.invoke("taskbuddy-booking-completion",{body:{booking_id:row.id}});if(error)throw error;if(!data?.success||!data.code)throw new Error(data?.error||"Completion code could not be generated.");let box=item.querySelector("[data-completion-code]");if(!box){box=document.createElement("div");box.dataset.completionCode="1";box.className="notice";item.appendChild(box);}box.textContent=(data.stage==="delivery"?"Your delivery confirmation OTP: ":"Your completion OTP: ")+data.code+". This code does not expire. It is one-time and is invalidated after verification, cancellation, or Partner reassignment. "+(data.message||"Share it only after checking the work.");codeButton.textContent=deliveryFlow?"Show delivery OTP again":"Show completion OTP again";}catch(e){status(e.message||"Completion code unavailable.");codeButton.textContent=deliveryFlow?"Generate delivery confirmation OTP":"Generate completion OTP";}finally{codeButton.disabled=false;}});
             item.appendChild(codeButton);
-            const tip=document.createElement("small");tip.className="hint";tip.textContent="Partner has submitted the work for approval. Verify the work, then share the one-time code with your Partner.";item.appendChild(tip);
+            const tip=document.createElement("small");tip.className="hint";tip.textContent=deliveryFlow?"Partner has submitted the delivery for confirmation. Check the item at its destination, then share the one-time delivery code.":"Partner has submitted the work for approval. Verify the work, then share the one-time completion code.";item.appendChild(tip);
           }
           if(["requested","matching","assigned"].includes(row.booking_status)){
             const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Cancel request";
@@ -1194,22 +1195,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 
 <script>(function(){const s=document.getElementById('taskbuddy-splash');if(!s)return;const hide=()=>setTimeout(()=>s.classList.add('tb-hidden'),650);if(document.readyState==='complete')hide();else window.addEventListener('load',hide,{once:true});setTimeout(hide,2800);})();
-    const customerBottomNav=$("customer-bottom-nav");
-    customerBottomNav?.querySelectorAll("[data-customer-nav]").forEach(button=>button.addEventListener("click",async()=>{
-      const tab=button.dataset.customerNav;
-      customerBottomNav.querySelectorAll("[data-customer-nav]").forEach(x=>x.classList.toggle("active",x===button));
-      if(tab==="home"){
-        $("myBookingsPanel").classList.add("hidden");$("customerSupportPanel").classList.add("hidden");
-        $("dashboard").scrollIntoView({behavior:"smooth",block:"start"});
-      }else if(tab==="bookings"){
-        if($("myBookingsPanel").classList.contains("hidden"))$("myBookingsButton").click();
-        $("myBookingsPanel").scrollIntoView({behavior:"smooth",block:"start"});
-      }else if(tab==="support"){
-        if($("customerSupportPanel").classList.contains("hidden"))$("customerSupportButton").click();
-        $("customerSupportPanel").scrollIntoView({behavior:"smooth",block:"start"});
-      }else if(tab==="profile"){
-        $("customerWorkspace").scrollIntoView({behavior:"smooth",block:"start"});
-      }
-    }));
+;
 </script></body>
 </html>

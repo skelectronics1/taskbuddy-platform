@@ -28,6 +28,7 @@ const required = [
   "supabase/migrations/20261213120100_require_reviewed_partner_live_photo_for_activation.sql",
   "supabase/migrations/20261213130000_taskbuddy_shared_user_preferences.sql",
   "supabase/migrations/20261213140000_taskbuddy_role_specific_welcome_timestamps.sql",
+  "supabase/migrations/20261214103000_enforce_booking_start_otp_for_partner.sql",
   "apps/app-versions.json", "CHANGELOG.md", "docs/architecture/CONNECTION_MAP.md",
   "docs/operations/DEBUGGING_PLAYBOOK.md",
   "apps/customer/diagnostics.js", "apps/partner/diagnostics.js", "apps/founder/diagnostics.js",
@@ -88,6 +89,12 @@ const jsFiles = [
   "apps/customer/diagnostics.js", "apps/partner/diagnostics.js", "apps/founder/diagnostics.js",
   "apps/customer/notifications.js", "apps/partner/notifications.js", "apps/founder/notifications.js",
   "apps/customer/onboarding-ui.js", "apps/partner/onboarding-ui.js", "apps/founder/onboarding-ui.js",
+  "apps/customer/modules/profile/customer-workspace.js",
+  "apps/customer/modules/services/service-guides.js", "apps/customer/modules/services/catalog.js",
+  "apps/customer/modules/dashboard/customer-dashboard.js", "apps/customer/modules/booking/booking-validation.js",
+  "apps/customer/modules/booking/booking-start-otp.js", "apps/customer/modules/matching/partner-matching.js",
+  "apps/customer/modules/auth/otp-client.js",
+  "apps/partner/modules/booking/booking-start-otp.js",
   "apps/founder/admin.js"
 ].filter(exists);
 for (const file of jsFiles) {
@@ -117,10 +124,24 @@ for (const app of ["customer","partner","founder"]) {
   if (exists(os) && exists(ow) && read(os) === read(ow)) ok(app + " onboarding source and web/Android copy match");
   else fail(app + " onboarding source/www copy missing or out of sync");
 }
+const customerModulePairs = [
+  "modules/profile/customer-workspace.js", "modules/services/service-guides.js", "modules/services/catalog.js",
+  "modules/dashboard/customer-dashboard.js", "modules/booking/booking-validation.js",
+  "modules/booking/booking-start-otp.js", "modules/matching/partner-matching.js",
+  "modules/auth/otp-client.js", "styles/customer-marketplace.css"
+];
+for (const file of customerModulePairs) {
+  const src="apps/customer/"+file, web="apps/customer/www/"+file;
+  if (exists(src) && exists(web) && read(src)===read(web)) ok("Customer module source and web/Android copy match: "+file);
+  else fail("Customer module source/www copy missing or out of sync: "+file);
+}
+const partnerModule="modules/booking/booking-start-otp.js";
+if (exists("apps/partner/"+partnerModule) && exists("apps/partner/www/"+partnerModule) && read("apps/partner/"+partnerModule)===read("apps/partner/www/"+partnerModule)) ok("Partner work-start OTP module source and web/Android copy match");
+else fail("Partner work-start OTP module source/www copy missing or out of sync");
 if (exists("apps/founder/admin.js") && exists("apps/founder/www/admin.js") && read("apps/founder/admin.js") === read("apps/founder/www/admin.js")) ok("Founder Admin JS source and web/Android copy match");
 else fail("Founder Admin JS source/www copy missing or out of sync");
-if (read("scripts/write-web-version.mjs").includes('"diagnostics.js"') && read("scripts/write-web-version.mjs").includes('"notifications.js"') && read("scripts/write-web-version.mjs").includes('"onboarding-ui.js"')) ok("Pages builds copy diagnostics, notifications and onboarding modules");
-else fail("Pages builds do not copy all shared runtime modules");
+if (read("scripts/write-web-version.mjs").includes('"diagnostics.js"') && read("scripts/write-web-version.mjs").includes('"notifications.js"') && read("scripts/write-web-version.mjs").includes('"onboarding-ui.js"') && read("scripts/write-web-version.mjs").includes('"modules/profile/customer-workspace.js"') && read("scripts/write-web-version.mjs").includes('"modules/services/catalog.js"') && read("scripts/write-web-version.mjs").includes('"styles/customer-marketplace.css"') && read("scripts/write-web-version.mjs").includes('"modules/booking/booking-start-otp.js"')) ok("Pages and Android builds copy shared runtime and Customer/Partner workflow modules");
+else fail("Pages/Android builds do not copy all shared runtime and Customer marketplace modules");
 for (const app of ["customer","partner"]) {
   const html = read(`apps/${app}/index.html`);
   if (html.includes("initTaskBuddyDiagnostics")) ok(`${app} app initializes central diagnostics`);
@@ -153,7 +174,9 @@ if (faceMigration.includes("partner_live_photos") && faceMigration.includes("par
 else fail("Partner KYC privacy or default face-auth OFF migration is incomplete");
 for (const app of ["customer","partner"]) {
   const html = read("apps/" + app + "/index.html");
-  if (html.includes("signInWithPassword") && html.includes("taskbuddy-phone-otp") && !html.includes("signInWithOAuth") && !html.includes("linkIdentity")) ok(app + " uses email/password login and verified-phone signup only");
+  const authModule = "apps/" + app + "/modules/auth/otp-client.js";
+  const authSource = exists(authModule) ? read(authModule) : html;
+  if (html.includes("signInWithPassword") && authSource.includes("taskbuddy-phone-otp") && !html.includes("signInWithOAuth") && !html.includes("linkIdentity")) ok(app + " uses email/password login and verified-phone signup only");
   else fail(app + " authentication is not fully migrated from Google OAuth");
 }
 const partnerPackage = JSON.parse(read("apps/partner/package.json"));
@@ -170,6 +193,25 @@ else fail("Location permission is missing native support or is not feature-gated
 const saarthiSource = read("supabase/functions/saarthi-chat/index.ts");
 if (saarthiSource.includes("taskbuddy_user_preferences") && saarthiSource.includes("languageInstruction")) ok("SAARTHI reads the Customer language preference from the shared backend");
 else fail("SAARTHI does not use the saved Customer language preference");
+const bookingOtpMigration = read("supabase/migrations/20261214150000_service_specific_non_expiring_booking_otp.sql");
+const bookingStartOtp = read("supabase/functions/taskbuddy-booking-start/index.ts");
+const bookingCompletionOtp = read("supabase/functions/taskbuddy-booking-completion/index.ts");
+const customerBookingOtp = read("apps/customer/modules/booking/booking-start-otp.js");
+const partnerBookingOtp = read("apps/partner/modules/booking/booking-start-otp.js");
+if (["arrival","pickup","delivery","ride_start","completion"].every(stage => bookingOtpMigration.includes("'" + stage + "'")) && bookingOtpMigration.includes("verified_at") && bookingOtpMigration.includes("code_ciphertext") && bookingOtpMigration.includes("extensions.hmac") && !/expires_at\s+timestamptz\s+not null/i.test(bookingOtpMigration)) ok("Service-specific OTP stages use encrypted codes, keyed hashes and no expiry");
+else fail("Service-specific OTP migration is missing a required stage or security property");
+if (bookingStartOtp.includes("customer_code") && bookingStartOtp.includes("customer_status") && bookingStartOtp.includes("partner_status") && bookingStartOtp.includes("expires: false") && bookingStartOtp.includes("BOOKING_OTP_INVALID")) ok("Booking start API covers Customer retrieval/status and assigned Partner verification without expiry");
+else fail("Booking start API is missing a Customer or Partner OTP action");
+if (bookingCompletionOtp.includes("taskbuddy_booking_otp_generate_completion") && bookingCompletionOtp.includes("taskbuddy_booking_otp_verify") && bookingCompletionOtp.includes("expires: false")) ok("Completion API uses service-specific completion/delivery OTP verification");
+else fail("Completion API is not using the service-specific non-expiring OTP flow");
+if (customerBookingOtp.includes("customer_code") && partnerBookingOtp.includes("partner_status") && partnerBookingOtp.includes("action:\"verify\"")) ok("Customer and Partner OTP adapters use the stage-aware API");
+else fail("Customer/Partner OTP adapters are out of sync with the stage-aware API");
+if (read("supabase/config.toml").includes("[functions.taskbuddy-booking-start]\nverify_jwt = true")) ok("Booking-start Edge Function requires JWT verification");
+else fail("Booking-start Edge Function JWT verification is not configured");
+if (read("apps/customer/index.html").includes("Ride Start OTP") && read("apps/partner/index.html").includes("Verify ride start") && read("apps/partner/index.html").includes("Complete ride")) ok("Bike Ride uses one Ride Start OTP and a separate non-OTP ride completion action");
+else fail("Bike Ride one-stage OTP UI is incomplete");
+if (read("apps/customer/index.html").includes('otp_workflow: "two_stage"') && bookingOtpMigration.includes("single_stage") && bookingOtpMigration.includes("enforce_booking_otp_workflow") && bookingOtpMigration.includes("reset_booking_stage_on_partner_reassignment") && bookingOtpMigration.includes("create or replace function private.guard_booking_participant_updates()")) ok("Other Personal Tasks supports Founder/system-selected one-stage or two-stage verification, defaulting safely to two stages");
+else fail("Other Personal Tasks OTP workflow metadata is missing");
 const otpSource = read("supabase/functions/taskbuddy-phone-otp/index.ts");
 if (otpSource.includes("...(existing.user_metadata || {})") && read("supabase/config.toml").includes("[functions.taskbuddy-phone-otp]\nverify_jwt = false")) ok("Phone OTP preserves account metadata and keeps signup endpoint configuration");
 else fail("Phone OTP metadata preservation or JWT configuration is missing");
