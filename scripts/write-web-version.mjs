@@ -1,7 +1,7 @@
 import { readFile, writeFile, copyFile, mkdir } from "node:fs/promises";
-import { resolve } from "node:path";
+import { resolve, dirname } from "node:path";
 const apps = {
-  customer: { directory: "apps/customer/www", appId: "com.taskbuddy.customer", sourceFiles: ["index.html","customer-workspace.js","manifest.webmanifest","saarthi-widget.js","diagnostics.js","notifications.js","onboarding-ui.js","taskbuddy-icon.svg"] },
+  customer: { directory: "apps/customer/www", appId: "com.taskbuddy.customer", sourceFiles: ["index.html","customer-workspace.js","manifest.webmanifest","saarthi-widget.js","diagnostics.js","notifications.js","onboarding-ui.js","taskbuddy-icon.svg","modules/services/service-guides.js","modules/services/catalog.js","modules/dashboard/customer-dashboard.js","modules/matching/partner-matching.js","modules/booking/booking-validation.js","modules/booking/booking-start-otp.js","modules/auth/otp-client.js","styles/customer-marketplace.css"] },
   partner: { directory: "apps/partner/www", appId: "com.taskbuddy.partner", sourceFiles: ["index.html","manifest.webmanifest","saarthi-widget.js","diagnostics.js","notifications.js","onboarding-ui.js","taskbuddy-icon.svg"] },
   founder: { directory: "apps/founder/www", appId: "com.taskbuddy.admin", sourceFiles: ["index.html","manifest.webmanifest","admin.js","booking-controls.js","diagnostics.js","notifications.js","saarthi-widget.js","onboarding-ui.js","taskbuddy-icon.svg"] }
 };
@@ -14,7 +14,11 @@ await mkdir(root, { recursive: true });
 // Customer production output must be built from maintained source, never from a stale build copy.
 if (app.sourceFiles) {
   const sourceRoot = resolve("apps", name);
-  for (const file of app.sourceFiles) await copyFile(resolve(sourceRoot, file), resolve(root, file));
+  for (const file of app.sourceFiles) {
+    const destination=resolve(root,file);
+    await mkdir(dirname(destination),{recursive:true});
+    await copyFile(resolve(sourceRoot,file),destination);
+  }
 }
 const indexPath = resolve(root, "index.html");
 let html = await readFile(indexPath, "utf8");
