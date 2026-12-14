@@ -30,7 +30,10 @@
     "scanner:single": "node scripts/taskbuddy-meta-scanner.mjs --scanner",
     "scanner:dry-run": "node scripts/taskbuddy-meta-scanner.mjs --all --dry-run",
     "gap:scan": "node scripts/taskbuddy-gap-register-scan.mjs",
-    "speed:scan": "node scripts/taskbuddy-speed-booster.mjs"
+    "speed:scan": "node scripts/taskbuddy-speed-booster.mjs",
+    "sentinel:scan": "node scripts/taskbuddy-external-sentinel.mjs",
+    "performance:probe": "node scripts/taskbuddy-performance-load.mjs",
+    "malware:quarantine:scan": "node scripts/taskbuddy-upload-malware-quarantine-scan.mjs"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.0.0",
