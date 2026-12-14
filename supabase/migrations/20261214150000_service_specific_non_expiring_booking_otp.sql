@@ -157,9 +157,6 @@ as $$
 declare
   v_slug text;
   v_stage text;
-declare
-  v_slug text;
-  v_stage text;
   v_should_generate boolean := false;
 begin
   if tg_op = 'UPDATE' then
