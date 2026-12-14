@@ -176,8 +176,11 @@ for (const app of ["customer","partner"]) {
   const html = read("apps/" + app + "/index.html");
   const authModule = "apps/" + app + "/modules/auth/otp-client.js";
   const authSource = exists(authModule) ? read(authModule) : html;
-  if (html.includes("signInWithPassword") && authSource.includes("taskbuddy-phone-otp") && !html.includes("signInWithOAuth") && !html.includes("linkIdentity")) ok(app + " uses email/password login and verified-phone signup only");
-  else fail(app + " authentication is not fully migrated from Google OAuth");
+  const otpLogin = html.includes('taskBuddyPhoneOtp("send_login"') && html.includes('taskBuddyPhoneOtp("login"');
+  const noPasswordAuth = !html.includes("signInWithPassword(") && !html.includes("signupPassword") && !html.includes("partnerSignupPassword");
+  const noGoogleAuth = !/signInWithOAuth|linkIdentity|getTaskBuddyGoogleCredential|native-google-auth/.test(html);
+  if (otpLogin && noPasswordAuth && noGoogleAuth && authSource.includes("taskbuddy-phone-otp")) ok(app + " uses mobile OTP-only signup/login without Google or password auth");
+  else fail(app + " authentication must use mobile OTP only; password and Google auth are not allowed");
 }
 const partnerPackage = JSON.parse(read("apps/partner/package.json"));
 const partnerHtml = read("apps/partner/index.html");
