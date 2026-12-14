@@ -475,3 +475,12 @@ Added `docs/architecture/MODULE_ISOLATION_STANDARD.md` defining feature ownershi
 Updated `scripts/taskbuddy-doctor.mjs` to validate that indexed source/backend paths exist and accept `npm run doctor -- --feature <feature-key>` to print the relevant source and backend paths. Updated the Connection Map and Debugging Playbook with the diagnostic-to-code workflow and explicit same-version stack-trace requirement.
 
 **Limit:** This creates the ownership map and direct path lookup; it does not magically isolate all legacy code or create source-map line navigation. Runtime fault containment must be completed feature-by-feature with regression tests. No Admin visual redesign, production deployment, live database change or PR merge was performed.
+
+
+### Section U — follow-up: broader Doctor scanning and network-error telemetry
+
+- Expanded `scripts/taskbuddy-doctor.mjs` to recursively syntax-check JavaScript source files under `apps/`, `scripts/` and `supabase/functions/`, excluding generated/vendor/build folders and duplicate `www` trees. Existing feature-index path checks and `--feature` direct lookup remain.
+- Updated Customer, Partner and Founder/Admin diagnostics source and corresponding `www/diagnostics.js` copies. Runtime capture now resolves a feature identifier from active `data-feature`/`data-module` context where available, captures rejected network fetches as `TB-NETWORK-FAILED`, preserves the original rejected promise, and continues reporting selected HTTP failures/unhandled errors.
+- Added `repository-doctor` to the feature ownership index and documented scan coverage/limitations in the Debugging Playbook.
+- **Coverage limitation:** static JS syntax scan does not parse TypeScript/Deno source, execute workflows, inspect every SQL semantic issue, or test live providers/devices. Authenticated runtime telemetry cannot guarantee capture before login or when the diagnostics endpoint/network itself is unavailable. CI security tools, SQL regression tests, Edge Function logs and real device/E2E tests remain necessary.
+- Branch-only; no production deploy, live database change, PR merge, or Admin visual redesign.
