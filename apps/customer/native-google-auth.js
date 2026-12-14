@@ -35,9 +35,10 @@ export async function getTaskBuddyGoogleCredential() {
     provider: "google",
     options: {
       nonce: nonceDigest,
-      // Use the Android bottom-sheet chooser with all device accounts eligible.
-      // Capgo falls back to standard UI when the bottom sheet has no credential.
-      style: "bottom",
+      // Use the standard Credential Manager account chooser and allow all device accounts.
+      // A failed native re-auth is handled by the app secure Supabase browser OAuth fallback.
+      style: "standard",
+      scopes: ["email", "profile"],
       filterByAuthorizedAccounts: false
     }
   });
