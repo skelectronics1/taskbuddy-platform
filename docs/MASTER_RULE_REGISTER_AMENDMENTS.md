@@ -593,3 +593,23 @@ ClamAV currently scans tracked source files and generated Android APK artifacts 
 8. Failed or incomplete verification remains Failed/Incomplete. Rollbacks must be recorded.
 
 **Implementation boundary:** Policy contract and documentation are added on `rules-alignment-implementation`. Runtime Founder/Admin UI, server-side delegation/authorization enforcement, durable audit storage and tests are not yet implemented. Do not claim app-wide enforcement until those controls are built and verified. No live database mutation, merge or production deployment is authorized.
+
+
+## AA — Scanner Coordination, Isolation and Run Governance
+
+**Founder instruction confirmed (14 December 2026):** Continue preparing the TaskBuddy scanner system and record every newly approved scanner, algorithm and implementation decision in this append-only Rule Register. Preserve baseline Rules 1–201; do not silently promote pending rules.
+
+1. The canonical Scanner Registry is the source of truth for scanner identity, status, entrypoint, run mode, dependencies and resource groups.
+2. Before execution, validate unique IDs, safe repository paths, supported commands, dependencies and dependency cycles. Reject an invalid plan before any scanner starts.
+3. Build a deterministic dependency-aware execution order. A dependent scanner may run only after all required dependencies pass.
+4. Prevent duplicate overlapping Master Scanner runs with an exclusive run lock. A live lock must not be removed; stale locks may be reclaimed only after confirming the owning process is no longer alive.
+5. In the initial safe coordinator release, execute scanners sequentially to prevent resource contention. Preserve resource-group metadata and lock checks for future controlled parallelism.
+6. A failed scanner must not stop unrelated scanners. A dependent scanner is marked SKIPPED with the failed dependency identified.
+7. Apply bounded per-scanner timeouts. Do not automatically retry a genuine code/security finding; infrastructure retry behavior must be bounded and separately auditable.
+8. Generate one machine-readable report with run ID, scanner ID, status, duration, exit code/reason, external/CI count and not-available count. Also publish a concise CI summary.
+9. Distinguish PASS, FAIL, SKIPPED, EXTERNAL and NOT_AVAILABLE. A planned or external scanner must never be counted as locally executed.
+10. Scanner execution is read-only: no source auto-fix, live database/RLS/Auth/Storage mutation, payment/refund/payout, merge or deployment.
+11. Findings from all scanners will be consolidated for the planned one-time Full App Scan; remediation will be reviewed by module and retested after the scan. No automatic remediation.
+12. UI/device E2E, performance/load, upload malware quarantine, independent External Sentinel, Speed Booster, live payment-provider E2E and Founder/Admin scanner controls remain Planned until implemented and verified.
+
+**Implementation status:** A branch-only coordinator module, dependency planner, exclusive run lock, sequential resource-safe execution, fault isolation, bounded timeout, JSON report and coordinator unit tests have been added. The Master Meta-Scanner now delegates to this coordinator. CI verification is pending. This does not mean every planned scanner is ready. No production deployment, PR merge, live DB change, payment action or Admin UI redesign is authorized.
