@@ -4,13 +4,14 @@ import { renderBookingControls } from "./booking-controls.js";
 import { initTaskBuddyDiagnostics } from "./diagnostics.js";
 import { mountTaskBuddyNotifications } from "./notifications.js";
 import { initTaskBuddyOnboarding } from "./onboarding-ui.js";
+import { renderScannerCenter } from "./scanner-center.js";
 const supabase=createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG",{auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
 initTaskBuddyDiagnostics({supabase,appId:"admin",appVersion:document.querySelector(".foot")?.textContent.match(/Version\s+([0-9.]+)/)?.[1]||"0.2.23"});
 initTaskBuddyOnboarding({ supabase, role: "admin" });
 const $=id=>document.getElementById(id);
 const statusEl=$("admin-status"),loginBtn=$("admin-login"),logoutBtn=$("admin-logout"),resetBtn=$("admin-reset"),forgotUserIdBtn=$("admin-forgot-user-id"),loginIdEl=$("admin-login-id"),passwordEl=$("admin-password"),newPasswordEl=$("admin-new-password"),loginPanel=$("admin-login-panel"),loginScreen=$("admin-login-screen"),loginFields=$("admin-login-fields"),loginActions=$("admin-login-actions"),forgotUserIdScreen=$("admin-forgot-user-id-screen"),forgotPasswordScreen=$("admin-forgot-password-screen"),forgotUserEmailEl=$("admin-forgot-user-email"),forgotPasswordEmailEl=$("admin-forgot-password-email"),recoveryFields=$("admin-recovery-fields"),workspace=$("admin-workspace"),content=$("admin-content"),moduleStatus=$("admin-module-status"),firstSetup=$("admin-first-setup"),createCredentialsFields=$("admin-create-credentials-fields");
 let widget=null,adminNotifications=null,recoveryMode=false,activeModule="overview",verifyInFlight=false,currentAdminRole="",emailSetupVerified=new URLSearchParams(location.search).get("department_admin_setup")==="1",recoveredLoginIdMessage="";
-let adminLiveChannel=null,adminRefreshBusy=false,visibleAdminModules=new Set();
+let adminLiveChannel=null,adminRefreshBusy=false,visibleAdminModules=new Set(),currentAdminPermissions=[];
 async function refreshAdminLive(){
  if(adminRefreshBusy||workspace.hidden||!navigator.onLine)return;
  const active=document.activeElement;
@@ -432,7 +433,7 @@ async function loadDepartmentAdmins(){
  const {data,error}=await supabase.functions.invoke("department-admin-management",{body:{action:"list"}});
  if(error||!data?.success)throw new Error(data?.error||error?.message||"Admin directory unavailable.");
  const admins=data.admins||[];
- const departments=[["customer_care","Customer Care"],["partner_operations","Partner Operations"],["booking_operations","Booking Operations"],["kyc","KYC"],["services_areas","Services & Areas"],["finance","Finance"],["reports","Reports"],["technical_operations","Technical Operations"],["security_audit","Security & Audit"]];
+ const departments=[["customer_care","Customer Care"],["partner_operations","Partner Operations"],["booking_operations","Booking Operations"],["kyc","KYC"],["services_areas","Services & Areas"],["finance","Finance"],["reports","Reports"],["technical_operations","Technical Operations"],["scanner_operations","Scanner Operations"],["security_audit","Security & Audit"]];
  content.innerHTML='<h3>Department Admin Management</h3><p class="admin-muted">Only Super Admin can add, suspend or revoke department access. Department Admins receive read-only access to their assigned data. Founder-only approvals, payouts, refunds, service activation and system controls remain restricted.</p><form id="department-admin-invite" class="admin-form"><label>Admin email<input name="email" type="email" required maxlength="254" placeholder="department.admin@example.com"></label><label>Display name<input name="display_name" maxlength="100" placeholder="Full name"></label><label>Department<select name="department" required>'+departments.map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join("")+'</select></label><button type="submit">Send secure invitation</button></form><h4 style="margin-top:18px">Department Admin accounts</h4>'+admins.map(a=>'<article data-department-admin="'+esc(a.user_id)+'" style="border:1px solid #31536e;border-radius:12px;padding:12px;margin:9px 0"><strong>'+esc(a.display_name||a.email)+'</strong><div class="admin-muted">'+esc(a.email)+' · '+esc(a.department)+' · '+esc(a.status)+'</div><div class="admin-muted">Permissions: '+esc((a.permissions||[]).join(", "))+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+(a.status==="active"?'<button type="button" data-admin-status="suspended" class="secondary">Suspend access</button>':'')+(a.status==="suspended"?'<button type="button" data-admin-status="active">Reactivate access</button>':'')+(a.status!=="revoked"?'<button type="button" data-admin-status="revoked" class="secondary">Revoke access</button>':'')+'</div></article>').join("")||'<p class="admin-muted">No Department Admins added yet.</p>';
  $("department-admin-invite").addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget,fd=new FormData(form),button=form.querySelector("button[type=submit]");button.disabled=true;try{const res=await supabase.functions.invoke("department-admin-management",{body:{action:"invite",email:String(fd.get("email")).trim(),display_name:String(fd.get("display_name")||"").trim(),department:String(fd.get("department"))}});if(res.error||!res.data?.success)throw new Error(res.data?.error||res.error?.message||"Invitation failed.");moduleStatus.textContent=res.data.message||"Invitation sent.";await loadDepartmentAdmins();}catch(err){moduleStatus.textContent="Invitation failed: "+err.message;button.disabled=false;}});
  content.querySelectorAll("[data-admin-status]").forEach(button=>button.addEventListener("click",async()=>{const card=button.closest("[data-department-admin]");button.disabled=true;try{const res=await supabase.functions.invoke("department-admin-management",{body:{action:"set_status",user_id:card.dataset.departmentAdmin,status:button.dataset.adminStatus}});if(res.error||!res.data?.success)throw new Error(res.data?.error||res.error?.message||"Access update failed.");moduleStatus.textContent=res.data.message;await loadDepartmentAdmins();}catch(err){moduleStatus.textContent="Access update failed: "+err.message;button.disabled=false;}}));
@@ -611,6 +612,7 @@ async function loadModule(name){
   if(name==="profit-loss")return await loadProfitLoss();
   if(name==="admin-users")return await loadDepartmentAdmins();
   if(name==="overview")return await loadOverview();
+  if(name==="scanners")return await renderScannerCenter({supabase,content,moduleStatus,role:currentAdminRole,permissions:currentAdminPermissions});
    if(name==="diagnostics")return await loadDiagnostics();
   if(name==="booking-controls")return await renderBookingControls({supabase,content,moduleStatus});
   if(name==="feature-controls")return await loadFeatureControls();
@@ -680,11 +682,12 @@ async function verifyAdmin(session){
   const isSuperAdmin=role==="admin";
   currentAdminRole=role;
   const permissions=Array.isArray(verified.app_metadata?.taskbuddy_permissions)?verified.app_metadata.taskbuddy_permissions:[];
-  const modulePermissions={"profit-loss":"finance.read",customers:"customers.read",partners:"partners.read",bookings:"bookings.read",services:"services.read",areas:"services.read",support:"support.read",feedback:"support.read",kyc:"kyc.read",finance:"finance.read",diagnostics:"diagnostics.read",alerts:"diagnostics.read",audit:"security.read",reports:"reports.read"};
+  currentAdminPermissions=permissions;
+  const modulePermissions={"profit-loss":"finance.read",customers:"customers.read",partners:"partners.read",bookings:"bookings.read",services:"services.read",areas:"services.read",support:"support.read",feedback:"support.read",kyc:"kyc.read",finance:"finance.read",diagnostics:"diagnostics.read",scanners:"scanners.read",alerts:"diagnostics.read",audit:"security.read",reports:"reports.read"};
   visibleAdminModules=new Set();
   document.querySelectorAll("#admin-nav [data-module]").forEach(button=>{
     const mod=button.dataset.module;
-    const allowed=isSuperAdmin||mod==="profile"||(mod==="admin-users"&&isSuperAdmin)||(modulePermissions[mod]&&permissions.includes(modulePermissions[mod]));
+    const allowed=isSuperAdmin||mod==="profile"||(mod==="admin-users"&&isSuperAdmin)||(mod==="scanners"&&permissions.some(p=>["scanners.read","scanners.control","diagnostics.read"].includes(p)))||(modulePermissions[mod]&&permissions.includes(modulePermissions[mod]));
     if(allowed)visibleAdminModules.add(mod);
     button.hidden=!allowed;
   });
