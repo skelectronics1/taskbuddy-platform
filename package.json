@@ -26,10 +26,11 @@
     "connection:scan": "node scripts/taskbuddy-connection-scan.mjs",
     "scanner:all": "node scripts/taskbuddy-meta-scanner.mjs",
     "scanner:run-all": "node scripts/taskbuddy-meta-scanner.mjs --all",
-    "scanner:test": "node --test tests/scanner-coordinator.test.mjs tests/gap-register.test.mjs",
+    "scanner:test": "node --test tests/scanner-coordinator.test.mjs tests/gap-register.test.mjs tests/speed-booster.test.mjs",
     "scanner:single": "node scripts/taskbuddy-meta-scanner.mjs --scanner",
     "scanner:dry-run": "node scripts/taskbuddy-meta-scanner.mjs --all --dry-run",
-    "gap:scan": "node scripts/taskbuddy-gap-register-scan.mjs"
+    "gap:scan": "node scripts/taskbuddy-gap-register-scan.mjs",
+    "speed:scan": "node scripts/taskbuddy-speed-booster.mjs"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.0.0",
