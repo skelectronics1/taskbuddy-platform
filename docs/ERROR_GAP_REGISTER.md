@@ -50,19 +50,17 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Dependencies:** Development database migration and isolated test environment. Review existing schema/RLS first. Live schema changes require separate explicit approval.
 - **Status:** Open — architecture and database readiness assessment documented; runtime engine not built.
 
-### GAP-003 — Admin Scanner Command Center is not wired to real orchestration
-- **Type:** Missing capability
+### GAP-003 — Admin Scanner Command Center has incomplete GitHub control permissions and audit coverage
+- **Type:** Missing capability / operational integration
 - **Severity:** High
-- **Affected module:** Founder/Admin app, Master Meta-Scanner
-- **Evidence/source:** Branch `rules-alignment-implementation` now contains `apps/founder/scanner-center.js`, Admin navigation wiring in both source/www bundles, and `supabase/functions/taskbuddy-scanner-control/index.ts` with JWT verification, Admin role/permission checks, allow-listed GitHub workflow status/dispatch/cancel actions. `scanner_operations` Department Admin assignment grants `scanners.read` + `scanners.control`. This is code on the branch only; no live Edge Function deployment or GitHub token secret configuration has been performed.
-- **Observed impact:** UI/backend source is now present, but runtime controls remain unavailable until deployment and secret setup. Auto-Monitoring pause/resume, persistent run history, per-scanner progress, independent Sentinel and durable control audit are still missing.
-- **Required correction:** Complete the current branch foundation with deployed server-authorized controls; configure the least-privilege GitHub Actions token in Supabase Edge Function secrets; add persistent Auto-Monitoring controls, durable action audit, per-scanner progress/history and negative authorization tests. Preserve the existing Admin UI design.
-- **Acceptance tests:** Founder can run all and individual scans; unauthorized customer/partner denied; Admin limited to delegated permissions; duplicate run rejected/queued safely; UI status matches backend report; audit trail recorded; no auto-remediation or deployment.
-- **Dependencies:** Deploy `taskbuddy-scanner-control` with JWT verification; configure Supabase Edge Function secret `TASKBUDDY_GITHUB_ACTIONS_TOKEN` with least-privilege Actions read/write access; verify branch dispatch and Admin permission tests. Auto-Monitoring and durable audit need separate implementation.
-- **Status:** In progress — Admin UI and branch-only backend implemented; runtime activation and verification blocked on deployment/secret configuration.
-- **Verification log (14 December 2026):** On branch head `bdfe5fbcfbbf308a9bdbb1a48cf9ac9b7bef45aa`, workflow `49345632603` passed feature/import/migration validation, the read-only database catalog scan and Supabase Edge Function TypeScript checks; workflow `49345632491` security checks passed. Android workflow `49345632508` completed with conclusion `cancelled`; its Customer Gradle build was cancelled during `:app:mergeDebugAssets`, while Partner and Founder jobs were also cancelled. This is an interrupted build, not evidence of a compiler/build failure and not a successful APK artifact. Runtime UI-to-backend integration and negative permission tests remain pending because the Edge Function is not deployed. Follow-up inspection on 14 December 2026 found that the Admin table exposed Watchtower and planned Android UI/device E2E as manually runnable, while the registry marks Watchtower as scheduled-only and UI/device E2E as planned; the backend also mapped both IDs to broad workflows. This could misrepresent scheduled coverage or imply UI automation exists. Branch correction removes both manual dispatch mappings and labels these entries accurately; quality/security Run buttons are explicitly described as whole-workflow dispatches, not isolated scanner runs.
-
-### GAP-004 — External Sentinel is not independently deployed
+- **Affected module:** Founder/Admin app, Master Meta-Scanner, Supabase Edge Function and GitHub Actions
+- **Evidence/source:** On 14 December 2026, Supabase Edge Function `taskbuddy-scanner-control` was deployed ACTIVE as version 7 with `verify_jwt=true`; its exact preview origin was added to the allow-list while JWT and active-Admin checks remained. The Founder Scanner Center then reported `Live telemetry connected · Branch: rules-alignment-implementation · GitHub variable permission missing`. This confirms CORS/telemetry and workflow-status read connectivity, but does not prove successful GitHub Variables read/write or workflow dispatch. Latest branch-head CI run `49386119170` passed extended quality gates; scanner-control permission tests and persistent durable audit remain separately unverified.
+- **Observed impact:** Live telemetry can connect, but Auto-Monitoring setting access and reliable Run All/individual workflow dispatch are not fully verified. A token permission error must not be represented as the entire Monitoring System being offline.
+- **Required correction:** Verify the existing Supabase secret `TASKBUDDY_GITHUB_ACTIONS_TOKEN` references a valid least-privilege token with repository-scoped Actions read/write and Variables read/write. Do not expose or request the token. Then verify Variables read, pause/resume persistence, allowed branch dispatch, status refresh, cancellation and negative authorization. Implement durable control audit and exact per-scanner status only where evidence exists. Preserve the existing Admin UI.
+- **Acceptance tests:** Founder can read Auto-Monitoring state, pause/resume and verify persistence; authorized Founder can dispatch allow-listed branch workflows; unauthorized Customer/Partner and non-delegated Admin requests are denied; arbitrary workflow/branch/run IDs rejected; status is reconciled with GitHub; failures are visible; no scanner can auto-fix, mutate live data, perform financial actions, merge or deploy.
+- **Dependencies:** Correct GitHub token permissions stored only in Supabase Edge Function secrets; Supabase Edge Function v7; non-production GitHub Actions tests; durable audit implementation and negative authorization tests.
+- **Status:** In progress — Edge Function v7 is deployed and live telemetry is connected; GitHub Variables permission is still missing, so Auto-Monitoring configuration and workflow dispatch are not fully verified.
+- **Verification log (14 December 2026):** Latest branch head `8918c8918a96030d00838a871a443ca121a37742`. Security run `49386119079`, extended quality run `49386119170`, public privilege validation `49386119236`, and three-app Android run `49386119114` all completed successfully. This CI evidence does not resolve the GitHub Variables permission, real UI-to-backend workflow dispatch, durable audit or independent-monitor gaps.### GAP-004 — External Sentinel is not independently deployed
 - **Type:** Missing capability / monitoring resilience
 - **Severity:** High
 - **Affected module:** Monitoring, Watchtower, alerts
@@ -128,18 +126,17 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Dependencies:** Provider account/template/DLT approval and explicit go-live readiness.
 - **Status:** Open — integration intentionally deferred.
 
-### GAP-010 — Android APK artifact delivery and installation verification is pending
+### GAP-010 — Android APK installation and device acceptance verification is pending
 - **Type:** Verification pending
 - **Severity:** Medium
 - **Affected module:** Customer, Partner and Founder Android apps
-- **Evidence/source:** Android workflow run `49345632508` on commit `bdfe5fbcfbbf308a9bdbb1a48cf9ac9b7bef45aa` ended `cancelled`. Customer build reached Gradle task `:app:mergeDebugAssets` before GitHub Actions reported `The operation was canceled`; Partner and Founder jobs were also cancelled. No APK artifact upload or ClamAV scan was completed in this run. This is an interrupted run, not a confirmed code/build defect.
-- **Observed impact:** This run provides no verified APK artifact for any of the three apps. The cancellation reason is not established by the logs, so it must not be misclassified as a source-code build failure.
-- **Required correction:** Verify all three jobs finish; inspect artifact names and checksums; confirm ClamAV scan; install on a clean emulator/device and launch each app.
-- **Acceptance tests:** Three expected artifacts present; scan succeeds; package IDs/version/signature verified; each app launches and routes to correct app; no production secrets bundled.
-- **Dependencies:** Workflow completion and test device/emulator.
-- **Status:** Open — latest all-app workflow `49346915295` on branch head `e8d110555106fd32c607b10e5e628932ba26369f` ended `cancelled`; the earlier run `49345632508` had Customer Gradle build and APK naming succeed but ClamAV scan and artifact upload had not completed when inspected, while Partner and Founder jobs were cancelled. No complete three-app artifact set is verified; cancellation reason remains unconfirmed.
-
-### GAP-011 — Watchtower is not an independent live-app health monitor
+- **Evidence/source:** Latest all-app workflow `49386119114` on branch head `8918c8918a96030d00838a871a443ca121a37742` completed successfully. It produced three non-expired artifacts: Customer v0.1.24, Partner v0.1.27 and Founder/Admin v0.2.25. The build job reports successful APK build, ClamAV scan and artifact upload for the three apps. Artifact IDs: `16805697869`, `16807625890`, `16805903633`.
+- **Observed impact:** Build artifacts are now available for installation testing. Successful CI packaging does not prove clean-device installation, first launch, authentication, deep links, native permissions, navigation or booking flows.
+- **Required correction:** Download each artifact from the verified workflow, inspect package ID/version/signing metadata, install on clean Android emulator/device, launch and execute role-specific smoke/regression journeys. Produce device logs and test evidence.
+- **Acceptance tests:** Three expected artifacts present; CI malware scan passed; package IDs/version/signature verified; each app installs and launches; correct role routing and native permissions; no production secrets bundled; critical app journeys pass on Android.
+- **Dependencies:** Workflow artifacts and Android emulator/device access; non-production test accounts and deterministic test fixtures for authenticated journeys.
+- **Status:** Pending Verification — all three Debug APK artifacts were built, scanned and uploaded successfully; installation and real-device acceptance remain unverified.
+- **Verification log (14 December 2026):** Workflow `49386119114` on commit `8918c8918a96030d00838a871a443ca121a37742` produced all three APK artifacts. This supersedes the earlier cancelled-workflow evidence; the earlier cancellation remains historical and is not the current build status.### GAP-011 — Watchtower is not an independent live-app health monitor
 - **Type:** Monitoring coverage gap
 - **Severity:** Medium
 - **Affected module:** Watchtower, app availability, API health
@@ -197,6 +194,18 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 
 ---
 
+
+### GAP-016 — Master Rule Register is not a complete, traceable transcription of all approved rules
+- **Type:** Governance / requirements traceability gap
+- **Severity:** Critical
+- **Affected module:** All TaskBuddy apps, backend, service workflows, Founder/Admin, SAARTHI, scanner and release acceptance
+- **Evidence/source:** `docs/product/RULE_REGISTER.md` explicitly labels itself “Incomplete historical transcription” and contains selected rule records rather than a verified one-to-one transcription of the full approved baseline Rules 1–201. `docs/MASTER_RULE_REGISTER_AMENDMENTS.md` contains later amendments and confirmations, but some records explicitly state that exact original wording, source provenance or acceptance criteria must still be recovered. `docs/ROADMAP.md` also contains historical architecture statements that conflict with the later delivery decision for Customer/Partner Android apps plus private Founder/Admin Android app and Admin website.
+- **Observed impact:** A rule may be omitted, misinterpreted, implemented twice or incorrectly marked complete. The implementation cannot honestly be declared fully Ready-to-Test until every approved rule and amendment is mapped to code, test evidence and a status; Pending/Future decisions must remain inactive.
+- **Required correction:** Reconcile the authoritative baseline PDF, complete recovered conversation decisions and append-only amendments into a numbered traceability matrix. For every rule record source/provenance, approval state, affected app/module, implementation references, acceptance tests, cross-rule dependencies, regression coverage and evidence. Resolve contradictory roadmap statements without rewriting approved policy. Do not infer missing wording or promote Pending/Future rules.
+- **Acceptance tests:** Every baseline rule and later approved amendment has exactly one traceability entry; no missing or duplicate rule IDs; Pending/Future rules remain inactive; all implementation claims link to code and passing tests; cross-rule dependencies are checked; Rule Register and Error & Gap Register validators pass.
+- **Dependencies:** Baseline PDF and source records, current append-only amendment log, repository-wide code audit and executable test coverage.
+- **Status:** Open — source register itself confirms incomplete historical transcription; full reconciliation and rule-by-rule cross-check have not yet been completed.
+
 ## Verified current positives (do not list as open errors)
 
 As of verified workflow run `49341822002` on commit `19841c0335989c0baa9944d9582d213000a2cb83` (earlier than the new Gap Register scanner commits):
@@ -206,6 +215,18 @@ As of verified workflow run `49341822002` on commit `19841c0335989c0baa9944d9582
 - Android APK workflow: Customer APK build reached successful APK build/name steps, but the full three-app artifact upload, malware scan and installation verification were not confirmed.
 - New Gap Register integrity scanner: first execution correctly failed on the record-format defects listed in GAP-015. Parser/tests and register corrections are underway; do not count this scanner as passed until a later branch-head workflow succeeds.
 - The previous payment-catalog direct-grant Critical classification was refined; policy semantics are still subject to GAP-008 review.
+
+## Latest verified branch-head evidence — 14 December 2026
+
+Branch: `rules-alignment-implementation`  
+Commit: `8918c8918a96030d00838a871a443ca121a37742`
+
+- Security workflow `49386119079`: **success**.
+- Extended quality workflow `49386119170`: **success**.
+- Public table privilege validation `49386119236`: **success**.
+- Three-app Android workflow `49386119114`: **success**; Customer v0.1.24, Partner v0.1.27 and Founder/Admin v0.2.25 Debug APK artifacts uploaded; CI malware scan passed.
+- Supabase `taskbuddy-scanner-control` Edge Function: ACTIVE v7, JWT verification enabled; live telemetry connects, but GitHub Variables permission is still missing (GAP-003).
+- PR #26 remains open/unmerged. No production app deployment or full authenticated booking/device acceptance is established by these CI runs.
 
 ## Update protocol
 
