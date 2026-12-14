@@ -1552,3 +1552,52 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 - Live DB trigger currently accepts a cycle or two-wheeler for Pickup & Drop. The later confirmed user clarification requires a bike/two-wheeler; cycle alone is not eligible. A database migration is required to correct the live trigger. No live schema change was made in this audit.
 - Historical Rules 1–201 remain partially unrecovered. This does not affect the 268 baseline clause transcription, but the overall legacy Rule Book cannot be certified complete until original wording/status conflicts are reconciled.
 - **Ready-to-Test: NOT GRANTED.** Each missing approved feature requires implementation, database/backend mapping, security tests and real Customer/Partner/Admin E2E evidence. Pending decisions must remain inactive.
+
+
+## One-by-one implementation audit — Partner Eligibility, A–Z Training Video, Practical Demos & Quiz (MB-TRAINING-01 to MB-TRAINING-39)
+
+**Audit date:** 15 December 2026. **Live state:** `partner_kyc_provider=false`, `partner_app=true`, `partner_job_acceptance=true`; no training/quiz/certificate tables or modules exist.
+
+| Stable ID | Requirement | Verified evidence / current state | Result / acceptance test |
+|---|---|---|---|
+| MB-TRAINING-01 | Pickup & Drop requires Partner bike/two-wheeler. | Live DB acceptance trigger and Partner UI allow cycle or two-wheeler; latest confirmed rule requires two-wheeler, cycle alone is ineligible. | Non-compliant; DB migration and UI/Edge Function alignment required. |
+| MB-TRAINING-02 | Home Shifting does not require bike ownership. | Live DB trigger explicitly excludes Home Shifting from Pickup & Drop vehicle restriction. | Compliant at DB trigger; E2E pending. |
+| MB-TRAINING-03 | Other services have service-specific vehicle rules; no universal bike rule. | DB has service-specific Pickup & Drop, Driving and Pet Care checks; no universal bike condition found. | Partial; audit each remaining service-specific requirement. |
+| MB-TRAINING-04 | Partner KYC/document requirements are Pending; do not infer mandatory documents. | partner_kyc_provider is OFF. Admin code hardcodes Aadhaar/PAN/Driving Licence if the flag is enabled. | Pending; do not enable provider KYC or enforce unapproved document list. |
+| MB-TRAINING-05 | Mandatory TaskBuddy training after successful onboarding, before work. | No training tables/modules or training gate; partner_job_acceptance is ON. | Not implemented; Partner work must remain unavailable until training gate exists. |
+| MB-TRAINING-06 | Training video embedded/hosted in Partner app. | No video player or training module in repository. | Not implemented. |
+| MB-TRAINING-07 | Video covers company, model, roles, service ops, rules, workflow, offers, execution, communication, OTP, safety, ratings, rewards, cancellation, delay and escalation. | No approved training video content or embedded player. | Not implemented; do not fabricate content. |
+| MB-TRAINING-08 | Chapter progress/completion record. | No chapter/progress tables or UI. | Not implemented. |
+| MB-TRAINING-09 | Video/quiz produced only after final rules and user approval. | No training video/quiz content published in the audited source. | Compliant by non-publication; production assets still pending. |
+| MB-TRAINING-10 | Practical demo required for every applicable service. | No practical-demo records or media workflow. | Not implemented. |
+| MB-TRAINING-11 | Pickup & Drop practical demo: pickup item/quantity/condition, recipient, safe transport, handover, completion OTP and vehicle requirement. | No demo content/player or assessment. | Not implemented. |
+| MB-TRAINING-12 | Home Services demo: scope/fare approval, tools/process/quality/property and completion flow. | No demo content/player or assessment. | Not implemented. |
+| MB-TRAINING-13 | Cleaning demo: TaskBuddy worker cleans; Customer supplies materials/tools. | Service policy exists in memory but no training demo. | Policy only; demo absent. |
+| MB-TRAINING-14 | Home Shifting demo: inventory/photos/video/floors/lift/stairs/distance, safe handling, team coordination, Customer-paid truck; no bike rule. | Home Shifting module/training demo not found; bike restriction is correctly absent in DB trigger. | Policy partial; demo absent. |
+| MB-TRAINING-15 | Hospital Assistance demo is non-medical only. | No demo or training module. | Not implemented. |
+| MB-TRAINING-16 | Government Office Assistance demo excludes bank-related work. | No demo or training module. | Not implemented. |
+| MB-TRAINING-17 | Document/Form Assistance demo excludes legal advice/representation. | No demo or training module. | Not implemented. |
+| MB-TRAINING-18 | Driving demo uses Customer-owned vehicle and verified applicable licence. | DB acceptance guard checks verified driving licence; no training demo. | Eligibility partial; demo absent. |
+| MB-TRAINING-19 | Pet Care demo only when service opt-in/enabled; SOP later finalized. | DB trigger checks partner pet_care_opt_in; Pet Care SOP and demo absent. | Eligibility guard partial; SOP/demo pending. |
+| MB-TRAINING-20 | Every demo includes correct/incorrect method, common mistakes, safety and communication. | No demo framework or content. | Not implemented. |
+| MB-TRAINING-21 | Chapter 1: company/model/roles. | No chapter content or progress. | Not implemented. |
+| MB-TRAINING-22 | Chapter 2: service categories/scope/eligibility and prohibited work. | No chapter content or progress. | Not implemented. |
+| MB-TRAINING-23 | Chapter 3: availability, offer, 10-second timer, quick card and expand details. | Offer card exists but 10-second timer/expand details are non-compliant; no training chapter. | Not implemented. |
+| MB-TRAINING-24 | Chapter 4: accepted booking, Customer details/location/navigation/ETA/delay/reassignment. | No training chapter; live location/reassignment incomplete. | Not implemented. |
+| MB-TRAINING-25 | Chapter 5: Customer handling, communication, scope/fare confirmation, quality/property. | No training chapter. | Not implemented. |
+| MB-TRAINING-26 | Chapter 6: arrival/completion OTP stages and fake completion prohibition. | OTP backend guard exists; no training chapter/player. | Backend partial; training absent. |
+| MB-TRAINING-27 | Chapter 7: chat/call/text/photo/video/voice and privacy. | No booking chat/call module or training chapter. | Not implemented. |
+| MB-TRAINING-28 | Chapter 8: safety, unsafe conditions, emergency and incident reporting. | No Safety Center/SOS or training chapter. | Not implemented. |
+| MB-TRAINING-29 | Chapter 9: Partner net earning, cash records, payments, payouts, ratings, levels and rewards. | Finance ledger exists; no full payout/rewards/rating/leaderboard module or training chapter. | Partial backend; training absent. |
+| MB-TRAINING-30 | Chapter 10: cancellation, delay, no-show, complaints, support/escalation. | Generic support exists; Partner cancellation/reassignment absent; no training chapter. | Partial support; training absent. |
+| MB-TRAINING-31 | Chapter 11: mistakes, warnings, suspension, Admin review/deactivation. | Admin suspension action exists; repeated-rejection/conduct policy engine absent; no training chapter. | Partial Admin control; training absent. |
+| MB-TRAINING-32 | Chapter 12: service practical demos and scenario knowledge check. | No practical demos or chapter assessment. | Not implemented. |
+| MB-TRAINING-33 | Post-video Partner App MCQ/Survey. | No quiz tables, UI or Edge Function. | Not implemented. |
+| MB-TRAINING-34 | Quiz covers all critical work/safety areas. | No quiz or question bank. | Not implemented. |
+| MB-TRAINING-35 | All required questions correct to pass; fail locks work; review chapter and retake. | No quiz/attempts/pass state. | Not implemented. |
+| MB-TRAINING-36 | Passing unlocks Start Work and booking receive/accept. | partner_job_acceptance is ON; no training-pass field or DB guard blocks offer acceptance. | Non-compliant; must add a backend training eligibility guard before Partner launch. |
+| MB-TRAINING-37 | Admin sees progress, completion, attempts, answers/results, pass status, timestamps and version. | No training records or Admin training view. | Not implemented. |
+| MB-TRAINING-38 | Admin manages training versions/quizzes; critical-change recertification policy Pending. | No training Admin module/versioning; recertification Pending. | Not implemented; keep recertification policy Pending. |
+| MB-TRAINING-39 | Whether Admin approval is required after training pass is Pending. | No post-training approval logic. | Pending; do not invent approval rule. |
+
+**Critical gate:** Partner booking acceptance is currently enabled even though the mandatory training gate is absent. This is not Ready-to-Test and must be disabled before any real Partner activation, unless a reviewed backend training-pass guard is implemented. The KYC provider remains OFF; its current code contains an unapproved fixed document list and must not be enabled until KYC requirements are approved.
