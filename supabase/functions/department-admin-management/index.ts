@@ -19,6 +19,7 @@ const DEPARTMENTS: Record<string, string[]> = {
   finance: ["finance.read"],
   reports: ["reports.read"],
   technical_operations: ["diagnostics.read"],
+  scanner_operations: ["scanners.read", "scanners.control"],
   security_audit: ["security.read"],
 };
 const LOGIN_ID = /^[a-z0-9][a-z0-9._-]{3,31}$/;
