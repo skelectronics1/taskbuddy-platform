@@ -531,3 +531,10 @@ No Admin UI redesign, production deployment, live database change or PR merge wa
 8. Existing central diagnostics currently show a small set of Customer signup permission/not-found warnings; aggregate event metadata only was inspected. No user PII or diagnostic stack contents were exposed.
 
 **Boundaries:** Trivy and ClamAV are repository scanners, not complete endpoint antivirus. Closed-app mobile push/SMS/WhatsApp delivery is not yet configured. Instant runtime alerting requires the updated Edge Function to be deployed and the Founder Admin to have network/session connectivity. The optional live SQL CI scan requires the masked `SUPABASE_DB_URL` secret. No live DB writes, production deployment, merge, policy changes, or Admin UI redesign were performed.
+
+
+### Section W — live catalog verification detail
+
+- Verified all eight current public tables reported as RLS-enabled/no-policy are restricted to `service_role`: `anon` and `authenticated` have no SELECT or INSERT privilege. These are informational server-only patterns, not instructions to add client policies.
+- The live catalog contains 11 public SECURITY DEFINER functions, but the new catalog scan found no EXECUTE grants to `PUBLIC`, `anon` or `authenticated` among them. No function grants were changed.
+- Added ClamAV scanning of each generated Customer, Partner and Founder debug APK before artifact upload. This is in addition to repository-file malware scanning.
