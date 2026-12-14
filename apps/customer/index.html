@@ -1211,7 +1211,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     window.addEventListener("focus", syncCustomerNow);
     window.addEventListener("online", syncCustomerNow);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) syncCustomerNow(); });
-    setInterval(syncCustomerNow, 5000);
+    setInterval(syncCustomerNow, 1000);
     supabase.auth.getSession().then(({ data }) => startCustomerLiveSync(data.session?.user || null));
     try { await window.taskbuddyConfirmAppReady?.("com.taskbuddy.customer"); } catch (error) { console.error("[TaskBuddy OTA] Startup readiness failed:", error); }
 
