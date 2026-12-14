@@ -28,7 +28,7 @@ export async function renderScannerCenter({supabase,content,moduleStatus,role,pe
     <div id="scanner-message" class="admin-muted" aria-live="polite">Loading secure scanner status…</div>
     <h3 style="margin-top:18px">Scanner Coverage and Workflow-Group Controls</h3>
     <div style="overflow:auto"><table class="admin-table"><thead><tr><th>Scanner</th><th>Execution group / status</th><th>Control</th></tr></thead><tbody>
-      ${scanners.map(([id,name,group]) => `<tr><td>${esc(name)}</td><td>${esc(group)}</td><td>${["Quality workflow","Security workflow"].includes(group) && canControl ? `<button type="button" data-scanner-run="${esc(id)}">Run workflow</button>` : "—"}</td></tr>`).join("")}
+      ${scanners.map(([id,name,group]) => `<tr><td>${esc(name)}</td><td>${esc(group)}</td><td>${["Quality workflow","Security workflow"].includes(group) && canControl ? `<button type="button" data-scanner-run="${esc(id)}">Run scanner</button>` : "—"}</td></tr>`).join("")}
     </tbody></table></div>
     <h3 style="margin-top:18px">Recent Workflow Runs</h3><div id="scanner-workflows" class="admin-muted">Not loaded.</div>
     <p class="admin-muted">Auto-Monitoring controls only scheduled scanner runs. Pausing does not disable pull-request, push or manual scans. External Sentinel, Android device E2E, load/stress testing and upload malware quarantine remain unavailable. Speed Booster performs static payload profiling only; real-device timing is still required.</p>`;
