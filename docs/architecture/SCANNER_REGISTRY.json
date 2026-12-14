@@ -98,8 +98,10 @@
     {
       "id": "watchtower",
       "name": "Independent Watchtower",
-      "status": "planned",
-      "note": "Independent process and heartbeat verification not yet deployed."
+      "status": "implemented",
+      "note": "Scheduled independent GitHub Actions job verifies recent quality/security workflow runs; does not verify live app health.",
+      "entrypoint": ".github/workflows/security.yml",
+      "run": false
     },
     {
       "id": "external-sentinel",
