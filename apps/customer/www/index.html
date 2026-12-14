@@ -810,8 +810,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
               item.appendChild(approve);
             }else{const approved=document.createElement("small");approved.textContent="Quote approved by you on "+new Date(row.quote_approved_at).toLocaleString()+".";item.appendChild(approved);}
           }
-          if(Number(row.estimated_total||0)>0 && row.quote_approved_at && cashfreeEnabled && row.payment_status!=="paid" && row.booking_status!=="cancelled"){
-            const paymentButton=document.createElement("button");paymentButton.type="button";paymentButton.textContent=row.payment_status==="advance_paid"||row.payment_status==="partially_paid"?"Pay remaining balance (Sandbox)":"Pay advance (Sandbox)";paymentButton.style.marginTop="8px";
+          const advanceAlreadyPaid=["advance_paid","paid"].includes(row.payment_status);
+          const balancePaymentAllowed=row.booking_status==="completed";
+          if(Number(row.estimated_total||0)>0 && row.quote_approved_at && cashfreeEnabled && row.payment_status!=="paid" && row.booking_status!=="cancelled" && (!advanceAlreadyPaid || balancePaymentAllowed)){
+            const paymentButton=document.createElement("button");paymentButton.type="button";paymentButton.textContent=advanceAlreadyPaid?"Pay remaining balance (Sandbox)":"Pay advance (Sandbox)";paymentButton.style.marginTop="8px";
             paymentButton.addEventListener("click",async()=>{
               paymentButton.disabled=true;paymentButton.textContent="Preparing secure checkout…";
               try{
