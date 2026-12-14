@@ -49,3 +49,8 @@
 .tb-service-specific{margin-top:12px}
 .tb-service-specific label{display:block;margin:0 0 7px;color:#d9eafa;font-size:12px;font-weight:750}
 .tb-service-specific textarea{width:100%;min-height:76px;padding:11px;border:1px solid rgba(142,193,230,.3);border-radius:12px;background:rgba(4,19,35,.72);color:#f4faff;resize:vertical;font:inherit;font-size:13px}
+
+.tb-service-empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:26px 18px;border:1px dashed rgba(125,190,235,.32);border-radius:20px;background:linear-gradient(145deg,rgba(18,53,82,.72),rgba(7,25,44,.78))}
+.tb-service-empty-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:16px;background:rgba(79,195,255,.14);color:#7bd5ff;font-size:26px}
+.tb-service-empty strong{color:#f4f9ff;font-size:15px}
+.tb-service-empty p{max-width:340px;margin:0;color:#b8cee1;font-size:12px;line-height:1.55}
