@@ -14,11 +14,10 @@ jobs:
   build-customer-staging:
     name: Build isolated Customer Staging APK
     runs-on: ubuntu-latest
-    environment: staging
     env:
       TASKBUDDY_STAGING_BUILD: "1"
-      STAGING_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
-      STAGING_SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+      STAGING_SUPABASE_URL: "https://ikiwbynlobyyquiwwymp.supabase.co"
+      STAGING_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_X3jmaH64T43AjZmdA2e5Hg_GJ6tFJWJ"
     steps:
       - name: Checkout isolated Staging branch
         uses: actions/checkout@v4
