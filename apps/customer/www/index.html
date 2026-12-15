@@ -717,7 +717,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           advance_percent: 50,
           booking_status: "requested",
           payment_status: "pending"
-        }).select("id,booking_number,booking_status,created_at").single();
+        }).select("id,booking_status,created_at").single();
         if (bookingError) throw bookingError;
         let dispatchMessage="Partner matching is pending.";
         try{
@@ -729,7 +729,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         heading.textContent="Request successfully submitted";
         bookingReview.appendChild(heading);
         const detail=document.createElement("p");
-        detail.textContent="TaskBuddy request #" + booking.booking_number + " is saved. "+dispatchMessage+" Final scope and price will be confirmed before payment.";
+        detail.textContent="Your booking request is saved. Customer-facing booking reference number is pending assignment. "+dispatchMessage+" Final scope and price will be confirmed before payment.";
         bookingReview.appendChild(detail);
         bookingReview.classList.remove("hidden");
         $("bookingRequestForm").reset();
@@ -762,7 +762,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       const host=$("myBookingsList"); if(!host.children.length) host.textContent="Loading your bookings…";
       try {
         const user=await getCustomerSession();
-        const {data,error}=await supabase.from("bookings").select("id,booking_number,partner_user_id,service_category_id,task_description,required_skill_name,requested_date,requested_time,booking_status,payment_status,estimated_subtotal,platform_fee,gst_amount,estimated_total,advance_percent,quote_approved_at,scope_snapshot,created_at").eq("customer_user_id",user.id).order("created_at",{ascending:false}).limit(50);
+        const {data,error}=await supabase.from("bookings").select("id,partner_user_id,service_category_id,task_description,required_skill_name,requested_date,requested_time,booking_status,payment_status,estimated_subtotal,platform_fee,gst_amount,estimated_total,advance_percent,quote_approved_at,scope_snapshot,created_at").eq("customer_user_id",user.id).order("created_at",{ascending:false}).limit(50);
         if(error)throw error;
         const rows=data||[];
         const {data:cashfreeSwitch,error:cashfreeSwitchError}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","cashfree_payments").maybeSingle();if(cashfreeSwitchError)throw cashfreeSwitchError;const cashfreeEnabled=cashfreeSwitch?.enabled===true;
@@ -775,14 +775,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         if(partnerIds.length){const pr=await supabase.from("partner_profiles").select("user_id,display_name,city,state").in("user_id",partnerIds);if(pr.error)throw pr.error;partnerProfiles=pr.data||[];}
         const partnerNames=new Map(partnerProfiles.map(x=>[x.user_id,x.display_name]));
         const bookingSelect=$("supportBooking"),selectedSupportBooking=bookingSelect.value; bookingSelect.replaceChildren(new Option("Not related to a booking",""));
-        for(const row of rows)bookingSelect.add(new Option("#"+row.booking_number+" · "+(names.get(row.service_category_id)||"Task request"),row.id));
+        for(const row of rows)bookingSelect.add(new Option((names.get(row.service_category_id)||"Task request")+" · "+row.requested_date,row.id));
         if([...bookingSelect.options].some(option=>option.value===selectedSupportBooking))bookingSelect.value=selectedSupportBooking;
         const existingCards=new Map([...host.querySelectorAll("[data-customer-booking]")].map(card=>[card.dataset.customerBooking,card]));
         let bookingIndex=0;
         if(!rows.length){host.textContent="You have not submitted any booking requests yet.";return;}
         for(const row of rows){
           const item=document.createElement("article");item.className="demo-item";
-          const title=document.createElement("strong");title.textContent="#"+row.booking_number+" · "+(names.get(row.service_category_id)||"TaskBuddy service");
+          const title=document.createElement("strong");title.textContent=(names.get(row.service_category_id)||"TaskBuddy service");
           const detail=document.createElement("small");detail.textContent=new Date(row.created_at).toLocaleString()+" · "+row.requested_date+" "+String(row.requested_time||"").slice(0,5);
           const desc=document.createElement("p");desc.textContent=row.task_description||"";
           if(row.required_skill_name){const skill=document.createElement("small");skill.textContent="Specialist skill requested: "+row.required_skill_name+" · Verified Partner document required";item.appendChild(skill);}
