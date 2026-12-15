@@ -100,7 +100,7 @@ const jsFiles = [
   "apps/customer/modules/auth/otp-client.js", "apps/customer/modules/location/booking-live-location.js", "apps/customer/modules/location/taskbuddy-native-map.js", "apps/customer/modules/experience/taskbuddy-sound.js",
   "apps/partner/modules/location/booking-live-location.js", "apps/partner/modules/location/taskbuddy-native-map.js", "apps/partner/modules/experience/taskbuddy-sound.js",
   "apps/partner/modules/booking/booking-start-otp.js",
-  "apps/founder/admin.js"
+  "apps/founder/admin.js", "apps/shared/modules/location/taskbuddy-native-map.js", "scripts/configure-android-maps.mjs"
 ].filter(exists);
 for (const file of jsFiles) {
   const r = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
