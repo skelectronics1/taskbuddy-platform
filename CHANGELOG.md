@@ -51,3 +51,9 @@ All apps use the same release number unless a platform-specific release is recor
 - **PATCH**: bug fixes and security corrections.
 - Android Play Store releases must increment `versionCode`; debug preview builds keep the current internal code.
 - Every release must include date, app, version, changes, fixes and pending limitations here.
+
+## 2026-12-16 — Original Customer/Partner booking experience
+
+- Added the first original synthesized sound-cue engine and local Sound on/off control to Customer and Partner app sources.
+- Added build synchronization and TaskBuddy Doctor checks for the new experience modules.
+- This increment does not complete native Google Maps, live map rendering, routing/ETA, background location, the full sound library, or 3D assets. Production migration/deployment, merge and release remain unperformed.
