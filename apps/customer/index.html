@@ -854,6 +854,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
               let mapController=customerTrackingMaps.get(row.id);
               if(mapPanel.hidden){if(mapController)await mapController.map.hide();return;}
               try{
+                const {data:mapControl,error:mapError}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","maps_provider").maybeSingle();
+                if(mapError||mapControl?.enabled!==true)throw new Error("TaskBuddy maps are currently disabled. Use the address and external Google Maps link instead.");
                 mapController=customerTrackingMaps.get(row.id);
                 if(!mapController){mapController=await mountTaskBuddyTrackingMap({element:mapCanvas,initialPoints:customerLocationPoints.get(row.id)||[],id:"taskbuddy-customer-live-"+row.id});customerTrackingMaps.set(row.id,mapController);}
                 else {await mapController.map.show();await mapController.update(customerLocationPoints.get(row.id)||[]);}
