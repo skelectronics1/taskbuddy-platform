@@ -5,12 +5,16 @@ begin;
 alter table public.customer_profiles
   add column if not exists gender text;
 
+alter table public.customer_profiles
+  drop constraint if exists customer_profiles_gender_allowed_check;
+
 do $$
 begin
   if not exists (
     select 1 from pg_constraint
     where conrelid = 'public.customer_profiles'::regclass
-      and conname = 'customer_profiles_gender_allowed_check'
+      and contype='c'
+      and pg_get_constraintdef(oid) ilike '%gender%'
   ) then
     alter table public.customer_profiles
       add constraint customer_profiles_gender_allowed_check
@@ -27,21 +31,17 @@ alter table public.customer_addresses
   add column if not exists landmark text not null default '',
   add column if not exists additional_instructions text not null default '';
 
+alter table public.customer_addresses
+  drop constraint if exists customer_addresses_coordinates_pair_check;
+
 do $$
 begin
   if not exists (
     select 1 from pg_constraint
     where conrelid = 'public.customer_addresses'::regclass
-      and conname = 'customer_addresses_label_allowed_check'
-  ) then
-    alter table public.customer_addresses
-      add constraint customer_addresses_label_allowed_check
-      check (lower(btrim(label)) in ('home','work','other')) not valid;
-  end if;
-  if not exists (
-    select 1 from pg_constraint
-    where conrelid = 'public.customer_addresses'::regclass
-      and conname = 'customer_addresses_coordinates_pair_check'
+      and contype='c'
+      and pg_get_constraintdef(oid) ilike '%latitude%'
+      and pg_get_constraintdef(oid) ilike '%longitude%'
   ) then
     alter table public.customer_addresses
       add constraint customer_addresses_coordinates_pair_check
