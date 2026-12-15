@@ -23,7 +23,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci
       - name: Verify Customer and Android web bundle stay in sync
         run: node --input-type=module -e "import{readFileSync}from'node:fs';if(readFileSync('apps/customer/index.html','utf8')!==readFileSync('apps/customer/www/index.html','utf8'))process.exit(1)"
       - name: Run Customer auth and profile regression tests

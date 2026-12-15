@@ -41,6 +41,9 @@ test("Customer signup requires mobile OTP, email, password, name, DOB and gender
 test("Customer login supports email/password and mobile OTP; password recovery is deep-link aware", () => {
   assert.match(customerSource, /signInWithPassword\(\{ email, password \}\)/);
   assert.match(customerSource, /Send login OTP/);
+  assert.match(otpFunction, /generateLink\(\{[\s\S]*?type: "magiclink"/);
+  const otpLogin = otpFunction.slice(otpFunction.indexOf('if (body.action === "login")'), otpFunction.indexOf("const role = appName;"));
+  assert.doesNotMatch(otpLogin, /updateUserById/);
   assert.match(customerSource, /resetPasswordForEmail\(email, \{ redirectTo: customerEmailRedirect \}\)/);
   assert.match(customerSource, /type === "recovery"/);
   assert.match(customerSource, /updateUser\(\{ password \}\)/);
