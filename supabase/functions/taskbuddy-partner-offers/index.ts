@@ -32,7 +32,7 @@ Deno.serve(async(req:Request)=>{
   if(offersError)throw offersError;
   if(!offers?.length)return json({success:true,offers:[],message:"No matching live requests right now."});
   const ids=offers.map((x:any)=>x.booking_id);
-  const {data:bookings,error:bookingsError}=await admin.from("bookings").select("id,booking_number,service_category_id,service_area_id,task_description,required_skill_name,requested_date,requested_time,estimated_total,booking_status,partner_user_id").in("id",ids);
+  const {data:bookings,error:bookingsError}=await admin.from("bookings").select("id,service_category_id,service_area_id,task_description,required_skill_name,requested_date,requested_time,estimated_total,booking_status,partner_user_id").in("id",ids);
   if(bookingsError)throw bookingsError;
   const rows=bookings??[];
   const categoryIds=[...new Set(rows.map((x:any)=>x.service_category_id))],areaIds=[...new Set(rows.map((x:any)=>x.service_area_id))];
@@ -50,7 +50,7 @@ Deno.serve(async(req:Request)=>{
    const b=rows.find((x:any)=>x.id===o.booking_id);
    if(!b||b.partner_user_id||!["requested","matching"].includes(b.booking_status))return null;
    if(b.required_skill_name&&(enabled.partner_skills!==true||enabled.partner_skill_documents!==true||!approvedSkills.has(normalizeSkill(b.required_skill_name))))return null;
-   return {offer_id:o.id,booking_id:b.id,booking_number:b.booking_number,service_name:cm.get(b.service_category_id)??"Task",service_area:am.get(b.service_area_id)??"Service area",task_description:b.task_description,required_skill_name:b.required_skill_name??null,requested_date:b.requested_date,requested_time:b.requested_time,estimated_total:b.estimated_total,offered_at:o.offered_at,expires_at:o.expires_at};
+   return {offer_id:o.id,service_name:cm.get(b.service_category_id)??"Task",service_area:am.get(b.service_area_id)??"Service area",task_description:b.task_description,required_skill_name:b.required_skill_name??null,requested_date:b.requested_date,requested_time:b.requested_time,estimated_total:b.estimated_total,offered_at:o.offered_at,expires_at:o.expires_at};
   }).filter(Boolean);
   return json({success:true,offers:safeOffers,message:safeOffers.length?"Matching requests ready.":"No active matching requests."});
  }catch(error){console.error("[taskbuddy-partner-offers]",error);return json({success:false,error:error instanceof Error?error.message:"Could not load Partner offers."},500);}
