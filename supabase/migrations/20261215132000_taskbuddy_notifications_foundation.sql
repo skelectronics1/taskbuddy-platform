@@ -45,7 +45,7 @@ create table if not exists public.taskbuddy_notification_preferences (
            (quiet_hours_start is not null and quiet_hours_end is not null))
 );
 
-do $
+do $$
 begin
   if not exists (
     select 1 from pg_constraint
@@ -57,7 +57,7 @@ begin
       check ((quiet_hours_start is null and quiet_hours_end is null) or
              (quiet_hours_start is not null and quiet_hours_end is not null)) not valid;
   end if;
-end $;
+end $$;
 
 create table if not exists public.taskbuddy_notification_devices (
   id uuid primary key default gen_random_uuid(),
