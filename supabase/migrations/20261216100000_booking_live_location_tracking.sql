@@ -8,8 +8,7 @@ create table if not exists public.booking_location_sessions (
   ended_at timestamptz,
   end_reason text check (end_reason is null or end_reason in ('completed','cancelled','participant_stopped','booking_inactive')),
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  check (ended_at is null or started_at is not null)
+  updated_at timestamptz not null default now()
 );
 create table if not exists public.booking_live_locations (
   booking_id uuid not null references public.bookings(id) on delete cascade,
