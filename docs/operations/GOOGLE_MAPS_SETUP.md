@@ -35,7 +35,9 @@
 - The repository's product specification records the Google Maps API key as blank and Maps/reverse geocoding as not operational.
 - The repository documentation says native Android projects have not yet been generated. Therefore the final package/application ID and release signing SHA-1 are not yet available for a secure Android key restriction.
 - The Customer map/address UI described in the specification is not evidence that a production Maps SDK integration is complete.
-- Rule 198 mutual live location tracking is not implemented by this change. Partner navigation is a one-time route handoff, not live GPS sharing or a moving marker.
+- Rule 198 foreground mutual live-location consent and updates are implemented in the branch through a booking-scoped authenticated Edge Function and private service-role-only tables. Both participants must consent; only the current Customer and assigned Partner can read/update; updates are rate-limited; points older than five minutes are excluded/cleaned; reassignment clears both consents and points; completion/cancellation ends the session and deletes points.
+- Current tracking is foreground-only while both apps remain visible/open. It deliberately pauses updates while an app is backgrounded; native background service, persistent notification, and Android battery-optimization handling are not implemented. This is not yet production-ready background tracking.
+- The current address/navigation UI uses Google Maps URL handoff. Native in-app Google Maps SDK map, draggable pin, Places autocomplete, reverse geocoding, and live moving markers are not yet implemented. No Maps API key is embedded.
 - Founder/Admin is intentionally excluded from this Maps change.
 - No Google Cloud project, billing status, API enablement, key, quota, or device test has been verified in this change.
 
@@ -44,7 +46,9 @@
 1. Generate and build the approved Customer and Partner native Android projects; record their application IDs and signing fingerprints securely.
 2. Confirm the exact map UX and choose the minimum API set (native Maps SDK vs. a web map embedded in a WebView must be an explicit technical decision).
 3. Owner creates the restricted key in Google Cloud Console and configures it through protected build secrets.
-4. Complete native Customer Maps SDK rendering, interactive pin placement, Places search and reverse geocoding; then test address resolution.
+4. Add a supported Capacitor Google Maps SDK integration for Capacitor 9 with protected key injection; implement draggable pin, Places search and reverse geocoding; test address resolution.
+5. Complete foreground tracking UX/device tests and separately implement a compliant Android background location service if background tracking is required; add clear ongoing notification and battery/privacy controls.
+6. Implement a privacy-safe, expiring share link only if separately approved, and ensure it stops at booking completion/cancellation.
 5. Separately implement Rule 198 mutual live location using authenticated, consent-aware backend updates; stop updates at booking completion/cancellation and enforce role-scoped visibility.
 6. Implement the approved app-open permission check in both apps.
 7. Complete real-device, security, quota and failure-mode tests before any production release.
