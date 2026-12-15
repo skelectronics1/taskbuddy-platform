@@ -75,7 +75,7 @@ window.taskbuddyConfirmAppReady = async function (appId) {
     .demo-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}.demo-nav button{margin:0;min-height:40px;padding:8px;font-size:12px}.demo-nav button.active{background:#1c638e}
     .demo-view{margin-top:12px;padding:14px;border:1px solid #e3eaf1;border-radius:14px;background:#fff}.demo-view h3{margin:0 0 10px;font-size:17px}.demo-view p{font-size:12px;line-height:1.5;color:#66798b}.demo-view label{margin-top:10px}.demo-view input,.demo-view textarea,.demo-view select{width:100%;min-height:42px;border:1px solid #d8e1ea;border-radius:10px;padding:9px;font:inherit;background:#fff}.demo-view textarea{min-height:76px;resize:vertical}.demo-view button{margin-top:10px}.demo-item{padding:11px 0;border-bottom:1px solid #edf1f5}.demo-item:last-child{border-bottom:0}.demo-item strong{font-size:13px}.demo-item small{display:block;color:#738396;font-size:11px;margin-top:4px}.demo-actions{display:flex;gap:7px;flex-wrap:wrap}.demo-actions button{width:auto;flex:1;min-width:105px;margin-top:8px;font-size:12px}.demo-pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#edf6fb;color:#285b79;font-size:10px;font-weight:700}.demo-warning{padding:9px;background:#fff8e9;border-radius:9px;color:#79551c;font-size:11px;line-height:1.45;margin:10px 0}
     .booking-draft{margin-top:16px;padding:15px;border:1px solid #dce6ee;border-radius:14px;background:#fbfdff}.booking-draft h3{font-size:17px;margin:0 0 7px}.booking-draft p{font-size:12px;color:#65798c;line-height:1.5}.booking-draft label{margin-top:12px}.booking-draft textarea{width:100%;min-height:86px;border:1px solid #d8e1ea;border-radius:10px;padding:10px;font:inherit;resize:vertical}.booking-review{margin-top:12px;padding:13px;background:#f0f6fa;border-radius:12px;font-size:13px;line-height:1.6;overflow-wrap:anywhere}.booking-review strong{color:#183a55}.booking-review button{margin-top:12px}
-    .location-actions{display:grid;grid-template-columns:1fr;gap:8px}.location-actions button{margin-top:9px;font-size:12px}.map-status{font-size:12px;color:#526b80;line-height:1.45;margin-top:8px}.permission-intro{position:fixed;inset:0;z-index:1000;background:#102b46aa;display:grid;place-items:center;padding:18px}.permission-card{width:min(100%,440px);background:#fff;border-radius:22px;padding:23px;box-shadow:0 20px 70px #102b4640}.permission-card h2{margin:7px 0 8px;font-size:22px}.permission-card p,.permission-card li{font-size:13px;line-height:1.5;color:#63778a}.permission-card ul{padding-left:19px}.permission-card button{margin-top:10px}
+    .location-actions{display:grid;grid-template-columns:1fr;gap:8px}.location-actions button{margin-top:9px;font-size:12px}.booking-map-search{display:grid;grid-template-columns:1fr auto;gap:8px}.booking-map-search button{margin:0}.booking-location-map{height:240px;min-height:240px;border:1px solid #d8e1ea;border-radius:12px;overflow:hidden;margin:9px 0;z-index:0}.booking-location-results button{display:block;width:100%;text-align:left;margin:6px 0;font-size:12px}.map-status{font-size:12px;color:#526b80;line-height:1.45;margin-top:8px}.permission-intro{position:fixed;inset:0;z-index:1000;background:#102b46aa;display:grid;place-items:center;padding:18px}.permission-card{width:min(100%,440px);background:#fff;border-radius:22px;padding:23px;box-shadow:0 20px 70px #102b4640}.permission-card h2{margin:7px 0 8px;font-size:22px}.permission-card p,.permission-card li{font-size:13px;line-height:1.5;color:#63778a}.permission-card ul{padding-left:19px}.permission-card button{margin-top:10px}
     @media(max-width:420px){body{padding:12px}.panel{padding:22px 18px;border-radius:20px}h1{font-size:24px}.location-actions{grid-template-columns:1fr}}
   .brand-logo{width:54px;height:54px;flex:0 0 54px;display:block;filter:drop-shadow(0 3px 5px #102b4620)}.brand{align-items:center}.brand strong{letter-spacing:-.35px}
 /* TaskBuddy premium depth system — responsive, GPU-light and motion-accessible */
@@ -238,7 +238,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             <input id="bookingAddress" maxlength="300" required autocomplete="street-address" placeholder="House / building, street, area, city, PIN code">
             <div class="location-actions">
               <button type="button" class="secondary hidden" id="useCurrentLocation">Use my current location</button>
-              
+            </div>
+            <div id="bookingMapTools" class="booking-map-tools hidden">
+              <label for="bookingLocationSearch">Search service location or landmark</label>
+              <div class="booking-map-search"><input id="bookingLocationSearch" type="search" maxlength="180" placeholder="Street, landmark, area or PIN code"><button type="button" class="secondary" id="searchBookingLocation">Search</button></div>
+              <div id="bookingLocationResults" class="booking-location-results" role="list"></div>
+              <button type="button" class="secondary" id="openBookingLocationMap">Open map and move pin</button>
+              <div id="bookingLocationMap" class="booking-location-map hidden"></div>
             </div>
             <div id="mapStatus" class="map-status" aria-live="polite">Enter your complete service address.</div>
             
@@ -553,10 +559,53 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     window.addEventListener("taskbuddy:language-selected", showPermissionIntroOnce);
     showPermissionIntroOnce();
 
+    const bookingMapState={map:null,marker:null,leaflet:null,cssLoaded:false};
     function setSelectedLocation(lat,lng,source) {
       selectedLocation = {lat:Number(lat),lng:Number(lng),source};
-      $("mapStatus").textContent = "GPS coordinates saved (" + selectedLocation.lat.toFixed(6) + ", " + selectedLocation.lng.toFixed(6) + "). Enter or confirm your complete service address above.";
+      if(bookingMapState.marker)bookingMapState.marker.setLatLng([selectedLocation.lat,selectedLocation.lng]);
+      $("mapStatus").textContent = "Service location selected (" + selectedLocation.lat.toFixed(6) + ", " + selectedLocation.lng.toFixed(6) + ") via "+source+". Confirm your complete service address above.";
     }
+    async function ensureBookingLocationMap(){
+      if(bookingMapState.map){bookingMapState.map.invalidateSize();return;}
+      if(!bookingMapState.cssLoaded){const link=document.createElement("link");link.rel="stylesheet";link.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";document.head.append(link);bookingMapState.cssLoaded=true;}
+      const mod=await import("https://esm.sh/leaflet@1.9.4");const L=mod.default||mod;bookingMapState.leaflet=L;
+      const center=selectedLocation?[selectedLocation.lat,selectedLocation.lng]:[25.5941,85.1376];
+      const map=L.map($("bookingLocationMap")).setView(center,selectedLocation?16:12);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+      const marker=L.marker(center,{draggable:true}).addTo(map);
+      marker.on("dragend",()=>{const p=marker.getLatLng();setSelectedLocation(p.lat,p.lng,"map_pin");});
+      map.on("click",event=>{marker.setLatLng(event.latlng);setSelectedLocation(event.latlng.lat,event.latlng.lng,"map_pin");});
+      bookingMapState.map=map;bookingMapState.marker=marker;setTimeout(()=>map.invalidateSize(),150);
+    }
+    $("openBookingLocationMap").addEventListener("click",async()=>{
+      const host=$("bookingLocationMap");host.classList.remove("hidden");
+      try{await ensureBookingLocationMap();$("mapStatus").textContent="Drag the pin or tap the map to choose the exact service location.";}
+      catch(error){$("mapStatus").textContent="Map could not load. Use GPS or enter the complete address manually. "+(error.message||"");}
+    });
+    $("searchBookingLocation").addEventListener("click",async buttonEvent=>{
+      const button=buttonEvent.currentTarget,host=$("bookingLocationResults");button.disabled=true;host.replaceChildren();
+      try{
+        const query=$("bookingLocationSearch").value.trim();if(query.length<3)throw new Error("Enter at least 3 characters to search.");
+        $("mapStatus").textContent="Searching available places…";
+        const response=await fetch("https://photon.komoot.io/api/?q="+encodeURIComponent(query)+"&limit=5&lang=en",{headers:{Accept:"application/json"}});
+        if(!response.ok)throw new Error("Location search is temporarily unavailable.");
+        const payload=await response.json(),features=payload.features||[];
+        if(!features.length){$("mapStatus").textContent="No matching places found. Try a street, landmark or PIN code.";return;}
+        for(const feature of features){
+          const p=feature.properties||{},coords=feature.geometry?.coordinates;if(!coords||coords.length<2)continue;
+          const label=[p.name,p.street,p.district,p.city||p.town||p.village,p.state,p.postcode].filter(Boolean).join(", ");
+          const choice=document.createElement("button");choice.type="button";choice.className="secondary";choice.textContent=label||query;
+          choice.addEventListener("click",async()=>{
+            const [lng,lat]=coords;$("bookingAddress").value=label||query;setSelectedLocation(lat,lng,"place_search");
+            $("bookingLocationMap").classList.remove("hidden");
+            try{await ensureBookingLocationMap();bookingMapState.map.setView([lat,lng],16);bookingMapState.marker.setLatLng([lat,lng]);$("mapStatus").textContent="Search result selected. Drag the pin or tap the map to fine-tune it.";}
+            catch(error){$("mapStatus").textContent="Place selected; map could not load. Coordinates are saved in this booking. "+(error.message||"");}
+          });host.append(choice);
+        }
+        $("mapStatus").textContent="Select the correct result, then move the pin if needed.";
+      }catch(error){$("mapStatus").textContent=error.message||"Location search failed.";}
+      finally{button.disabled=false;}
+    });
         async function refreshCustomerLocationControl(){
       const button=$("useCurrentLocation");
       if(!button)return;
@@ -564,6 +613,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         const {data,error}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","maps_provider").maybeSingle();
         const enabled=!error&&data?.enabled===true;
         button.classList.toggle("hidden",!enabled);
+        $("bookingMapTools").classList.toggle("hidden",!enabled);
         if(!enabled)$("mapStatus").textContent="Enter your complete service address.";
       }catch(_){
         button.classList.add("hidden");
