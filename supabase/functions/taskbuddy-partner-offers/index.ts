@@ -21,7 +21,7 @@ Deno.serve(async(req:Request)=>{
   if(authError||!user)return json({success:false,error:"Partner session is invalid."},401,origin);
   const roles=Array.isArray(user.app_metadata?.taskbuddy_roles)?user.app_metadata.taskbuddy_roles:[user.app_metadata?.taskbuddy_role].filter(Boolean);
   const selectedApp=user.user_metadata?.taskbuddy_app??user.app_metadata?.taskbuddy_role;
-  if(!roles.includes("partner")||selectedApp!=="partner")return json({success:false,error:"This account is not authorized in the Partner app."},403);
+  if(!roles.includes("partner")||selectedApp!=="partner")return json({success:false,error:"This account is not authorized in the Partner app."},403,origin);
   const {data:flags,error:flagError}=await admin.from("taskbuddy_feature_controls").select("feature_key,enabled").in("feature_key",["partner_app","partner_live_offers","partner_matching","partner_job_acceptance","partner_skills","partner_skill_documents"]);
   if(flagError)throw flagError;
   const enabled=Object.fromEntries((flags??[]).map((x:any)=>[x.feature_key,x.enabled]));
