@@ -98,6 +98,22 @@ test("Internal booking number is not shown or sent to Customer or Partner offer 
   assert.match(partnerSource, /address_snapshot/);
 });
 
+test("Customer email verification and email changes return to the native app", () => {
+  assert.match(customerSource, /taskbuddy:\/\/auth\/callback/);
+  assert.match(customerSource, /appUrlOpen/);
+  assert.match(profileSource, /customerEmailCallbackUrl/);
+  assert.match(profileSource, /emailRedirectTo:customerEmailCallbackUrl\(\)/);
+});
+
+test("All staging Android apps use the isolated Supabase OTA endpoint and disable automatic bundle updates", () => {
+  for (const app of ["customer","partner","founder"]) {
+    const config = read("apps/"+app+"/capacitor.config.ts");
+    assert.match(config, /ikiwbynlobyyquiwwymp\.supabase\.co/);
+    assert.match(config, /autoUpdate: 'none'/);
+    assert.doesNotMatch(config, /pmfsdxdtaeoahibvcqnx/);
+  }
+});
+
 test("Customer email verification messages do not expose an obsolete password-reset path", () => {
   assert.doesNotMatch(customerSource, /password reset or verification link/i);
   assert.match(customerSource, /email verification link could not be opened/i);
