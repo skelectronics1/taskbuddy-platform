@@ -46,7 +46,7 @@ test("Customer login supports email/password and mobile OTP; password recovery i
   assert.doesNotMatch(otpLogin, /updateUserById/);
   assert.match(customerSource, /resetPasswordForEmail\(email, \{ redirectTo: customerEmailRedirect \}\)/);
   assert.match(customerSource, /type === "recovery"/);
-  assert.match(customerSource, /event === "PASSWORD_RECOVERY"/);
+  assert.match(customerSource, /event !== "PASSWORD_RECOVERY"/);
   assert.ok(customerSource.indexOf('event !== "PASSWORD_RECOVERY"') < customerSource.indexOf('if (window.location.search.includes("token_hash=")'), "recovery listener must be registered before callback processing");
   assert.match(customerSource, /updateUser\(\{ password \}\)/);
   assert.match(customerSource, /taskbuddy:\/\/auth\/callback/);
