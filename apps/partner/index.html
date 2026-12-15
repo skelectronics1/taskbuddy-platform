@@ -856,7 +856,7 @@ async function loadPartnerAssignedBookings(){
    const bookingId=card.dataset.assignedBooking;
    const share=document.createElement("div");share.className="hint";share.style.marginTop="9px";
    const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent=partnerLocationTrackers.has(bookingId)?"Live sharing active":"Consent & share my live location";
-   const status=document.createElement("small");status.setAttribute("role","status");status.textContent="Customer consent is also required.";
+   const status=document.createElement("small");status.setAttribute("role","status");status.textContent="Customer consent is also required. ETA is shown only when verified route data is available; TaskBuddy will not guess it.";
    const points=document.createElement("div");
    const mapToggle=document.createElement("button");mapToggle.type="button";mapToggle.className="secondary";mapToggle.textContent="Show live map";
    const mapPanel=document.createElement("div");mapPanel.className="tb-partner-map-panel";mapPanel.hidden=true;
