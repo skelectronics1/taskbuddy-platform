@@ -172,6 +172,61 @@ async function createOrder(req: Request, body: any) {
     currency: created.currency, purpose,
   };
 }
+async function partner(req: Request) {
+ const auth=req.headers.get("Authorization")||"";
+ if(!auth.startsWith("Bearer ")||!ANON)throw new Error("Sign in to your TaskBuddy Partner account.");
+ const response=await fetch(URL+"/auth/v1/user",{headers:{apikey:ANON,Authorization:auth}});
+ if(!response.ok)throw new Error("Partner session is invalid or expired.");
+ const user=await response.json();
+ const roles=Array.isArray(user.app_metadata?.taskbuddy_roles)?user.app_metadata.taskbuddy_roles:[user.app_metadata?.taskbuddy_role];
+ if(!roles.includes("partner")||user.user_metadata?.taskbuddy_app!=="partner")throw new Error("Only an authenticated TaskBuddy Partner can use this service.");
+ return user;
+}
+async function partnerCashRefillSwitch(){
+ const rows=await rest("taskbuddy_feature_controls?feature_key=eq.partner_cash_refills&select=enabled&limit=1");
+ if(rows?.[0]?.enabled!==true)throw new Error("CASH_REFILL_DISABLED: Partner Cash Limit refills are currently disabled by Founder Admin.");
+}
+async function createPartnerCashRefill(req: Request, body: any) {
+ const user=await partner(req);await paymentSwitch();await partnerCashRefillSwitch();
+ const amount=Number(body.amount_rupees),amountPaise=Math.round(amount*100);
+ if(!Number.isFinite(amount)||amount<=0||!Number.isSafeInteger(amountPaise)||Math.abs(amount*100-amountPaise)>0.0001)throw new Error("Enter a valid refill amount in rupees.");
+ const limits=await rest("taskbuddy_partner_cash_limits?select=collected_cash_outstanding_paise&partner_user_id=eq."+user.id+"&limit=1");
+ const outstanding=Number(limits?.[0]?.collected_cash_outstanding_paise||0);
+ if(outstanding<=0||amountPaise>outstanding)throw new Error("Refill amount cannot exceed your outstanding TaskBuddy dues of ₹"+(outstanding/100).toFixed(2)+".");
+ const key=String(body.idempotency_key||crypto.randomUUID());if(key.length<12||key.length>120)throw new Error("Invalid refill request reference.");
+ const existing=await rest("taskbuddy_partner_cash_refills?select=id,amount_paise,gateway_order_id&partner_user_id=eq."+user.id+"&refill_method=eq.razorpay&status=eq.submitted&metadata->>client_idempotency_key=eq."+encodeURIComponent(key)+"&limit=1");
+ if(existing?.[0]?.gateway_order_id&&Number(existing[0].amount_paise)===amountPaise)return {success:true,key_id:KEY_ID,refill_id:existing[0].id,razorpay_order_id:existing[0].gateway_order_id,amount:amountPaise,currency:"INR",reused:true,mode:MODE};
+ const created=await rest("taskbuddy_partner_cash_refills",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify({partner_user_id:user.id,amount_paise:amountPaise,refill_method:"razorpay",status:"submitted",idempotency_key:"partner-refill:"+key,metadata:{provider:"razorpay",environment:MODE,client_idempotency_key:key}})});
+ const refill=created?.[0];if(!refill?.id)throw new Error("TaskBuddy could not create the refill record.");
+ try{
+  const order=await razorpay("/orders",{method:"POST",body:JSON.stringify({amount:amountPaise,currency:"INR",receipt:String(refill.id).replaceAll("-","").slice(0,40),notes:{taskbuddy_refill_id:refill.id,taskbuddy_partner_id:user.id,taskbuddy_purpose:"partner_cash_refill",taskbuddy_environment:MODE}})});
+  if(!order?.id||order.amount!==amountPaise||order.currency!=="INR")throw new Error("Razorpay returned an invalid refill order.");
+  await rest("taskbuddy_partner_cash_refills?id=eq."+refill.id,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({gateway:"razorpay",gateway_order_id:order.id})});
+  return {success:true,key_id:KEY_ID,refill_id:refill.id,razorpay_order_id:order.id,amount:order.amount,currency:"INR",mode:MODE};
+ }catch(error){await rest("taskbuddy_partner_cash_refills?id=eq."+refill.id,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({status:"rejected",rejection_reason:"Razorpay order creation failed"})});throw error;}
+}
+async function applyCapturedPartnerCashRefill(refillId:string,paymentId:string,expectedPartnerId?:string){
+ const rows=await rest("taskbuddy_partner_cash_refills?select=*&id=eq."+encodeURIComponent(refillId)+"&refill_method=eq.razorpay&limit=1");
+ const refill=rows?.[0];if(!refill)throw new Error("TaskBuddy Partner Cash refill was not found.");
+ if(expectedPartnerId&&refill.partner_user_id!==expectedPartnerId)throw new Error("This Cash refill does not belong to your Partner account.");
+ if(refill.status==="verified"&&refill.gateway_payment_id===paymentId)return {success:true,payment_status:"captured",refill_id:refill.id,amount:refill.amount_paise};
+ if(!refill.gateway_order_id||!["submitted","under_review"].includes(refill.status))throw new Error("This Cash refill is not awaiting payment.");
+ const payment=await razorpay("/payments/"+encodeURIComponent(paymentId),{method:"GET"});
+ if(payment.order_id!==refill.gateway_order_id||Number(payment.amount)!==Number(refill.amount_paise)||payment.currency!=="INR")throw new Error("Razorpay payment does not match the Partner Cash refill.");
+ let verified=payment;if(payment.status==="authorized")verified=await razorpay("/payments/"+encodeURIComponent(paymentId)+"/capture",{method:"POST",body:JSON.stringify({amount:payment.amount,currency:"INR"})});
+ if(verified.status!=="captured")return {success:false,payment_status:verified.status||"pending",refill_id:refill.id};
+ await rest("taskbuddy_partner_cash_refills?id=eq."+refill.id+"&status=neq.verified",{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({status:"verified",gateway:"razorpay",gateway_payment_id:paymentId,gateway_payment_method:verified.method||"razorpay",verified_at:new Date().toISOString(),metadata:{...(refill.metadata||{}),verified_environment:MODE}})});
+ return {success:true,payment_status:"captured",refill_id:refill.id,amount:refill.amount_paise};
+}
+async function verifyPartnerCashRefill(req:Request,body:any){
+ const user=await partner(req),refillId=String(body.refill_id||""),orderId=String(body.razorpay_order_id||""),paymentId=String(body.razorpay_payment_id||""),signature=String(body.razorpay_signature||"");
+ if(!/^[0-9a-f-]{36}$/i.test(refillId)||!orderId.startsWith("order_")||!paymentId.startsWith("pay_")||!signature)throw new Error("Razorpay Cash refill response is incomplete.");
+ const rows=await rest("taskbuddy_partner_cash_refills?select=gateway_order_id&partner_user_id=eq."+user.id+"&id=eq."+refillId+"&limit=1");
+ if(!rows?.[0]||rows[0].gateway_order_id!==orderId)throw new Error("Razorpay order does not match your Cash refill.");
+ const expected=await hmacHex(KEY_SECRET,orderId+"|"+paymentId);
+ if(!constantTimeEqual(expected,signature.toLowerCase()))throw new Error("Razorpay Cash refill signature verification failed.");
+ return await applyCapturedPartnerCashRefill(refillId,paymentId,user.id);
+}
 async function createWalletTopup(req: Request, body: any) {
   const user = await customer(req);
   await paymentSwitch();
@@ -325,6 +380,11 @@ async function webhook(req: Request) {
     if (!payment?.id || !razorpayOrderId) return new Response("Payment event is missing required identifiers.", { status: 400 });
     const rows = await rest("taskbuddy_payment_orders?select=order_id&gateway=eq.razorpay&gateway_order_id=eq." + encodeURIComponent(razorpayOrderId) + "&limit=1");
     if (rows?.[0]?.order_id) await applyCapturedPayment(rows[0].order_id, String(payment.id));
+    else {
+      const refillRows=await rest("taskbuddy_partner_cash_refills?select=id&gateway=eq.razorpay&gateway_order_id=eq."+encodeURIComponent(razorpayOrderId)+"&refill_method=eq.razorpay&limit=1");
+      if(!refillRows?.[0]?.id)throw new Error("Captured Razorpay payment has no matching TaskBuddy order or Partner Cash refill; webhook will be retried.");
+      await applyCapturedPartnerCashRefill(refillRows[0].id,String(payment.id));
+    }
   } else if (eventType === "payment.failed" && payment?.order_id) {
     const rows = await rest("taskbuddy_payment_orders?select=order_id&gateway=eq.razorpay&gateway_order_id=eq." + encodeURIComponent(payment.order_id) + "&status=eq.pending&limit=1");
     if (rows?.[0]?.order_id) {
@@ -353,6 +413,8 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     if (body.action === "create_order") return json(await createOrder(req, body), 200, origin);
     if (body.action === "create_wallet_topup") return json(await createWalletTopup(req, body), 200, origin);
+    if (body.action === "create_cash_refill") return json(await createPartnerCashRefill(req, body), 200, origin);
+    if (body.action === "verify_cash_refill") return json(await verifyPartnerCashRefill(req, body), 200, origin);
     if (body.action === "verify_order") return json(await verifyOrder(req, body), 200, origin);
     return json({ success: false, error: "Unsupported payment action." }, 400, origin);
   } catch (error) {
