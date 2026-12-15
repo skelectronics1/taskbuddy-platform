@@ -7,10 +7,10 @@
   },
   "apps": {
     "customer": {
-      "version": "0.1.25",
-      "versionCode": 26,
+      "version": "0.1.26",
+      "versionCode": 27,
       "platform": "Android",
-      "releaseNotes": "Customer v0.1.25 staging: Section A profile, structured addresses, dual-OTP mobile change and booking history. Isolated Supabase staging backend; test OTP 246810 for 9999999999 and 8888888888 only."
+      "releaseNotes": "Customer v0.1.26 staging: ten-section Settings, saved language preference, notification preferences/inbox, privacy permission status, safe account deletion request, draggable location map/search, paginated booking history, booking activity details and printable booking/payment summaries. Isolated Supabase staging backend; OTP test code 246810 only for staging test numbers."
     },
     "partner": {
       "version": "0.1.27",
