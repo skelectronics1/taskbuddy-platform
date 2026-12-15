@@ -162,3 +162,11 @@ A feature is not complete merely because a screen exists. Completion requires:
 - Admin app must not be publicly discoverable; evaluate a suitable private Play distribution mechanism and controlled APK distribution before release.
 - No website or browser-based Admin interface is permitted.
 - Existing Customer PWA/web shell is a legacy starting point only. Preserve it during migration until replacement is verified; do not claim Android app delivery until packaged and tested on Android devices.
+
+## 14. Customer/Partner native maps and booking-to-completion experience — implementation status
+
+- Customer booking destination is a user-selected address/map pin and is authoritative for fulfilment and Partner navigation. Current Customer GPS must never silently replace a separately selected destination.
+- Customer and Partner apps now contain a Capacitor 9-compatible native map integration foundation. Customer can select/drag a booking pin; Partner can open a map panel for latest shared participant location markers. The Android key is injected from a GitHub Actions secret, not source code.
+- Live participant location remains foreground-only, booking-scoped and subject to OS permission and current in-app mutual consent. No covert background tracking. Terms acceptance cannot replace Android OS permission.
+- Native map functionality remains unverified until the Owner configures the repository secret and real-device tests pass. Routing/ETA, Places/reverse geocoding, customer-side live marker rendering, background service, full 3D assets, full event-driven sound library and complete payment/receipt flow remain implementation gaps.
+- Production migration/deployment, PR merge, APK release and production deployment require separate explicit approval.
