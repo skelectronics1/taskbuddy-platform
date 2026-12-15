@@ -72,3 +72,9 @@ All apps use the same release number unless a platform-specific release is recor
 - Added native map readiness timeout handling, feature-control gating and subtle 3D progress motion with reduced-motion support.
 - ETA remains unavailable until verified route data is integrated; no estimate is fabricated.
 - Mutual in-app location consent is still present pending the approved terms-based acceptance design. No production changes, merge or release.
+
+## Booking event sound wiring increment (2026-12-16)
+
+- Customer now plays the booking-placed cue only after the booking insert succeeds; matching/assignment, en-route, work-start, completion and recognized paid/advance-paid state transitions are mapped to sound cues when a prior state exists in the active app session.
+- Partner maps en-route, work-start and completed status transitions to corresponding cues. The existing 4-second same-message deduplication remains active.
+- This is partial event-driven wiring. Payment success still depends on the booking row's verified payment_status transition, and the current sandbox payment UI is not proof of a production gateway/webhook. Assignment events loaded on first app launch do not replay historical cues. All other event-specific sounds and native Android notification channels remain pending.
