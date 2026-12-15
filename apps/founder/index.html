@@ -16,7 +16,7 @@ window.taskbuddyConfirmAppReady = async function (appId) {
       updater.getDeviceId?.(), updater.current?.(), updater.getPluginVersion?.()
     ]);
     const deviceId = typeof deviceResult === "string" ? deviceResult : deviceResult?.deviceId;
-    if (deviceId) fetch("https://pmfsdxdtaeoahibvcqnx.supabase.co/functions/v1/taskbuddy-ota-update", {
+    if (deviceId) fetch("https://ikiwbynlobyyquiwwymp.supabase.co/functions/v1/taskbuddy-ota-update", {
       method: "POST",
       headers: { "Content-Type": "application/json", "apikey": "sb_publishable_J_99tH-XeedRtichVqQ_hTsi8OgG" },
       body: JSON.stringify({
