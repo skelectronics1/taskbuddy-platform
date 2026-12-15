@@ -199,7 +199,7 @@ This register tracks implementation state against approved rules; a passing sour
 
 | ID | Work item | Status | Evidence / remaining acceptance gates |
 |---|---|---|---|
-| TB-WIP-01 | Customer/Partner native map panels, draggable Customer destination pin and shared-location markers | IN PROGRESS | NativeMap v9 readiness fix and Doctor regression guard passed. Staging maps_provider is ON; migration 20261215205713 and user-FK index 20261215205827 are applied; Edge Function v1 ACTIVE with verify_jwt=true. Isolated Customer/Partner Staging APK run 49644778156 passed and artifacts 16930171036/16928878182 were uploaded. Latest rebuild 49646342710 is running after the Doctor filename fix. Production-backend debug APK job is skipped on this branch. Real-device map/pin/live-marker QA, Places, reverse geocoding and Routes/ETA remain pending. |
+| TB-WIP-01 | Customer/Partner native map panels, draggable Customer destination pin and shared-location markers | IN PROGRESS | NativeMap v9 readiness fix and Doctor regression guard passed. Staging maps_provider is ON; migration 20261215205713 and user-FK index 20261215205827 are applied; Edge Function v1 ACTIVE with verify_jwt=true. Isolated Customer/Partner Staging APK run 49646342710 completed SUCCESS after the Doctor filename fix; latest artifacts are Customer 16930262595 (0.1.24-staging.1) and Partner 16930681982 (0.1.27-staging.1). Production-backend debug APK job is skipped on this branch. Real-device map/pin/live-marker QA, Places, reverse geocoding and Routes/ETA remain pending. |
 | TB-WIP-02 | Partner new-offer foreground sound | IN PROGRESS | Source implementation and live offer-ID trigger exist. Real-device audibility/volume QA remains; background/terminated delivery depends on FCM. |
 | TB-WIP-03 | Security workflow source/www synchronization | DONE | Root cause TB-BUILD-20261216-001 corrected. Latest Security run 49646600670: source/www synchronization, TaskBuddy Doctor, npm audit, Secret Scan and CodeQL all passed on feature branch. |
 | TB-WIP-04 | CodeQL high-severity findings on PR #40 | IN PROGRESS | Latest CodeQL job in Security run 49646600670 completed SUCCESS. Individual Code Scanning alert closure state is not separately exposed by the available connector and remains NOT VERIFIED; retain this item until the alert list is checked. |
@@ -237,7 +237,14 @@ This register tracks implementation state against approved rules; a passing sour
 ## Staging APK and backend verification (2026-12-16)
 
 - Isolated Staging APK run 49644778156 completed SUCCESS for Customer and Partner. Artifacts: Customer 16930171036 (0.1.24-staging.1), Partner 16928878182 (0.1.27-staging.1). Both builds passed Production-URL isolation, Staging package ID, `is_prod:false`, signing and native Maps manifest checks.
-- A follow-up run 49646342710 is rebuilding the same app source after the TaskBuddy Doctor migration-path correction; use the successful artifacts above if that run remains queued. App source has not changed since those artifacts.
+- Run 49646342710 completed SUCCESS after the TaskBuddy Doctor migration-path correction; use Customer artifact 16930262595 and Partner artifact 16930681982 for device QA.
 - Staging migration versions 20261215205713 and 20261215205827 are applied; Edge Function v1 is ACTIVE with JWT verification. Staging has zero auth users and zero bookings, so real booking/location E2E still requires test accounts and a test booking.
-- Latest Security run 49647021434 passed all jobs: CodeQL, Secret Scan, npm audit and TaskBuddy Doctor. Code Scanning alert closure state is still NOT VERIFIED separately.
+- Latest Security run 49647407697 passed all jobs: CodeQL, Secret Scan, npm audit and TaskBuddy Doctor. Code Scanning alert closure state is still NOT VERIFIED separately.
 - Production-connected debug artifacts from run 49641693631 must not be installed for QA. Only the isolated Staging APKs are approved for device testing.
+
+
+## Latest verified Staging APKs and Security run (16 December 2026)
+
+- Staging APK run 49646342710 completed SUCCESS for Customer and Partner. Customer artifact 16930262595 (0.1.24-staging.1); Partner artifact 16930681982 (0.1.27-staging.1). Both passed package ID, Staging Supabase, Production URL isolation, is_prod:false, signing, Maps manifest and Doctor checks.
+- Latest Security run 49647407697 completed SUCCESS for CodeQL, Secret Scan, npm audit and TaskBuddy Doctor.
+- Use these latest Staging artifacts; earlier artifact IDs 16930171036/16928878182 are superseded.
