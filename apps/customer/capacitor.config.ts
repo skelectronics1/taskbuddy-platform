@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.taskbuddy.customer',
-  appName: 'TaskBuddy',
+  appId: 'com.taskbuddy.customer.staging',
+  appName: 'TaskBuddy Staging',
   webDir: 'www',
   plugins: {
     CapacitorUpdater: {
