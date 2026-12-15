@@ -107,6 +107,42 @@ insert into auth.users(id) values ('10000000-0000-4000-8000-000000000001'),('100
 insert into public.customer_profiles(user_id,first_name,last_name,date_of_birth,gender)
 values ('10000000-0000-4000-8000-000000000001','Test','Customer','1990-01-01','prefer_not_to_say');
 
+do $$
+declare
+  v_booking uuid;
+  v_ticket uuid;
+  v_count integer;
+begin
+  insert into public.bookings(customer_user_id,booking_status)
+  values ('10000000-0000-4000-8000-000000000001','requested')
+  returning id into v_booking;
+
+  insert into public.taskbuddy_payment_orders(booking_id,customer_user_id,amount,currency,status)
+  values (v_booking,'10000000-0000-4000-8000-000000000001',50,'INR','paid');
+
+  insert into public.support_tickets(requester_user_id,requester_role,subject,description,status,priority)
+  values ('10000000-0000-4000-8000-000000000001','customer','Notification test','Test customer support notification','open','normal')
+  returning id into v_ticket;
+
+  insert into public.support_ticket_messages(ticket_id,sender_user_id,sender_role,message)
+  values (v_ticket,'10000000-0000-4000-8000-000000000002','admin','TaskBuddy Support replied.');
+
+  select count(*) into v_count from public.taskbuddy_notifications
+  where recipient_user_id='10000000-0000-4000-8000-000000000001'
+    and recipient_role='customer' and category='booking';
+  if v_count<>1 then raise exception 'Booking creation did not enqueue a Customer in-app notification'; end if;
+
+  select count(*) into v_count from public.taskbuddy_notifications
+  where recipient_user_id='10000000-0000-4000-8000-000000000001'
+    and recipient_role='customer' and category='payment';
+  if v_count<>1 then raise exception 'Payment status did not enqueue a Customer in-app notification'; end if;
+
+  select count(*) into v_count from public.taskbuddy_notifications
+  where recipient_user_id='10000000-0000-4000-8000-000000000001'
+    and recipient_role='customer' and category='support';
+  if v_count<>1 then raise exception 'Admin support reply did not enqueue a Customer in-app notification'; end if;
+end $$;
+
 insert into public.customer_addresses(
  customer_user_id,label,address_text,locality,city,state,postal_code,
  apartment_building,flat_house_number,floor,block_tower,street_road,landmark,
