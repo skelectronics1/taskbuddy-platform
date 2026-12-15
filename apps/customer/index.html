@@ -555,7 +555,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
     function setSelectedLocation(lat,lng,source) {
       selectedLocation = {lat:Number(lat),lng:Number(lng),source};
-      $("mapStatus").textContent = "GPS coordinates saved (" + selectedLocation.lat.toFixed(6) + ", " + selectedLocation.lng.toFixed(6) + "). Enter or confirm your complete service address above.";
+      $("mapStatus").textContent = (source==="map_pin"?"Booking destination pin saved (":"GPS coordinates saved (") + selectedLocation.lat.toFixed(6) + ", " + selectedLocation.lng.toFixed(6) + "). Confirm your complete service address above.";
     }
     let bookingMapPicker=null;
     $("openPinPicker").addEventListener("click",async()=>{
