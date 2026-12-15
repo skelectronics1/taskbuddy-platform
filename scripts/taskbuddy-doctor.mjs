@@ -31,7 +31,7 @@ const required = [
   "supabase/migrations/20261214103000_enforce_booking_start_otp_for_partner.sql",
   "supabase/migrations/20261216100000_booking_live_location_tracking.sql",
   "supabase/functions/taskbuddy-booking-live-location/index.ts",
-  "apps/customer/modules/experience/taskbuddy-sound.js", "apps/partner/modules/experience/taskbuddy-sound.js",
+  "apps/customer/modules/experience/taskbuddy-sound.js", "apps/partner/modules/experience/taskbuddy-sound.js", "apps/shared/modules/location/taskbuddy-native-map.js",
   "apps/customer/modules/location/taskbuddy-native-map.js", "apps/partner/modules/location/taskbuddy-native-map.js", "apps/shared/modules/location/taskbuddy-native-map.js", "scripts/configure-android-maps.mjs",
   "apps/app-versions.json", "CHANGELOG.md", "docs/architecture/CONNECTION_MAP.md",
   "docs/operations/DEBUGGING_PLAYBOOK.md",
@@ -97,8 +97,8 @@ const jsFiles = [
   "apps/customer/modules/services/service-guides.js", "apps/customer/modules/services/catalog.js",
   "apps/customer/modules/dashboard/customer-dashboard.js", "apps/customer/modules/booking/booking-validation.js",
   "apps/customer/modules/booking/booking-start-otp.js", "apps/customer/modules/matching/partner-matching.js",
-  "apps/customer/modules/auth/otp-client.js", "apps/customer/modules/location/booking-live-location.js", "apps/customer/modules/experience/taskbuddy-sound.js",
-  "apps/partner/modules/location/booking-live-location.js", "apps/partner/modules/experience/taskbuddy-sound.js",
+  "apps/customer/modules/auth/otp-client.js", "apps/customer/modules/location/booking-live-location.js", "apps/customer/modules/location/taskbuddy-native-map.js", "apps/customer/modules/experience/taskbuddy-sound.js",
+  "apps/partner/modules/location/booking-live-location.js", "apps/partner/modules/location/taskbuddy-native-map.js", "apps/partner/modules/experience/taskbuddy-sound.js",
   "apps/partner/modules/booking/booking-start-otp.js",
   "apps/founder/admin.js"
 ].filter(exists);
