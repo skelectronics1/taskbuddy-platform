@@ -18,6 +18,12 @@ const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
 
 if (JSON.parse(read("apps/customer/package.json")).dependencies?.["@capgo/capacitor-native-map"] === "^9.0.0" && JSON.parse(read("apps/partner/package.json")).dependencies?.["@capgo/capacitor-native-map"] === "^9.0.0") ok("Capacitor 9 native map dependency is present in Customer and Partner only");
 else fail("Capacitor 9 native map dependency is missing or mismatched");
+const nativeMapAdapter = read("apps/shared/modules/location/taskbuddy-native-map.js");
+if (nativeMapAdapter.includes("return await NativeMap.create(options);") &&
+    !nativeMapAdapter.includes("NativeMap.create(options,") &&
+    ["customer","partner"].every(app => read(`apps/${app}/modules/location/taskbuddy-native-map.js`) === nativeMapAdapter)) {
+  ok("NativeMap v9 readiness awaits create(options) and Customer/Partner adapters match the shared implementation");
+} else fail("NativeMap v9 readiness contract or Customer/Partner adapter parity is broken");
 const mapWorkflow = read(".github/workflows/android-debug-build.yml");
 if (mapWorkflow.includes("TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY") && mapWorkflow.includes("scripts/configure-android-maps.mjs")) ok("Android Maps API key is injected from GitHub Actions secret, not source");
 else fail("Android Maps secret-backed manifest setup is missing");
