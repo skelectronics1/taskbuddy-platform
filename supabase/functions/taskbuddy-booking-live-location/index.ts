@@ -52,12 +52,18 @@ Deno.serve(async(req:Request)=>{
   if(action==="update"){
    const latitude=Number(body.latitude),longitude=Number(body.longitude),accuracy=body.accuracy_m==null?null:Number(body.accuracy_m);
    if(!Number.isFinite(latitude)||latitude < -90||latitude>90||!Number.isFinite(longitude)||longitude < -180||longitude>180|| (accuracy!==null&&(!Number.isFinite(accuracy)||accuracy<0||accuracy>10000)))return json({success:false,error:"Valid GPS coordinates are required."},400);
+   const cutoff=new Date(Date.now()-5000).toISOString();
+   const {data:prior,error:priorError}=await admin.from("booking_live_locations").select("recorded_at").eq("booking_id",bookingId).eq("user_id",user.id).maybeSingle();
+   if(priorError)throw priorError;
+   if(prior?.recorded_at&&new Date(prior.recorded_at).getTime()>Date.now()-5000)return json({success:false,error:"Location update is too frequent. Wait a few seconds."},429);
    const {error}=await admin.from("booking_live_locations").upsert({booking_id:bookingId,user_id:user.id,participant_role:role,latitude,longitude,accuracy_m:accuracy,recorded_at:new Date().toISOString()},{onConflict:"booking_id,user_id"});
    if(error)throw error;
    return json({success:true,recorded:true});
   }
   if(action==="read"){
-   const {data:rows,error}=await admin.from("booking_live_locations").select("participant_role,latitude,longitude,accuracy_m,recorded_at").eq("booking_id",bookingId).gte("recorded_at",new Date(Date.now()-5*60*1000).toISOString());
+   const staleBefore=new Date(Date.now()-5*60*1000).toISOString();
+   await admin.from("booking_live_locations").delete().eq("booking_id",bookingId).lt("recorded_at",staleBefore);
+   const {data:rows,error}=await admin.from("booking_live_locations").select("participant_role,latitude,longitude,accuracy_m,recorded_at").eq("booking_id",bookingId).gte("recorded_at",staleBefore);
    if(error)throw error;
    return json({success:true,tracking_active:true,locations:rows??[]});
   }
