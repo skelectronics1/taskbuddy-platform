@@ -78,6 +78,9 @@ Deno.serve(async (req: Request) => {
       : body.action === "send_mobile_change_new" ? "new"
       : body.action === "verify_mobile_change" ? String(body.stage ?? "") : "";
     const mobileChangeFlow = !!mobileChangeStage;
+    if (body.action === "verify_mobile_change" && !["old", "new"].includes(mobileChangeStage)) {
+      return json({ error: "Select the old-number or new-number verification stage." }, 400, origin);
+    }
     const purpose = appName === "customer" && mobileChangeFlow ? "customer_mobile_change_" + mobileChangeStage
       : appName === "customer" ? (loginFlow ? "customer_login" : "customer_signup")
       : appName === "partner" ? (loginFlow ? "partner_login" : "partner_signup") : "";
@@ -96,7 +99,7 @@ Deno.serve(async (req: Request) => {
       }
       const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
       const url = Deno.env.get("SUPABASE_URL");
-      const bearer = req.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
+      const bearer = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
       if (!anonKey || !url || !bearer) return json({ error: "Sign in again before changing your mobile number." }, 401, origin);
       const authClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
       const { data: authData, error: authError } = await authClient.auth.getUser(bearer);
