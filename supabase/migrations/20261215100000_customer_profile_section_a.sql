@@ -94,7 +94,7 @@ begin
      or (p_app_name='partner' and p_purpose not in ('partner_signup','partner_login'))
      or length(p_request_id) not between 16 and 100
      or position(' ' in p_request_id) > 0
-     or (p_app_name='customer' and left(p_request_id, 9) <> 'TB-CUST-')
+     or (p_app_name='customer' and left(p_request_id, 8) <> 'TB-CUST-')
      or (p_app_name='partner' and left(p_request_id, 9) <> 'TB-PART-')
      or length(p_otp_hash) <> 64
      or translate(lower(p_otp_hash), '0123456789abcdef', '') <> ''
