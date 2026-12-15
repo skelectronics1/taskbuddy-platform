@@ -95,6 +95,9 @@ begin
   if not has_table_privilege('authenticated','public.customer_account_deletion_requests','INSERT') then raise exception 'Customers cannot submit deletion requests'; end if;
   if not has_column_privilege('authenticated','public.taskbuddy_notifications','read_at','UPDATE') then raise exception 'Customers cannot mark notifications read'; end if;
   if has_column_privilege('authenticated','public.taskbuddy_notifications','title','UPDATE') then raise exception 'Customers must not edit notification content'; end if;
+  if has_table_privilege('anon','public.taskbuddy_notifications','SELECT') then raise exception 'Anonymous users must not read notifications'; end if;
+  if has_table_privilege('anon','public.customer_account_deletion_requests','INSERT') then raise exception 'Anonymous users must not submit deletion requests'; end if;
+  if has_column_privilege('authenticated','public.taskbuddy_notifications','title','UPDATE') then raise exception 'Customers must not edit notification content'; end if;
 end $$;
 
 insert into auth.users(id) values ('10000000-0000-4000-8000-000000000001'),('10000000-0000-4000-8000-000000000002');
