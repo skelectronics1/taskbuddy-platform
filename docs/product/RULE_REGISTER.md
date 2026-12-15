@@ -176,3 +176,9 @@ These entries were recovered from prior conversation summaries, not from a compl
 - The native map adapter waits for the plugin's map-ready event before placing markers, and destroys the map if readiness times out.
 - These remain source-level integration changes pending Android debug build and device validation. The Customer/Partner location session still requires explicit in-app mutual consent in addition to OS permission. The approved terms-based agreement redesign is not implemented yet.
 - No Directions/Routes API ETA, Places autocomplete, reverse geocoding, continuous route progress, background location, original recorded audio library, full 3D assets or end-to-end payment/invoice integration is claimed complete.
+
+## Booking event sound wiring increment (2026-12-16)
+
+- Customer now plays the booking-placed cue only after the booking insert succeeds; matching/assignment, en-route, work-start, completion and recognized paid/advance-paid state transitions are mapped to sound cues when a prior state exists in the active app session.
+- Partner maps en-route, work-start and completed status transitions to corresponding cues. The existing 4-second same-message deduplication remains active.
+- This is partial event-driven wiring. Payment success still depends on the booking row's verified payment_status transition, and the current sandbox payment UI is not proof of a production gateway/webhook. Assignment events loaded on first app launch do not replay historical cues. All other event-specific sounds and native Android notification channels remain pending.
