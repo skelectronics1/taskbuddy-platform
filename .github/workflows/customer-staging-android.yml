@@ -74,8 +74,8 @@ jobs:
           s = p.read_text()
           if "com.taskbuddy.customer.staging" not in s:
               raise SystemExit("Staging applicationId missing; refusing build.")
-          s = re.sub(r'versionCode\\s+\\d+', 'versionCode 102401', s, count=1)
-          s = re.sub(r'versionName\\s+["'][^"']+["']', 'versionName "0.1.24-staging.1"', s, count=1)
+          s = re.sub(r'versionCode\s+\d+', 'versionCode 102401', s, count=1)
+          s = re.sub(r"versionName\s+['\"][^'\"]+['\"]", 'versionName "0.1.24-staging.1"', s, count=1)
           p.write_text(s)
           PY
 
