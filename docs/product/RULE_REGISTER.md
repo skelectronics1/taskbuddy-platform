@@ -239,5 +239,5 @@ This register tracks implementation state against approved rules; a passing sour
 - Isolated Staging APK run 49644778156 completed SUCCESS for Customer and Partner. Artifacts: Customer 16930171036 (0.1.24-staging.1), Partner 16928878182 (0.1.27-staging.1). Both builds passed Production-URL isolation, Staging package ID, `is_prod:false`, signing and native Maps manifest checks.
 - A follow-up run 49646342710 is rebuilding the same app source after the TaskBuddy Doctor migration-path correction; use the successful artifacts above if that run remains queued. App source has not changed since those artifacts.
 - Staging migration versions 20261215205713 and 20261215205827 are applied; Edge Function v1 is ACTIVE with JWT verification. Staging has zero auth users and zero bookings, so real booking/location E2E still requires test accounts and a test booking.
-- Security run 49646600670 passed all jobs: CodeQL, Secret Scan, npm audit and TaskBuddy Doctor. Code Scanning alert closure state is still NOT VERIFIED separately.
+- Latest Security run 49647021434 passed all jobs: CodeQL, Secret Scan, npm audit and TaskBuddy Doctor. Code Scanning alert closure state is still NOT VERIFIED separately.
 - Production-connected debug artifacts from run 49641693631 must not be installed for QA. Only the isolated Staging APKs are approved for device testing.
