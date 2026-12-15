@@ -1,0 +1,36 @@
+create extension if not exists pgcrypto;
+do $$ begin create role anon nologin; exception when duplicate_object then null; end $$;
+do $$ begin create role authenticated nologin; exception when duplicate_object then null; end $$;
+do $$ begin create role service_role nologin bypassrls; exception when duplicate_object then null; end $$;
+create schema if not exists auth;
+create table if not exists auth.users(id uuid primary key);
+create table public.customer_profiles(
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  first_name text not null,
+  last_name text not null,
+  date_of_birth date not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create table public.customer_addresses(
+  id uuid primary key default gen_random_uuid(),
+  customer_user_id uuid not null references auth.users(id) on delete cascade,
+  label text not null default 'Home',
+  address_text text not null,
+  locality text not null default '',
+  city text not null,
+  state text not null,
+  postal_code text not null default '',
+  latitude double precision,
+  longitude double precision,
+  is_default boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create table public.bookings(
+  id uuid primary key default gen_random_uuid(),
+  customer_user_id uuid not null references auth.users(id),
+  created_at timestamptz not null default now()
+);
+alter table public.customer_profiles enable row level security;
+alter table public.customer_addresses enable row level security;
