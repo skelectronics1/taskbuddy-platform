@@ -4,6 +4,12 @@ do $$ begin create role authenticated nologin; exception when duplicate_object t
 do $$ begin create role service_role nologin bypassrls; exception when duplicate_object then null; end $$;
 create schema if not exists auth;
 create schema if not exists private;
+create or replace function auth.uid()
+returns uuid language sql stable as $
+  select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
+$;
+create or replace function public.taskbuddy_app_role()
+returns text language sql stable as 'select ''customer''::text';
 create or replace function private.customer_has_verified_phone()
 returns boolean language sql stable as 'select true';
 
