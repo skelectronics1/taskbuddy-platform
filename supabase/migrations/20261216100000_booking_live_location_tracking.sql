@@ -53,3 +53,24 @@ comment on table public.booking_location_sessions is
 'Private Rule 198 mutual booking tracking consent/lifecycle. Read/write only through authenticated Edge Function using service role.';
 comment on table public.booking_live_locations is
 'Private latest participant coordinates for an active booking. Never grant direct client access; expired/stopped points are deleted.';
+
+-- A replacement Partner must provide fresh consent; the Customer must reconfirm too.
+create or replace function private.taskbuddy_reset_location_consent_on_reassignment()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+begin
+ if new.partner_user_id is distinct from old.partner_user_id then
+   update public.booking_location_sessions
+      set customer_consented_at=null,partner_consented_at=null,started_at=null,
+          ended_at=null,end_reason=null,updated_at=now()
+    where booking_id=new.id;
+   delete from public.booking_live_locations where booking_id=new.id;
+ end if;
+ return new;
+end;
+$$;
+drop trigger if exists taskbuddy_reset_location_consent_on_reassignment on public.bookings;
+create trigger taskbuddy_reset_location_consent_on_reassignment
+ after update of partner_user_id on public.bookings
+ for each row when (new.partner_user_id is distinct from old.partner_user_id)
+ execute function private.taskbuddy_reset_location_consent_on_reassignment();
