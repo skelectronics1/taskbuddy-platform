@@ -837,7 +837,7 @@ async function loadPartnerOffers(){
  if(error)throw error;
  if(!data?.success)throw new Error(data?.error||"Live Partner offers could not be loaded.");
  const offers=data.offers||[];
- const freshOffers=partnerOffersInitialized?offers.filter(o=>o.offer_status==="pending"&&!seenPartnerOfferIds.has(String(o.offer_id))):[];
+ const freshOffers=partnerOffersInitialized?offers.filter(o=>!seenPartnerOfferIds.has(String(o.offer_id))):[];
  for(const offer of offers)seenPartnerOfferIds.add(String(offer.offer_id));
  if(seenPartnerOfferIds.size>250){const keep=[...seenPartnerOfferIds].slice(-150);seenPartnerOfferIds.clear();keep.forEach(id=>seenPartnerOfferIds.add(id));}
  if(freshOffers.length)playTaskBuddyIncomingOrderCue();
