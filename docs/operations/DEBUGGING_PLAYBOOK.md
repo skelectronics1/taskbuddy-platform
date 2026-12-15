@@ -162,3 +162,19 @@ Client telemetry is session-authenticated. Errors before login/signup completion
 - **Observed:** Cloudflare reported that the TaskBuddy platform Worker production build failed on commit `1f9976a` and was not deployed; the private Founder Pages preview reported success.
 - **Root cause:** NOT VERIFIED. The authenticated Cloudflare build log could not be retrieved in this session.
 - **Required next step:** Inspect the exact build log in the Cloudflare dashboard before changing configuration or retrying deployment. Do not deploy Production as part of diagnosis.
+
+
+## TB-MIG-20261216-001 — Staging migration version/file-name mismatch
+
+- **Surface:** Staging Supabase migration history for Rule 198 booking live-location tables.
+- **Observed:** The migration was applied with a requested name containing the original filename timestamp. Supabase recorded the execution-time version `20261215205713` and the supplied name `20261216100000_booking_live_location_tracking`, which did not match the original local filename version.
+- **Root cause:** The migration tool generated its own version timestamp at execution time; the original local file timestamp was assumed to be preserved.
+- **Correction:** The source migration file was renamed to `20261215205713_20261216100000_booking_live_location_tracking.sql`, matching the recorded Staging version and name. The follow-up index migration was applied and saved as `20261215205827_booking_live_locations_user_idx.sql`. No migration history rows were edited directly.
+- **Verification:** Staging migration history now lists both exact versions. The live-location Edge Function is ACTIVE v1 with `verify_jwt=true`. This is Staging only; Production migration/function remain untouched.
+
+## TB-PERF-20261216-001 — Live-location user foreign-key index
+
+- **Observed:** Supabase Performance Advisor identified the new `booking_live_locations.user_id` foreign key as unindexed.
+- **Correction:** Added `booking_live_locations_user_idx` on `user_id` in follow-up migration `20261215205827_booking_live_locations_user_idx`.
+- **Verification:** A fresh Performance Advisor result no longer lists an unindexed foreign key for `booking_live_locations`. Its two indexes are reported unused because the Staging table has no location rows yet; retain them for expected booking lookups.
+- **RLS note:** Supabase Security Advisor reports RLS enabled with no policies for both location tables. This is intentional: direct `anon`/`authenticated` grants are revoked, and the authenticated Edge Function accesses rows using service role only. Do not add client policies.
