@@ -761,6 +761,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       return session.user;
     }
     async function loadMyBookings() {
+      for(const tracker of customerLocationTrackers.values())tracker.destroy();customerLocationTrackers.clear();
       const host=$("myBookingsList"); host.textContent="Loading your bookings…";
       try {
         const user=await getCustomerSession();
