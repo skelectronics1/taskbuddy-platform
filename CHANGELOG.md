@@ -57,3 +57,11 @@ All apps use the same release number unless a platform-specific release is recor
 - Added the first original synthesized sound-cue engine and local Sound on/off control to Customer and Partner app sources.
 - Added build synchronization and TaskBuddy Doctor checks for the new experience modules.
 - This increment does not complete native Google Maps, live map rendering, routing/ETA, background location, the full sound library, or 3D assets. Production migration/deployment, merge and release remain unperformed.
+
+## 2026-12-16 — Native Maps implementation foundation
+
+- Added Capacitor 9-compatible native map plugin dependency for Customer and Partner only.
+- Added draggable Customer booking destination pin picker and Partner live participant map panel.
+- Added environment/secret-based Android Maps manifest configuration and build integration; no API key is stored in repository source.
+- Maps require the Owner to configure the GitHub Actions repository secret and complete package/SHA-1 restriction plus Android device QA. Places, reverse geocoding, Directions/ETA, background location, complete 3D and full event sound library remain pending.
+- No production migration/deployment, PR merge or APK release.
