@@ -328,6 +328,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     const customerLocationTrackers = new Map();
     const customerLocationPoints = new Map();
     const customerTrackingMaps = new Map();
+    const customerBookingStates = new Map();
     initTaskBuddyDiagnostics({ supabase, appId: "customer", appVersion: document.querySelector(".foot")?.textContent.match(/Version\s+([0-9.]+)/)?.[1] || "0.1.20" });
     initTaskBuddyOnboarding({ supabase, role: "customer" });
     function hasTaskBuddyRole(user, role) {
@@ -770,6 +771,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         const serviceDetailsField=document.getElementById("tbServiceSpecificDetails");
         if(serviceDetailsField)serviceDetailsField.value="";
         selectedLocation=null;
+        playTaskBuddyCue("booking placed");
         status("Your service request is saved in TaskBuddy. "+dispatchMessage, "ok");
         await syncCustomerNow();
       } catch(error) {
