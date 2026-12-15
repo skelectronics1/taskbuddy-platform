@@ -596,7 +596,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           const label=[p.name,p.street,p.district,p.city||p.town||p.village,p.state,p.postcode].filter(Boolean).join(", ");
           const choice=document.createElement("button");choice.type="button";choice.className="secondary";choice.textContent=label||query;
           choice.addEventListener("click",async()=>{
-            const [lng,lat]=coords;$("bookingAddress").value=label||query;setSelectedLocation(lat,lng,"place_search");
+            const [lng,lat]=coords;$("bookingAddress").value=String(label||query).slice(0,300);setSelectedLocation(lat,lng,"place_search");
             $("bookingLocationMap").classList.remove("hidden");
             try{await ensureBookingLocationMap();bookingMapState.map.setView([lat,lng],16);bookingMapState.marker.setLatLng([lat,lng]);$("mapStatus").textContent="Search result selected. Drag the pin or tap the map to fine-tune it.";}
             catch(error){$("mapStatus").textContent="Place selected; map could not load. Coordinates are saved in this booking. "+(error.message||"");}
@@ -617,6 +617,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         if(!enabled)$("mapStatus").textContent="Enter your complete service address.";
       }catch(_){
         button.classList.add("hidden");
+        $("bookingMapTools").classList.add("hidden");
         $("mapStatus").textContent="Enter your complete service address.";
       }
     }
