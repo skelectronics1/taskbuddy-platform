@@ -67,3 +67,13 @@ Do not ask the Owner to paste API keys into chat. Configure secrets directly in 
 - This is not a finished recorded audio library or full booking-event sound system. The current status-message mapping is an initial foundation only; payment and booking sounds must ultimately be driven by authoritative event/state transitions and deduplicated.
 - Sound playback starts only after a user gesture unlocks Web Audio. The control persists the local preference and never changes OS volume.
 - Native Android sound channels, complete event coverage, haptics, professionally mastered audio assets and device QA remain pending.
+
+## Capacitor 9 native map integration (2026-12-16)
+
+- Customer and Partner use `@capgo/capacitor-native-map` v9, whose compatibility table matches Capacitor 9. The integration is isolated to those two apps.
+- The Customer map picker stores the selected booking destination pin independently from the Customer's current GPS. The Partner live-map panel displays the latest shared participant markers and uses a tilted camera where supported.
+- Android manifest placeholder is configured by `scripts/configure-android-maps.mjs`; the key is read from the environment variable `TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY`. GitHub Actions reads the repository secret of the same name. Do not commit the key or paste it into chat.
+- Owner action required: add repository secret `TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY` containing the existing Android Maps key. Before a release, restrict that key to `com.taskbuddy.customer` and `com.taskbuddy.partner` plus the corresponding signing SHA-1 fingerprints; debug and release signing may differ.
+- If the secret is absent or Maps fails to initialize, the native map panel reports the failure and manual address/external Google Maps navigation remain available. Build success alone does not verify map tiles or Google billing/API enablement.
+- Device QA still required: both package IDs, debug/release signing, map tiles, pin tap/drag, booking destination persistence, partner marker updates, map teardown, GPS-denied path, poor network, battery/performance and privacy checks.
+- Places autocomplete, reverse geocoding, Routes API ETA, background location, Customer-side live map, 3D asset animation and complete booking/payment sound/event wiring remain pending.
