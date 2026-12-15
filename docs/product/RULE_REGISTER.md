@@ -112,3 +112,12 @@ These entries were recovered from prior conversation summaries, not from a compl
 - Change is isolated on `feature/original-apps-google-maps`; review PR: https://github.com/skelectronics1/taskbuddy-platform/pull/40 . No merge, production DB migration, key/secret configuration, APK release or deployment was performed.
 - **Not complete:** native in-app Maps SDK map/pin/search/reverse geocoding and Rule 198 mutual live location tracking. A Google Maps route handoff is not live tracking. Device verification, build validation, and release key restrictions remain required. Do not mark Rule 198 implemented based on this partial handoff.
 - This is an implementation record, not a new approved business rule or production activation. Preserve Rule 198 Final status and its existing consent/access/lifecycle requirements.
+
+
+## Google Maps and Rule 198 engineering status (2026-12-16)
+
+- Original Customer and Partner apps only; Staging and Founder/Admin excluded.
+- Customer address verification and Partner assigned-job navigation hand off to Google Maps URLs. Captured booking coordinates remain in the booking address snapshot.
+- Rule 198 foreground mutual tracking code added on the feature branch: authenticated Edge Function `taskbuddy-booking-live-location`, private session/latest-coordinate tables, mutual per-booking consent, role/assignment checks, 15-second client update/read loop while visible, 5-second write rate limit, 5-minute stale-point cleanup, reassignment consent reset, and automatic stop/coordinate deletion on completion/cancellation.
+- Background location service, ongoing notification/battery handling, native in-app Maps SDK, draggable pin, Places search, reverse geocoding, moving map markers and shareable public link remain incomplete. Do not call the whole Maps/live-tracking feature complete or production-ready until these are implemented and tested on real devices.
+- Migration is committed but **not applied** to Production. Edge Function is committed but **not deployed**. No release or activation was performed.
