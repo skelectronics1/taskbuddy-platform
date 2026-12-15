@@ -31,6 +31,19 @@ alter table public.customer_addresses
   add column if not exists landmark text not null default '',
   add column if not exists additional_instructions text not null default '';
 
+do $
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.customer_addresses'::regclass
+      and conname = 'customer_addresses_label_allowed_check'
+  ) then
+    alter table public.customer_addresses
+      add constraint customer_addresses_label_allowed_check
+      check (lower(btrim(label)) in ('home','work','other')) not valid;
+  end if;
+end $;
+
 alter table public.customer_addresses
   drop constraint if exists customer_addresses_coordinates_pair_check;
 
@@ -105,7 +118,7 @@ begin
      or length(p_request_id) not between 16 and 100
      or position(' ' in p_request_id) > 0
      or (p_app_name='customer' and left(p_request_id, 8) <> 'TB-CUST-')
-     or (p_app_name='partner' and left(p_request_id, 9) <> 'TB-PART-')
+     or (p_app_name='partner' and left(p_request_id, 8) <> 'TB-PART-')
      or length(p_otp_hash) <> 64
      or translate(lower(p_otp_hash), '0123456789abcdef', '') <> ''
      or p_expires_at <= clock_timestamp()
