@@ -7,7 +7,7 @@ const patterns=[
  [/payment.*(success|paid)|paid.*success/i,[523.25,659.25,1046.5]],
  [/booking.*(complete|completed)|work.*complete|invoice|receipt|completion/i,[659.25,783.99,987.77]]
 ];
-let context=null,enabled=true,unlocked=false;
+let context=null,enabled=true,unlocked=false,lastCueKey="",lastCueAt=0;
 function readPreference(){try{return localStorage.getItem(STORAGE_KEY)!=="off";}catch{return true;}}
 function persist(){try{localStorage.setItem(STORAGE_KEY,enabled?"on":"off");}catch{}}
 function unlock(){if(unlocked)return;unlocked=true;try{context??=new (window.AudioContext||window.webkitAudioContext)();if(context.state==="suspended")context.resume();}catch{}}
@@ -27,8 +27,10 @@ function play(frequencies){
 }
 export function playTaskBuddyCue(message){
  if(!enabled||!unlocked||typeof message!=="string")return;
+ const key=message.trim().toLowerCase(),now=Date.now();
+ if(key===lastCueKey&&now-lastCueAt<4000)return;
  const match=patterns.find(([pattern])=>pattern.test(message));
- if(match)play(match[1]);
+ if(match){lastCueKey=key;lastCueAt=now;play(match[1]);}
 }
 export function mountTaskBuddySound({appId="app"}={}){
  enabled=readPreference();
