@@ -104,7 +104,7 @@ test("Staging OTA telemetry uses the non-production Android package IDs", () => 
   assert.match(founderAdminSource, /taskbuddyConfirmAppReady\?\.\("com\.taskbuddy\.admin\.staging"\)/);
   assert.equal(founderAdminSource, founderAdminAndroid);
   const ota = read("supabase/functions/taskbuddy-ota-update/index.ts");
-  for (const app of ["customer","partner","admin"]) assert.match(ota,new RegExp("com\\\\.taskbuddy\\\\."+app+"\\\\.staging"));
+  for (const app of ["customer","partner","admin"]) assert.match(ota,new RegExp("com\\.taskbuddy\\."+app+"\\.staging"));
 });
 
 test("Internal booking number is not shown or sent to Customer or Partner offer screens", () => {
