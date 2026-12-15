@@ -757,10 +757,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         const {data,error}=await supabase.from("bookings").select("id,booking_number,partner_user_id,service_category_id,task_description,required_skill_name,requested_date,requested_time,booking_status,payment_status,estimated_subtotal,platform_fee,gst_amount,estimated_total,advance_percent,quote_approved_at,scope_snapshot,created_at").eq("customer_user_id",user.id).order("created_at",{ascending:false}).limit(50);
         if(error)throw error;
         const rows=data||[];
-        const [{data:cashfreeSwitch,error:cashfreeSwitchError},{data:razorpaySwitch,error:razorpaySwitchError}]=await Promise.all([
+        const [{data:cashfreeSwitch,error:cashfreeSwitchError},{data:razorpaySwitch,error:razorpaySwitchError},{data:qrSwitch,error:qrSwitchError}]=await Promise.all([
           supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","cashfree_payments").maybeSingle(),
-          supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","razorpay_payments").maybeSingle()
-        ]);if(cashfreeSwitchError)throw cashfreeSwitchError;if(razorpaySwitchError)throw razorpaySwitchError;const cashfreeEnabled=cashfreeSwitch?.enabled===true,razorpayEnabled=razorpaySwitch?.enabled===true;
+          supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","razorpay_payments").maybeSingle(),
+          supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","razorpay_qr_payments").maybeSingle()
+        ]);if(cashfreeSwitchError)throw cashfreeSwitchError;if(razorpaySwitchError)throw razorpaySwitchError;if(qrSwitchError)throw qrSwitchError;const cashfreeEnabled=cashfreeSwitch?.enabled===true,razorpayEnabled=razorpaySwitch?.enabled===true,qrEnabled=qrSwitch?.enabled===true;
         const [{data:walletAccount,error:walletAccountError}]=await Promise.all([
           supabase.from("taskbuddy_customer_wallet_accounts").select("balance_paise,wallet_status").eq("customer_user_id",user.id).maybeSingle()
         ]);if(walletAccountError)throw walletAccountError;
@@ -853,6 +854,22 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
               }catch(err){status(err.message||"Wallet payment failed.");walletButton.disabled=false;walletButton.textContent="Retry Wallet payment";}
             });
             item.append(walletButton);
+          }
+          if(row.booking_status==="completed"&&qrEnabled&&remainingDue>0){
+            const qrButton=document.createElement("button");qrButton.type="button";qrButton.textContent="Generate 5-minute final balance QR";qrButton.style.marginTop="8px";
+            qrButton.addEventListener("click",async()=>{
+              qrButton.disabled=true;qrButton.textContent="Creating one-time QR…";
+              try{
+                const {data:qr,error}=await supabase.functions.invoke("taskbuddy-razorpay-payments",{body:{action:"create_booking_qr",booking_id:row.id}});
+                if(error)throw error;if(!qr?.success||!qr?.image_url)throw new Error(qr?.error||"Booking QR could not be created.");
+                let box=item.querySelector("[data-booking-qr]");if(!box){box=document.createElement("div");box.className="notice";box.dataset.bookingQr="1";item.appendChild(box);}
+                box.replaceChildren();const label=document.createElement("p");label.textContent="Pay exact remaining balance ₹"+(Number(qr.amount||0)/100).toFixed(2)+" using any UPI app. One-time QR; expires "+new Date(qr.expires_at).toLocaleTimeString()+".";
+                const img=document.createElement("img");img.src=qr.image_url;img.alt="TaskBuddy one-time booking payment QR";img.style.width="220px";img.style.maxWidth="100%";img.style.display="block";img.style.margin="10px auto";
+                const note=document.createElement("small");note.textContent="Wallet/booking balance updates only after Razorpay confirms the captured QR payment.";
+                box.append(label,img,note);qrButton.textContent="Refresh final balance QR";
+              }catch(err){status(err.message||"QR could not be created.");qrButton.textContent="Retry QR creation";}
+              finally{qrButton.disabled=false;}
+            });item.append(qrButton);
           }
           if(Number(row.estimated_total||0)>0 && row.quote_approved_at && razorpayEnabled && row.payment_status!=="paid" && row.booking_status!=="cancelled"){
             const razorButton=document.createElement("button");razorButton.type="button";razorButton.textContent=row.payment_status==="advance_paid"||row.payment_status==="partially_paid"?"Pay remaining balance (Razorpay)":"Pay advance (Razorpay)";razorButton.style.marginTop="8px";
