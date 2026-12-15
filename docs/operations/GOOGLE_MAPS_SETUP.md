@@ -77,3 +77,9 @@ Do not ask the Owner to paste API keys into chat. Configure secrets directly in 
 - If the secret is absent or Maps fails to initialize, the native map panel reports the failure and manual address/external Google Maps navigation remain available. Build success alone does not verify map tiles or Google billing/API enablement.
 - Device QA still required: both package IDs, debug/release signing, map tiles, pin tap/drag, booking destination persistence, partner marker updates, map teardown, GPS-denied path, poor network, battery/performance and privacy checks.
 - Places autocomplete, reverse geocoding, Routes API ETA, background location, Customer-side live map, 3D asset animation and complete booking/payment sound/event wiring remain pending.
+
+## Live map UI update (2026-12-16)
+
+- Customer and Partner each have a live map panel for mutually shared location markers; Customer also has the draggable booking destination pin picker.
+- Both panels read the existing `maps_provider` feature control. Map initialization waits for native map readiness and surfaces a timeout/fallback message.
+- Route ETA is not yet implemented. Do not display a guessed travel time; wait for an approved Routes API integration and verified route result.
