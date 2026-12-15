@@ -269,12 +269,49 @@ export function mountCustomerWorkspace({supabase, expectedRole="customer"}) {
   root.querySelector("#tbwOpenMap").addEventListener("click",async e=>{const b=e.currentTarget;b.disabled=true;try{const map=root.querySelector("#tbwAddressMap");map.hidden=false;await ensureAddressMap();}catch(err){status("tbwMapStatus","Map could not load. You can still enter the address manually. "+err.message);}finally{b.disabled=false;}});
   root.querySelector("#tbwSearchAddress").addEventListener("click",async e=>{const b=e.currentTarget;b.disabled=true;const results=root.querySelector("#tbwAddressSearchResults");try{const q=root.querySelector("#tbwAddressSearch").value.trim();if(q.length<3)throw new Error("Enter at least 3 characters to search.");status("tbwMapStatus","Searching OpenStreetMap place index…");const response=await fetch("https://photon.komoot.io/api/?q="+encodeURIComponent(q)+"&limit=5&lang=en",{headers:{Accept:"application/json"}});if(!response.ok)throw new Error("Location search is temporarily unavailable.");const payload=await response.json();results.replaceChildren();const features=payload.features||[];if(!features.length){results.textContent="No matching places found. Try a nearby landmark, street or PIN code.";return;}for(const feature of features){const p=feature.properties||{},coords=feature.geometry?.coordinates;if(!coords||coords.length<2)continue;const label=[p.name,p.street,p.district,p.city||p.town||p.village,p.state,p.postcode].filter(Boolean).join(", ");const choice=el("button","tbw-search-result",label||q);choice.type="button";choice.addEventListener("click",async()=>{try{root.querySelector('[name="address_text"]').value=label||q;if(p.city||p.town||p.village)root.querySelector('[name="city"]').value=p.city||p.town||p.village;if(p.state)root.querySelector('[name="state"]').value=p.state;if(p.postcode)root.querySelector('[name="postal_code"]').value=p.postcode;root.querySelector('[name="locality"]').value=p.district||p.suburb||p.neighbourhood||"";root.querySelector('[name="street_road"]').value=p.street||"";root.querySelector('[name="landmark"]').value=p.name||"";const [lng,lat]=coords;setMapCoordinates(lat,lng);root.querySelector("#tbwAddressMap").hidden=false;await ensureAddressMap();addressMapState.map.setView([lat,lng],16);addressMapState.marker.setLatLng([lat,lng]);status("tbwMapStatus","Search result selected. Drag the pin or tap the map to fine-tune the location.");}catch(err){status("tbwMapStatus",err.message);}});results.append(choice);}status("tbwMapStatus","Select the correct search result. You can then move the map pin.");}catch(err){status("tbwMapStatus",err.message);}finally{b.disabled=false;}});
   root.querySelector("#tbwAddress").addEventListener("reset",()=>{if(addressMapState.marker){addressMapState.marker.setLatLng([25.5941,85.1376]);if(addressMapState.map)addressMapState.map.setView([25.5941,85.1376],13);}});
-  async function loadBookings(){
-    const user=await currentUser(),host=root.querySelector("#tbwBookingHistory");
-    host.textContent="Loading booking history…";
-    const {data,error}=await supabase.from("bookings").select("id,booking_number,requested_date,requested_time,booking_status,payment_status,created_at").eq("customer_user_id",user.id).order("created_at",{ascending:false}).limit(200);
-    if(error)throw error;
-    host.replaceChildren();
+  const bookingHistoryState={rows:[],offset:0,pageSize:25,hasMore:true,loading:false};
+  const displayService=b=>Array.isArray(b.service_categories)?(b.service_categories[0]?.name||"TaskBuddy service"):(b.service_categories?.name||"TaskBuddy service");
+  function safePrint(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+  async function loadBookingDetails(booking){
+    const panel=root.querySelector("#tbwBookingDetails");panel.hidden=false;panel.replaceChildren(el("p","tbw-muted","Loading booking details…"));
+    try{
+      const [{data:events,error:eventError},{data:payments,error:paymentError}]=await Promise.all([
+        supabase.from("booking_events").select("event_type,actor_role,created_at").eq("booking_id",booking.id).order("created_at",{ascending:true}).limit(100),
+        supabase.from("taskbuddy_payment_orders").select("order_id,amount,currency,purpose,status,cf_payment_id,payment_mode,paid_at,created_at").eq("booking_id",booking.id).order("created_at",{ascending:true}).limit(50)
+      ]);
+      if(eventError)throw eventError;if(paymentError)throw paymentError;
+      panel.replaceChildren();
+      const head=el("div","tbw-row");head.append(el("strong","","Booking Details · "+displayService(booking)),el("p","tbw-muted","Customer Reference Number: Pending assignment · Internal booking identifier is not displayed."));const close=el("button","tbw-secondary","Close details");close.type="button";close.addEventListener("click",()=>{panel.hidden=true;});head.append(close);panel.append(head);
+      const detailRows=[
+        ["Status",String(booking.booking_status||"").replaceAll("_"," ")],
+        ["Requested date",booking.requested_date||"Not recorded"],
+        ["Requested time",booking.requested_time||"Not recorded"],
+        ["Created",new Date(booking.created_at).toLocaleString()],
+        ["Task description",booking.task_description],
+        ["Address",JSON.stringify(booking.address_snapshot||{})],
+        ["Approved scope snapshot",JSON.stringify(booking.scope_snapshot||{})],
+        ["Service form details",JSON.stringify(booking.service_form_data||{})],
+        ["Estimated subtotal",money(booking.estimated_subtotal)],
+        ["Platform Fee",money(booking.platform_fee)],
+        ["GST",money(booking.gst_amount)],
+        ["Estimated total",money(booking.estimated_total)],
+        ["Advance percentage",String(booking.advance_percent)+"%"],
+        ["Payment status",String(booking.payment_status||"pending").replaceAll("_"," ")]
+      ];
+      const details=el("div","tbw-row");for(const [label,value] of detailRows){details.append(el("strong","",label),el("p","tbw-muted",String(value??"Not recorded")));}panel.append(details);
+      const timeline=el("div","tbw-row");timeline.append(el("strong","","Booking Activity"));if(!events?.length)timeline.append(el("p","tbw-muted","No activity events are available yet."));for(const event of events||[])timeline.append(el("p","tbw-muted",event.event_type.replaceAll("_"," ")+" · "+event.actor_role+" · "+new Date(event.created_at).toLocaleString()));panel.append(timeline);
+      const paymentBox=el("div","tbw-row");paymentBox.append(el("strong","","Payment Records"));if(!payments?.length)paymentBox.append(el("p","tbw-muted","No payment transaction records are linked to this booking yet."));for(const pay of payments||[])paymentBox.append(el("p","tbw-muted",money(pay.amount)+" · "+pay.purpose.replaceAll("_"," ")+" · "+pay.status+" · "+(pay.cf_payment_id||pay.order_id)+" · "+new Date(pay.created_at).toLocaleString()));panel.append(paymentBox);
+      const printSummary=el("button","tbw-secondary tbw-receipt","Print booking summary / Save as PDF");printSummary.type="button";printSummary.addEventListener("click",()=>{
+        const win=window.open("","_blank","noopener,noreferrer");if(!win){status("tbwProfileStatus","Allow pop-ups to print the booking summary.");return;}
+        const rows=detailRows.map(([k,v])=>"<tr><th>"+safePrint(k)+"</th><td>"+safePrint(v)+"</td></tr>").join("");
+        const paymentHtml=(payments||[]).map(p=>"<tr><td>"+safePrint(p.purpose)+"</td><td>"+safePrint(p.amount+" "+p.currency)+"</td><td>"+safePrint(p.status)+"</td><td>"+safePrint(p.cf_payment_id||p.order_id)+"</td><td>"+safePrint(p.paid_at||"Not paid")+"</td></tr>").join("");
+        win.document.write("<!doctype html><html><head><title>TaskBuddy Booking Summary</title><style>body{font:14px Arial,sans-serif;padding:28px;color:#172b3a}h1{color:#12466d}table{width:100%;border-collapse:collapse;margin:16px 0}th,td{border:1px solid #ccd6df;padding:8px;text-align:left;vertical-align:top}th{width:28%;background:#f2f6f9}.note{color:#5c6b78;font-size:12px}</style></head><body><h1>TaskBuddy — Booking Summary</h1><p>"+safePrint(displayService(booking))+"</p><p class='note'>Customer Reference Number: Pending assignment. This document is a booking summary, not a tax invoice or proof of payment.</p><table>"+rows+"</table><h2>Payment transactions</h2><table><tr><th>Purpose</th><th>Amount</th><th>Status</th><th>Transaction reference</th><th>Paid at</th></tr>"+(paymentHtml||"<tr><td colspan='5'>No payment transaction recorded.</td></tr>")+"</table><p class='note'>TaskBuddy support is available from the Customer App. Generated "+safePrint(new Date().toLocaleString())+".</p></body></html>");win.document.close();win.focus();win.print();
+      });panel.append(printSummary);
+      const paid=(payments||[]).filter(p=>p.status==="paid");if(paid.length){const receipt=el("button","tbw-secondary tbw-receipt","Print payment receipt(s)");receipt.type="button";receipt.addEventListener("click",()=>{const win=window.open("","_blank","noopener,noreferrer");if(!win){status("tbwProfileStatus","Allow pop-ups to print the payment receipt.");return;}const rows=paid.map(p=>"<tr><td>"+safePrint(p.purpose)+"</td><td>"+safePrint(p.amount+" "+p.currency)+"</td><td>"+safePrint(p.cf_payment_id||p.order_id)+"</td><td>"+safePrint(p.paid_at||"")+"</td></tr>").join("");win.document.write("<!doctype html><html><head><title>TaskBuddy Payment Receipt</title><style>body{font:14px Arial;padding:28px;color:#172b3a}table{width:100%;border-collapse:collapse}td,th{border:1px solid #ccd6df;padding:9px;text-align:left}</style></head><body><h1>TaskBuddy — Payment Receipt</h1><p>"+safePrint(displayService(booking))+"</p><p>Customer Reference Number: Pending assignment.</p><p>This is a payment confirmation record, not a GST tax invoice.</p><table><tr><th>Purpose</th><th>Amount</th><th>Payment reference</th><th>Paid at</th></tr>"+rows+"</table></body></html>");win.document.close();win.focus();win.print();});panel.append(receipt);}
+    }catch(err){panel.replaceChildren(el("p","tbw-muted","Booking details could not be loaded: "+(err.message||"Unknown error")));}
+  }
+  function renderBookingHistory(){
+    const host=root.querySelector("#tbwBookingHistory");host.replaceChildren();
     const groups=[
       ["Upcoming",new Set(["requested","matching","assigned"])],
       ["Ongoing",new Set(["partner_en_route","in_progress","awaiting_customer_approval","disputed"])],
@@ -282,19 +319,28 @@ export function mountCustomerWorkspace({supabase, expectedRole="customer"}) {
       ["Cancelled",new Set(["cancelled"])]
     ];
     for(const [label,statuses] of groups){
-      const section=el("div","tbw-row"),heading=el("strong","",label),items=(data||[]).filter(b=>statuses.has(b.booking_status));
-      section.append(heading);
+      const section=el("div","tbw-row"),heading=el("strong","",label),items=bookingHistoryState.rows.filter(b=>statuses.has(b.booking_status));section.append(heading);
       if(!items.length)section.append(el("p","tbw-muted","No "+label.toLowerCase()+" bookings."));
       for(const booking of items){
         const row=el("article","tbw-row");
-        row.append(el("strong","", "Booking "+String(booking.booking_number||"")),el("p","",String(booking.requested_date||"")+" · "+String(booking.requested_time||"")),el("span","tbw-pill",String(booking.booking_status||"").replaceAll("_"," ")),el("p","tbw-muted","Payment: "+String(booking.payment_status||"pending").replaceAll("_"," ")));
-        section.append(row);
-      }
-      host.append(section);
+        row.append(el("strong","",displayService(booking)),el("p","tbw-muted",String(booking.requested_date||"")+" · "+String(booking.requested_time||"")+" · Created "+new Date(booking.created_at).toLocaleDateString()),el("span","tbw-pill",String(booking.booking_status||"").replaceAll("_"," ")),el("p","tbw-muted","Payment: "+String(booking.payment_status||"pending").replaceAll("_"," ")));
+        const details=el("button","tbw-secondary","View booking details");details.type="button";details.addEventListener("click",()=>loadBookingDetails(booking));row.append(details);section.append(row);
+      }host.append(section);
     }
-    if(!data?.length)host.textContent="No bookings yet. Your booking history will appear here after your first booking.";
+    if(!bookingHistoryState.rows.length)host.textContent="No bookings yet. Your booking history will appear here after your first booking.";
+    root.querySelector("#tbwLoadOlderBookings").hidden=!bookingHistoryState.hasMore;
   }
-  root.querySelector("#tbwRefreshBookings").addEventListener("click",async e=>{e.currentTarget.disabled=true;try{await loadBookings();}catch(err){status("tbwProfileStatus",err.message);}finally{e.currentTarget.disabled=false;}});
+  async function loadBookings(reset=true){
+    if(bookingHistoryState.loading)return;bookingHistoryState.loading=true;const host=root.querySelector("#tbwBookingHistory");if(reset){bookingHistoryState.rows=[];bookingHistoryState.offset=0;bookingHistoryState.hasMore=true;host.textContent="Loading booking history…";}
+    const more=root.querySelector("#tbwLoadOlderBookings");more.disabled=true;
+    try{
+      const user=await currentUser(),from=bookingHistoryState.offset,to=from+bookingHistoryState.pageSize-1;
+      const {data,error}=await supabase.from("bookings").select("id,service_category_id,task_description,requested_date,requested_time,address_snapshot,scope_snapshot,service_form_data,estimated_subtotal,platform_fee,gst_amount,estimated_total,advance_percent,booking_status,payment_status,created_at,service_categories(name)").eq("customer_user_id",user.id).order("created_at",{ascending:false}).order("id",{ascending:false}).range(from,to);
+      if(error)throw error;const rows=data||[];bookingHistoryState.rows=reset?rows:[...bookingHistoryState.rows,...rows];bookingHistoryState.offset+=rows.length;bookingHistoryState.hasMore=rows.length===bookingHistoryState.pageSize;renderBookingHistory();
+    }catch(err){host.textContent="Booking history could not be loaded: "+(err.message||"Unknown error");}finally{bookingHistoryState.loading=false;more.disabled=false;}
+  }
+  root.querySelector("#tbwLoadOlderBookings").addEventListener("click",()=>loadBookings(false));
+  root.querySelector("#tbwRefreshBookings").addEventListener("click",async e=>{e.currentTarget.disabled=true;try{await loadBookings(true);}finally{e.currentTarget.disabled=false;}});
   async function loadSupport(){
     const form=root.querySelector("#tbwSupport"),history=root.querySelector("#tbwSupportHistory");
     const [{data:flags,error:flagError},{data:user,error:userError}]=await Promise.all([
