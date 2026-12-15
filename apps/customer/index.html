@@ -842,7 +842,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           if(row.partner_user_id && ["assigned","partner_en_route","in_progress","awaiting_customer_approval"].includes(row.booking_status)){
             const tracking=document.createElement("div");tracking.className="notice";tracking.style.marginTop="10px";
             const heading=document.createElement("strong");heading.textContent="Mutual live location";
-            const explanation=document.createElement("small");explanation.textContent="Both you and your assigned Partner must explicitly consent. Sharing runs while the app is open and stops automatically when the booking completes or is cancelled.";
+            const explanation=document.createElement("small");explanation.textContent="Both you and your assigned Partner must explicitly consent. Sharing runs while the app is open and stops automatically when the booking completes or is cancelled. ETA is shown only when verified route data is available; TaskBuddy will not guess it.";
             const action=document.createElement("button");action.type="button";action.textContent=customerLocationTrackers.has(row.id)?"Refresh live sharing":"Consent & share my location";
             const statusLine=document.createElement("small");statusLine.setAttribute("role","status");statusLine.textContent="Not started.";
             const locations=document.createElement("div");
