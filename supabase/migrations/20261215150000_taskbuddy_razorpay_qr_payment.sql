@@ -70,7 +70,7 @@ begin
     where id=v_booking.id;
   else
     insert into public.taskbuddy_finance_alerts(alert_type,severity,status,transaction_id,booking_id,customer_user_id,title,message,dedupe_key,metadata)
-    select 'qr_overpayment_review','warning','open',ft.id,v_booking.id,v_booking.customer_user_id,
+    select 'payment_received','warning','open',ft.id,v_booking.id,v_booking.customer_user_id,
       'QR payment needs review','A QR payment was received after the booking balance changed; verify and resolve the excess amount.',
       'qr_overpayment:'||v_order_id,jsonb_build_object('qr_session_id',v_session.id,'payment_order_id',v_order_id,'amount_paise',v_session.amount_paise)
     from public.taskbuddy_finance_transactions ft where ft.idempotency_key='payment:razorpay:'||v_order_id
