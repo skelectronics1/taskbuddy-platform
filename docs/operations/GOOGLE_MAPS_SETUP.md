@@ -1,6 +1,6 @@
 # TaskBuddy Google Maps Integration Readiness
 
-**Status:** Configuration blocked pending Google Cloud project access, billing confirmation, and native Android application identifiers. No API key is stored in this repository.
+**Status:** Original Customer and Partner app address handoff is implemented on `feature/original-apps-google-maps`. Native in-app Maps SDK rendering, interactive pin placement/search, and Rule 198 live tracking remain incomplete and are not represented as complete. No API key is stored in this repository.
 
 ## What is already decided
 
@@ -21,12 +21,22 @@
 7. Set quotas, budget alerts and usage monitoring before enabling production traffic.
 8. Test map rendering, pin selection, permission denial, address editing, geocoding failures, network loss and key-restriction failures on real Android devices.
 
+## Implemented on `feature/original-apps-google-maps`
+
+- Customer booking form retains optional GPS capture using Capacitor Geolocation on native Android and browser geolocation on web.
+- Customer can open the entered address in Google Maps for visual verification; when GPS coordinates have been captured, exact coordinates are passed to Google Maps instead of the text address.
+- Existing booking creation persists captured latitude, longitude and location source in `address_snapshot`.
+- Partner assigned-booking cards provide a Google Maps navigation handoff using stored coordinates when present, otherwise the assigned address text. Exact address remains available only in the assigned-booking view, not unassigned offers.
+- These handoffs use Google Maps URLs and do not expose an Android API key in the app. The existing `maps_provider` feature control still governs Customer GPS capture.
+
 ## Current blockers
 
+- Native Google Maps SDK rendering and an in-app draggable pin/search/reverse-geocoding experience are not yet implemented; the current change opens Google Maps for verification/navigation.
 - The repository's product specification records the Google Maps API key as blank and Maps/reverse geocoding as not operational.
 - The repository documentation says native Android projects have not yet been generated. Therefore the final package/application ID and release signing SHA-1 are not yet available for a secure Android key restriction.
 - The Customer map/address UI described in the specification is not evidence that a production Maps SDK integration is complete.
-- Partner and Founder/Admin apps are placeholders, not finished authenticated apps. Do not claim end-to-end live tracking is deployed.
+- Rule 198 mutual live location tracking is not implemented by this change. Partner navigation is a one-time route handoff, not live GPS sharing or a moving marker.
+- Founder/Admin is intentionally excluded from this Maps change.
 - No Google Cloud project, billing status, API enablement, key, quota, or device test has been verified in this change.
 
 ## Implementation sequence
@@ -34,7 +44,7 @@
 1. Generate and build the approved Customer and Partner native Android projects; record their application IDs and signing fingerprints securely.
 2. Confirm the exact map UX and choose the minimum API set (native Maps SDK vs. a web map embedded in a WebView must be an explicit technical decision).
 3. Owner creates the restricted key in Google Cloud Console and configures it through protected build secrets.
-4. Implement and test Customer one-time location/pin/address resolution.
+4. Complete native Customer Maps SDK rendering, interactive pin placement, Places search and reverse geocoding; then test address resolution.
 5. Separately implement Rule 198 mutual live location using authenticated, consent-aware backend updates; stop updates at booking completion/cancellation and enforce role-scoped visibility.
 6. Implement the approved app-open permission check in both apps.
 7. Complete real-device, security, quota and failure-mode tests before any production release.
