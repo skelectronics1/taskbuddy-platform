@@ -115,3 +115,15 @@ Use the event ID to find the diagnostics row. Correlate the original request wit
 Client telemetry is session-authenticated. Errors before login/signup completion may not be written to the central table; inspect the relevant Supabase function logs for those events. A missing event is not proof that no error occurred.
 
 **Current rollout:** The Supabase diagnostics table and authenticated ingestion function are deployed. App capture and Admin UI are on PR #10 and are not production-live until CI passes and the PR is merged.
+
+
+## TB-BUILD-20261216-001 — Doctor ran before source-to-www synchronization
+
+- **Surface:** GitHub Actions Security checks / Customer and Partner Android web bundles.
+- **Evidence:** Security run 49634926357, dependency-audit job 152869576340, commit `d6e0a730df717e09e86da68acfb87916b0e1e91f`.
+- **Observed:** Repository Doctor reported 8 failures: Customer and Partner maintained `index.html` copies lacked the current runtime/build marker; Customer and Partner live-location, native-map and sound module copies under `www/` were stale relative to maintained source.
+- **Root cause:** The Security workflow invoked `scripts/taskbuddy-doctor.mjs` before `npm run build:customer/partner/admin`. The build commands execute `scripts/write-web-version.mjs`, which copies the maintained source modules and injects the commit build marker. The Doctor therefore compared source against intentionally stale pre-build output.
+- **Correction:** Reorder the dependency-audit job so all three static app bundles are synchronized first, then run the read-only Doctor against the generated outputs. This changes CI validation order only; it does not deploy or publish the generated bundles.
+- **Regression guard:** Keep Doctor after the three build commands in Security checks; require all source/www parity and build-marker checks to pass on the same PR commit.
+- **Status:** Fix committed to the existing development branch; rerun of Security checks and CodeQL review still required. Do not mark the overall Maps/sound workstream done until checks and device/provider tests pass.
+- **Production impact:** No production database, Edge Function, deployment, merge or APK release action was performed.
