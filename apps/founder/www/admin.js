@@ -55,7 +55,7 @@ async function refreshAdminLive(){
 }
 function startAdminLiveSync(){
  if(adminLiveChannel)supabase.removeChannel(adminLiveChannel);
- const tables=["customer_profiles","partner_profiles","bookings","booking_events","partner_kyc_review_cases","partner_kyc_submissions","partner_identity_verifications","partner_skill_documents","partner_basic_skill_declarations","partner_kyc_access_audit","support_tickets","app_feedback","saarthi_alerts","service_categories","service_areas","booking_control_settings","booking_area_controls","booking_area_service_controls","partner_service_areas","partner_service_categories","admin_audit_log","taskbuddy_error_events","taskbuddy_feature_controls","taskbuddy_feature_control_audit","taskbuddy_ota_releases","taskbuddy_ota_device_events","booking_partner_offers","taskbuddy_customer_wallet_accounts","taskbuddy_customer_wallet_ledger"];
+ const tables=["customer_profiles","partner_profiles","bookings","booking_events","partner_kyc_review_cases","partner_kyc_submissions","partner_identity_verifications","partner_skill_documents","partner_basic_skill_declarations","partner_kyc_access_audit","support_tickets","app_feedback","saarthi_alerts","service_categories","service_areas","booking_control_settings","booking_area_controls","booking_area_service_controls","partner_service_areas","partner_service_categories","admin_audit_log","taskbuddy_error_events","taskbuddy_feature_controls","taskbuddy_feature_control_audit","taskbuddy_ota_releases","taskbuddy_ota_device_events","booking_partner_offers","taskbuddy_customer_wallet_accounts","taskbuddy_customer_wallet_ledger","taskbuddy_cash_collections","taskbuddy_partner_cash_limits","taskbuddy_partner_cash_obligations","taskbuddy_partner_cash_refills","taskbuddy_partner_cash_settlements"];
  let channel=supabase.channel("founder-admin-live");
  for(const tableName of tables)channel=channel.on("postgres_changes",{event:"*",schema:"public",table:tableName},refreshAdminLive);
  adminLiveChannel=channel.subscribe(state=>{
@@ -293,6 +293,38 @@ async function loadFinance(){
   });
  });
  moduleStatus.textContent="Finance ledger and Customer Wallet register loaded · "+walletAccounts.length+" accounts · "+walletLedger.length+" latest transactions.";
+}
+async function loadCashManagement(){
+ if(currentAdminRole!=="admin")throw new Error("Central Cash Management is Founder Admin only.");
+ const [limits,collections,obligations,refills,settlements,partners]=await Promise.all([
+  supabase.from("taskbuddy_partner_cash_limits").select("*").order("updated_at",{ascending:false}).limit(1000),
+  supabase.from("taskbuddy_cash_collections").select("*").order("collected_at",{ascending:false}).limit(1000),
+  supabase.from("taskbuddy_partner_cash_obligations").select("*").order("created_at",{ascending:false}).limit(1000),
+  supabase.from("taskbuddy_partner_cash_refills").select("*").order("submitted_at",{ascending:false}).limit(1000),
+  supabase.from("taskbuddy_partner_cash_settlements").select("*").order("created_at",{ascending:false}).limit(1000),
+  supabase.from("partner_profiles").select("user_id,display_name").order("created_at",{ascending:false}).limit(1000)
+ ]);
+ for(const r of [limits,collections,obligations,refills,settlements,partners])if(r.error)throw r.error;
+ const money=v=>"₹"+(Number(v||0)/100).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+ const names=new Map((partners.data||[]).map(p=>[p.user_id,p.display_name||p.user_id]));
+ const decorate=(rows,fields)=>rows.map(x=>({...x,...Object.fromEntries(fields.map(([k,fn])=>[k,fn(x)]))}));
+ const l=decorate(limits.data||[],[["partner_name",x=>names.get(x.partner_user_id)||x.partner_user_id],["limit",x=>money(x.cash_limit_paise)],["outstanding",x=>money(x.collected_cash_outstanding_paise)],["available",x=>money(x.available_cash_limit_paise)]]);
+ const c=decorate(collections.data||[],[["partner_name",x=>names.get(x.partner_user_id)||x.partner_user_id],["amount",x=>money(x.amount_paise)]]);
+ const o=decorate(obligations.data||[],[["partner_name",x=>names.get(x.partner_user_id)||x.partner_user_id],["amount",x=>money(x.amount_paise)],["outstanding",x=>money(x.outstanding_paise)]]);
+ const r=decorate(refills.data||[],[["partner_name",x=>names.get(x.partner_user_id)||x.partner_user_id],["amount",x=>money(x.amount_paise)]]);
+ const s=decorate(settlements.data||[],[["partner_name",x=>names.get(x.partner_user_id)||x.partner_user_id],["amount",x=>money(x.amount_paise)]]);
+ const options=(partners.data||[]).map(x=>'<option value="'+esc(x.user_id)+'">'+esc(x.display_name||"Partner")+' · '+esc(x.user_id)+'</option>').join("");
+ content.innerHTML='<h3>Central Cash Management</h3><p class="admin-muted">Global Cash register. Cash Limit measures the TaskBuddy platform-fee/tax share allocated from confirmed Customer cash collections, not Partner earnings already retained.</p>'+
+ '<form id="cashLimitForm" class="admin-form"><label>Partner<select name="partner" required><option value="">Select Partner</option>'+options+'</select></label><label>Cash Limit (₹)<input name="limit" type="number" min="0" step="0.01" required></label><label>Reason<input name="reason" minlength="5" maxlength="300" required></label><button type="submit">Save Cash Limit</button></form>'+
+ '<h4>Partner Cash Limits</h4>'+table(l,[["partner_name","Partner"],["partner_user_id","Partner ID"],["limit","Limit"],["outstanding","TaskBuddy share outstanding"],["available","Available capacity"],["limit_status","Status"],["block_reason","Block reason"]].map(([key,label])=>({key,label})))+
+ '<h4>Cash Collections</h4>'+table(c,[["collected_at","Date"],["booking_id","Booking"],["customer_user_id","Customer"],["partner_name","Partner"],["amount","Amount"],["collection_stage","Stage"],["status","Status"]].map(([key,label])=>({key,label})))+
+ '<div id="cashVerifyActions">'+c.filter(x=>["reported","customer_confirmed"].includes(x.status)).map(x=>'<article data-cash="'+esc(x.id)+'" class="admin-kpi" style="margin:8px 0"><b>'+esc(x.booking_id)+' · '+esc(x.amount)+'</b><p class="admin-muted">'+esc(x.partner_name)+' · '+esc(x.status)+'</p><input data-reason minlength="5" placeholder="Verification reason"><button type="button" data-verify>Verify collection</button></article>').join("")+'</div>'+
+ '<h4>TaskBuddy Cash Obligations</h4>'+table(o,[["created_at","Created"],["booking_id","Booking"],["partner_name","Partner"],["obligation_type","Type"],["amount","Original amount"],["outstanding","Outstanding"],["status","Status"]].map(([key,label])=>({key,label})))+
+ '<h4>Cash Refills</h4>'+table(r,[["submitted_at","Submitted"],["partner_name","Partner"],["amount","Amount"],["refill_method","Method"],["status","Status"],["gateway_payment_id","Gateway payment"],["verified_at","Verified"],["rejection_reason","Reason"]].map(([key,label])=>({key,label})))+
+ '<h4>Cash Settlements</h4>'+table(s,[["settled_at","Settled"],["partner_name","Partner"],["obligation_id","Obligation"],["amount","Amount"],["settlement_method","Method"],["status","Status"]].map(([key,label])=>({key,label})))+'<p class="admin-muted">Latest 1,000 records per register are shown here. Historical export/pagination remains a required follow-up before financial reconciliation.</p>';
+ $("cashLimitForm").addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(e.currentTarget),amount=Number(fd.get("limit")),reason=String(fd.get("reason")||"").trim(),button=e.submitter;if(!Number.isFinite(amount)||amount<0||Math.round(amount*100)!==amount*100||reason.length<5){moduleStatus.textContent="Enter a valid limit and reason.";return;}button.disabled=true;try{const {data,error}=await supabase.rpc("taskbuddy_admin_set_partner_cash_limit",{p_partner_user_id:String(fd.get("partner")),p_cash_limit_paise:Math.round(amount*100),p_reason:reason});if(error)throw error;if(!data?.success)throw new Error("Cash Limit update not confirmed.");moduleStatus.textContent="Cash Limit saved and audited.";await loadCashManagement();}catch(err){moduleStatus.textContent=err.message;button.disabled=false;}});
+ content.querySelectorAll("[data-cash]").forEach(card=>card.querySelector("[data-verify]").addEventListener("click",async e=>{const reason=card.querySelector("[data-reason]").value.trim(),button=e.currentTarget;if(reason.length<5){moduleStatus.textContent="Verification reason is required.";return;}button.disabled=true;try{const {data,error}=await supabase.rpc("taskbuddy_admin_verify_cash_collection",{p_collection_id:card.dataset.cash,p_reason:reason});if(error)throw error;if(!data?.success)throw new Error("Verification not confirmed.");moduleStatus.textContent="Cash collection verified and obligation posted.";await loadCashManagement();}catch(err){moduleStatus.textContent=err.message;button.disabled=false;}}));
+ moduleStatus.textContent="Central Cash Management loaded: "+l.length+" limits, "+c.length+" collections, "+o.length+" obligations, "+r.length+" refills, "+s.length+" settlements.";
 }
 async function loadReports(){
  moduleStatus.textContent="Calculating operational reports from the secure backend…";
@@ -645,6 +677,7 @@ async function loadModule(name){
   if(name==="partners")return await loadPartnersAdmin();
   if(name==="bookings")return await loadBookingsAdmin();
   if(name==="finance")return await loadFinance();
+   if(name==="cash-management")return await loadCashManagement();
   if(name==="reports")return await loadReports();
   if(name==="approvals")return await loadApprovals();
   if(name==="kyc")return await loadPartnerKyc();
