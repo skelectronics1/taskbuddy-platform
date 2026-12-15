@@ -315,7 +315,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     import { validateCustomerBooking } from "./modules/booking/booking-validation.js";
     import { createOtpRequestId, createPhoneOtpClient } from "./modules/auth/otp-client.js";
     import { getCustomerBookingStartOtp } from "./modules/booking/booking-start-otp.js";
-    import { startBookingLiveLocation } from "./modules/location/booking-live-location.js";
+    import { startBookingLiveLocation, withdrawBookingLiveLocation } from "./modules/location/booking-live-location.js";
     import { mountTaskBuddyMapPicker, mountTaskBuddyTrackingMap } from "./modules/location/taskbuddy-native-map.js";
     import { mountTaskBuddySound, playTaskBuddyCue } from "./modules/experience/taskbuddy-sound.js";
 
@@ -857,8 +857,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             const tracking=document.createElement("div");tracking.className="notice";tracking.style.marginTop="10px";
             const heading=document.createElement("strong");heading.textContent="Mutual live location";
             const explanation=document.createElement("small");explanation.textContent="Live location is covered by the TaskBuddy Terms and limited to this active booking. Both you and your assigned Partner must choose Share live location and grant Android location permission. Sharing runs while the app is open, can be stopped at any time, and ends when the booking completes, is cancelled or the Partner is reassigned. ETA is shown only when verified route data is available; TaskBuddy will not guess it.";
-            const action=document.createElement("button");action.type="button";action.textContent=customerLocationTrackers.has(row.id)?"Refresh live sharing":"Share live location";
+            const action=document.createElement("button");action.type="button";action.textContent=customerLocationTrackers.has(row.id)?"Stop live sharing":"Share live location";
+            const withdrawAction=document.createElement("button");withdrawAction.type="button";withdrawAction.className="secondary";withdrawAction.textContent="Withdraw sharing request";withdrawAction.hidden=true;
             const statusLine=document.createElement("small");statusLine.setAttribute("role","status");statusLine.textContent="Not started.";
+            withdrawAction.addEventListener("click",async()=>{withdrawAction.disabled=true;try{await withdrawBookingLiveLocation({supabase,bookingId:row.id});withdrawAction.hidden=true;action.textContent="Share live location";statusLine.textContent="Sharing request withdrawn. Both participants must choose Share live location again before tracking starts.";}catch(error){statusLine.textContent=error.message||"Could not withdraw the sharing request.";}finally{withdrawAction.disabled=false;}});
             const locations=document.createElement("div");
             const mapToggle=document.createElement("button");mapToggle.type="button";mapToggle.className="secondary";mapToggle.textContent="Show live map";
             const mapPanel=document.createElement("div");mapPanel.className="tb-customer-map-panel";mapPanel.hidden=true;
@@ -877,17 +879,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
               }catch(error){statusLine.textContent=(error.message||"Live map is unavailable.")+" You can still open the latest shared point in Google Maps.";mapPanel.hidden=true;}
             });
             action.addEventListener("click",async()=>{action.disabled=true;try{
-              const existing=customerLocationTrackers.get(row.id);if(existing){await existing.stop();customerLocationTrackers.delete(row.id);action.textContent="Share live location";statusLine.textContent="";return;}
+              const existing=customerLocationTrackers.get(row.id);if(existing){await existing.stop();customerLocationTrackers.delete(row.id);action.textContent="Share live location";withdrawAction.hidden=true;statusLine.textContent="Sharing stopped. Both participants must choose again to restart.";return;}
               const controller=await startBookingLiveLocation({supabase,bookingId:row.id,onStatus:m=>statusLine.textContent=m,onUpdate:list=>{
                 customerLocationPoints.set(row.id,list);
                 const liveMap=customerTrackingMaps.get(row.id);if(liveMap)void liveMap.update(list).catch(error=>{statusLine.textContent=error.message||"Live map refresh failed.";});
                 locations.replaceChildren();
                 for(const point of list){const line=document.createElement("div");line.className="hint";const label=document.createElement("span");label.textContent=(point.participant_role==="partner"?"Partner":"You")+" · updated "+new Date(point.recorded_at).toLocaleTimeString();const map=document.createElement("a");map.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(point.latitude+","+point.longitude);map.target="_blank";map.rel="noopener noreferrer";map.textContent="View latest location";line.append(label," · ",map);locations.append(line);}
               }});
-              if(controller.active){customerLocationTrackers.set(row.id,controller);action.textContent="Stop live sharing";}
-              else action.textContent="Consent saved · Retry after Partner consents";
+              if(controller.active){customerLocationTrackers.set(row.id,controller);action.textContent="Stop live sharing";withdrawAction.hidden=true;}
+              else {action.textContent="Check & start sharing";withdrawAction.hidden=false;}
             }catch(e){statusLine.textContent=e.message||"Could not start location sharing.";}finally{action.disabled=false;}});
-            tracking.append(heading,document.createElement("br"),explanation,action,statusLine,mapToggle,mapPanel,locations);item.appendChild(tracking);
+            tracking.append(heading,document.createElement("br"),explanation,action,withdrawAction,statusLine,mapToggle,mapPanel,locations);item.appendChild(tracking);
           }
           if(["partner_en_route","in_progress","awaiting_customer_approval"].includes(row.booking_status)){
             const live=document.createElement("div");live.className="tb-live-route";live.innerHTML='<span class="tb-route-node">⌂</span><span class="tb-route-label">You</span><span class="tb-route-node">●</span><span class="tb-route-label">Partner status: '+String(row.booking_status).replaceAll("_"," ")+'</span>';
