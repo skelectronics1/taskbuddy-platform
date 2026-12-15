@@ -64,6 +64,16 @@ comment on column public.customer_profiles.gender is
 comment on table public.customer_addresses is
   'Optional saved Customer service addresses. Booking-time address snapshots remain authoritative for each booking.';
 
+
+alter table public.taskbuddy_phone_otp_challenges
+  drop constraint if exists taskbuddy_phone_otp_challenges_purpose_check;
+alter table public.taskbuddy_phone_otp_challenges
+  add constraint taskbuddy_phone_otp_challenges_purpose_check
+  check (purpose in (
+    'customer_signup','partner_signup','customer_login','partner_login',
+    'customer_mobile_change_old','customer_mobile_change_new'
+  ));
+
 create or replace function public.create_taskbuddy_phone_otp_challenge(
   p_phone text,
   p_purpose text,
