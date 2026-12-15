@@ -31,7 +31,7 @@ create table if not exists public.customer_account_deletion_requests (
   completed_at timestamptz
 );
 
-do $
+do $$
 begin
   if not exists (
     select 1 from pg_constraint
@@ -42,7 +42,7 @@ begin
       add constraint customer_account_deletion_reason_length_check
       check (char_length(reason)<=1000) not valid;
   end if;
-end $;
+end $$;
 
 create unique index if not exists customer_account_deletion_one_open_request_idx
   on public.customer_account_deletion_requests(customer_user_id)
