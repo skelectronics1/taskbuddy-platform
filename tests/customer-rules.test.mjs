@@ -8,6 +8,9 @@ const profileSource = read("apps/customer/modules/profile/customer-workspace.js"
 const profileAndroid = read("apps/customer/www/modules/profile/customer-workspace.js");
 const customerSource = read("apps/customer/index.html");
 const customerAndroid = read("apps/customer/www/index.html");
+const partnerSource = read("apps/partner/index.html");
+const partnerAndroid = read("apps/partner/www/index.html");
+const partnerOffersFunction = read("supabase/functions/taskbuddy-partner-offers/index.ts");
 const otpFunction = read("supabase/functions/taskbuddy-phone-otp/index.ts");
 const accountFunction = read("supabase/functions/taskbuddy-create-app-account/index.ts");
 
@@ -82,6 +85,15 @@ test("Customer deletion is a review request, never an immediate Auth user deleti
   assert.match(migration, /status='pending'/);
   assert.doesNotMatch(profileSource, /auth\.admin\.deleteUser/);
   assert.match(profileSource, /Your account remains active until the request is reviewed and completed/);
+});
+
+test("Internal booking number is not shown or sent to Customer or Partner offer screens", () => {
+  assert.doesNotMatch(customerSource, /booking_number/);
+  assert.doesNotMatch(profileSource, /booking_number/);
+  assert.doesNotMatch(partnerSource, /booking_number/);
+  assert.doesNotMatch(partnerOffersFunction, /booking_number/);
+  assert.match(partnerOffersFunction, /return \{offer_id:o\.id,service_name:/);
+  assert.equal(partnerSource, partnerAndroid);
 });
 
 test("Customer email verification messages do not expose an obsolete password-reset path", () => {
