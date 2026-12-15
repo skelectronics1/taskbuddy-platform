@@ -102,3 +102,13 @@ These entries were recovered from prior conversation summaries, not from a compl
 - Rules 171 and 172 are recorded as previously reported Final in a prior conversation summary, but their verbatim original wording and approval evidence are not archived in this repository. Treat the recovered summary as a bounded record, not permission to invent missing details.
 - Rule 174 remains Pending because only its title was recovered.
 - This recovery update does not change any existing Pending or Future status and does not activate services, offers, payment providers, OTP, Partner onboarding or production features.
+
+
+## Google Maps implementation record (2026-12-16; partial, not release-approved)
+
+- Scope is limited to the Original Customer app (`com.taskbuddy.customer`) and Original Partner app (`com.taskbuddy.partner`). Founder/Admin (`com.taskbuddy.admin`) and all Staging apps/branches are excluded.
+- Customer: existing opt-in GPS capture is retained; a Google Maps handoff opens either the captured coordinates or the entered address for visual verification. Existing booking creation stores captured latitude/longitude and source in the booking address snapshot.
+- Partner: assigned-booking cards can open Google Maps navigation using saved booking coordinates when present, otherwise the assigned address. Unassigned offers continue to withhold the exact address.
+- Change is isolated on `feature/original-apps-google-maps`; review PR: https://github.com/skelectronics1/taskbuddy-platform/pull/40 . No merge, production DB migration, key/secret configuration, APK release or deployment was performed.
+- **Not complete:** native in-app Maps SDK map/pin/search/reverse geocoding and Rule 198 mutual live location tracking. A Google Maps route handoff is not live tracking. Device verification, build validation, and release key restrictions remain required. Do not mark Rule 198 implemented based on this partial handoff.
+- This is an implementation record, not a new approved business rule or production activation. Preserve Rule 198 Final status and its existing consent/access/lifecycle requirements.
