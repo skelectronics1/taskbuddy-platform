@@ -3,14 +3,14 @@
   "releaseChannel": "testing",
   "backend": {
     "provider": "Supabase",
-    "projectRef": "pmfsdxdtaeoahibvcqnx"
+    "projectRef": "ikiwbynlobyyquiwwymp"
   },
   "apps": {
     "customer": {
-      "version": "0.1.24",
-      "versionCode": 25,
+      "version": "0.1.25",
+      "versionCode": 26,
       "platform": "Android",
-      "releaseNotes": "Customer v0.1.24: OTA auto-apply disabled to prevent stale bundle rollback; native APK is authoritative."
+      "releaseNotes": "Customer v0.1.25 staging: Section A profile, structured addresses, dual-OTP mobile change and booking history. Isolated Supabase staging backend; test OTP 246810 for 9999999999 and 8888888888 only."
     },
     "partner": {
       "version": "0.1.27",
