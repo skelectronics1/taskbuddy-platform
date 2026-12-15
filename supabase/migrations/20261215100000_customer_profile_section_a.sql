@@ -119,4 +119,20 @@ begin
 end;
 $function$;
 
+
+-- PostgreSQL combines permissive policies with OR. The phone-verification
+-- requirements must be restrictive so they AND with the own-profile policies.
+drop policy if exists "Verified phone required to create customer profile" on public.customer_profiles;
+create policy "Verified phone required to create customer profile"
+  on public.customer_profiles as restrictive
+  for insert to authenticated
+  with check (private.customer_has_verified_phone());
+
+drop policy if exists "Verified phone required to update customer profile" on public.customer_profiles;
+create policy "Verified phone required to update customer profile"
+  on public.customer_profiles as restrictive
+  for update to authenticated
+  using (private.customer_has_verified_phone())
+  with check (private.customer_has_verified_phone());
+
 commit;
