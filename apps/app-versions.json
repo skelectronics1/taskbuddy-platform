@@ -13,10 +13,10 @@
       "releaseNotes": "Customer v0.1.26 staging: ten-section Settings, saved language preference, notification preferences/inbox, privacy permission status, safe account deletion request, draggable location map/search, paginated booking history, booking activity details and printable booking/payment summaries. Isolated Supabase staging backend; OTP test code 246810 only for staging test numbers."
     },
     "partner": {
-      "version": "0.1.27",
-      "versionCode": 28,
+      "version": "0.1.28",
+      "versionCode": 29,
       "platform": "Android",
-      "releaseNotes": "Partner v0.1.27: OTA auto-apply disabled to prevent stale bundle rollback; native APK is authoritative."
+      "releaseNotes": "Partner v0.1.28 staging: hides internal booking number from Partner offer and assigned-job UI and removes it from Partner offer payload. Isolated Supabase staging backend."
     },
     "founderAdmin": {
       "version": "0.2.25",
