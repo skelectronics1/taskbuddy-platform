@@ -97,6 +97,9 @@ begin
   if has_column_privilege('authenticated','public.taskbuddy_notifications','title','UPDATE') then raise exception 'Customers must not edit notification content'; end if;
   if has_table_privilege('anon','public.taskbuddy_notifications','SELECT') then raise exception 'Anonymous users must not read notifications'; end if;
   if has_table_privilege('anon','public.customer_account_deletion_requests','INSERT') then raise exception 'Anonymous users must not submit deletion requests'; end if;
+  if not exists (select 1 from pg_trigger where tgname='taskbuddy_customer_booking_notifications' and not tgisinternal) then raise exception 'Customer booking notification trigger missing'; end if;
+  if not exists (select 1 from pg_trigger where tgname='taskbuddy_customer_payment_notifications' and not tgisinternal) then raise exception 'Customer payment notification trigger missing'; end if;
+  if not exists (select 1 from pg_trigger where tgname='taskbuddy_customer_support_reply_notifications' and not tgisinternal) then raise exception 'Customer support reply notification trigger missing'; end if;
   if has_column_privilege('authenticated','public.taskbuddy_notifications','title','UPDATE') then raise exception 'Customers must not edit notification content'; end if;
 end $$;
 
