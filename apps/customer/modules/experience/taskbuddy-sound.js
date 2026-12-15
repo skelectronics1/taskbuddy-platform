@@ -1,0 +1,45 @@
+const STORAGE_KEY="taskbuddy_sound_enabled_v1";
+const patterns=[
+ [/booking.*(placed|submitted|confirmed)|request.*submitted/i,[523.25,659.25,783.99]],
+ [/match|partner.*assign/i,[587.33,739.99]],
+ [/route|en route|on the way|arrived/i,[440,554.37,659.25]],
+ [/work.*(start|started)|started.*work/i,[493.88,587.33]],
+ [/payment.*(success|paid)|paid.*success/i,[523.25,659.25,1046.5]],
+ [/complete|completed|invoice|receipt|success/i,[659.25,783.99,987.77]]
+];
+let context=null,enabled=true,unlocked=false;
+function readPreference(){try{return localStorage.getItem(STORAGE_KEY)!=="off";}catch{return true;}}
+function persist(){try{localStorage.setItem(STORAGE_KEY,enabled?"on":"off");}catch{}}
+function unlock(){if(unlocked)return;unlocked=true;try{context??=new (window.AudioContext||window.webkitAudioContext)();if(context.state==="suspended")context.resume();}catch{}}
+function play(frequencies){
+ if(!enabled||!unlocked)return;
+ try{
+  context??=new (window.AudioContext||window.webkitAudioContext)();
+  if(context.state==="suspended")context.resume();
+  const now=context.currentTime;
+  frequencies.forEach((frequency,index)=>{
+   const start=now+index*.105,osc=context.createOscillator(),gain=context.createGain();
+   osc.type="sine";osc.frequency.setValueAtTime(frequency,start);
+   gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.055,start+.025);gain.gain.exponentialRampToValueAtTime(.0001,start+.19);
+   osc.connect(gain);gain.connect(context.destination);osc.start(start);osc.stop(start+.205);
+  });
+ }catch{}
+}
+export function playTaskBuddyCue(message){
+ if(!enabled||!unlocked||typeof message!=="string")return;
+ const match=patterns.find(([pattern])=>pattern.test(message));
+ if(match)play(match[1]);
+}
+export function mountTaskBuddySound({appId="app"}={}){
+ enabled=readPreference();
+ const button=document.createElement("button");
+ button.type="button";button.id="taskbuddy-sound-toggle";button.setAttribute("aria-pressed",String(enabled));
+ button.setAttribute("aria-label","TaskBuddy sound effects");
+ Object.assign(button.style,{position:"fixed",right:"14px",bottom:"86px",zIndex:"9999",border:"1px solid #78b9dc",borderRadius:"999px",padding:"9px 13px",background:"#092b43",color:"#fff",font:"600 12px system-ui",boxShadow:"0 5px 18px #00182766"});
+ const refresh=()=>{button.textContent=enabled?"♪ Sound on":"♪ Sound off";button.setAttribute("aria-pressed",String(enabled));};
+ button.addEventListener("click",()=>{unlock();enabled=!enabled;persist();refresh();if(enabled)play([523.25,659.25]);});
+ document.addEventListener("pointerdown",unlock,{once:true,passive:true});
+ document.addEventListener("keydown",unlock,{once:true});
+ document.body.appendChild(button);refresh();
+ return {appId,refresh};
+}
