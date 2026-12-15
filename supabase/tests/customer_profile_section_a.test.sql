@@ -44,6 +44,13 @@ begin
   if not (select relrowsecurity from pg_class where oid='public.customer_profiles'::regclass) then raise exception 'customer_profiles RLS is disabled'; end if;
   if not (select relrowsecurity from pg_class where oid='public.customer_addresses'::regclass) then raise exception 'customer_addresses RLS is disabled'; end if;
   if not exists (
+    select 1 from pg_constraint
+    where conrelid='public.taskbuddy_phone_otp_challenges'::regclass
+      and conname='taskbuddy_phone_otp_challenges_purpose_check'
+      and pg_get_constraintdef(oid) like '%customer_mobile_change_old%'
+      and pg_get_constraintdef(oid) like '%customer_mobile_change_new%'
+  ) then raise exception 'OTP purpose constraint does not allow both Customer mobile-change stages'; end if;
+  if not exists (
     select 1 from pg_policies
     where schemaname='public' and tablename='customer_profiles'
       and policyname='Verified phone required to create customer profile'
