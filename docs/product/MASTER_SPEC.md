@@ -170,3 +170,10 @@ A feature is not complete merely because a screen exists. Completion requires:
 - Live participant location remains foreground-only, booking-scoped and subject to OS permission and current in-app mutual consent. No covert background tracking. Terms acceptance cannot replace Android OS permission.
 - Native map functionality remains unverified until the Owner configures the repository secret and real-device tests pass. Routing/ETA, Places/reverse geocoding, customer-side live marker rendering, background service, full 3D assets, full event-driven sound library and complete payment/receipt flow remain implementation gaps.
 - Production migration/deployment, PR merge, APK release and production deployment require separate explicit approval.
+
+## 14.1 Customer/Partner map UI and motion implementation increment
+
+- Customer booking tracking and Partner booking tracking now each have a native live map panel for latest shared participant markers. Customer destination selection remains a separate draggable booking pin.
+- Map panels respect the existing `maps_provider` feature control. Map-ready timeout and native map lifecycle cleanup are implemented in the adapter.
+- Subtle dimensional progress/route motion is added with reduced-motion support. Native map tilt is set to 45 degrees where supported.
+- ETA is intentionally not fabricated: it remains unavailable until verified routing/ETA data is integrated. Places, reverse geocoding, Directions/ETA, terms-based tracking acceptance, background tracking, complete sound library and end-to-end payment flow remain outstanding.
