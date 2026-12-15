@@ -4,6 +4,7 @@ on:
     paths:
       - 'supabase/migrations/*customer_profile_section_a.sql'
       - 'supabase/migrations/*customer_settings_and_deletion.sql'
+      - 'supabase/migrations/*customer_notification_column_grants.sql'
       - 'supabase/tests/customer_profile_section_a.test.sql'
       - 'supabase/tests/fixtures/customer_profile_section_a_fixture.sql'
       - '.github/workflows/customer-profile-section-a.yml'
@@ -42,6 +43,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -U postgres -d taskbuddy_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261215130000_customer_settings_and_deletion.sql
+      - name: Apply Customer notification grants migration to disposable PostgreSQL
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d taskbuddy_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261215133000_customer_notification_column_grants.sql
       - name: Run Section A database assertions
         env:
           PGPASSWORD: postgres
