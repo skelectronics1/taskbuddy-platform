@@ -119,6 +119,8 @@ test("All staging Android apps use the isolated Supabase OTA endpoint and disabl
     const config = read("apps/"+app+"/capacitor.config.ts");
     assert.match(config, /ikiwbynlobyyquiwwymp\.supabase\.co/);
     assert.match(config, /autoUpdate: 'none'/);
+    assert.match(config, /appId: 'com\.taskbuddy\.(customer|partner|admin)\.staging'/);
+    assert.match(config, /appName: .*Staging/);
     assert.doesNotMatch(config, /pmfsdxdtaeoahibvcqnx/);
   }
 });
