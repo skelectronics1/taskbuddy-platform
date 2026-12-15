@@ -78,3 +78,10 @@ All apps use the same release number unless a platform-specific release is recor
 - Customer now plays the booking-placed cue only after the booking insert succeeds; matching/assignment, en-route, work-start, completion and recognized paid/advance-paid state transitions are mapped to sound cues when a prior state exists in the active app session.
 - Partner maps en-route, work-start and completed status transitions to corresponding cues. The existing 4-second same-message deduplication remains active.
 - This is partial event-driven wiring. Payment success still depends on the booking row's verified payment_status transition, and the current sandbox payment UI is not proof of a production gateway/webhook. Assignment events loaded on first app launch do not replay historical cues. All other event-specific sounds and native Android notification channels remain pending.
+
+
+## 2026-12-16 — Partner incoming-order sound
+- Added a distinct, warm major-key Partner new-offer alert phrase with a clearer, higher-presence envelope and one controlled repeat.
+- New offer IDs are detected on live offer refresh/Realtime-triggered refresh; first-load and already-visible offers stay silent, preventing historical/repeated alerts.
+- The Partner sound toggle remains available and now previews the Partner order tone when sound is enabled.
+- Sound remains subject to Android/device media and notification volume; the app does not force system volume. Background/terminated-app push sound remains gated on the separate FCM delivery foundation and device validation.
