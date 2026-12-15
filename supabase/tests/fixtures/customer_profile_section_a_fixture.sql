@@ -13,6 +13,8 @@ create table public.customer_profiles(
   first_name text not null,
   last_name text not null,
   date_of_birth date not null,
+  gender text,
+  constraint customer_profiles_gender_check check (gender is null or gender in ('male','female','other','prefer_not_to_say')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -27,6 +29,7 @@ create table public.customer_addresses(
   postal_code text not null default '',
   latitude double precision,
   longitude double precision,
+  constraint customer_addresses_check check ((latitude is null and longitude is null) or (latitude between -90 and 90 and longitude between -180 and 180)),
   is_default boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
