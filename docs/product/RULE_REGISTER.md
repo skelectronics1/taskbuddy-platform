@@ -199,13 +199,13 @@ This register tracks implementation state against approved rules; a passing sour
 
 | ID | Work item | Status | Evidence / remaining acceptance gates |
 |---|---|---|---|
-| TB-WIP-01 | Customer/Partner native map panels, draggable Customer destination pin and shared-location markers | IN PROGRESS | NativeMap v9 readiness bug fixed in shared/Customer/Partner adapters; Doctor regression guard passed on 2f850fb. Maps secret is non-empty in CI and manifest configuration passes. Await final APK CI and real Android map-tile/pin/live-marker QA. Places, reverse geocoding and verified Routes/ETA remain pending. |
+| TB-WIP-01 | Customer/Partner native map panels, draggable Customer destination pin and shared-location markers | IN PROGRESS | NativeMap v9 readiness fix and Doctor regression guard passed. Customer/Partner Staging APK workflow now uses separate package IDs, Staging Supabase URL/key and pre-build Production-URL isolation checks; latest Staging run is pending. Production-backend debug APK job is skipped on this feature branch. Real-device map tiles/pin/live markers, Places, reverse geocoding and verified Routes/ETA remain pending. |
 | TB-WIP-02 | Partner new-offer foreground sound | IN PROGRESS | Source implementation and live offer-ID trigger exist. Real-device audibility/volume QA remains; background/terminated delivery depends on FCM. |
 | TB-WIP-03 | Security workflow source/www synchronization | DONE | Root cause TB-BUILD-20261216-001 corrected. Security run 49641712962: source/www synchronization, TaskBuddy Doctor (0 failures) and npm audit passed on commit 2f850fb. |
-| TB-WIP-04 | CodeQL high-severity findings on PR #40 | IN PROGRESS | File-system race-condition fix committed as 1f9976a; CodeQL analysis on 2f850fb was still running when this register was updated. Confirm alert closure/state after analysis completes. |
-| TB-WIP-05 | Terms-based in-app tracking agreement | PENDING | Review the approved terms-consent direction and design auditable terms-version acceptance; OS location permission remains independently required. No production migration/deployment. |
+| TB-WIP-04 | CodeQL high-severity findings on PR #40 | IN PROGRESS | File-system race-condition fix committed as 1f9976a; CodeQL analysis on latest commit 9bb0e1d is running. Confirm alert closure/state after analysis completes. |
+| TB-WIP-05 | Rule 198 Terms/Privacy live-location disclosure | IN PROGRESS | Terms and Privacy drafts version 2026-12-16 now disclose active-booking-only sharing, both participants' inline Share live location action, Android OS permission, stop/withdraw, reassignment cleanup and foreground-only operation. No separate popup. Legal review remains required before public launch. |
 | TB-WIP-06 | Background/terminated-app Partner order notifications | PENDING | Complete native FCM workflow, notification channel/sound configuration and Android device QA. |
-| TB-WIP-07 | Live location background service, Routes/ETA and end-to-end map experience | PENDING | Verify package/plugin compatibility, privacy/permission model, battery behavior, real route data and device tests. |
+| TB-WIP-07 | Live location background service, Routes/ETA and end-to-end map experience | PENDING | Current tracking is foreground-only. Background service/visible notification/battery behavior, Places/reverse geocoding, verified Routes/ETA and real-device E2E remain pending. No background tracking is active. |
 
 **Current implementation sequence:** finish the already-started PR #40 Maps/live-location/3D/sound increment and its CI/security/device acceptance first. After it is verified, take the next approved rule/work item from the Master Rule Book one at a time, update this register and the corresponding role rulebook/traceability records, and only then move to the next item. Pending/Proposed rules remain non-final and are not silently activated.
 
@@ -216,3 +216,10 @@ This register tracks implementation state against approved rules; a passing sour
 - **Fix:** Shared, Customer and Partner adapters now await `NativeMap.create(options)` directly; the unsupported second callback was removed.
 - **Regression guard:** TaskBuddy Doctor asserts the v9 readiness contract and all three adapter copies remain byte-identical.
 - **Evidence:** Security dependency-audit/Doctor job 49641712962 passed; Doctor emitted the NativeMap readiness guard PASS and reported 0 failures on commit 2f850fb. CodeQL and Android APK build were still in progress at update time; device/provider acceptance remains pending.
+
+
+## Live-location authorization and withdrawal correction (2026-12-16)
+
+- **Root causes:** TB-SEC-20261216-001 (mutable user_metadata role claim) and TB-LOC-20261216-001 (pending consent could not be withdrawn).
+- **Fixes:** Edge Function role now comes only from trusted app_metadata; a pending participant can withdraw and clear both consent timestamps; the other participant must re-consent. A participant-stopped session can restart only after both parties start again.
+- **Regression evidence:** TaskBuddy Doctor checks app_metadata authorization, withdraw action, shared/Customer/Partner helper parity and both app UI controls. Doctor passed on commit 9bb0e1d. Staging deployment and device acceptance remain pending.
