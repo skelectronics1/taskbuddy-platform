@@ -53,7 +53,6 @@ for (const path of app.expectedFiles) {
   if (path === "admin.js" && (!content.includes(stagingUrl) || !content.includes(stagingKey))) throw new Error("Admin Supabase client was not isolated.");
 }
 if (urlCount < 2 || keyCount < 1) throw new Error("Expected Production Supabase URL/key markers were not found; refusing an incomplete Staging transform.");
-if (files.some(async path => (await readFile(path, "utf8")).includes(productionUrl))) throw new Error("Production Supabase URL remains in app assets.");
 for (const path of files) {
   const content = await readFile(path, "utf8");
   if (content.includes(productionUrl)) throw new Error("Production Supabase URL remains in " + path);
