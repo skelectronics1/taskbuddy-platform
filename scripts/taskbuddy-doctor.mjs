@@ -24,6 +24,18 @@ if (nativeMapAdapter.includes("return await NativeMap.create(options);") &&
     ["customer","partner"].every(app => read(`apps/${app}/modules/location/taskbuddy-native-map.js`) === nativeMapAdapter)) {
   ok("NativeMap v9 readiness awaits create(options) and Customer/Partner adapters match the shared implementation");
 } else fail("NativeMap v9 readiness contract or Customer/Partner adapter parity is broken");
+const liveLocationFunction = read("supabase/functions/taskbuddy-booking-live-location/index.ts");
+const customerLocation = read("apps/customer/modules/location/booking-live-location.js");
+const partnerLocation = read("apps/partner/modules/location/booking-live-location.js");
+if (liveLocationFunction.includes("user.user_metadata?.taskbuddy_app") ||
+    !liveLocationFunction.includes('const role=String(user.app_metadata?.taskbuddy_role??"");') ||
+    !liveLocationFunction.includes('if(action==="withdraw")') ||
+    !customerLocation.includes("export async function withdrawBookingLiveLocation") ||
+    !partnerLocation.includes("export async function withdrawBookingLiveLocation")) {
+  fail("Live-location authorization must use trusted app_metadata and support pending consent withdrawal");
+} else {
+  ok("Live-location authorization uses trusted app_metadata and pending consent can be withdrawn");
+}
 const mapWorkflow = read(".github/workflows/android-debug-build.yml");
 if (mapWorkflow.includes("TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY") && mapWorkflow.includes("scripts/configure-android-maps.mjs")) ok("Android Maps API key is injected from GitHub Actions secret, not source");
 else fail("Android Maps secret-backed manifest setup is missing");
