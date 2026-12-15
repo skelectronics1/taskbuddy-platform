@@ -59,3 +59,6 @@ verify_jwt = false
 
 [functions.taskbuddy-scanner-control]
 verify_jwt = true
+
+[functions.taskbuddy-customer-mobile-change]
+verify_jwt = true
