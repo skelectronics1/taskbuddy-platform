@@ -56,3 +56,13 @@ create table public.bookings(
 );
 alter table public.customer_profiles enable row level security;
 alter table public.customer_addresses enable row level security;
+
+create policy "Customers can create their own profile"
+  on public.customer_profiles for insert to authenticated with check (true);
+create policy "Customers can update their own profile"
+  on public.customer_profiles for update to authenticated using (true) with check (true);
+create policy "Verified phone required to create customer profile"
+  on public.customer_profiles for insert to authenticated with check (true);
+create policy "Verified phone required to update customer profile"
+  on public.customer_profiles for update to authenticated using (true) with check (true);
+
