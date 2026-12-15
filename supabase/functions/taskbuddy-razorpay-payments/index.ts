@@ -268,16 +268,18 @@ async function createBookingQr(req:Request,body:any){
   metadata:{purpose:"booking_balance",environment:MODE,expiry_seconds:300}
  })});
  const session=local?.[0];if(!session?.id)throw new Error("TaskBuddy could not create the QR session.");
+ const closeBy=Math.floor(new Date(session.created_at||Date.now()).getTime()/1000)+300;
+ const expiresAt=new Date(closeBy*1000).toISOString();
  try{
   const qr=await razorpay("/payments/qr_codes",{method:"POST",body:JSON.stringify({
    type:"upi",name:"TaskBuddy Booking #"+booking.booking_number,usage:"single_use",
    fixed_amount:true,payment_amount:due,description:"TaskBuddy booking balance #"+booking.booking_number,
-   close_by:Math.floor(Date.now()/1000)+300,
+   close_by:closeBy,
    notes:{taskbuddy_qr_session_id:session.id,taskbuddy_booking_id:bookingId,taskbuddy_customer_id:booking.customer_user_id,taskbuddy_environment:MODE}
   })});
   if(!qr?.id||!qr?.image_url)throw new Error("Razorpay QR API did not return a usable one-time QR.");
-  await rest("taskbuddy_payment_qr_sessions?id=eq."+session.id,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({gateway_qr_code_id:qr.id,image_url:qr.image_url,status:"active",expires_at:new Date((qr.close_by||Math.floor(Date.now()/1000)+300)*1000).toISOString()})});
-  return {success:true,session_id:session.id,qr_code_id:qr.id,image_url:qr.image_url,amount:due,currency:"INR",expires_at:expiry,reused:false};
+  await rest("taskbuddy_payment_qr_sessions?id=eq."+session.id,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({gateway_qr_code_id:qr.id,image_url:qr.image_url,status:"active",expires_at:expiresAt})});
+  return {success:true,session_id:session.id,qr_code_id:qr.id,image_url:qr.image_url,amount:due,currency:"INR",expires_at:expiresAt,reused:false};
  }catch(error){
   await rest("taskbuddy_payment_qr_sessions?id=eq."+session.id,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({status:"failed"})});
   throw error;
