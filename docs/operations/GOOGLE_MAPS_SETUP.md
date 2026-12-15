@@ -31,13 +31,13 @@
 
 ## Current blockers
 
-- Native Google Maps SDK rendering and an in-app draggable pin/search/reverse-geocoding experience are not yet implemented; the current change opens Google Maps for verification/navigation.
-- The repository's product specification records the Google Maps API key as blank and Maps/reverse geocoding as not operational.
+- Native Google Maps SDK rendering and the draggable Customer booking-pin panel are now implemented in Customer/Partner branch source. The external Google Maps handoff remains as a fallback. Places autocomplete, reverse geocoding and verified Routes/ETA are not implemented yet; actual native tile rendering still needs real-device verification.
+- GitHub Actions now injects a non-empty `TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY` secret into the Customer/Partner build environment, and the generated Android manifest configuration step passes. Google Cloud API enablement, key restrictions, billing/quotas and real-device tile access have not been verified by this CI result.
 - The repository documentation says native Android projects have not yet been generated. Therefore the final package/application ID and release signing SHA-1 are not yet available for a secure Android key restriction.
 - The Customer map/address UI described in the specification is not evidence that a production Maps SDK integration is complete.
 - Rule 198 foreground mutual live-location consent and updates are implemented in the branch through a booking-scoped authenticated Edge Function and private service-role-only tables. Both participants must consent; only the current Customer and assigned Partner can read/update; updates are rate-limited; points older than five minutes are excluded/cleaned; reassignment clears both consents and points; completion/cancellation ends the session and deletes points.
 - Current tracking is foreground-only while both apps remain visible/open. It deliberately pauses updates while an app is backgrounded; native background service, persistent notification, and Android battery-optimization handling are not implemented. This is not yet production-ready background tracking.
-- The current address/navigation UI uses Google Maps URL handoff. Native in-app Google Maps SDK map, draggable pin, Places autocomplete, reverse geocoding, and live moving markers are not yet implemented. No Maps API key is embedded.
+- The current branch includes native in-app Google Maps panels, a draggable Customer booking pin and live participant marker panels. Places autocomplete, reverse geocoding and Routes/ETA remain incomplete. No Maps API key is embedded in source.
 - Founder/Admin is intentionally excluded from this Maps change.
 - No Google Cloud project, billing status, API enablement, key, quota, or device test has been verified in this change.
 
@@ -73,7 +73,7 @@ Do not ask the Owner to paste API keys into chat. Configure secrets directly in 
 - Customer and Partner use `@capgo/capacitor-native-map` v9, whose compatibility table matches Capacitor 9. The integration is isolated to those two apps.
 - The Customer map picker stores the selected booking destination pin independently from the Customer's current GPS. The Partner live-map panel displays the latest shared participant markers and uses a tilted camera where supported.
 - Android manifest placeholder is configured by `scripts/configure-android-maps.mjs`; the key is read from the environment variable `TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY`. GitHub Actions reads the repository secret of the same name. Do not commit the key or paste it into chat.
-- Owner action required: add repository secret `TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY` containing the existing Android Maps key. Before a release, restrict that key to `com.taskbuddy.customer` and `com.taskbuddy.partner` plus the corresponding signing SHA-1 fingerprints; debug and release signing may differ.
+- The repository secret `TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY` is present in the CI environment and the manifest configuration step passes. Before a release, restrict that key to `com.taskbuddy.customer` and `com.taskbuddy.partner` plus the corresponding signing SHA-1 fingerprints; debug and release signing may differ.
 - If the secret is absent or Maps fails to initialize, the native map panel reports the failure and manual address/external Google Maps navigation remain available. Build success alone does not verify map tiles or Google billing/API enablement.
 - Device QA still required: both package IDs, debug/release signing, map tiles, pin tap/drag, booking destination persistence, partner marker updates, map teardown, GPS-denied path, poor network, battery/performance and privacy checks.
 - Places autocomplete, reverse geocoding, Routes API ETA, background location, Customer-side live map, 3D asset animation and complete booking/payment sound/event wiring remain pending.
@@ -81,7 +81,7 @@ Do not ask the Owner to paste API keys into chat. Configure secrets directly in 
 ## Live map UI update (2026-12-16)
 
 - Customer and Partner each have a live map panel for mutually shared location markers; Customer also has the draggable booking destination pin picker.
-- Both panels read the existing `maps_provider` feature control. Map initialization waits for native map readiness and surfaces a timeout/fallback message.
+- Both panels read the existing `maps_provider` feature control. Map initialization now awaits the plugin v9 `NativeMap.create(options)` Promise. The previous unsupported callback pattern caused a false timeout and was fixed under TB-MAP-20261216-001; a Doctor regression guard checks this API contract and adapter parity.
 - Route ETA is not yet implemented. Do not display a guessed travel time; wait for an approved Routes API integration and verified route result.
 
 
@@ -93,3 +93,10 @@ Do not ask the Owner to paste API keys into chat. Configure secrets directly in 
 - Sound playback requires the Web Audio context to be unlocked by a user gesture and respects the Partner's Sound on/off preference.
 - The app cannot override Android media/notification volume. Real-device audibility must be tested at normal and crowded-environment listening levels without unsafe peak loudness.
 - This foreground/live-app cue does not replace native FCM notification sound while the app is backgrounded or terminated. The separate notification foundation (draft PR #7) still requires its approved native FCM integration, server event dispatch, credentials, and device tests.
+
+
+## NativeMap v9 create-readiness correction (2026-12-16)
+
+- The plugin's v9 `NativeMap.create(options)` method accepts one options object and resolves with the ready map instance. The previous adapter passed an unsupported second callback and awaited a Promise that never resolved, causing map initialization to time out and destroy the map.
+- The shared, Customer and Partner adapters now await `NativeMap.create(options)` directly. TaskBuddy Doctor verifies this contract and exact adapter parity.
+- Security Doctor regression check passed on commit `2f850fbf748a7ff559ef05a3179e2976e630563a`. Android APK build, real map tiles, draggable pin, live markers, key restrictions, Places, reverse geocoding and Routes/ETA remain separate acceptance gates.
