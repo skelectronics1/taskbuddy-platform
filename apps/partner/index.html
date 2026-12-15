@@ -99,6 +99,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @keyframes tbNavEnter{from{opacity:0;transform:translate(-50%,18px)}to{opacity:1;transform:translate(-50%,0)}}
 @media(prefers-reduced-motion:reduce){.tb-bottom-nav{animation:none}.tb-bottom-nav button{transition:none}}
 
+ .tb-partner-map-panel{margin-top:9px;padding:8px;border:1px solid #9bc8e4;border-radius:12px;background:#edf6fb}.tb-partner-map-canvas{width:100%;height:280px;min-height:240px;border-radius:9px;overflow:hidden;background:#dce8f1}
 </style>
 <link rel="icon" type="image/svg+xml" href="./taskbuddy-icon.svg"><link rel="manifest" href="./manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TaskBuddy Partner">
 <style id="taskbuddy-readable-text">
@@ -296,8 +297,11 @@ import { mountTaskBuddyNotifications } from "./notifications.js";
 import { initTaskBuddyOnboarding, showTaskBuddyStatus } from "./onboarding-ui.js";
 import { verifyPartnerBookingStartOtp, getPartnerBookingOtpStatus } from "./modules/booking/booking-start-otp.js";
 import { startBookingLiveLocation } from "./modules/location/booking-live-location.js";
+import { mountTaskBuddyTrackingMap } from "./modules/location/taskbuddy-native-map.js";
 import { mountTaskBuddySound, playTaskBuddyCue } from "./modules/experience/taskbuddy-sound.js";
 const partnerLocationTrackers = new Map();
+const partnerLocationPoints = new Map();
+const partnerTrackingMaps = new Map();
 const supabase = createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG",{
   auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
 });
@@ -851,15 +855,33 @@ async function loadPartnerAssignedBookings(){
    const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent=partnerLocationTrackers.has(bookingId)?"Live sharing active":"Consent & share my live location";
    const status=document.createElement("small");status.setAttribute("role","status");status.textContent="Customer consent is also required.";
    const points=document.createElement("div");
+   const mapToggle=document.createElement("button");mapToggle.type="button";mapToggle.className="secondary";mapToggle.textContent="Show live map";
+   const mapPanel=document.createElement("div");mapPanel.className="tb-partner-map-panel";mapPanel.hidden=true;
+   const mapCanvas=document.createElement("div");mapCanvas.className="tb-partner-map-canvas";mapCanvas.setAttribute("role","application");mapCanvas.setAttribute("aria-label","Live booking location map");
+   mapPanel.appendChild(mapCanvas);
+   mapToggle.addEventListener("click",async()=>{
+    mapPanel.hidden=!mapPanel.hidden;
+    if(mapPanel.hidden)return;
+    try{
+     let mapController=partnerTrackingMaps.get(bookingId);
+     if(!mapController){
+      mapController=await mountTaskBuddyTrackingMap({element:mapCanvas,initialPoints:partnerLocationPoints.get(bookingId)||[],id:"taskbuddy-partner-"+bookingId});
+      partnerTrackingMaps.set(bookingId,mapController);
+     }else await mapController.update(partnerLocationPoints.get(bookingId)||[]);
+     mapToggle.textContent="Hide live map";
+    }catch(error){status.textContent=(error.message||"Live map is unavailable.")+" Use the Google Maps navigation link for the assigned booking address.";mapPanel.hidden=true;}
+   });
    button.addEventListener("click",async()=>{button.disabled=true;try{
     const existing=partnerLocationTrackers.get(bookingId);if(existing){await existing.stop();partnerLocationTrackers.delete(bookingId);button.textContent="Consent & share my live location";status.textContent="";return;}
     const controller=await startBookingLiveLocation({supabase,bookingId,onStatus:m=>status.textContent=m,onUpdate:list=>{
+     partnerLocationPoints.set(bookingId,list);
+     const liveMap=partnerTrackingMaps.get(bookingId);if(liveMap)void liveMap.update(list).catch(error=>{status.textContent=error.message||"Live map refresh failed.";});
      points.replaceChildren();for(const point of list){const line=document.createElement("div");line.className="hint";const label=document.createElement("span");label.textContent=(point.participant_role==="customer"?"Customer":"You")+" · "+new Date(point.recorded_at).toLocaleTimeString();const map=document.createElement("a");map.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(point.latitude+","+point.longitude);map.target="_blank";map.rel="noopener noreferrer";map.textContent="View latest location";line.append(label," · ",map);points.append(line);}
     }});
     if(controller.active){partnerLocationTrackers.set(bookingId,controller);button.textContent="Stop live sharing";}
     else button.textContent="Consent saved · Retry after Customer consents";
    }catch(e){status.textContent=e.message||"Could not start location sharing.";}finally{button.disabled=false;}});
-   share.append(button,status,points);card.appendChild(share);
+   share.append(button,status,mapToggle,mapPanel,points);card.appendChild(share);
   });
   target.querySelectorAll("[data-open-booking-map]").forEach(btn=>btn.addEventListener("click",()=>{
   const destination=btn.dataset.openBookingMap;
