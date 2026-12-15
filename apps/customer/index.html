@@ -787,6 +787,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         const serviceDetailsField=document.getElementById("tbServiceSpecificDetails");
         if(serviceDetailsField)serviceDetailsField.value="";
         selectedLocation=null;
+        if(bookingMapState.marker){bookingMapState.marker.setLatLng([25.5941,85.1376]);if(bookingMapState.map)bookingMapState.map.setView([25.5941,85.1376],12);}
+        $("bookingLocationMap").classList.add("hidden");$("bookingLocationResults").replaceChildren();$("bookingLocationSearch").value="";
         status("Your service request is saved in TaskBuddy. "+dispatchMessage, "ok");
         await syncCustomerNow();
       } catch(error) {
