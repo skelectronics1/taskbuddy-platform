@@ -1,5 +1,4 @@
 const LOCATION_ENDPOINT="taskbuddy-booking-live-location";
-const wait=(ms)=>new Promise(resolve=>setTimeout(resolve,ms));
 async function currentPosition(){
  if(globalThis.Capacitor?.isNativePlatform?.()){
   const {Geolocation}=await import("https://cdn.jsdelivr.net/npm/@capacitor/geolocation@9.0.0/+esm");
@@ -22,10 +21,10 @@ export async function startBookingLiveLocation({supabase,bookingId,onUpdate=()=>
  const consent=await invoke(supabase,{action:"consent",booking_id:bookingId});
  if(!consent.tracking_active){onStatus("Waiting for the other booking participant to give consent. Tracking has not started.");return {active:false,consent:consent.consent,destroy(){},stop:async()=>{}};}
  let closed=false,busy=false;
- const read=async()=>{if(closed)return;try{const result=await invoke(supabase,{action:"read",booking_id:bookingId});onUpdate(result.locations||[]);}catch(e){onStatus(e.message||"Live location refresh unavailable.");}};
+ const read=async()=>{if(closed||document.visibilityState==="hidden")return;try{const result=await invoke(supabase,{action:"read",booking_id:bookingId});onUpdate(result.locations||[]);}catch(e){onStatus(e.message||"Live location refresh unavailable.");}};
  const send=async()=>{if(closed||busy||document.visibilityState==="hidden")return;busy=true;try{const p=await currentPosition();await invoke(supabase,{action:"update",booking_id:bookingId,...p});}catch(e){onStatus(e.message||"Your location could not be shared.");}finally{busy=false;}};
  await send();await read();
- const sendTimer=setInterval(send,15000),readTimer=setInterval(read,10000);
+ const sendTimer=setInterval(send,15000),readTimer=setInterval(read,15000);
  const visibility=()=>{if(document.visibilityState==="visible"){send();read();}};
  document.addEventListener("visibilitychange",visibility);
  return {
