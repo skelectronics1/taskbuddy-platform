@@ -230,7 +230,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             <input id="bookingAddress" maxlength="300" required autocomplete="street-address" placeholder="House / building, street, area, city, PIN code">
             <div class="location-actions">
               <button type="button" class="secondary hidden" id="useCurrentLocation">Use my current location</button>
-              
+              <button type="button" class="secondary" id="openAddressInMaps">View address in Google Maps</button>
             </div>
             <div id="mapStatus" class="map-status" aria-live="polite">Enter your complete service address.</div>
             
@@ -562,6 +562,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         $("mapStatus").textContent="Enter your complete service address.";
       }
     }
+    $("openAddressInMaps").addEventListener("click",()=>{
+      const address=$("bookingAddress").value.trim();
+      if(!address){$("mapStatus").textContent="Enter your complete service address first.";return;}
+      const query=selectedLocation?selectedLocation.lat+","+selectedLocation.lng:address;
+      const url="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(query);
+      window.open(url,"_blank","noopener,noreferrer");
+      $("mapStatus").textContent=selectedLocation?"Opening the selected GPS point in Google Maps.":"Opening the entered address search in Google Maps. Please verify the exact pin before booking.";
+    });
     $("useCurrentLocation").addEventListener("click",async()=>{
       const {data:mapControl,error:mapError}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","maps_provider").maybeSingle();
       if(mapError||mapControl?.enabled!==true){$("mapStatus").textContent="Location services are currently unavailable. Enter your address manually.";return;}
