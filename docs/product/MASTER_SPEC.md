@@ -183,3 +183,8 @@ A feature is not complete merely because a screen exists. Completion requires:
 - Customer now plays the booking-placed cue only after the booking insert succeeds; matching/assignment, en-route, work-start, completion and recognized paid/advance-paid state transitions are mapped to sound cues when a prior state exists in the active app session.
 - Partner maps en-route, work-start and completed status transitions to corresponding cues. The existing 4-second same-message deduplication remains active.
 - This is partial event-driven wiring. Payment success still depends on the booking row's verified payment_status transition, and the current sandbox payment UI is not proof of a production gateway/webhook. Assignment events loaded on first app launch do not replay historical cues. All other event-specific sounds and native Android notification channels remain pending.
+
+
+## Partner incoming booking alert sound
+
+A newly delivered Partner booking offer uses a dedicated TaskBuddy sound: warm, pleasant, reassuring and calming, but prominent enough to be noticed in a busy environment. It must not be harsh, startling or alarm-like. The sound is distinct from route, work-start, payment and completion cues; it plays once with a controlled repeat only for a newly observed offer ID after the initial list load. Historical offers and routine refreshes remain silent. The Partner sound preference and Android/device volume are respected; TaskBuddy must never force system volume. Foreground sound implementation is present on the Customer/Partner development branch. Background or terminated-app notification sound requires the separate native FCM delivery workflow and real-device verification.
