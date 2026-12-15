@@ -1,0 +1,43 @@
+name: Customer profile Section A database regression
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/*customer_profile_section_a.sql'
+      - 'supabase/tests/customer_profile_section_a.test.sql'
+      - 'supabase/tests/fixtures/customer_profile_section_a_fixture.sql'
+      - '.github/workflows/customer-profile-section-a.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-regression:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: taskbuddy_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d taskbuddy_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create isolated Section A fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d taskbuddy_test -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/customer_profile_section_a_fixture.sql
+      - name: Apply Section A migration to disposable PostgreSQL
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d taskbuddy_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261215100000_customer_profile_section_a.sql
+      - name: Run Section A database assertions
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d taskbuddy_test -v ON_ERROR_STOP=1 -f supabase/tests/customer_profile_section_a.test.sql
