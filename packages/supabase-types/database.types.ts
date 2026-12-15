@@ -273,6 +273,57 @@ export type Database = {
           },
         ]
       }
+      booking_otp_challenges: {
+        Row: {
+          attempts: number
+          booking_id: string
+          code_ciphertext: string
+          code_hash: string
+          consumed_at: string | null
+          created_at: string
+          customer_user_id: string
+          id: string
+          partner_user_id: string
+          stage: string
+          verified_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          booking_id: string
+          code_ciphertext: string
+          code_hash: string
+          consumed_at?: string | null
+          created_at?: string
+          customer_user_id: string
+          id?: string
+          partner_user_id: string
+          stage: string
+          verified_at?: string | null
+        }
+        Update: {
+          attempts?: number
+          booking_id?: string
+          code_ciphertext?: string
+          code_hash?: string
+          consumed_at?: string | null
+          created_at?: string
+          customer_user_id?: string
+          id?: string
+          partner_user_id?: string
+          stage?: string
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_otp_challenges_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       booking_partner_offers: {
         Row: {
           booking_id: string
@@ -388,6 +439,9 @@ export type Database = {
           scope_snapshot: NonNullable<Json>
           service_area_id: string
           service_category_id: string
+          service_form_data: NonNullable<Json>
+          service_workflow_config_snapshot: NonNullable<Json>
+          service_workflow_version: number
           task_description: string
           updated_at: string
         }
@@ -415,6 +469,9 @@ export type Database = {
           scope_snapshot?: NonNullable<Json>
           service_area_id: string
           service_category_id: string
+          service_form_data?: NonNullable<Json>
+          service_workflow_config_snapshot?: NonNullable<Json>
+          service_workflow_version?: number
           task_description: string
           updated_at?: string
         }
@@ -441,6 +498,9 @@ export type Database = {
           scope_snapshot?: NonNullable<Json>
           service_area_id?: string
           service_category_id?: string
+          service_form_data?: NonNullable<Json>
+          service_workflow_config_snapshot?: NonNullable<Json>
+          service_workflow_version?: number
           task_description?: string
           updated_at?: string
         }
@@ -522,6 +582,7 @@ export type Database = {
           created_at: string
           date_of_birth: string
           first_name: string
+          gender: string | null
           last_name: string
           updated_at: string
           user_id: string
@@ -531,6 +592,7 @@ export type Database = {
           created_at?: string
           date_of_birth: string
           first_name: string
+          gender?: string | null
           last_name: string
           updated_at?: string
           user_id: string
@@ -539,6 +601,7 @@ export type Database = {
           created_at?: string
           date_of_birth?: string
           first_name?: string
+          gender?: string | null
           last_name?: string
           updated_at?: string
           user_id?: string
@@ -1217,6 +1280,8 @@ export type Database = {
           requires_partner_opt_in: boolean
           slug: string
           updated_at: string
+          workflow_config: NonNullable<Json>
+          workflow_version: number
         }
         ComputedFields: never
         Insert: {
@@ -1229,6 +1294,8 @@ export type Database = {
           requires_partner_opt_in?: boolean
           slug: string
           updated_at?: string
+          workflow_config?: NonNullable<Json>
+          workflow_version?: number
         }
         Update: {
           activation_status?: string
@@ -1240,6 +1307,8 @@ export type Database = {
           requires_partner_opt_in?: boolean
           slug?: string
           updated_at?: string
+          workflow_config?: NonNullable<Json>
+          workflow_version?: number
         }
         Relationships: []
       }
@@ -2239,6 +2308,39 @@ export type Database = {
         Returns: boolean
       }
       taskbuddy_app_role: { Args: Record<PropertyKey, never>; Returns: string }
+      taskbuddy_booking_otp_customer_code: {
+        Args: {
+          p_booking_id: string
+          p_customer_user_id: string
+          p_stage: string
+        }
+        Returns: Json
+      }
+      taskbuddy_booking_otp_customer_status: {
+        Args: {
+          p_booking_id: string
+          p_customer_user_id: string
+          p_stage: string
+        }
+        Returns: Json
+      }
+      taskbuddy_booking_otp_generate_completion: {
+        Args: { p_booking_id: string; p_customer_user_id: string }
+        Returns: Json
+      }
+      taskbuddy_booking_otp_partner_status: {
+        Args: { p_booking_id: string; p_partner_user_id: string }
+        Returns: Json
+      }
+      taskbuddy_booking_otp_verify: {
+        Args: {
+          p_booking_id: string
+          p_code: string
+          p_partner_user_id: string
+          p_stage: string
+        }
+        Returns: Json
+      }
       taskbuddy_lookup_auth_user_by_phone: {
         Args: { p_phone: string }
         Returns: {
