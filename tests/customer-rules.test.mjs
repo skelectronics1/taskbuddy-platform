@@ -11,6 +11,8 @@ const customerAndroid = read("apps/customer/www/index.html");
 const partnerSource = read("apps/partner/index.html");
 const partnerAndroid = read("apps/partner/www/index.html");
 const partnerOffersFunction = read("supabase/functions/taskbuddy-partner-offers/index.ts");
+const founderAdminSource = read("apps/founder/admin.js");
+const founderAdminAndroid = read("apps/founder/www/admin.js");
 const otpFunction = read("supabase/functions/taskbuddy-phone-otp/index.ts");
 const accountFunction = read("supabase/functions/taskbuddy-create-app-account/index.ts");
 
@@ -94,6 +96,15 @@ test("Customer deletion is a review request, never an immediate Auth user deleti
   assert.match(migration, /status='pending'/);
   assert.doesNotMatch(profileSource, /auth\.admin\.deleteUser/);
   assert.match(profileSource, /Your account remains active until the request is reviewed and completed/);
+});
+
+test("Staging OTA telemetry uses the non-production Android package IDs", () => {
+  assert.match(customerSource, /taskbuddyConfirmAppReady\?\.\("com\.taskbuddy\.customer\.staging"\)/);
+  assert.match(partnerSource, /taskbuddyConfirmAppReady\?\.\("com\.taskbuddy\.partner\.staging"\)/);
+  assert.match(founderAdminSource, /taskbuddyConfirmAppReady\?\.\("com\.taskbuddy\.admin\.staging"\)/);
+  assert.equal(founderAdminSource, founderAdminAndroid);
+  const ota = read("supabase/functions/taskbuddy-ota-update/index.ts");
+  for (const app of ["customer","partner","admin"]) assert.match(ota,new RegExp("com\\\\.taskbuddy\\\\."+app+"\\\\.staging"));
 });
 
 test("Internal booking number is not shown or sent to Customer or Partner offer screens", () => {
