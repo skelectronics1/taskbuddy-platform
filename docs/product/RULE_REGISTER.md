@@ -191,3 +191,20 @@ These entries were recovered from prior conversation summaries, not from a compl
 - **Trigger discipline:** Play only when a new offer ID is first observed after initial offer-list initialization. Do not play for historical offers, routine refreshes, or the same offer repeatedly.
 - **User/system controls:** Respect the Partner's Sound on/off preference and Android/device volume. The app must not force or secretly raise system volume.
 - **Status:** Foreground/live-app implementation added on feature/original-apps-google-maps; real Android audibility QA and background/terminated-app FCM notification delivery remain incomplete. Do not mark the end-to-end notification feature production-complete until those gates pass.
+
+
+## Workstream status register — active implementation (2026-12-16)
+
+This register tracks implementation state against approved rules; a passing source check alone does not mean a feature is production-ready. Status values: **DONE** = code + required automated checks + required manual/provider verification complete; **IN PROGRESS** = source work exists but acceptance gates remain; **BLOCKED** = a dependency, security finding or approval prevents safe completion; **PENDING** = not yet implemented.
+
+| ID | Work item | Status | Evidence / remaining acceptance gates |
+|---|---|---|---|
+| TB-WIP-01 | Customer/Partner native map panels, draggable Customer destination pin and shared-location markers | IN PROGRESS | Source implemented on PR #40. Verify Maps secret is injected in the actual Android build, map feature flag, real Android device rendering and location flows. Places, reverse geocoding and verified Routes/ETA remain pending. |
+| TB-WIP-02 | Partner new-offer foreground sound | IN PROGRESS | Source implementation and live offer-ID trigger exist. Real-device audibility/volume QA remains; background/terminated delivery depends on FCM. |
+| TB-WIP-03 | Security workflow source/www synchronization | IN PROGRESS | Root cause TB-BUILD-20261216-001: Doctor ran before static bundle sync. Workflow order corrected; new CI run must prove Doctor passes. |
+| TB-WIP-04 | CodeQL high-severity findings on PR #40 | BLOCKED | CodeQL check reported 2 new high-severity alerts. Identify exact alert paths/lines and remediate or document a justified false positive before treating security gate as passed. |
+| TB-WIP-05 | Terms-based in-app tracking agreement | PENDING | Review the approved terms-consent direction and design auditable terms-version acceptance; OS location permission remains independently required. No production migration/deployment. |
+| TB-WIP-06 | Background/terminated-app Partner order notifications | PENDING | Complete native FCM workflow, notification channel/sound configuration and Android device QA. |
+| TB-WIP-07 | Live location background service, Routes/ETA and end-to-end map experience | PENDING | Verify package/plugin compatibility, privacy/permission model, battery behavior, real route data and device tests. |
+
+**Current implementation sequence:** finish the already-started PR #40 Maps/live-location/3D/sound increment and its CI/security/device acceptance first. After it is verified, take the next approved rule/work item from the Master Rule Book one at a time, update this register and the corresponding role rulebook/traceability records, and only then move to the next item. Pending/Proposed rules remain non-final and are not silently activated.
