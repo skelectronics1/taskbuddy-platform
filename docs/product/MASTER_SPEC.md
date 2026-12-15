@@ -213,3 +213,12 @@ A newly delivered Partner booking offer uses a dedicated TaskBuddy sound: warm, 
 - Customer and Partner booking cards use the inline **Share live location** action; no separate mutual-consent popup is introduced. Both participants must start sharing. A pending request can be withdrawn; withdrawal clears both pending consent timestamps so a fresh mutual start is required.
 - The Edge Function now authorizes role only from trusted `app_metadata`; Doctor checks the authorization/withdrawal contract and helper parity.
 - Legal review remains required before public launch. No background service, FCM location transport, or Production deployment is implied by this documentation.
+
+
+## Staging-only Rule 198 backend verification (2026-12-16)
+
+- Migration `20261215205713_20261216100000_booking_live_location_tracking` and index follow-up `20261215205827_booking_live_locations_user_idx` are applied to Staging only.
+- Edge Function `taskbuddy-booking-live-location` is ACTIVE v1 in Staging with JWT verification enabled.
+- The two location tables have RLS enabled, no client policies and no direct `anon`/`authenticated` table grants. Service-role access is restricted to the authenticated Edge Function. The Security Advisor's no-policy finding is intentional; the user-FK performance warning was fixed by the follow-up index.
+- Staging `maps_provider` is ON. Staging currently has zero auth users and zero bookings, so real two-account booking E2E cannot yet be run. Create Staging test accounts/bookings before validating live participant tracking.
+- No Production migration or Edge Function deployment has occurred. Terms/Privacy version 2026-12-16 remain drafts requiring legal review before public launch.
