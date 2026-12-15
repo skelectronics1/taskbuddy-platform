@@ -94,6 +94,8 @@ test("Internal booking number is not shown or sent to Customer or Partner offer 
   assert.doesNotMatch(partnerOffersFunction, /booking_number/);
   assert.match(partnerOffersFunction, /return \{offer_id:o\.id,service_name:/);
   assert.equal(partnerSource, partnerAndroid);
+  assert.match(partnerSource, /Open assigned service pin in Maps/);
+  assert.match(partnerSource, /address_snapshot/);
 });
 
 test("Customer email verification messages do not expose an obsolete password-reset path", () => {
