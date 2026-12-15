@@ -299,7 +299,7 @@ import { initTaskBuddyDiagnostics } from "./diagnostics.js";
 import { mountTaskBuddyNotifications } from "./notifications.js";
 import { initTaskBuddyOnboarding, showTaskBuddyStatus } from "./onboarding-ui.js";
 import { verifyPartnerBookingStartOtp, getPartnerBookingOtpStatus } from "./modules/booking/booking-start-otp.js";
-import { startBookingLiveLocation } from "./modules/location/booking-live-location.js";
+import { startBookingLiveLocation, withdrawBookingLiveLocation } from "./modules/location/booking-live-location.js";
 import { mountTaskBuddyTrackingMap } from "./modules/location/taskbuddy-native-map.js";
 import { mountTaskBuddySound, playTaskBuddyCue, playTaskBuddyIncomingOrderCue } from "./modules/experience/taskbuddy-sound.js";
 const partnerLocationTrackers = new Map();
@@ -865,8 +865,10 @@ async function loadPartnerAssignedBookings(){
   target.querySelectorAll("[data-assigned-booking]").forEach(card=>{
    const bookingId=card.dataset.assignedBooking;
    const share=document.createElement("div");share.className="hint";share.style.marginTop="9px";
-   const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent=partnerLocationTrackers.has(bookingId)?"Live sharing active":"Share live location";
+   const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent=partnerLocationTrackers.has(bookingId)?"Stop live sharing":"Share live location";
+   const withdrawButton=document.createElement("button");withdrawButton.type="button";withdrawButton.className="secondary";withdrawButton.textContent="Withdraw sharing request";withdrawButton.hidden=true;
    const status=document.createElement("small");status.setAttribute("role","status");status.textContent="Customer must also choose Share live location and grant Android permission. Sharing is limited to this booking and stops on completion, cancellation or Partner reassignment. ETA is shown only when verified route data is available; TaskBuddy will not guess it.";
+   withdrawButton.addEventListener("click",async()=>{withdrawButton.disabled=true;try{await withdrawBookingLiveLocation({supabase,bookingId});withdrawButton.hidden=true;button.textContent="Share live location";status.textContent="Sharing request withdrawn. Both participants must choose Share live location again before tracking starts.";}catch(error){status.textContent=error.message||"Could not withdraw the sharing request.";}finally{withdrawButton.disabled=false;}});
    const points=document.createElement("div");
    const mapToggle=document.createElement("button");mapToggle.type="button";mapToggle.className="secondary";mapToggle.textContent="Show live map";
    const mapPanel=document.createElement("div");mapPanel.className="tb-partner-map-panel";mapPanel.hidden=true;
@@ -888,7 +890,7 @@ async function loadPartnerAssignedBookings(){
     }catch(error){status.textContent=(error.message||"Live map is unavailable.")+" Use the Google Maps navigation link for the assigned booking address.";mapPanel.hidden=true;}
    });
    button.addEventListener("click",async()=>{button.disabled=true;try{
-    const existing=partnerLocationTrackers.get(bookingId);if(existing){await existing.stop();partnerLocationTrackers.delete(bookingId);button.textContent="Share live location";status.textContent="";return;}
+    const existing=partnerLocationTrackers.get(bookingId);if(existing){await existing.stop();partnerLocationTrackers.delete(bookingId);button.textContent="Share live location";withdrawButton.hidden=true;status.textContent="Sharing stopped. Both participants must choose again to restart.";return;}
     const controller=await startBookingLiveLocation({supabase,bookingId,onStatus:m=>status.textContent=m,onUpdate:list=>{
      partnerLocationPoints.set(bookingId,list);
      const liveMap=partnerTrackingMaps.get(bookingId);if(liveMap)void liveMap.update(list).catch(error=>{status.textContent=error.message||"Live map refresh failed.";});
@@ -897,7 +899,7 @@ async function loadPartnerAssignedBookings(){
     if(controller.active){partnerLocationTrackers.set(bookingId,controller);button.textContent="Stop live sharing";}
     else button.textContent="Consent saved · Retry after Customer consents";
    }catch(e){status.textContent=e.message||"Could not start location sharing.";}finally{button.disabled=false;}});
-   share.append(button,status,mapToggle,mapPanel,points);card.appendChild(share);
+   share.append(button,withdrawButton,status,mapToggle,mapPanel,points);card.appendChild(share);
   });
   target.querySelectorAll("[data-open-booking-map]").forEach(btn=>btn.addEventListener("click",()=>{
   const destination=btn.dataset.openBookingMap;
