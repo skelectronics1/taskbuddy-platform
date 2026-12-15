@@ -45,6 +45,20 @@ create table if not exists public.taskbuddy_notification_preferences (
            (quiet_hours_start is not null and quiet_hours_end is not null))
 );
 
+do $
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid='public.taskbuddy_notification_preferences'::regclass
+      and conname='taskbuddy_notification_quiet_hours_pair_check'
+  ) then
+    alter table public.taskbuddy_notification_preferences
+      add constraint taskbuddy_notification_quiet_hours_pair_check
+      check ((quiet_hours_start is null and quiet_hours_end is null) or
+             (quiet_hours_start is not null and quiet_hours_end is not null)) not valid;
+  end if;
+end $;
+
 create table if not exists public.taskbuddy_notification_devices (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -68,7 +82,7 @@ alter table public.taskbuddy_notification_devices enable row level security;
 
 drop policy if exists "Users read own notifications" on public.taskbuddy_notifications;
 create policy "Users read own notifications" on public.taskbuddy_notifications
-  for select to authenticated using (recipient_user_id=(select auth.uid()));
+  for select to authenticated using (recipient_user_id=(select auth.uid()) and recipient_role=(select public.taskbuddy_app_role()));
 drop policy if exists "Users update own notification read state" on public.taskbuddy_notifications;
 create policy "Users update own notification read state" on public.taskbuddy_notifications
   for update to authenticated using (recipient_user_id=(select auth.uid()))
