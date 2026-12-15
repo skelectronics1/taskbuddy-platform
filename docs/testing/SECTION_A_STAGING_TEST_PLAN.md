@@ -10,6 +10,14 @@
 - These test numbers use the staging test path; no SMS is sent.
 - Use a real email inbox only if testing email verification deep links. Do not use a production Customer account.
 
+## Staging identity availability
+
+- The Staging Auth database starts empty; no Production Customer, Partner or Founder accounts or personal data were copied.
+- Customer signup can be tested with the two fixed Staging OTP numbers above.
+- Partner sign-in and assignment flows require a separately provisioned Staging Partner account that passes the mandatory KYC/onboarding flow. Do not use fabricated KYC data.
+- Founder/Admin sign-in requires a separately provisioned Staging Founder identity. Production credentials do not authenticate against this isolated project.
+- The APKs are installable and target Staging, but Partner/Admin authenticated workflows remain gated until their Staging identities are provisioned.
+
 ## Customer App
 
 1. Sign up with a staging test number, verify OTP, and submit first name, last name, DOB, gender and email. Confirm no password or Google login is requested.
