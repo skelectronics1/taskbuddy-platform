@@ -7,6 +7,7 @@ on:
       - staging/customer-apk-isolation
     paths:
       - '.github/workflows/customer-staging-android.yml'
+      - '.github/workflows/android-debug-build.yml'
       - 'apps/customer/**'
       - 'scripts/prepare-customer-staging.mjs'
 
