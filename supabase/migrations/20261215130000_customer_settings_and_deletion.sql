@@ -31,6 +31,19 @@ create table if not exists public.customer_account_deletion_requests (
   completed_at timestamptz
 );
 
+do $
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid='public.customer_account_deletion_requests'::regclass
+      and conname='customer_account_deletion_reason_length_check'
+  ) then
+    alter table public.customer_account_deletion_requests
+      add constraint customer_account_deletion_reason_length_check
+      check (char_length(reason)<=1000) not valid;
+  end if;
+end $;
+
 create unique index if not exists customer_account_deletion_one_open_request_idx
   on public.customer_account_deletion_requests(customer_user_id)
   where status in ('pending','under_review');
@@ -56,6 +69,7 @@ create policy "Customers request own account deletion"
     and reviewed_at is null
     and reviewed_by is null
     and completed_at is null
+    and admin_note is null
   );
 
 grant select,insert on public.customer_account_deletion_requests to authenticated;
