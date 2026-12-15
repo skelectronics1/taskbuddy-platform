@@ -1,0 +1,114 @@
+name: TaskBuddy Customer Staging APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: customer-staging-apk
+  cancel-in-progress: false
+
+jobs:
+  build-customer-staging:
+    name: Build isolated Customer Staging APK
+    runs-on: ubuntu-latest
+    environment: staging
+    env:
+      TASKBUDDY_STAGING_BUILD: "1"
+      STAGING_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
+      STAGING_SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - name: Checkout isolated Staging branch
+        uses: actions/checkout@v4
+        with:
+          ref: staging/customer-apk-isolation
+
+      - name: Validate Staging-only configuration
+        run: |
+          test "$STAGING_SUPABASE_URL" = "https://ikiwbynlobyyquiwwymp.supabase.co" || { echo "::error::Staging URL is missing or does not match the approved Staging project."; exit 1; }
+          case "$STAGING_SUPABASE_PUBLISHABLE_KEY" in sb_publishable_*) ;; *) echo "::error::Staging publishable key is missing or invalid."; exit 1 ;; esac
+          test "$TASKBUDDY_STAGING_BUILD" = "1"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK packages
+        run: sdkmanager --channel=3 "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
+
+      - name: Install JavaScript dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run TaskBuddy Doctor
+        run: npm run doctor
+
+      - name: Apply Staging-only Supabase configuration
+        run: node scripts/prepare-customer-staging.mjs
+
+      - name: Prepare Customer web assets
+        run: node scripts/write-web-version.mjs customer
+
+      - name: Generate Staging Android project
+        run: npm run android:add:customer
+
+      - name: Set Staging version metadata
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("apps/customer/android/app/build.gradle")
+          s = p.read_text()
+          if "com.taskbuddy.customer.staging" not in s:
+              raise SystemExit("Staging applicationId missing; refusing build.")
+          s = re.sub(r'versionCode\\s+\\d+', 'versionCode 102401', s, count=1)
+          s = re.sub(r'versionName\\s+["'][^"']+["']', 'versionName "0.1.24-staging.1"', s, count=1)
+          p.write_text(s)
+          PY
+
+      - name: Sync Staging web assets and plugins
+        run: npm run android:sync:customer
+
+      - name: Verify Staging isolation before compilation
+        run: |
+          set -eu
+          if grep -R -n "pmfsdxdtaeoahibvcqnx.supabase.co" apps/customer/www apps/customer/android/app/src/main/assets 2>/dev/null; then
+            echo "::error::Production Supabase URL found in Staging build inputs."
+            exit 1
+          fi
+          grep -R -q "ikiwbynlobyyquiwwymp.supabase.co" apps/customer/www
+          grep -R -q "com.taskbuddy.customer.staging" apps/customer/android/app
+          grep -R -q "is_prod: false" apps/customer/www/index.html
+          echo "Staging backend, package ID and telemetry checks passed."
+
+      - name: Build installable Staging APK
+        working-directory: apps/customer/android
+        run: ./gradlew assembleDebug --no-daemon --max-workers=1
+
+      - name: Verify APK exists
+        run: |
+          test -s apps/customer/android/app/build/outputs/apk/debug/app-debug.apk
+          mkdir -p release-apk
+          cp apps/customer/android/app/build/outputs/apk/debug/app-debug.apk release-apk/taskbuddy-customer-staging-v0.1.24.apk
+          sha256sum release-apk/taskbuddy-customer-staging-v0.1.24.apk
+
+      - name: Upload Staging APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: taskbuddy-customer-staging-v0.1.24-debug-apk
+          path: release-apk/taskbuddy-customer-staging-v0.1.24.apk
+          if-no-files-found: error
+          retention-days: 30
