@@ -1,7 +1,7 @@
 # TaskBuddy Section A — Customer Staging Test Plan
 
 **Environment:** isolated Supabase Staging project `ikiwbynlobyyquiwwymp`  
-**Release channel:** testing only; do not use production customer data or real payments.
+**Release channel:** testing only; do not use production customer data or real payments. Staging APKs use separate `.staging` Android package IDs and launcher names, so they can be installed alongside Production apps.
 
 ## Test access
 
