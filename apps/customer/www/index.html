@@ -1270,7 +1270,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     document.addEventListener("visibilitychange", () => { if (!document.hidden) syncCustomerNow(); });
     setInterval(syncCustomerNow, 1000);
     supabase.auth.getSession().then(({ data }) => startCustomerLiveSync(data.session?.user || null));
-    try { await window.taskbuddyConfirmAppReady?.("com.taskbuddy.customer"); } catch (error) { console.error("[TaskBuddy OTA] Startup readiness failed:", error); }
+    try { await window.taskbuddyConfirmAppReady?.("com.taskbuddy.customer.staging"); } catch (error) { console.error("[TaskBuddy OTA] Startup readiness failed:", error); }
 
   </script>
 
