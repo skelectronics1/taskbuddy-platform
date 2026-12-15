@@ -58,7 +58,7 @@ jobs:
         run: sdkmanager --channel=3 "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
 
       - name: Install JavaScript dependencies
-        run: npm ci --no-audit --no-fund
+        run: npm install --no-audit --no-fund
 
       - name: Run TaskBuddy Doctor
         run: npm run doctor
