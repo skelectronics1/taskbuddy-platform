@@ -87,6 +87,12 @@ begin
   if not has_column_privilege('authenticated','public.customer_profiles','gender','UPDATE') then raise exception 'authenticated cannot update customer gender'; end if;
   if not has_column_privilege('authenticated','public.customer_addresses','apartment_building','UPDATE') then raise exception 'authenticated cannot update structured addresses'; end if;
   if not exists (select 1 from pg_indexes where schemaname='public' and indexname='bookings_customer_created_idx') then raise exception 'Customer booking history index missing'; end if;
+
+  if not exists (select 1 from information_schema.columns where table_schema='public' and table_name='customer_profiles' and column_name='preferred_language') then raise exception 'Customer preferred language column missing'; end if;
+  if not (select relrowsecurity from pg_class where oid='public.customer_account_deletion_requests'::regclass) then raise exception 'Customer deletion requests RLS is disabled'; end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='customer_account_deletion_requests' and policyname='Customers request own account deletion' and cmd='INSERT') then raise exception 'Customer deletion request INSERT policy missing'; end if;
+  if has_table_privilege('authenticated','public.customer_account_deletion_requests','UPDATE') then raise exception 'Customers must not update or approve their own deletion requests'; end if;
+  if not has_table_privilege('authenticated','public.customer_account_deletion_requests','INSERT') then raise exception 'Customers cannot submit deletion requests'; end if;
 end $$;
 
 insert into auth.users(id) values ('10000000-0000-4000-8000-000000000001'),('10000000-0000-4000-8000-000000000002');
