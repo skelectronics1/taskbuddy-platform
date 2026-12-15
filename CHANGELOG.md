@@ -92,3 +92,11 @@ All apps use the same release number unless a platform-specific release is recor
 - Diagnosed Security checks Doctor failures: the Doctor compared maintained Customer/Partner source against stale `www/` copies because it ran before the static build synchronization step.
 - Reordered the Security workflow to build/synchronize Customer, Partner and Admin static bundles before running the read-only Doctor. This is a CI ordering correction, not a deployment.
 - Follow-up acceptance: verify the next Security workflow run reports zero Doctor failures; separately inspect and remediate the two new high-severity CodeQL alerts before considering the security gate complete.
+
+
+## 2026-12-16 — NativeMap v9 readiness correction
+
+- Fixed a native map initialization bug: the adapter had passed an unsupported second callback to `NativeMap.create` and waited on a Promise that could never resolve.
+- Shared, Customer and Partner adapters now await the plugin's `NativeMap.create(options)` Promise directly.
+- Added a TaskBuddy Doctor regression guard for the v9 API contract and adapter-copy parity. Security Doctor check passed on commit 2f850fb; Android/device/provider acceptance remains pending.
+- No production migration/deployment, PR merge or APK distribution.
