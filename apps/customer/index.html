@@ -847,11 +847,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             const mapPanel=document.createElement("div");mapPanel.className="tb-customer-map-panel";mapPanel.hidden=true;
             const mapCanvas=document.createElement("div");mapCanvas.className="tb-customer-map-canvas";mapCanvas.setAttribute("role","application");mapCanvas.setAttribute("aria-label","Live Partner location map");mapPanel.appendChild(mapCanvas);
             mapToggle.addEventListener("click",async()=>{
-              mapPanel.hidden=!mapPanel.hidden;if(mapPanel.hidden)return;
+              mapPanel.hidden=!mapPanel.hidden;
+              let mapController=customerTrackingMaps.get(row.id);
+              if(mapPanel.hidden){if(mapController)await mapController.map.hide();return;}
               try{
-                let mapController=customerTrackingMaps.get(row.id);
+                mapController=customerTrackingMaps.get(row.id);
                 if(!mapController){mapController=await mountTaskBuddyTrackingMap({element:mapCanvas,initialPoints:customerLocationPoints.get(row.id)||[],id:"taskbuddy-customer-live-"+row.id});customerTrackingMaps.set(row.id,mapController);}
-                else await mapController.update(customerLocationPoints.get(row.id)||[]);
+                else {await mapController.map.show();await mapController.update(customerLocationPoints.get(row.id)||[]);}
                 mapToggle.textContent="Hide live map";
               }catch(error){statusLine.textContent=(error.message||"Live map is unavailable.")+" You can still open the latest shared point in Google Maps.";mapPanel.hidden=true;}
             });
