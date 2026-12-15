@@ -76,6 +76,12 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Synchronize maintained app assets for repository diagnostics
+        run: |
+          node scripts/write-web-version.mjs customer
+          node scripts/write-web-version.mjs partner
+          node scripts/write-web-version.mjs founder
+
       - name: Run TaskBuddy Doctor
         run: npm run doctor
 
