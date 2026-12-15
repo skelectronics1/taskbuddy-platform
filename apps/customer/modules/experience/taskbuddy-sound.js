@@ -5,7 +5,7 @@ const patterns=[
  [/route|en route|on the way|arrived/i,[440,554.37,659.25]],
  [/work.*(start|started)|started.*work/i,[493.88,587.33]],
  [/payment.*(success|paid)|paid.*success/i,[523.25,659.25,1046.5]],
- [/complete|completed|invoice|receipt|success/i,[659.25,783.99,987.77]]
+ [/booking.*(complete|completed)|work.*complete|invoice|receipt|completion/i,[659.25,783.99,987.77]]
 ];
 let context=null,enabled=true,unlocked=false;
 function readPreference(){try{return localStorage.getItem(STORAGE_KEY)!=="off";}catch{return true;}}
