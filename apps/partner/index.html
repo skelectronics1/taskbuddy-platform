@@ -301,11 +301,13 @@ import { initTaskBuddyOnboarding, showTaskBuddyStatus } from "./onboarding-ui.js
 import { verifyPartnerBookingStartOtp, getPartnerBookingOtpStatus } from "./modules/booking/booking-start-otp.js";
 import { startBookingLiveLocation } from "./modules/location/booking-live-location.js";
 import { mountTaskBuddyTrackingMap } from "./modules/location/taskbuddy-native-map.js";
-import { mountTaskBuddySound, playTaskBuddyCue } from "./modules/experience/taskbuddy-sound.js";
+import { mountTaskBuddySound, playTaskBuddyCue, playTaskBuddyIncomingOrderCue } from "./modules/experience/taskbuddy-sound.js";
 const partnerLocationTrackers = new Map();
 const partnerLocationPoints = new Map();
 const partnerTrackingMaps = new Map();
 const partnerBookingStates = new Map();
+const seenPartnerOfferIds = new Set();
+let partnerOffersInitialized = false;
 const supabase = createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG",{
   auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
 });
@@ -835,6 +837,11 @@ async function loadPartnerOffers(){
  if(error)throw error;
  if(!data?.success)throw new Error(data?.error||"Live Partner offers could not be loaded.");
  const offers=data.offers||[];
+ const freshOffers=partnerOffersInitialized?offers.filter(o=>o.offer_status==="pending"&&!seenPartnerOfferIds.has(String(o.offer_id))):[];
+ for(const offer of offers)seenPartnerOfferIds.add(String(offer.offer_id));
+ if(seenPartnerOfferIds.size>250){const keep=[...seenPartnerOfferIds].slice(-150);seenPartnerOfferIds.clear();keep.forEach(id=>seenPartnerOfferIds.add(id));}
+ if(freshOffers.length)playTaskBuddyIncomingOrderCue();
+ partnerOffersInitialized=true;
  if(!offers.length){list.textContent=data.message||"No matching live requests right now.";return;}
  list.innerHTML=offers.map(o=>'<article data-offer="'+safeText(o.offer_id)+'" style="padding:12px;margin:9px 0;border:1px solid #3e7193;border-radius:14px;background:linear-gradient(145deg,#153b5d,#0a2035);box-shadow:0 10px 24px #0004"><strong>Request #'+safeText(o.booking_number)+' · '+safeText(o.service_name)+'</strong><p>'+safeText(o.task_description)+'</p><div class="hint">'+safeText(o.requested_date)+' · '+safeText(o.requested_time)+' · '+safeText(o.service_area)+'</div><div class="hint">Indicative amount: ₹'+safeText(o.estimated_total)+' · Offer expires '+new Date(o.expires_at).toLocaleTimeString()+'</div>'+(o.required_skill_name?'<div class="hint"><b>Specialist skill:</b> '+safeText(o.required_skill_name)+' · Matching verified skill document required.</div>':'')+'<div class="hint">Customer exact address is shared only after job assignment.</div><button type="button" data-offer-action="accepted">Accept job</button><button type="button" class="secondary" data-offer-action="rejected">Decline</button></article>').join("");
  list.querySelectorAll("[data-offer-action]").forEach(btn=>btn.addEventListener("click",async()=>{const card=btn.closest("[data-offer]"),id=card.dataset.offer,decision=btn.dataset.offerAction;btn.disabled=true;try{const {error}=await supabase.from("booking_partner_offers").update({offer_status:decision}).eq("id",id).eq("offer_status","pending");if(error)throw error;setStatus(decision==="accepted"?"Job accepted. Booking is now assigned to you.":"Request declined.","ok");await loadPartnerOffers();await loadPartnerAssignedBookings();}catch(e){setStatus(e.message||"Could not update job request.");btn.disabled=false;}}));
