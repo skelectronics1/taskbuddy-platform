@@ -592,7 +592,7 @@ async function loadOtaControl(){
  if(releaseError)throw releaseError;
  const {data:events,error:eventError}=await supabase.from("taskbuddy_ota_device_events").select("id,app_id,device_id,action,version_name,version_build,platform,plugin_version,percent,event_at").order("event_at",{ascending:false}).limit(250);
  if(eventError)throw eventError;
- const appNames={"com.taskbuddy.customer":"Customer App","com.taskbuddy.partner":"Partner App","com.taskbuddy.admin":"Founder / Admin App"};
+ const appNames={"com.taskbuddy.customer":"Customer App","com.taskbuddy.partner":"Partner App","com.taskbuddy.admin.staging":"Founder / Admin App"};
  const latestFor=appId=>(releases||[]).find(r=>r.app_id===appId);
  const summary=(appId,actions)=>events.filter(e=>e.app_id===appId&&actions.includes(e.action)).length;
  const deviceOutcomes=[];
@@ -853,5 +853,5 @@ const adminNavSearch=$("admin-nav-search");
 if(adminNavSearch)adminNavSearch.addEventListener("input",()=>{const q=adminNavSearch.value.trim().toLowerCase();document.querySelectorAll("#admin-nav [data-module]").forEach(b=>{const authorized=visibleAdminModules.has(b.dataset.module);b.hidden=!authorized||(!!q&&!((b.textContent||"").toLowerCase().includes(q)||(b.dataset.module||"").includes(q)));});document.querySelectorAll("#admin-nav details").forEach(folder=>{const visible=[...folder.querySelectorAll("[data-module]")].some(b=>!b.hidden);folder.hidden=!visible||(!!q&&!visible);if(q&&visible)folder.open=true;});});
 
 supabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){recoveryMode=true;workspace.hidden=true;showRecovery(true);say("Password recovery verified. Set a new Founder password before opening the dashboard.");return;}if(event==="SIGNED_OUT"){recoveryMode=false;workspace.hidden=true;loginPanel.hidden=false;showLoginView("login");}queueMicrotask(()=>verifyAdmin(session));});
-try { await window.taskbuddyConfirmAppReady?.("com.taskbuddy.admin"); } catch (error) { console.error("[TaskBuddy OTA] Startup readiness failed:", error); }
+try { await window.taskbuddyConfirmAppReady?.("com.taskbuddy.admin.staging"); } catch (error) { console.error("[TaskBuddy OTA] Startup readiness failed:", error); }
 const {data:{session}}=await supabase.auth.getSession();await verifyAdmin(session);
