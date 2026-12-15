@@ -42,7 +42,7 @@ do $$
 begin
   begin
     insert into public.customer_profiles(user_id,first_name,last_name,date_of_birth,gender)
-    values ('10000000-0000-4000-8000-000000000001','Bad','Gender','1990-01-01','invalid');
+    values ('10000000-0000-4000-8000-000000000002','Bad','Gender','1990-01-01','invalid');
     raise exception 'Invalid gender unexpectedly accepted';
   exception when check_violation then null;
   end;
