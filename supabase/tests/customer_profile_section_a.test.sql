@@ -1,6 +1,6 @@
 \set ON_ERROR_STOP on
 
-do $
+do $$
 declare v_id uuid;
 begin
   v_id := public.create_taskbuddy_phone_otp_challenge(
@@ -12,7 +12,7 @@ begin
     select 1 from public.taskbuddy_phone_otp_challenges
     where id=v_id and purpose='customer_mobile_change_old' and app_name='customer'
   ) then raise exception 'Customer mobile-change OTP challenge binding is incorrect'; end if;
-end $;
+end $$;
 
 do $$
 declare
