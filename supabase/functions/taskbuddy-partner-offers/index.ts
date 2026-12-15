@@ -8,7 +8,8 @@ const corsHeaders=(origin:string|null)=>({"Access-Control-Allow-Origin":origin&&
 const json=(body:unknown,status=200,origin:string|null=null)=>new Response(JSON.stringify(body),{status,headers:corsHeaders(origin)});
 const normalizeSkill=(value:unknown)=>String(value??"").normalize("NFKC").trim().toLocaleLowerCase().replace(/\s+/g," ");
 Deno.serve(async(req:Request)=>{
- const origin=req.headers.get("origin");\n if(req.method==="OPTIONS")return new Response("ok",{headers:corsHeaders(origin)});
+ const origin=req.headers.get("origin");
+ if(req.method==="OPTIONS")return new Response("ok",{headers:corsHeaders(origin)});
  if(req.method!=="POST")return json({success:false,error:"Method not allowed."},405,origin);
  if(!URL||!ANON||!SERVICE)return json({success:false,error:"Partner offer service is not configured."},503,origin);
  const auth=req.headers.get("Authorization")??"";
