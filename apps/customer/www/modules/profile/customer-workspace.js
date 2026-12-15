@@ -45,7 +45,15 @@ export function mountCustomerWorkspace({supabase, expectedRole="customer"}) {
       <button type="button" data-tab="account" aria-selected="false">Account</button>
     </nav>
     <section class="tbw-panel active" data-panel="profile"><h3>My Profile</h3><p>Your mobile number is verified during signup. Customer KYC is not required.</p>
-      <form id="tbwProfile"><label>First name</label><input name="first_name" maxlength="80" required><label>Last name</label><input name="last_name" maxlength="80" required><label>Date of birth</label><input name="date_of_birth" type="date" required><label>Gender</label><select name="gender" required><option value="">Select gender</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option><option value="prefer_not_to_say">Prefer not to say</option></select><label>Registered email</label><input id="tbwEmail" disabled><div class="tbw-muted" id="tbwEmailStatus"></div><label>Verified mobile</label><input id="tbwPhone" disabled><button type="submit">Save profile</button></form><form id="tbwEmailChange"><label>Change email address</label><input id="tbwNewEmail" type="email" maxlength="254" placeholder="New email address" required><button type="submit">Send verification link</button><button id="tbwResendEmail" type="button" class="tbw-secondary">Resend current email verification</button></form><div class="tbw-muted" id="tbwEmailChangeStatus"></div><div class="tbw-muted" id="tbwProfileStatus"></div></section>
+      <form id="tbwProfile"><label>First name</label><input name="first_name" maxlength="80" required><label>Last name</label><input name="last_name" maxlength="80" required><label>Date of birth</label><input name="date_of_birth" type="date" required><label>Gender</label><select name="gender" required><option value="">Select gender</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option><option value="prefer_not_to_say">Prefer not to say</option></select><label>Registered email</label><input id="tbwEmail" disabled><div class="tbw-muted" id="tbwEmailStatus"></div><label>Verified mobile</label><input id="tbwPhone" disabled><button type="submit">Save profile</button></form>
+      <form id="tbwMobileChange"><h4>Change mobile number</h4><p class="tbw-muted">For security, verify an OTP sent to your current number and another OTP sent to the new number.</p>
+        <label>New mobile number</label><input id="tbwNewMobile" type="tel" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" placeholder="10-digit Indian mobile number" required>
+        <button id="tbwSendOldMobileOtp" type="button">Send OTP to current mobile</button>
+        <div class="tbw-grid"><div><label>Current mobile OTP</label><input id="tbwOldMobileOtp" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="6-digit OTP"></div><div style="display:flex;align-items:end"><button id="tbwVerifyOldMobileOtp" type="button" disabled>Verify current number</button></div></div>
+        <button id="tbwSendNewMobileOtp" type="button" disabled>Send OTP to new mobile</button>
+        <div class="tbw-grid"><div><label>New mobile OTP</label><input id="tbwNewMobileOtp" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="6-digit OTP"></div><div style="display:flex;align-items:end"><button id="tbwVerifyNewMobileOtp" type="button" disabled>Verify new number</button></div></div>
+        <button id="tbwConfirmMobileChange" type="button" disabled>Confirm mobile number change</button><div id="tbwMobileChangeStatus" class="tbw-muted" role="status"></div>
+      </form><form id="tbwEmailChange"><label>Change email address</label><input id="tbwNewEmail" type="email" maxlength="254" placeholder="New email address" required><button type="submit">Send verification link</button><button id="tbwResendEmail" type="button" class="tbw-secondary">Resend current email verification</button></form><div class="tbw-muted" id="tbwEmailChangeStatus"></div><div class="tbw-muted" id="tbwProfileStatus"></div></section>
     <section class="tbw-panel" data-panel="addresses"><h3>Saved service addresses</h3><form id="tbwAddress"><label>Address label</label><select name="label"><option>Home</option><option>Work</option><option>Other</option></select><label>Full address / area</label><textarea name="address_text" required maxlength="500"></textarea>
       <div class="tbw-grid"><div><label>Apartment / Building</label><input name="apartment_building" maxlength="160"></div><div><label>Flat / House Number</label><input name="flat_house_number" maxlength="80"></div></div>
       <div class="tbw-grid"><div><label>Floor</label><input name="floor" maxlength="40"></div><div><label>Block / Tower</label><input name="block_tower" maxlength="80"></div></div>
@@ -94,6 +102,80 @@ export function mountCustomerWorkspace({supabase, expectedRole="customer"}) {
   root.querySelector("#tbwEmailChange").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const user=await currentUser();const next=String(root.querySelector("#tbwNewEmail").value||"").trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next))throw new Error("Enter a valid email address.");if(next===String(user.email||"").toLowerCase())throw new Error("Enter an email address different from your current one.");const {data,error}=await supabase.auth.updateUser({email:next},{emailRedirectTo:window.location.origin+window.location.pathname});if(error)throw error;root.querySelector("#tbwEmailChangeStatus").textContent="Verification link sent to the new email address. Your current email remains active until verification is completed.";root.querySelector("#tbwEmailStatus").textContent="New email verification pending";root.querySelector("#tbwNewEmail").value="";}catch(err){status("tbwEmailChangeStatus",err.message);}finally{b.disabled=false;}});
   root.querySelector("#tbwResendEmail").addEventListener("click",async()=>{const b=root.querySelector("#tbwResendEmail");b.disabled=true;try{const user=await currentUser();if(user.email_confirmed_at)throw new Error("Your current email is already verified. Use Change email address to update it.");if(!user.email)throw new Error("Registered email address is unavailable.");const {error}=await supabase.auth.resend({type:"signup",email:user.email,options:{emailRedirectTo:window.location.origin+window.location.pathname}});if(error)throw error;status("tbwEmailChangeStatus","Verification email resent. You can continue using TaskBuddy while verification is pending.");}catch(err){status("tbwEmailChangeStatus",err.message);}finally{b.disabled=false;}});
   root.querySelector("#tbwProfile").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const user=await currentUser();const fd=new FormData(e.currentTarget);const first=String(fd.get("first_name")).trim(),last=String(fd.get("last_name")).trim(),dob=String(fd.get("date_of_birth")),gender=String(fd.get("gender")||"");if(!first||!last||!dob||new Date(dob)>=new Date(new Date().toDateString()))throw new Error("Enter a valid name and date of birth.");if(!["male","female","other","prefer_not_to_say"].includes(gender))throw new Error("Select your gender to continue.");const {error}=await supabase.from("customer_profiles").update({first_name:first,last_name:last,date_of_birth:dob,gender,updated_at:new Date().toISOString()}).eq("user_id",user.id);if(error)throw error;status("tbwProfileStatus","Profile updated.");}catch(err){status("tbwProfileStatus",err.message);}finally{b.disabled=false;}});
+  const mobileChange={requestId:"",oldChallengeId:"",newChallengeId:"",oldVerified:false,newVerified:false};
+  const mobileDigits=value=>String(value||"").replace(/\\D/g,"");
+  const mobilePhone=value=>{const digits=mobileDigits(value);return /^[6-9][0-9]{9}$/.test(digits)?"+91"+digits:null;};
+  const makeMobileRequestId=()=>"TB-CUST-"+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2));
+  async function invokeCustomerOtp(action,phone,extra={}){
+    const {data,error}=await supabase.functions.invoke("taskbuddy-phone-otp",{body:{action,phone,app:"customer",request_id:mobileChange.requestId,...extra}});
+    if(error){let message=error.message||"Mobile OTP service is unavailable.";try{const payload=await error.context?.json();if(payload?.error)message=payload.error;}catch{}throw new Error(message);}
+    if(!data?.success)throw new Error(data?.error||"Mobile OTP request failed.");
+    return data;
+  }
+  const setMobileStatus=message=>status("tbwMobileChangeStatus",message);
+  const refreshMobileButtons=()=>{
+    root.querySelector("#tbwVerifyOldMobileOtp").disabled=!mobileChange.oldChallengeId||mobileChange.oldVerified;
+    root.querySelector("#tbwSendNewMobileOtp").disabled=!mobileChange.oldVerified||mobileChange.newVerified;
+    root.querySelector("#tbwVerifyNewMobileOtp").disabled=!mobileChange.newChallengeId||mobileChange.newVerified;
+    root.querySelector("#tbwConfirmMobileChange").disabled=!(mobileChange.oldVerified&&mobileChange.newVerified&&mobileChange.oldChallengeId&&mobileChange.newChallengeId);
+  };
+  root.querySelector("#tbwSendOldMobileOtp").addEventListener("click",async e=>{
+    const button=e.currentTarget;button.disabled=true;
+    try{
+      const user=await currentUser(),phone=mobilePhone(user.phone);
+      if(!phone)throw new Error("Your current registered mobile number is invalid. Contact TaskBuddy Support.");
+      mobileChange.requestId=makeMobileRequestId();mobileChange.oldChallengeId="";mobileChange.newChallengeId="";mobileChange.oldVerified=false;mobileChange.newVerified=false;
+      root.querySelector("#tbwOldMobileOtp").value="";root.querySelector("#tbwNewMobileOtp").value="";
+      const result=await invokeCustomerOtp("send_mobile_change_old",phone);
+      mobileChange.oldChallengeId=result.challenge_id;setMobileStatus("OTP sent to your currently registered mobile number.");refreshMobileButtons();
+    }catch(err){setMobileStatus(err.message);}finally{button.disabled=false;}
+  });
+  root.querySelector("#tbwVerifyOldMobileOtp").addEventListener("click",async e=>{
+    const button=e.currentTarget;button.disabled=true;
+    try{
+      const user=await currentUser(),phone=mobilePhone(user.phone),otp=String(root.querySelector("#tbwOldMobileOtp").value||"").trim();
+      if(!phone||!/^\\d{6}$/.test(otp)||!mobileChange.requestId||!mobileChange.oldChallengeId)throw new Error("Enter the 6-digit OTP sent to your current mobile number.");
+      await invokeCustomerOtp("verify_mobile_change",phone,{stage:"old",challenge_id:mobileChange.oldChallengeId,otp});
+      mobileChange.oldVerified=true;setMobileStatus("Current mobile number verified. Now send an OTP to your new number.");refreshMobileButtons();
+    }catch(err){setMobileStatus(err.message);button.disabled=false;}
+  });
+  root.querySelector("#tbwSendNewMobileOtp").addEventListener("click",async e=>{
+    const button=e.currentTarget;button.disabled=true;
+    try{
+      const user=await currentUser(),oldPhone=mobilePhone(user.phone),newPhone=mobilePhone(root.querySelector("#tbwNewMobile").value);
+      if(!mobileChange.oldVerified||!oldPhone)throw new Error("Verify your current mobile number first.");
+      if(!newPhone)throw new Error("Enter a valid 10-digit Indian mobile number.");
+      if(newPhone===oldPhone)throw new Error("Enter a new mobile number different from your current number.");
+      const result=await invokeCustomerOtp("send_mobile_change_new",newPhone);
+      mobileChange.newChallengeId=result.challenge_id;mobileChange.newVerified=false;root.querySelector("#tbwNewMobileOtp").value="";
+      setMobileStatus("OTP sent to your new mobile number.");refreshMobileButtons();
+    }catch(err){setMobileStatus(err.message);button.disabled=false;}
+  });
+  root.querySelector("#tbwVerifyNewMobileOtp").addEventListener("click",async e=>{
+    const button=e.currentTarget;button.disabled=true;
+    try{
+      const newPhone=mobilePhone(root.querySelector("#tbwNewMobile").value),otp=String(root.querySelector("#tbwNewMobileOtp").value||"").trim();
+      if(!newPhone||!/^\\d{6}$/.test(otp)||!mobileChange.newChallengeId)throw new Error("Enter the 6-digit OTP sent to your new mobile number.");
+      await invokeCustomerOtp("verify_mobile_change",newPhone,{stage:"new",challenge_id:mobileChange.newChallengeId,otp});
+      mobileChange.newVerified=true;setMobileStatus("New mobile number verified. Confirm the change to update your account.");refreshMobileButtons();
+    }catch(err){setMobileStatus(err.message);button.disabled=false;}
+  });
+  root.querySelector("#tbwConfirmMobileChange").addEventListener("click",async e=>{
+    const button=e.currentTarget;button.disabled=true;
+    try{
+      const newPhone=mobilePhone(root.querySelector("#tbwNewMobile").value);
+      if(!newPhone||!mobileChange.oldVerified||!mobileChange.newVerified)throw new Error("Verify both mobile numbers before confirming.");
+      const {data,error}=await supabase.functions.invoke("taskbuddy-customer-mobile-change",{body:{request_id:mobileChange.requestId,new_phone:newPhone,old_challenge_id:mobileChange.oldChallengeId,new_challenge_id:mobileChange.newChallengeId}});
+      if(error){let message=error.message||"Mobile number could not be changed.";try{const payload=await error.context?.json();if(payload?.error)message=payload.error;}catch{}throw new Error(message);}
+      if(!data?.success)throw new Error(data?.error||"Mobile number could not be changed.");
+      const {error:refreshError}=await supabase.auth.refreshSession();if(refreshError)throw refreshError;
+      await loadProfile();mobileChange.requestId="";mobileChange.oldChallengeId="";mobileChange.newChallengeId="";mobileChange.oldVerified=false;mobileChange.newVerified=false;
+      root.querySelector("#tbwNewMobile").value="";root.querySelector("#tbwOldMobileOtp").value="";root.querySelector("#tbwNewMobileOtp").value="";
+      setMobileStatus("Mobile number updated successfully. Both OTP verifications were recorded.");refreshMobileButtons();
+    }catch(err){setMobileStatus(err.message);button.disabled=false;}
+  });
+  refreshMobileButtons();
+
   async function loadAddresses(){const user=await currentUser();const list=root.querySelector("#tbwAddressList");list.textContent="Loading saved addresses…";const {data,error}=await supabase.from("customer_addresses").select("id,label,address_text,locality,city,state,postal_code,apartment_building,flat_house_number,floor,block_tower,street_road,landmark,additional_instructions,latitude,longitude,is_default,created_at").eq("customer_user_id",user.id).order("created_at",{ascending:false});if(error)throw error;list.replaceChildren();if(!data?.length){list.textContent="No saved addresses yet.";return;}for(const a of data){const row=el("div","tbw-row");const title=el("strong","",a.label+(a.is_default?" · Default":""));const parts=[a.flat_house_number,a.apartment_building,a.floor&&("Floor "+a.floor),a.block_tower,a.street_road,a.address_text,a.locality,a.landmark,a.city,a.state,a.postal_code,a.additional_instructions].filter(Boolean);const body=el("p","",parts.join(", ")+(a.latitude!=null&&a.longitude!=null?" · GPS pin saved":""));const del=el("button","tbw-danger","Delete");del.type="button";del.addEventListener("click",async()=>{del.disabled=true;const r=await supabase.from("customer_addresses").delete().eq("id",a.id).eq("customer_user_id",user.id);if(r.error){del.disabled=false;status("tbwProfileStatus",r.error.message);return;}await loadAddresses();});row.append(title,body,del);list.append(row);}}
   root.querySelector("#tbwAddress").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const user=await currentUser();const fd=new FormData(e.currentTarget);const address={customer_user_id:user.id,label:String(fd.get("label")),address_text:String(fd.get("address_text")).trim(),apartment_building:String(fd.get("apartment_building")||"").trim(),flat_house_number:String(fd.get("flat_house_number")||"").trim(),floor:String(fd.get("floor")||"").trim(),block_tower:String(fd.get("block_tower")||"").trim(),street_road:String(fd.get("street_road")||"").trim(),locality:String(fd.get("locality")||"").trim(),landmark:String(fd.get("landmark")||"").trim(),city:String(fd.get("city")).trim(),state:String(fd.get("state")).trim(),postal_code:String(fd.get("postal_code")).trim(),additional_instructions:String(fd.get("additional_instructions")||"").trim(),latitude:fd.get("latitude")?Number(fd.get("latitude")):null,longitude:fd.get("longitude")?Number(fd.get("longitude")):null};const {error}=await supabase.from("customer_addresses").insert(address);if(error)throw error;e.currentTarget.reset();await loadAddresses();}catch(err){status("tbwProfileStatus",err.message);}finally{b.disabled=false;}});
 
