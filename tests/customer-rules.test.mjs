@@ -42,6 +42,48 @@ test("Customer account creation requires an app-bound verified OTP and complete 
   assert.match(accountFunction, /first_name: first, last_name: last, date_of_birth: dob, gender/);
 });
 
+test("Customer Settings exposes all ten approved account sections", () => {
+  for (const label of ["1. My Profile","2. Saved Addresses","3. Payment & Wallet","4. Notifications","5. Language","6. Account Security","7. Privacy & Permissions","8. Help & Support","9. Delete Account","10. Logout"]) {
+    assert.ok(profileSource.includes(label), "missing settings section: "+label);
+  }
+  assert.match(profileSource, /preferred_language/);
+  assert.match(profileSource, /taskbuddy_notification_preferences/);
+  assert.match(profileSource, /taskbuddy_account_deletion_requests|customer_account_deletion_requests/);
+});
+
+test("Customer location picker supports explicit place search and draggable map pin", () => {
+  assert.match(profileSource, /photon\.komoot\.io\/api/);
+  assert.match(profileSource, /marker\.on\("dragend"/);
+  assert.match(profileSource, /map\.on\("click"/);
+  assert.match(profileSource, /latitude/);
+  assert.match(profileSource, /longitude/);
+});
+
+test("Customer booking history paginates, hides internal booking identifiers and opens details", () => {
+  assert.match(profileSource, /\.range\(from,to\)/);
+  assert.match(profileSource, /loadBookingDetails\(booking\)/);
+  assert.match(profileSource, /booking_events/);
+  assert.match(profileSource, /Print booking summary \/ Save as PDF/);
+  assert.match(profileSource, /Print payment receipt\(s\)/);
+  assert.doesNotMatch(profileSource, /booking_number\|\|/);
+  assert.doesNotMatch(profileSource, /Booking \+String\(booking\.booking_number/);
+});
+
+test("Customer notification updates are restricted to read acknowledgement columns", () => {
+  assert.match(profileSource, /update\(\{read_at:new Date\(\)\.toISOString\(\)\}\)/);
+  const grantMigration = read("supabase/migrations/20261215133000_customer_notification_column_grants.sql");
+  assert.match(grantMigration, /grant update\(read_at,seen_at\)/i);
+  assert.match(grantMigration, /revoke update on table public\.taskbuddy_notifications/i);
+});
+
+test("Customer deletion is a review request, never an immediate Auth user deletion", () => {
+  const migration = read("supabase/migrations/20261215130000_customer_settings_and_deletion.sql");
+  assert.match(migration, /customer_account_deletion_requests/);
+  assert.match(migration, /status='pending'/);
+  assert.doesNotMatch(profileSource, /auth\.admin\.deleteUser/);
+  assert.match(profileSource, /Your account remains active until the request is reviewed and completed/);
+});
+
 test("Customer email verification messages do not expose an obsolete password-reset path", () => {
   assert.doesNotMatch(customerSource, /password reset or verification link/i);
   assert.match(customerSource, /email verification link could not be opened/i);
