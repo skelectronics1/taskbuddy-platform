@@ -1205,6 +1205,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     }
 
     supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") {
+        if (hasTaskBuddyRole(session?.user, "customer")) {
+          show("passwordResetForm");
+          status("Secure recovery link verified. Set your new password.", "ok");
+        } else {
+          void supabase.auth.signOut();
+          show("loginStep");
+          status("This recovery link is not for a TaskBuddy Customer account.");
+        }
+        return;
+      }
       if (event === "SIGNED_IN" || event === "USER_UPDATED") {
         if (session?.user) {
           refreshCustomerEmailNotice(session.user);

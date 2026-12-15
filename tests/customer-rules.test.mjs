@@ -46,6 +46,7 @@ test("Customer login supports email/password and mobile OTP; password recovery i
   assert.doesNotMatch(otpLogin, /updateUserById/);
   assert.match(customerSource, /resetPasswordForEmail\(email, \{ redirectTo: customerEmailRedirect \}\)/);
   assert.match(customerSource, /type === "recovery"/);
+  assert.match(customerSource, /event === "PASSWORD_RECOVERY"/);
   assert.match(customerSource, /updateUser\(\{ password \}\)/);
   assert.match(customerSource, /taskbuddy:\/\/auth\/callback/);
   assert.match(customerSource, /appUrlOpen/);
