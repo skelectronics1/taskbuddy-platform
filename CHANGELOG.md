@@ -65,3 +65,10 @@ All apps use the same release number unless a platform-specific release is recor
 - Added environment/secret-based Android Maps manifest configuration and build integration; no API key is stored in repository source.
 - Maps require the Owner to configure the GitHub Actions repository secret and complete package/SHA-1 restriction plus Android device QA. Places, reverse geocoding, Directions/ETA, background location, complete 3D and full event sound library remain pending.
 - No production migration/deployment, PR merge or APK release.
+
+## 2026-12-16 — Customer and Partner live map UI increment
+
+- Added Customer-side live participant map and Partner-side live participant map panels, plus cleanup/show/hide lifecycle handling.
+- Added native map readiness timeout handling, feature-control gating and subtle 3D progress motion with reduced-motion support.
+- ETA remains unavailable until verified route data is integrated; no estimate is fabricated.
+- Mutual in-app location consent is still present pending the approved terms-based acceptance design. No production changes, merge or release.
