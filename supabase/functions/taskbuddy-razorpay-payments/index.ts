@@ -1,0 +1,314 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+
+const URL = Deno.env.get("SUPABASE_URL") ?? "";
+const ANON = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? "";
+const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const KEY_ID = Deno.env.get("RAZORPAY_KEY_ID") ?? "";
+const KEY_SECRET = Deno.env.get("RAZORPAY_KEY_SECRET") ?? "";
+const WEBHOOK_SECRET = Deno.env.get("RAZORPAY_WEBHOOK_SECRET") ?? "";
+const API = "https://api.razorpay.com/v1";
+const APP_URL = "https://taskbuddy-customer.pages.dev";
+const allowedOrigins = new Set([
+  "https://taskbuddy-customer.pages.dev",
+  "https://taskbuddy-partner.pages.dev",
+  "https://taskbuddy-platform.pages.dev",
+  "capacitor://localhost",
+  "http://localhost",
+  "https://localhost",
+]);
+const cors = (origin: string | null) => ({
+  "Access-Control-Allow-Origin": origin && allowedOrigins.has(origin) ? origin : "null",
+  "Vary": "Origin",
+  "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Content-Type": "application/json",
+  "Cache-Control": "no-store",
+});
+const json = (body: unknown, status = 200, origin: string | null = null) =>
+  new Response(JSON.stringify(body), { status, headers: cors(origin) });
+const serviceHeaders = () => ({
+  apikey: SERVICE,
+  Authorization: "Bearer " + SERVICE,
+  "Content-Type": "application/json",
+});
+async function rest(path: string, init: RequestInit = {}) {
+  if (!URL || !SERVICE) throw new Error("TaskBuddy payment database service is not configured.");
+  const response = await fetch(URL + "/rest/v1/" + path, {
+    ...init,
+    headers: { ...serviceHeaders(), ...(init.headers || {}) },
+  });
+  const raw = await response.text();
+  let data: any = null;
+  try { data = raw ? JSON.parse(raw) : null; } catch { data = raw; }
+  if (!response.ok) throw new Error(data?.message || data?.hint || data?.error || "TaskBuddy payment database request failed.");
+  return data;
+}
+async function customer(req: Request) {
+  const auth = req.headers.get("Authorization") ?? "";
+  if (!auth.startsWith("Bearer ") || !ANON) throw new Error("Sign in to your TaskBuddy Customer account.");
+  const response = await fetch(URL + "/auth/v1/user", {
+    headers: { apikey: ANON, Authorization: auth },
+  });
+  if (!response.ok) throw new Error("Customer session is invalid or expired.");
+  const user = await response.json();
+  const roles = Array.isArray(user.app_metadata?.taskbuddy_roles)
+    ? user.app_metadata.taskbuddy_roles
+    : [user.app_metadata?.taskbuddy_role];
+  if (!roles.includes("customer") || user.user_metadata?.taskbuddy_app !== "customer") {
+    throw new Error("Only an authenticated TaskBuddy Customer can use this payment service.");
+  }
+  return user;
+}
+function basicAuth() {
+  if (!KEY_ID || !KEY_SECRET) throw new Error("Razorpay Live API credentials are not configured in Supabase Edge Function Secrets.");
+  return "Basic " + btoa(KEY_ID + ":" + KEY_SECRET);
+}
+async function razorpay(path: string, init: RequestInit = {}) {
+  const response = await fetch(API + path, {
+    ...init,
+    headers: {
+      Authorization: basicAuth(),
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      ...(init.headers || {}),
+    },
+  });
+  const raw = await response.text();
+  let data: any = null;
+  try { data = raw ? JSON.parse(raw) : null; } catch { data = raw; }
+  if (!response.ok) {
+    const description = data?.error?.description || data?.error?.reason || "Razorpay API request failed.";
+    throw new Error(description);
+  }
+  return data;
+}
+function localOrderId() { return "tb_" + crypto.randomUUID().replaceAll("-", "").slice(0, 28); }
+async function paymentSwitch() {
+  const rows = await rest("taskbuddy_feature_controls?feature_key=eq.razorpay_payments&select=enabled&limit=1");
+  if (rows?.[0]?.enabled !== true) throw new Error("RAZORPAY_DISABLED: Razorpay payments are currently disabled by Founder Admin.");
+}
+async function createOrder(req: Request, body: any) {
+  const user = await customer(req);
+  await paymentSwitch();
+  const bookingId = String(body.booking_id ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(bookingId)) throw new Error("A valid TaskBuddy booking is required.");
+  const phone = String(user.phone ?? "").replace(/\D/g, "").slice(-10);
+  if (phone.length !== 10) throw new Error("A verified 10-digit mobile number is required.");
+  const rows = await rest("bookings?select=id,booking_number,customer_user_id,service_category_id,estimated_total,advance_percent,quote_approved_at,booking_status,payment_status&id=eq." + bookingId + "&customer_user_id=eq." + user.id + "&limit=1");
+  const booking = rows?.[0];
+  if (!booking) throw new Error("Booking not found for this Customer account.");
+  if (booking.booking_status === "cancelled") throw new Error("Cancelled bookings cannot be paid.");
+  const total = Number(booking.estimated_total || 0);
+  if (!Number.isFinite(total) || total <= 0 || !booking.quote_approved_at) {
+    throw new Error("The final TaskBuddy quote must be confirmed and approved before payment.");
+  }
+  const categories = await rest("service_categories?select=slug&id=eq." + booking.service_category_id + "&limit=1");
+  const slug = String(categories?.[0]?.slug || "");
+  const advancePercent = /gift/.test(slug) ? 100 : Number(booking.advance_percent || 50);
+  const paidRows = await rest("taskbuddy_payment_orders?select=amount&booking_id=eq." + bookingId + "&status=eq.paid");
+  const alreadyPaid = (paidRows || []).reduce((sum: number, row: any) => sum + Number(row.amount || 0), 0);
+  const advanceDue = Math.max(0, total * advancePercent / 100 - alreadyPaid);
+  const balanceDue = Math.max(0, total - alreadyPaid);
+  const amount = Number((advanceDue > 0 ? advanceDue : balanceDue).toFixed(2));
+  if (amount <= 0) throw new Error("This booking is already fully paid.");
+  const purpose = advanceDue > 0 ? (advancePercent === 100 ? "booking_full" : "booking_advance") : "booking_balance";
+  const existing = await rest("taskbuddy_payment_orders?select=order_id,gateway_order_id,amount&gateway=eq.razorpay&customer_user_id=eq." + user.id + "&booking_id=eq." + bookingId + "&purpose=eq." + purpose + "&status=eq.pending&order=created_at.desc&limit=1");
+  if (existing?.[0]?.gateway_order_id && Math.abs(Number(existing[0].amount) - amount) < 0.01) {
+    return {
+      success: true, key_id: KEY_ID, order_id: existing[0].order_id,
+      razorpay_order_id: existing[0].gateway_order_id,
+      amount: Math.round(amount * 100), currency: "INR", purpose, reused: true,
+    };
+  }
+  const localId = localOrderId();
+  const created = await razorpay("/orders", {
+    method: "POST",
+    body: JSON.stringify({
+      amount: Math.round(amount * 100),
+      currency: "INR",
+      receipt: localId,
+      notes: {
+        taskbuddy_order_id: localId,
+        taskbuddy_booking_id: bookingId,
+        taskbuddy_customer_id: user.id,
+        taskbuddy_purpose: purpose,
+        taskbuddy_booking_number: String(booking.booking_number),
+      },
+    }),
+  });
+  if (!created?.id || created.amount !== Math.round(amount * 100) || created.currency !== "INR") {
+    throw new Error("Razorpay returned an invalid order response; no checkout was opened.");
+  }
+  await rest("taskbuddy_payment_orders", {
+    method: "POST",
+    headers: { Prefer: "return=minimal" },
+    body: JSON.stringify({
+      order_id: localId,
+      gateway: "razorpay",
+      gateway_order_id: created.id,
+      booking_id: bookingId,
+      customer_user_id: user.id,
+      amount,
+      currency: "INR",
+      purpose,
+      status: "pending",
+      metadata: {
+        environment: "live",
+        advance_percent: advancePercent,
+        booking_number: booking.booking_number,
+        provider: "razorpay",
+      },
+    }),
+  });
+  return {
+    success: true, key_id: KEY_ID, order_id: localId,
+    razorpay_order_id: created.id, amount: created.amount,
+    currency: created.currency, purpose,
+  };
+}
+async function hmacHex(secret: string, value: string) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const bytes = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value));
+  return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function constantTimeEqual(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < a.length; i++) mismatch |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return mismatch === 0;
+}
+async function applyCapturedPayment(localId: string, paymentId: string, expectedUserId?: string) {
+  const rows = await rest("taskbuddy_payment_orders?select=*&order_id=eq." + encodeURIComponent(localId) + "&gateway=eq.razorpay&limit=1");
+  const local = rows?.[0];
+  if (!local) throw new Error("TaskBuddy Razorpay order was not found.");
+  if (expectedUserId && local.customer_user_id !== expectedUserId) throw new Error("This payment order does not belong to your account.");
+  if (!local.gateway_order_id) throw new Error("Razorpay order reference is missing.");
+  const payment = await razorpay("/payments/" + encodeURIComponent(paymentId), { method: "GET" });
+  if (payment.order_id !== local.gateway_order_id ||
+      Number(payment.amount) !== Math.round(Number(local.amount) * 100) ||
+      payment.currency !== "INR") {
+    throw new Error("Razorpay payment details do not match the TaskBuddy order. Payment was not confirmed.");
+  }
+  let verified = payment;
+  if (payment.status === "authorized") {
+    verified = await razorpay("/payments/" + encodeURIComponent(paymentId) + "/capture", {
+      method: "POST",
+      body: JSON.stringify({ amount: payment.amount, currency: "INR" }),
+    });
+  }
+  if (verified.status !== "captured") {
+    return { success: false, payment_status: verified.status || "pending", order_id: localId };
+  }
+  if (local.status !== "paid") {
+    await rest("taskbuddy_payment_orders?order_id=eq." + encodeURIComponent(localId) + "&gateway=eq.razorpay&status=neq.paid", {
+      method: "PATCH",
+      headers: { Prefer: "return=minimal" },
+      body: JSON.stringify({
+        status: "paid",
+        gateway_payment_id: paymentId,
+        gateway_payment_method: verified.method || null,
+        payment_status_detail: "Razorpay payment captured and server-verified",
+        paid_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      }),
+    });
+  }
+  if (local.booking_id) {
+    const allPaid = await rest("taskbuddy_payment_orders?select=amount&booking_id=eq." + local.booking_id + "&status=eq.paid");
+    const totalPaid = (allPaid || []).reduce((sum: number, row: any) => sum + Number(row.amount || 0), 0);
+    const bookingRows = await rest("bookings?select=estimated_total,advance_percent,service_category_id&id=eq." + local.booking_id + "&limit=1");
+    const booking = bookingRows?.[0];
+    if (booking) {
+      const cats = await rest("service_categories?select=slug&id=eq." + booking.service_category_id + "&limit=1");
+      const percent = /gift/.test(String(cats?.[0]?.slug || "")) ? 100 : Number(booking.advance_percent || 50);
+      const total = Number(booking.estimated_total || 0);
+      const paymentStatus = totalPaid >= total ? "paid" : totalPaid >= total * percent / 100 ? "advance_paid" : "partially_paid";
+      await rest("bookings?id=eq." + local.booking_id, {
+        method: "PATCH",
+        headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({ payment_status: paymentStatus, updated_at: new Date().toISOString() }),
+      });
+    }
+  }
+  return { success: true, payment_status: "captured", order_id: localId, amount: local.amount, currency: "INR" };
+}
+async function verifyOrder(req: Request, body: any) {
+  const user = await customer(req);
+  const localId = String(body.order_id ?? "");
+  const razorpayOrderId = String(body.razorpay_order_id ?? "");
+  const paymentId = String(body.razorpay_payment_id ?? "");
+  const signature = String(body.razorpay_signature ?? "");
+  if (!/^tb_[a-f0-9]{28}$/i.test(localId) || !razorpayOrderId.startsWith("order_") || !paymentId.startsWith("pay_") || !signature) {
+    throw new Error("Razorpay checkout response is incomplete.");
+  }
+  const rows = await rest("taskbuddy_payment_orders?select=gateway_order_id&order_id=eq." + encodeURIComponent(localId) + "&gateway=eq.razorpay&customer_user_id=eq." + user.id + "&limit=1");
+  if (!rows?.[0] || rows[0].gateway_order_id !== razorpayOrderId) throw new Error("Razorpay order does not match your TaskBuddy booking.");
+  const expected = await hmacHex(KEY_SECRET, razorpayOrderId + "|" + paymentId);
+  if (!constantTimeEqual(expected, signature.toLowerCase())) throw new Error("Razorpay payment signature verification failed.");
+  return await applyCapturedPayment(localId, paymentId, user.id);
+}
+async function webhook(req: Request) {
+  if (!WEBHOOK_SECRET) return new Response("Razorpay webhook secret is not configured.", { status: 503 });
+  const raw = await req.text();
+  const signature = req.headers.get("x-razorpay-signature") ?? "";
+  const expected = await hmacHex(WEBHOOK_SECRET, raw);
+  if (!constantTimeEqual(expected, signature.toLowerCase())) return new Response("Invalid Razorpay webhook signature.", { status: 401 });
+  const event = JSON.parse(raw);
+  const eventId = req.headers.get("x-razorpay-event-id") || await hmacHex(WEBHOOK_SECRET, raw);
+  const eventType = String(event?.event || "unknown");
+  const digest = await hmacHex(WEBHOOK_SECRET, raw);
+  await rest("taskbuddy_payment_webhook_events", {
+    method: "POST",
+    headers: { Prefer: "resolution=ignore-duplicates,return=minimal" },
+    body: JSON.stringify({
+      gateway: "razorpay",
+      event_id: eventId,
+      event_type: eventType,
+      payload_sha256: digest,
+      processing_status: "received",
+    }),
+  });
+  const payment = event?.payload?.payment?.entity;
+  const order = event?.payload?.order?.entity;
+  const razorpayOrderId = String(payment?.order_id || order?.id || "");
+  if (eventType === "payment.captured" || eventType === "order.paid") {
+    if (!payment?.id || !razorpayOrderId) return new Response("Payment event is missing required identifiers.", { status: 400 });
+    const rows = await rest("taskbuddy_payment_orders?select=order_id&gateway=eq.razorpay&gateway_order_id=eq." + encodeURIComponent(razorpayOrderId) + "&limit=1");
+    if (rows?.[0]?.order_id) await applyCapturedPayment(rows[0].order_id, String(payment.id));
+  } else if (eventType === "payment.failed" && payment?.order_id) {
+    const rows = await rest("taskbuddy_payment_orders?select=order_id&gateway=eq.razorpay&gateway_order_id=eq." + encodeURIComponent(payment.order_id) + "&status=eq.pending&limit=1");
+    if (rows?.[0]?.order_id) {
+      await rest("taskbuddy_payment_orders?order_id=eq." + encodeURIComponent(rows[0].order_id) + "&gateway=eq.razorpay&status=eq.pending", {
+        method: "PATCH", headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({ status: "failed", payment_status_detail: "Razorpay reported payment.failed", updated_at: new Date().toISOString() }),
+      });
+    }
+  }
+  await rest("taskbuddy_payment_webhook_events?gateway=eq.razorpay&event_id=eq." + encodeURIComponent(eventId), {
+    method: "PATCH", headers: { Prefer: "return=minimal" },
+    body: JSON.stringify({ processing_status: "processed", processed_at: new Date().toISOString() }),
+  });
+  return new Response("OK", { status: 200 });
+}
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("origin");
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors(origin) });
+  const url = new URL(req.url);
+  if (req.method === "POST" && url.searchParams.get("hook") === "1") {
+    try { return await webhook(req); }
+    catch (error) { console.error("[taskbuddy-razorpay-payments:webhook]", error); return new Response("Webhook processing failed.", { status: 500 }); }
+  }
+  if (req.method !== "POST") return json({ success: false, error: "Method not allowed." }, 405, origin);
+  try {
+    const body = await req.json();
+    if (body.action === "create_order") return json(await createOrder(req, body), 200, origin);
+    if (body.action === "verify_order") return json(await verifyOrder(req, body), 200, origin);
+    return json({ success: false, error: "Unsupported payment action." }, 400, origin);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "TaskBuddy payment request failed.";
+    const status = message.includes("session") || message.includes("Sign in") ? 401 :
+      message.includes("RAZORPAY_DISABLED") ? 403 :
+      message.includes("credentials are not configured") ? 503 : 400;
+    return json({ success: false, error: message }, status, origin);
+  }
+});
