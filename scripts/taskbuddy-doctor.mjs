@@ -25,13 +25,17 @@ if (nativeMapAdapter.includes("return await NativeMap.create(options);") &&
   ok("NativeMap v9 readiness awaits create(options) and Customer/Partner adapters match the shared implementation");
 } else fail("NativeMap v9 readiness contract or Customer/Partner adapter parity is broken");
 const liveLocationFunction = read("supabase/functions/taskbuddy-booking-live-location/index.ts");
+const sharedLocation = read("apps/shared/modules/location/booking-live-location.js");
 const customerLocation = read("apps/customer/modules/location/booking-live-location.js");
 const partnerLocation = read("apps/partner/modules/location/booking-live-location.js");
+const customerIndex = read("apps/customer/index.html");
+const partnerIndex = read("apps/partner/index.html");
 if (liveLocationFunction.includes("user.user_metadata?.taskbuddy_app") ||
     !liveLocationFunction.includes('const role=String(user.app_metadata?.taskbuddy_role??"");') ||
     !liveLocationFunction.includes('if(action==="withdraw")') ||
-    !customerLocation.includes("export async function withdrawBookingLiveLocation") ||
-    !partnerLocation.includes("export async function withdrawBookingLiveLocation")) {
+    !sharedLocation.includes("export async function withdrawBookingLiveLocation") ||
+    customerLocation !== sharedLocation || partnerLocation !== sharedLocation ||
+    !customerIndex.includes("withdrawBookingLiveLocation") || !partnerIndex.includes("withdrawBookingLiveLocation")) {
   fail("Live-location authorization must use trusted app_metadata and support pending consent withdrawal");
 } else {
   ok("Live-location authorization uses trusted app_metadata and pending consent can be withdrawn");
