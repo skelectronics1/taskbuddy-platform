@@ -13,6 +13,8 @@ on:
       - 'scripts/set-android-version.mjs'
       - 'scripts/write-web-version.mjs'
       - 'scripts/taskbuddy-doctor.mjs'
+      - 'scripts/configure-android-maps.mjs'
+      - 'apps/shared/modules/location/**'
       - 'supabase/functions/**'
       - 'supabase/migrations/**'
       - 'apps/app-versions.json'
