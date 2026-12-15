@@ -7,6 +7,13 @@ const apps = {
 };
 const name = process.argv[2], app = apps[name];
 if (!app) throw new Error("Usage: node scripts/write-web-version.mjs <customer|partner|founder>");
+const stagingAppIds = {
+  customer: "com.taskbuddy.customer.staging",
+  partner: "com.taskbuddy.partner.staging",
+  founder: "com.taskbuddy.admin.staging"
+};
+const appId = process.env.TASKBUDDY_STAGING_BUILD === "1" ? stagingAppIds[name] : app.appId;
+if (!appId) throw new Error("Staging app identity is not configured for " + name);
 const commitSha = process.env.CF_PAGES_COMMIT_SHA || process.env.GITHUB_SHA;
 if (!commitSha || !/^[a-f0-9]{7,40}$/i.test(commitSha)) throw new Error("Cloudflare Pages commit SHA missing; refusing an unversioned deploy.");
 const root = resolve(app.directory);
@@ -26,6 +33,6 @@ const marker = '<meta name="taskbuddy-build" content="source">';
 if (html.includes(marker)) html = html.replace(marker, '<meta name="taskbuddy-build" content="' + commitSha + '">');
 else if (!html.includes('name="taskbuddy-build"')) html = html.replace("</head>", '  <meta name="taskbuddy-build" content="' + commitSha + '">\n</head>');
 await writeFile(indexPath, html, "utf8");
-const manifest = { app: name, appId: app.appId, commitSha, branch: process.env.CF_PAGES_BRANCH || process.env.GITHUB_REF_NAME || "unknown", deploymentUrl: process.env.CF_PAGES_URL || "", builtAt: new Date().toISOString() };
+const manifest = { app: name, appId, commitSha, branch: process.env.CF_PAGES_BRANCH || process.env.GITHUB_REF_NAME || "unknown", deploymentUrl: process.env.CF_PAGES_URL || "", builtAt: new Date().toISOString() };
 await writeFile(resolve(root, "version.json"), JSON.stringify(manifest, null, 2) + "\n", "utf8");
 console.log("Generated " + name + " web version " + commitSha.slice(0, 12));
