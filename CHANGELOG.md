@@ -119,3 +119,11 @@ All apps use the same release number unless a platform-specific release is recor
 - Deployed `taskbuddy-booking-live-location` to Staging as ACTIVE v1 with JWT verification enabled.
 - Verified both private location tables have RLS enabled, no client policies and no direct anon/authenticated grants. The Security Advisor's no-policy informational finding is intentional.
 - Production migration/function deployment remains blocked; isolated Customer/Partner Staging APKs and physical-device E2E QA remain pending.
+
+
+## 2026-12-16 — Isolated Staging APKs and security checks passed
+
+- Customer Staging APK v0.1.24-staging.1 artifact 16930171036 and Partner Staging APK v0.1.27-staging.1 artifact 16928878182 built successfully with Staging package IDs and Production-URL isolation checks.
+- Security run 49646600670 passed CodeQL, Secret Scan, npm audit and TaskBuddy Doctor on the feature branch.
+- Staging booking live-location migration and Edge Function are active; real E2E remains pending because Staging has no test users or bookings.
+- Production-connected debug APK artifacts are not approved for QA. No merge, Production deployment, or APK release.
