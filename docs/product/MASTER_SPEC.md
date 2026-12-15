@@ -177,3 +177,9 @@ A feature is not complete merely because a screen exists. Completion requires:
 - Map panels respect the existing `maps_provider` feature control. Map-ready timeout and native map lifecycle cleanup are implemented in the adapter.
 - Subtle dimensional progress/route motion is added with reduced-motion support. Native map tilt is set to 45 degrees where supported.
 - ETA is intentionally not fabricated: it remains unavailable until verified routing/ETA data is integrated. Places, reverse geocoding, Directions/ETA, terms-based tracking acceptance, background tracking, complete sound library and end-to-end payment flow remain outstanding.
+
+## Booking event sound wiring increment (2026-12-16)
+
+- Customer now plays the booking-placed cue only after the booking insert succeeds; matching/assignment, en-route, work-start, completion and recognized paid/advance-paid state transitions are mapped to sound cues when a prior state exists in the active app session.
+- Partner maps en-route, work-start and completed status transitions to corresponding cues. The existing 4-second same-message deduplication remains active.
+- This is partial event-driven wiring. Payment success still depends on the booking row's verified payment_status transition, and the current sandbox payment UI is not proof of a production gateway/webhook. Assignment events loaded on first app launch do not replay historical cues. All other event-specific sounds and native Android notification channels remain pending.
