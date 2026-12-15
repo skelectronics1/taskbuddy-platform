@@ -12,6 +12,7 @@ on:
       - 'packages/**'
       - 'scripts/set-android-version.mjs'
       - 'scripts/write-web-version.mjs'
+      - 'scripts/configure-supabase-target.mjs'
       - 'scripts/taskbuddy-doctor.mjs'
       - 'supabase/functions/**'
       - 'supabase/migrations/**'
@@ -79,6 +80,15 @@ jobs:
 
       - name: Run TaskBuddy Doctor
         run: npm run doctor
+
+      - name: Configure isolated Supabase staging backend for test APKs
+        if: github.ref_name == 'rules-alignment-implementation' || github.event.pull_request.head.ref == 'rules-alignment-implementation'
+        env:
+          TASKBUDDY_BUILD_TARGET: staging
+          TASKBUDDY_STAGING_SUPABASE_PROJECT_REF: ikiwbynlobyyquiwwymp
+          TASKBUDDY_STAGING_SUPABASE_URL: https://ikiwbynlobyyquiwwymp.supabase.co
+          TASKBUDDY_STAGING_SUPABASE_PUBLISHABLE_KEY: sb_publishable_X3jmaH64T43AjZmdA2e5Hg_GJ6tFJWJ
+        run: node scripts/configure-supabase-target.mjs
 
       - name: Prepare maintained app web assets
         run: node scripts/write-web-version.mjs ${{ matrix.app }}
