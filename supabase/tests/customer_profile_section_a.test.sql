@@ -25,7 +25,7 @@ begin
   if not exists (select 1 from pg_indexes where schemaname='public' and indexname='bookings_customer_created_idx') then raise exception 'Customer booking history index missing'; end if;
 end $$;
 
-insert into auth.users(id) values ('10000000-0000-4000-8000-000000000001');
+insert into auth.users(id) values ('10000000-0000-4000-8000-000000000001'),('10000000-0000-4000-8000-000000000002');
 insert into public.customer_profiles(user_id,first_name,last_name,date_of_birth,gender)
 values ('10000000-0000-4000-8000-000000000001','Test','Customer','1990-01-01','prefer_not_to_say');
 
