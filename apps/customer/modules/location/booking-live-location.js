@@ -17,6 +17,9 @@ async function invoke(supabase,body){
  if(!data?.success)throw new Error(data?.error||"Live location operation failed.");
  return data;
 }
+export async function withdrawBookingLiveLocation({supabase,bookingId}){
+ return await invoke(supabase,{action:"withdraw",booking_id:bookingId});
+}
 export async function startBookingLiveLocation({supabase,bookingId,onUpdate=()=>{},onStatus=()=>{}}){
  const consent=await invoke(supabase,{action:"consent",booking_id:bookingId});
  if(!consent.tracking_active){onStatus("Waiting for the other booking participant to give consent. Tracking has not started.");return {active:false,consent:consent.consent,destroy(){},stop:async()=>{}};}
