@@ -19,7 +19,7 @@ window.taskbuddyConfirmAppReady = async function (appId) {
     ]);
     const deviceId = typeof deviceResult === "string" ? deviceResult : deviceResult?.deviceId;
     if (deviceId) {
-      fetch("https://pmfsdxdtaeoahibvcqnx.supabase.co/functions/v1/taskbuddy-ota-update", {
+      fetch("https://ikiwbynlobyyquiwwymp.supabase.co/functions/v1/taskbuddy-ota-update", {
         method: "POST",
         headers: { "Content-Type": "application/json", "apikey": "sb_publishable_J_99tH-XeedRtichVqQ_hTsi8OgG" },
         body: JSON.stringify({
@@ -318,8 +318,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     import { createOtpRequestId, createPhoneOtpClient } from "./modules/auth/otp-client.js";
     import { getCustomerBookingStartOtp } from "./modules/booking/booking-start-otp.js";
 
-    const SUPABASE_URL = "https://pmfsdxdtaeoahibvcqnx.supabase.co";
-    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG";
+    const SUPABASE_URL = "https://ikiwbynlobyyquiwwymp.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_X3jmaH64T43AjZmdA2e5Hg_GJ6tFJWJ";
     const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
       auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
     });
@@ -451,7 +451,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         $("sentTo").textContent = "OTP sent to " + phone;
         show("otpForm");
         startResendCooldown(60);
-        status("OTP successfully sent.", "ok");
+        status(result.test_mode ? "STAGING TEST OTP: " + result.debug_otp + " (no SMS sent)." : "OTP successfully sent.", "ok");
       } catch(err) {
         // SMS may have been delivered even if the mobile WebView lost the
         // function response. Recover the same challenge without sending SMS again.
@@ -481,7 +481,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         sessionStorage.setItem("taskbuddy_customer_otp_challenge_id", result.challenge_id);
         $("otp").value="";
         startResendCooldown(60);
-        status("OTP successfully sent.", "ok");
+        status(result.test_mode ? "STAGING TEST OTP: " + result.debug_otp + " (no SMS sent)." : "OTP successfully sent.", "ok");
       } catch(err){
         try {
           const requestId = sessionStorage.getItem("taskbuddy_customer_otp_request_id");
@@ -992,7 +992,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         sessionStorage.setItem("taskbuddy_customer_login_challenge_id", sent.challenge_id);
         $("customerLoginOtpArea").classList.remove("hidden");
         $("customerLoginButton").disabled = false;
-        status("Login OTP sent. Enter the 6-digit code.", "ok");
+        status(sent.test_mode ? "STAGING TEST OTP: " + sent.debug_otp + " (no SMS sent)." : "Login OTP sent. Enter the 6-digit code.", "ok");
       } catch (error) { status(error.message || "Login OTP could not be sent."); }
       finally { busy(button, false, "Send login OTP"); }
     });
