@@ -57,6 +57,8 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -U postgres -d taskbuddy_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261215140000_customer_in_app_notification_triggers.sql
+      - name: Lock down Customer notification trigger RPCs
+        run: psql -h 127.0.0.1 -U postgres -d taskbuddy_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261215150000_lock_customer_notification_trigger_functions.sql
       - name: Run Section A database assertions
         env:
           PGPASSWORD: postgres
