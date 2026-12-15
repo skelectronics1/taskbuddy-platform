@@ -52,7 +52,7 @@ export function mountCustomerWorkspace({supabase, expectedRole="customer"}) {
        <div class="tbw-row"><span class="tbw-muted">Available Wallet Balance</span><div id="tbwWalletBalance" style="font-size:28px;font-weight:850;margin:5px 0">₹0.00</div><span id="tbwWalletStatus" class="tbw-muted" role="status">Loading wallet…</span></div>
        <form id="tbwWalletTopup"><label for="tbwWalletAmount">Add Money (₹)</label><input id="tbwWalletAmount" name="amount_rupees" type="number" inputmode="decimal" min="1" step="0.01" placeholder="Enter amount" required><p class="tbw-muted">Secure payment through Razorpay. Wallet credit is confirmed only after server-side payment verification.</p><button id="tbwWalletAddButton" type="submit" disabled>Top-ups currently paused</button></form>
        <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="tbwWalletRefresh" type="button" class="secondary">Refresh Wallet</button></div>
-       <h3 style="margin-top:18px">Wallet Transaction History</h3><div id="tbwWalletLedger">Loading wallet transactions…</div>
+       <h3 style="margin-top:18px">Wallet Transaction History</h3><div id="tbwWalletLedger">Loading wallet transactions…</div><h3 style="margin-top:18px">Cash Collection Confirmations</h3><div id="tbwCashCollections">Loading cash collection confirmations…</div>
        <p class="tbw-muted">Every top-up, service use, refund, approved credit and reversal is recorded. Wallet funds cannot be withdrawn.</p>
      </section>
      <section class="tbw-panel" data-panel="payments"><h3>Cashfree payment testing</h3><div class="tbw-notice">Sandbox mode only. This button creates a ₹1.00 test order and never charges real money. Use Cashfree's sandbox test payment details. Actual booking payments will appear here only after a verified final quote is available.</div><button id="tbwTestPayment" type="button">Run ₹1 Sandbox Test Payment</button><div id="tbwPaymentStatus" class="tbw-muted" role="status"></div><div id="tbwCashfreeContainer" hidden class="tbw-notice" aria-label="Cashfree secure checkout"></div><h3 style="margin-top:18px">Payment history & receipts</h3><div id="tbwPaymentList">Loading…</div><p class="tbw-muted">A successful sandbox test is a gateway test record, not a customer invoice or a real payment receipt. Refunds are handled only after Admin review.</p></section>
@@ -132,12 +132,13 @@ export function mountCustomerWorkspace({supabase, expectedRole="customer"}) {
 
   async function loadWallet(){
     const user=await currentUser();
-    const [{data:account,error:accountError},{data:entries,error:entriesError},{data:flags,error:flagsError}]=await Promise.all([
+    const [{data:account,error:accountError},{data:entries,error:entriesError},{data:flags,error:flagsError},{data:cashCollections,error:cashError}]=await Promise.all([
       supabase.from("taskbuddy_customer_wallet_accounts").select("balance_paise,wallet_status,currency").eq("customer_user_id",user.id).maybeSingle(),
       supabase.from("taskbuddy_customer_wallet_ledger").select("id,entry_type,direction,amount_paise,balance_after_paise,status,payment_order_id,booking_id,gateway,gateway_payment_id,description,created_at").eq("customer_user_id",user.id).order("created_at",{ascending:false}).limit(50),
-      supabase.from("taskbuddy_feature_controls").select("feature_key,enabled").in("feature_key",["razorpay_payments","customer_wallet_topups"])
+      supabase.from("taskbuddy_feature_controls").select("feature_key,enabled").in("feature_key",["razorpay_payments","customer_wallet_topups"]),
+      supabase.from("taskbuddy_cash_collections").select("id,booking_id,partner_user_id,amount_paise,collection_stage,status,collected_at").eq("customer_user_id",user.id).order("collected_at",{ascending:false}).limit(50)
     ]);
-    if(accountError)throw accountError;if(entriesError)throw entriesError;if(flagsError)throw flagsError;
+    if(accountError)throw accountError;if(entriesError)throw entriesError;if(flagsError)throw flagsError;if(cashError)throw cashError;
     const balance=Number(account?.balance_paise||0);
     root.querySelector("#tbwWalletBalance").textContent=money(balance/100);
     const enabled=(flags||[]).some(x=>x.feature_key==="razorpay_payments"&&x.enabled===true)&&(flags||[]).some(x=>x.feature_key==="customer_wallet_topups"&&x.enabled===true);
@@ -146,8 +147,8 @@ export function mountCustomerWorkspace({supabase, expectedRole="customer"}) {
     add.textContent=add.disabled?(account?.wallet_status==="frozen"?"Wallet temporarily restricted":"Top-ups currently paused"):"Add Money securely";
     status("tbwWalletStatus",account?.wallet_status==="frozen"?"Wallet is temporarily restricted. Contact TaskBuddy Support.":enabled?"Wallet is active. Top-ups are available through secure Razorpay checkout.":"Wallet balance is available; top-ups are paused by TaskBuddy Admin.");
     const list=root.querySelector("#tbwWalletLedger");list.replaceChildren();
-    if(!entries?.length){list.textContent="No wallet transactions yet.";return;}
-    for(const entry of entries){
+    if(!entries?.length){list.textContent="No wallet transactions yet.";}
+    for(const entry of (entries||[])){
       const row=el("div","tbw-row");
       const sign=entry.direction==="credit"?"+":"−";
       row.append(el("strong","",sign+money(Number(entry.amount_paise||0)/100)+" · "+String(entry.entry_type||"transaction").replaceAll("_"," ")));
@@ -156,6 +157,20 @@ export function mountCustomerWorkspace({supabase, expectedRole="customer"}) {
       if(entry.gateway_payment_id)row.append(el("p","tbw-muted","Gateway reference: "+entry.gateway_payment_id));
       row.append(el("span","tbw-pill",String(entry.status||"").toUpperCase()));
       list.append(row);
+    }
+    const cashList=root.querySelector("#tbwCashCollections");cashList.replaceChildren();
+    if(!cashCollections?.length){cashList.textContent="No Customer cash collections awaiting confirmation.";}
+    for(const item of (cashCollections||[])){
+      const row=el("div","tbw-row");
+      row.append(el("strong","",money(Number(item.amount_paise||0)/100)+" · "+String(item.collection_stage||"cash").replaceAll("_"," ")));
+      row.append(el("p","tbw-muted","Booking: "+item.booking_id+" · Partner: "+item.partner_user_id));
+      row.append(el("p","tbw-muted",new Date(item.collected_at).toLocaleString("en-IN")+" · "+item.status));
+      if(item.status==="reported"){
+        const confirm=el("button","");confirm.type="button";confirm.textContent="Confirm cash received";
+        confirm.addEventListener("click",async()=>{confirm.disabled=true;try{const {data,error}=await supabase.rpc("taskbuddy_customer_confirm_cash_collection",{p_collection_id:item.id});if(error)throw error;if(!data?.success)throw new Error("Cash confirmation was not saved.");status("tbwWalletStatus","Cash collection confirmed. TaskBuddy Cash Limit and accounting records updated.");await loadWallet();}catch(err){status("tbwWalletStatus",err.message||"Cash confirmation failed.");confirm.disabled=false;}});
+        row.append(confirm);
+      }
+      cashList.append(row);
     }
   }
   async function loadRazorpaySdk(){if(window.Razorpay)return;await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="https://checkout.razorpay.com/v1/checkout.js";s.onload=resolve;s.onerror=()=>reject(new Error("Razorpay secure checkout could not load."));document.head.append(s);});}
@@ -205,6 +220,7 @@ export function mountCustomerWorkspace({supabase, expectedRole="customer"}) {
   const channelRef={channel:null};
   async function startRealtime(){const user=await currentUser();if(channelRef.channel)supabase.removeChannel(channelRef.channel);const {data:flags,error:flagError}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","customer_live_updates").maybeSingle();if(flagError)throw flagError;if(flags?.enabled===false){status("tbwUpdates","Live booking updates are paused by Founder Admin. Use Refresh to check your bookings.");return;}channelRef.channel=supabase.channel("customer-workspace-"+user.id).on("postgres_changes",{event:"*",schema:"public",table:"taskbuddy_payment_orders",filter:"customer_user_id=eq."+user.id},()=>{loadPayments().catch(()=>{});loadWallet().catch(()=>{});status("tbwUpdates","A payment record changed. Your latest payment history has been refreshed.");})
     .on("postgres_changes",{event:"*",schema:"public",table:"taskbuddy_customer_wallet_ledger",filter:"customer_user_id=eq."+user.id},()=>loadWallet().catch(()=>{}))
+    .on("postgres_changes",{event:"*",schema:"public",table:"taskbuddy_cash_collections",filter:"customer_user_id=eq."+user.id},()=>loadWallet().catch(()=>{}))
     .on("postgres_changes",{event:"*",schema:"public",table:"taskbuddy_customer_wallet_accounts",filter:"customer_user_id=eq."+user.id},()=>loadWallet().catch(()=>{}))
     .on("postgres_changes",{event:"*",schema:"public",table:"taskbuddy_feature_controls"},payload=>{if(["razorpay_payments","customer_wallet_topups"].includes(payload.new?.feature_key))loadWallet().catch(()=>{});}).on("postgres_changes",{event:"*",schema:"public",table:"bookings",filter:"customer_user_id=eq."+user.id},payload=>{const b=payload.new||{};status("tbwUpdates","Booking update received: #"+(b.booking_number||"")+". Status: "+(b.booking_status||"updated")+".");}).subscribe();}
   currentUser().then(async()=>{await loadProfile();await loadAddresses();await loadWallet();await loadPayments();await loadSupport();await startRealtime();await verifyReturn();}).catch(err=>{status("tbwProfileStatus",err.message);});
