@@ -108,7 +108,7 @@ for (const file of jsFiles) {
 
 for (const app of ["customer","partner","founder"]) {
   const indexSource = `apps/${app}/index.html`, indexWeb = `apps/${app}/www/index.html`;
-  const stripBuildMarker = (html) => html.replace(/<meta name="taskbuddy-build" content="[^"]*">\s*/g, "");
+  const stripBuildMarker = (html) => html.replace(/\s*<meta name="taskbuddy-build" content="[^"]*">\s*/g, "");
   if (exists(indexSource) && exists(indexWeb) && stripBuildMarker(read(indexSource)) === stripBuildMarker(read(indexWeb))) ok(`${app} source and web/Android entry points match`);
   else fail(`${app} source/www entry point missing or out of sync`);
   const source = `apps/${app}/diagnostics.js`, web = `apps/${app}/www/diagnostics.js`;
