@@ -1119,7 +1119,7 @@ window.addEventListener("online",syncPartnerNow);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncPartnerNow();});
 setInterval(syncPartnerNow,1000);
 supabase.auth.getSession().then(({data})=>startPartnerLiveSync(data.session?.user||null));
- try { await window.taskbuddyConfirmAppReady?.("com.taskbuddy.partner"); } catch (error) { console.error("[TaskBuddy OTA] Startup readiness failed:", error); }
+ try { await window.taskbuddyConfirmAppReady?.("com.taskbuddy.partner.staging"); } catch (error) { console.error("[TaskBuddy OTA] Startup readiness failed:", error); }
 
 </script>
 
