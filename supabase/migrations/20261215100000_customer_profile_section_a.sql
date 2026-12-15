@@ -50,7 +50,7 @@ begin
   end if;
 end $$;
 
-create index if not exists bookings_customer_created_at_idx
+create index if not exists bookings_customer_created_idx
   on public.bookings(customer_user_id, created_at desc);
 
 alter table public.customer_profiles enable row level security;
