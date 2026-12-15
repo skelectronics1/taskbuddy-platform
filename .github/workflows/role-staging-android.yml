@@ -87,14 +87,17 @@ jobs:
         run: |
           python - <<'PY'
           from pathlib import Path
-          import re
           path = Path("apps/partner/android/app/src/main/AndroidManifest.xml")
           manifest = path.read_text()
           if 'android:scheme="taskbuddypartner"' not in manifest:
-              pattern = r'(<activity\b[^>]*android:name="\.MainActivity"[^>]*>)'
-              match = re.search(pattern, manifest)
-              if not match:
+              marker = 'android:name=".MainActivity"'
+              marker_pos = manifest.find(marker)
+              if marker_pos < 0:
                   raise SystemExit("Partner MainActivity not found")
+              activity_start = manifest.rfind("<activity", 0, marker_pos)
+              activity_end = manifest.find(">", marker_pos) + 1
+              if activity_start < 0 or activity_end <= marker_pos:
+                  raise SystemExit("Partner MainActivity tag is malformed")
               intent_filter = """
                       <intent-filter>
                           <action android:name="android.intent.action.VIEW" />
@@ -102,7 +105,7 @@ jobs:
                           <category android:name="android.intent.category.BROWSABLE" />
                           <data android:scheme="taskbuddypartner" android:host="auth" android:path="/callback" />
                       </intent-filter>"""
-              manifest = manifest[:match.end()] + intent_filter + manifest[match.end():]
+              manifest = manifest[:activity_end] + intent_filter + manifest[activity_end:]
               path.write_text(manifest)
           PY
 
