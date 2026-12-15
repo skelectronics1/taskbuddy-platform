@@ -2,6 +2,13 @@ name: TaskBuddy Customer Staging APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - staging/customer-apk-isolation
+    paths:
+      - '.github/workflows/customer-staging-android.yml'
+      - 'apps/customer/**'
+      - 'scripts/prepare-customer-staging.mjs'
 
 permissions:
   contents: read
