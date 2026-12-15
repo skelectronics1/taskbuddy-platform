@@ -1194,6 +1194,20 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         status(error?.message || "The email verification link could not be opened. Request a fresh verification link and try again.");
       }
     }
+    // Register the recovery event listener before processing a PKCE callback so the
+    // one-shot PASSWORD_RECOVERY event cannot fire before the UI is listening.
+    supabase.auth.onAuthStateChange((event, session) => {
+      if (event !== "PASSWORD_RECOVERY") return;
+      if (hasTaskBuddyRole(session?.user, "customer")) {
+        show("passwordResetForm");
+        status("Secure recovery link verified. Set your new password.", "ok");
+      } else {
+        show("loginStep");
+        status("This recovery link is not for a TaskBuddy Customer account.");
+        void supabase.auth.signOut();
+      }
+    });
+
     if (window.location.search.includes("token_hash=") || window.location.search.includes("code=")) await completeCustomerEmailCallback(window.location.href);
     if (isNativeCustomerApp) {
       try {
@@ -1205,17 +1219,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     }
 
     supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "PASSWORD_RECOVERY") {
-        if (hasTaskBuddyRole(session?.user, "customer")) {
-          show("passwordResetForm");
-          status("Secure recovery link verified. Set your new password.", "ok");
-        } else {
-          void supabase.auth.signOut();
-          show("loginStep");
-          status("This recovery link is not for a TaskBuddy Customer account.");
-        }
-        return;
-      }
       if (event === "SIGNED_IN" || event === "USER_UPDATED") {
         if (session?.user) {
           refreshCustomerEmailNotice(session.user);
