@@ -33,7 +33,7 @@ begin
   if not exists (
     select 1 from pg_trigger
     where tgrelid = 'public.partner_profiles'::regclass
-      and tgname = 'guard_partner_profile_activation_changes'
+      and tgfoid = 'public.guard_partner_profile_activation_changes()'::regprocedure
       and not tgisinternal
   ) then
     raise exception 'Partner profile activation guard trigger is missing';
