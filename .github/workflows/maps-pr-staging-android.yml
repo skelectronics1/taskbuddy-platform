@@ -132,7 +132,7 @@ jobs:
               marker = "    <application"
               if marker not in text:
                   raise SystemExit("Android application manifest section not found")
-              text = text.replace(marker, f"    {permission}\\n{marker}", 1)
+              text = text.replace(marker, f"    {permission}\n{marker}", 1)
           manifest.write_text(text)
           PY
 
@@ -156,8 +156,8 @@ jobs:
           text = path.read_text()
           if app_id not in text:
               raise SystemExit("Staging application ID missing; refusing to compile.")
-          text = re.sub(r'versionCode\\s+\\d+', "versionCode " + str(version_code), text, count=1)
-          text = re.sub(r"""versionName\\s+['"][^'"]+['"]""", 'versionName "' + version_name + '"', text, count=1)
+          text = re.sub(r'versionCode\s+\d+', "versionCode " + str(version_code), text, count=1)
+          text = re.sub(r"""versionName\s+['"][^'"]+['"]""", 'versionName "' + version_name + '"', text, count=1)
           path.write_text(text)
           PY
 
