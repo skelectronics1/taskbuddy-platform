@@ -199,10 +199,10 @@ This register tracks implementation state against approved rules; a passing sour
 
 | ID | Work item | Status | Evidence / remaining acceptance gates |
 |---|---|---|---|
-| TB-WIP-01 | Customer/Partner native map panels, draggable Customer destination pin and shared-location markers | IN PROGRESS | NativeMap v9 readiness fix and Doctor regression guard passed. Customer/Partner Staging APK workflow now uses separate package IDs, Staging Supabase URL/key and pre-build Production-URL isolation checks; latest Staging run is pending. Production-backend debug APK job is skipped on this feature branch. Real-device map tiles/pin/live markers, Places, reverse geocoding and verified Routes/ETA remain pending. |
+| TB-WIP-01 | Customer/Partner native map panels, draggable Customer destination pin and shared-location markers | IN PROGRESS | NativeMap v9 readiness fix and Doctor regression guard passed. Staging maps_provider is ON; live-location migration 20261215205713 and user-FK index 20261215205827 are applied; Edge Function v1 is ACTIVE with verify_jwt=true. Isolated Customer/Partner Staging APK workflow is pending; Production-backend debug APK job is skipped on this feature branch. Real-device map tiles/pin/live markers, Places, reverse geocoding and verified Routes/ETA remain pending. |
 | TB-WIP-02 | Partner new-offer foreground sound | IN PROGRESS | Source implementation and live offer-ID trigger exist. Real-device audibility/volume QA remains; background/terminated delivery depends on FCM. |
 | TB-WIP-03 | Security workflow source/www synchronization | DONE | Root cause TB-BUILD-20261216-001 corrected. Security run 49641712962: source/www synchronization, TaskBuddy Doctor (0 failures) and npm audit passed on commit 2f850fb. |
-| TB-WIP-04 | CodeQL high-severity findings on PR #40 | IN PROGRESS | File-system race-condition fix committed as 1f9976a; CodeQL analysis on latest commit 9bb0e1d is running. Confirm alert closure/state after analysis completes. |
+| TB-WIP-04 | CodeQL high-severity findings on PR #40 | IN PROGRESS | CodeQL analysis on code commit 9bb0e1d completed SUCCESS in Security run 49644787866. The analysis pass is verified; individual Code Scanning alert closure state is not separately exposed by the available connector and remains NOT VERIFIED. |
 | TB-WIP-05 | Rule 198 Terms/Privacy live-location disclosure | IN PROGRESS | Terms and Privacy drafts version 2026-12-16 now disclose active-booking-only sharing, both participants' inline Share live location action, Android OS permission, stop/withdraw, reassignment cleanup and foreground-only operation. No separate popup. Legal review remains required before public launch. |
 | TB-WIP-06 | Background/terminated-app Partner order notifications | PENDING | Complete native FCM workflow, notification channel/sound configuration and Android device QA. |
 | TB-WIP-07 | Live location background service, Routes/ETA and end-to-end map experience | PENDING | Current tracking is foreground-only. Background service/visible notification/battery behavior, Places/reverse geocoding, verified Routes/ETA and real-device E2E remain pending. No background tracking is active. |
@@ -223,3 +223,12 @@ This register tracks implementation state against approved rules; a passing sour
 - **Root causes:** TB-SEC-20261216-001 (mutable user_metadata role claim) and TB-LOC-20261216-001 (pending consent could not be withdrawn).
 - **Fixes:** Edge Function role now comes only from trusted app_metadata; a pending participant can withdraw and clear both consent timestamps; the other participant must re-consent. A participant-stopped session can restart only after both parties start again.
 - **Regression evidence:** TaskBuddy Doctor checks app_metadata authorization, withdraw action, shared/Customer/Partner helper parity and both app UI controls. Doctor passed on commit 9bb0e1d. Staging deployment and device acceptance remain pending.
+
+
+## Staging live-location backend readiness (2026-12-16)
+
+- Staging-only migration `20261215205713_20261216100000_booking_live_location_tracking` applied; follow-up `20261215205827_booking_live_locations_user_idx` applied.
+- Staging Edge Function `taskbuddy-booking-live-location` deployed ACTIVE v1 with `verify_jwt=true`.
+- Both private location tables have RLS enabled, no client policies and no direct anon/authenticated grants. Service-role access is limited to the authenticated Edge Function.
+- Security Advisor's RLS-enabled/no-policy finding is intentional for these two tables. Performance Advisor no longer flags the user foreign key as unindexed; unused-index findings are expected because the Staging location tables have no rows.
+- This is Staging only. Production migrations/functions remain undeployed; device/E2E acceptance remains pending.
