@@ -83,3 +83,13 @@ Do not ask the Owner to paste API keys into chat. Configure secrets directly in 
 - Customer and Partner each have a live map panel for mutually shared location markers; Customer also has the draggable booking destination pin picker.
 - Both panels read the existing `maps_provider` feature control. Map initialization waits for native map readiness and surfaces a timeout/fallback message.
 - Route ETA is not yet implemented. Do not display a guessed travel time; wait for an approved Routes API integration and verified route result.
+
+
+## Partner incoming-order sound update (2026-12-16)
+
+- Partner app now distinguishes a newly delivered booking offer from route/work/payment/completion cues.
+- The incoming-order phrase is a warm, reassuring major-key melody with a prominent but non-alarming envelope and one repeat. It is intentionally different from generic progress cues.
+- The offer list seeds its seen-ID set on initial load and plays only for newly observed offer IDs on subsequent live refreshes, avoiding historical alerts and routine polling repeats.
+- Sound playback requires the Web Audio context to be unlocked by a user gesture and respects the Partner's Sound on/off preference.
+- The app cannot override Android media/notification volume. Real-device audibility must be tested at normal and crowded-environment listening levels without unsafe peak loudness.
+- This foreground/live-app cue does not replace native FCM notification sound while the app is backgrounded or terminated. The separate notification foundation (draft PR #7) still requires its approved native FCM integration, server event dispatch, credentials, and device tests.
