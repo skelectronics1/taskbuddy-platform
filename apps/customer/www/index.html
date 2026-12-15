@@ -296,7 +296,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <script>
   // Native OAuth returns directly through the taskbuddy://auth/callback deep link.
   </script>
-  <script type="module">
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script type="module">
     import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm";
     import { mountSaarthi } from "./saarthi-widget.js";
     import { mountCustomerWorkspace } from "./modules/profile/customer-workspace.js";
@@ -757,7 +758,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         const {data,error}=await supabase.from("bookings").select("id,booking_number,partner_user_id,service_category_id,task_description,required_skill_name,requested_date,requested_time,booking_status,payment_status,estimated_subtotal,platform_fee,gst_amount,estimated_total,advance_percent,quote_approved_at,scope_snapshot,created_at").eq("customer_user_id",user.id).order("created_at",{ascending:false}).limit(50);
         if(error)throw error;
         const rows=data||[];
-        const {data:cashfreeSwitch,error:cashfreeSwitchError}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","cashfree_payments").maybeSingle();if(cashfreeSwitchError)throw cashfreeSwitchError;const cashfreeEnabled=cashfreeSwitch?.enabled===true;
+        const {data:razorpaySwitch,error:razorpaySwitchError}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","razorpay_payments").maybeSingle();if(razorpaySwitchError)throw razorpaySwitchError;const razorpayEnabled=razorpaySwitch?.enabled===true;
         const ids=[...new Set(rows.map(x=>x.service_category_id).filter(Boolean))];
         let categories=[];
         if(ids.length){const r=await supabase.from("service_categories").select("id,name,slug").in("id",ids);if(r.error)throw r.error;categories=r.data||[];}
@@ -821,16 +822,39 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
               item.appendChild(approve);
             }else{const approved=document.createElement("small");approved.textContent="Quote approved by you on "+new Date(row.quote_approved_at).toLocaleString()+".";item.appendChild(approved);}
           }
-          if(Number(row.estimated_total||0)>0 && row.quote_approved_at && cashfreeEnabled && row.payment_status!=="paid" && row.booking_status!=="cancelled"){
-            const paymentButton=document.createElement("button");paymentButton.type="button";paymentButton.textContent=row.payment_status==="advance_paid"||row.payment_status==="partially_paid"?"Pay remaining balance (Sandbox)":"Pay advance (Sandbox)";paymentButton.style.marginTop="8px";
+          if(Number(row.estimated_total||0)>0 && row.quote_approved_at && razorpayEnabled && row.payment_status!=="paid" && row.booking_status!=="cancelled"){
+            const paymentButton=document.createElement("button");paymentButton.type="button";paymentButton.textContent=row.payment_status==="advance_paid"||row.payment_status==="partially_paid"?"Pay remaining balance":"Pay advance";paymentButton.style.marginTop="8px";
             paymentButton.addEventListener("click",async()=>{
               paymentButton.disabled=true;paymentButton.textContent="Preparing secure checkout…";
               try{
-                const {data:order,error:orderError}=await supabase.functions.invoke("taskbuddy-cashfree-payments",{body:{action:"create_order",purpose:"booking",booking_id:row.id}});
-                if(orderError)throw orderError;if(!order?.payment_session_id)throw new Error(order?.error||"Payment order could not be created.");
-                if(!window.taskbuddyCustomerPayment?.checkout)throw new Error("Customer payment screen is not ready. Reopen Payments and try again.");
-                await window.taskbuddyCustomerPayment.checkout(order.payment_session_id,order.order_id);
-              }catch(err){paymentButton.disabled=false;paymentButton.textContent="Retry payment";status(err.message||"Cashfree payment could not start.");}
+                const {data:order,error:orderError}=await supabase.functions.invoke("taskbuddy-razorpay-payments",{body:{action:"create_order",purpose:"booking",booking_id:row.id}});
+                if(orderError)throw orderError;
+                if(!order?.success||!order?.key_id||!order?.razorpay_order_id)throw new Error(order?.error||"Razorpay order could not be created.");
+                if(!window.Razorpay)throw new Error("Razorpay Checkout could not load. Check your internet connection and retry.");
+                const checkout=new window.Razorpay({
+                  key:order.key_id,
+                  amount:order.amount,
+                  currency:order.currency,
+                  name:"TaskBuddy",
+                  description:order.purpose==="booking_full"?"Gift Service payment":order.purpose==="booking_balance"?"TaskBuddy booking balance":"TaskBuddy booking advance",
+                  order_id:order.razorpay_order_id,
+                  notes:{taskbuddy_order_id:order.order_id},
+                  handler:async(response)=>{
+                    try{
+                      const {data:verified,error:verifyError}=await supabase.functions.invoke("taskbuddy-razorpay-payments",{body:{action:"verify_order",order_id:order.order_id,razorpay_order_id:response.razorpay_order_id,razorpay_payment_id:response.razorpay_payment_id,razorpay_signature:response.razorpay_signature}});
+                      if(verifyError)throw verifyError;
+                      if(!verified?.success||verified.payment_status!=="captured")throw new Error(verified?.error||"Payment is not yet captured. TaskBuddy will refresh the verified status.");
+                      status("Payment received and verified by Razorpay. Booking payment status updated.","ok");
+                      await loadMyBookings();
+                    }catch(verifyErr){status(verifyErr.message||"Payment verification is pending. Do not pay again until the status refreshes.");}
+                    finally{paymentButton.disabled=false;paymentButton.textContent=row.payment_status==="advance_paid"||row.payment_status==="partially_paid"?"Pay remaining balance":"Pay advance";}
+                  },
+                  modal:{ondismiss:()=>{paymentButton.disabled=false;paymentButton.textContent=row.payment_status==="advance_paid"||row.payment_status==="partially_paid"?"Pay remaining balance":"Pay advance";}},
+                  theme:{color:"#1769aa"}
+                });
+                checkout.on("payment.failed",(failure)=>{status(failure?.error?.description||"Razorpay payment failed. You can retry after checking the payment status.");paymentButton.disabled=false;paymentButton.textContent="Retry payment";});
+                checkout.open();
+              }catch(err){paymentButton.disabled=false;paymentButton.textContent="Retry payment";status(err.message||"Razorpay payment could not start.");}
             });
             item.append(paymentButton);
           }
