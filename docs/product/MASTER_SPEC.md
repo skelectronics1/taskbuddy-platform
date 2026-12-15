@@ -188,3 +188,13 @@ A feature is not complete merely because a screen exists. Completion requires:
 ## Partner incoming booking alert sound
 
 A newly delivered Partner booking offer uses a dedicated TaskBuddy sound: warm, pleasant, reassuring and calming, but prominent enough to be noticed in a busy environment. It must not be harsh, startling or alarm-like. The sound is distinct from route, work-start, payment and completion cues; it plays once with a controlled repeat only for a newly observed offer ID after the initial list load. Historical offers and routine refreshes remain silent. The Partner sound preference and Android/device volume are respected; TaskBuddy must never force system volume. Foreground sound implementation is present on the Customer/Partner development branch. Background or terminated-app notification sound requires the separate native FCM delivery workflow and real-device verification.
+
+
+## Implementation control — one work item at a time (2026-12-16)
+
+- The current active task is to complete the in-progress Customer/Partner Maps, booking live-location, dimensional motion and Partner incoming-order sound workstream on PR #40 before starting unrelated feature work.
+- Completion is gated by the existing Master Rule Book and this Master Control Blueprint: approved rule/status, source implementation, backend authorization/data safeguards where applicable, source-to-Android bundle parity, automated CI/security checks, real Android/provider verification, documented limitations and regression coverage.
+- Track every item in `docs/product/RULE_REGISTER.md` (TB-WIP IDs), update this Master Spec, the relevant role-specific rulebook and the existing traceability/source/version records as the work advances. Do not create disconnected checklists or standalone notes.
+- Do not mark a work item DONE merely because an APK builds or a screen exists. Use IN PROGRESS, BLOCKED or PENDING until every applicable acceptance gate is verified.
+- After the current workstream is closed, implement the next approved rule in sequence, one at a time. Pending/Proposed decisions remain inactive until the Owner approves them.
+- Existing release controls remain unchanged: no production migrations/Edge Function deployments, PR merge, APK publication/release or production deployment without the separately required explicit approval.
