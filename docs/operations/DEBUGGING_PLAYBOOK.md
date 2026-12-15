@@ -139,3 +139,26 @@ Client telemetry is session-authenticated. Errors before login/signup completion
 - **Verification:** On commit `2f850fbf748a7ff559ef05a3179e2976e630563a`, Security dependency-audit/Doctor job passed; Doctor reported the NativeMap readiness regression guard PASS and 0 failures. CodeQL and the three-app Android build were still running at the time of this entry. Real-device map-tile, pin-drag and lifecycle QA remains required.
 - **Status:** Source fix committed; automated regression guard passed; end-to-end map/device acceptance remains IN PROGRESS.
 - **Production impact:** No production migration, Edge Function deployment, PR merge, APK distribution or production deployment was performed.
+
+
+## TB-SEC-20261216-001 — Mutable role metadata used in live-location authorization
+
+- **Surface:** `taskbuddy-booking-live-location` Edge Function.
+- **Observed:** Role selection read `user_metadata.taskbuddy_app` before checking the secure role list in `app_metadata`. The second check prevented the observed path from granting an unlisted role, but the authorization decision still depended on user-editable metadata.
+- **Root cause:** The function selected its active role from mutable `user_metadata` instead of the trusted server-controlled `app_metadata.taskbuddy_role`.
+- **Correction:** The function now derives role only from `app_metadata.taskbuddy_role` and verifies that role against `app_metadata.taskbuddy_roles`. TaskBuddy Doctor fails if the mutable claim returns.
+- **Verification:** Security dependency-audit/Doctor job on commit `9bb0e1d426e555f63b08eca70126c6d9848d9312` passed the new authorization regression guard; CodeQL was still running at the time of this entry. Staging deployment/device test remains pending.
+
+## TB-LOC-20261216-001 — Pending live-location consent could not be withdrawn
+
+- **Surface:** Customer and Partner booking live-location controls.
+- **Observed:** If one participant selected Share live location while waiting for the other participant, the request remained stored. There was no UI action to withdraw that pending request.
+- **Root cause:** The Edge Function supported `consent`, `read`, `update` and `stop`, but no pending-session `withdraw` action; the app returned only a retry message.
+- **Correction:** Added authenticated `withdraw` action. A participant can withdraw a pending request; both consent timestamps are cleared so the other participant must also start again. The Customer and Partner booking cards expose an inline Withdraw sharing request control—no separate consent popup. A participant-stopped session can be restarted only after both participants consent again.
+- **Verification:** TaskBuddy Doctor checks the trusted app_metadata role, the `withdraw` endpoint action, helper parity and both app UI imports. The Doctor checks passed on commit `9bb0e1d426e555f63b08eca70126c6d9848d9312`; staging backend deployment and device test remain pending.
+
+## TB-HOST-20261216-001 — Cloudflare Worker build failure (root cause not verified)
+
+- **Observed:** Cloudflare reported that the TaskBuddy platform Worker production build failed on commit `1f9976a` and was not deployed; the private Founder Pages preview reported success.
+- **Root cause:** NOT VERIFIED. The authenticated Cloudflare build log could not be retrieved in this session.
+- **Required next step:** Inspect the exact build log in the Cloudflare dashboard before changing configuration or retrying deployment. Do not deploy Production as part of diagnosis.
