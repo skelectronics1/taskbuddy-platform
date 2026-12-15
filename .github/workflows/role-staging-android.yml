@@ -147,7 +147,7 @@ jobs:
           if app_id not in text:
               raise SystemExit("Staging application ID missing; refusing to compile.")
           text = re.sub(r'versionCode\s+\d+', 'versionCode ' + str(version_code), text, count=1)
-          text = re.sub(r"versionName\s+['\\"][^'\\"]+['\\"]", 'versionName "' + version_name + '"', text, count=1)
+          text = re.sub(r"""versionName\s+['"][^'"]+['"]""", 'versionName "' + version_name + '"', text, count=1)
           path.write_text(text)
           PY
 
