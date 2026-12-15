@@ -189,7 +189,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <strong>1. Personal KYC</strong><p id="personalKycStatus">Checking your private KYC status…</p>
  <div id="personalKycForm" class="notice hidden">
   <strong>API-based Personal KYC</strong>
-  <p>Aadhaar, PAN and Driving Licence will be verified through the APITxT DigiLocker consent flow. Manual identity-document uploads are disabled. You can continue using your Partner Dashboard while verification is pending.</p>
+  <p>Aadhaar address verification is mandatory for Partner activation. PAN is not a universal KYC requirement, and a Driving Licence is checked only when a selected service requires it. If the verification provider is unavailable, activation remains paused until verification can be completed. Never share identity documents in chat.</p>
   <p class="hint">Use the secure verification flow when it becomes available. Never share identity documents in chat.</p>
  </div>
 </div>
@@ -244,7 +244,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <div id="partner-work-status" class="notice">Connecting secure Partner workspace…</div>
  <div class="home-card" id="partner-profile-card"><strong>My Partner Profile</strong><p class="hint">Keep your service city, vehicle and preferences up to date. Activation is completed after verification.</p>
   <form id="partner-profile-edit-form">
-   <label for="partnerProfileName">Full name</label><input id="partnerProfileName" maxlength="120" required>
+   <label for="partnerProfileName">Preferred display name</label><input id="partnerProfileName" maxlength="120" required><p class="hint">This is your editable app display name, not your verified legal identity. After KYC verification, your legal name, date of birth and address must come from the verified KYC record and cannot be edited here.</p>
    <label for="partnerProfileCity">City</label><input id="partnerProfileCity" maxlength="100" required>
    <label for="partnerProfileState">State</label><input id="partnerProfileState" maxlength="100" required>
    <label for="partnerProfileVehicle">Vehicle available for eligible tasks</label><select id="partnerProfileVehicle"><option value="none">No vehicle</option><option value="cycle">Cycle</option><option value="two_wheeler">Two-wheeler</option></select>
