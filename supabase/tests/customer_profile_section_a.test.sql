@@ -93,6 +93,8 @@ begin
   if not exists (select 1 from pg_policies where schemaname='public' and tablename='customer_account_deletion_requests' and policyname='Customers request own account deletion' and cmd='INSERT') then raise exception 'Customer deletion request INSERT policy missing'; end if;
   if has_table_privilege('authenticated','public.customer_account_deletion_requests','UPDATE') then raise exception 'Customers must not update or approve their own deletion requests'; end if;
   if not has_table_privilege('authenticated','public.customer_account_deletion_requests','INSERT') then raise exception 'Customers cannot submit deletion requests'; end if;
+  if not has_column_privilege('authenticated','public.taskbuddy_notifications','read_at','UPDATE') then raise exception 'Customers cannot mark notifications read'; end if;
+  if has_column_privilege('authenticated','public.taskbuddy_notifications','title','UPDATE') then raise exception 'Customers must not edit notification content'; end if;
 end $$;
 
 insert into auth.users(id) values ('10000000-0000-4000-8000-000000000001'),('10000000-0000-4000-8000-000000000002');
