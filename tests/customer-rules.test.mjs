@@ -54,6 +54,15 @@ test("Customer Settings exposes all ten approved account sections", () => {
   assert.match(profileSource, /taskbuddy_account_deletion_requests|customer_account_deletion_requests/);
 });
 
+test("Customer booking form supports search, GPS and a movable service pin", () => {
+  assert.match(customerSource, /bookingLocationSearch/);
+  assert.match(customerSource, /bookingLocationMap/);
+  assert.match(customerSource, /photon\.komoot\.io\/api/);
+  assert.match(customerSource, /setSelectedLocation\(lat,lng,"place_search"\)/);
+  assert.match(customerSource, /latitude: selectedLocation\?\.lat/);
+  assert.match(customerSource, /longitude: selectedLocation\?\.lng/);
+});
+
 test("Customer location picker supports explicit place search and draggable map pin", () => {
   assert.match(profileSource, /photon\.komoot\.io\/api/);
   assert.match(profileSource, /marker\.on\("dragend"/);
