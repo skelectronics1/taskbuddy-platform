@@ -896,8 +896,8 @@ async function loadPartnerAssignedBookings(){
      const liveMap=partnerTrackingMaps.get(bookingId);if(liveMap)void liveMap.update(list).catch(error=>{status.textContent=error.message||"Live map refresh failed.";});
      points.replaceChildren();for(const point of list){const line=document.createElement("div");line.className="hint";const label=document.createElement("span");label.textContent=(point.participant_role==="customer"?"Customer":"You")+" · "+new Date(point.recorded_at).toLocaleTimeString();const map=document.createElement("a");map.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(point.latitude+","+point.longitude);map.target="_blank";map.rel="noopener noreferrer";map.textContent="View latest location";line.append(label," · ",map);points.append(line);}
     }});
-    if(controller.active){partnerLocationTrackers.set(bookingId,controller);button.textContent="Stop live sharing";}
-    else button.textContent="Consent saved · Retry after Customer consents";
+    if(controller.active){partnerLocationTrackers.set(bookingId,controller);button.textContent="Stop live sharing";withdrawButton.hidden=true;}
+    else {button.textContent="Check & start sharing";withdrawButton.hidden=false;}
    }catch(e){status.textContent=e.message||"Could not start location sharing.";}finally{button.disabled=false;}});
    share.append(button,withdrawButton,status,mapToggle,mapPanel,points);card.appendChild(share);
   });
