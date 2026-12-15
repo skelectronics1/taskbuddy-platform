@@ -856,8 +856,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           if(row.partner_user_id && ["assigned","partner_en_route","in_progress","awaiting_customer_approval"].includes(row.booking_status)){
             const tracking=document.createElement("div");tracking.className="notice";tracking.style.marginTop="10px";
             const heading=document.createElement("strong");heading.textContent="Mutual live location";
-            const explanation=document.createElement("small");explanation.textContent="Both you and your assigned Partner must explicitly consent. Sharing runs while the app is open and stops automatically when the booking completes or is cancelled. ETA is shown only when verified route data is available; TaskBuddy will not guess it.";
-            const action=document.createElement("button");action.type="button";action.textContent=customerLocationTrackers.has(row.id)?"Refresh live sharing":"Consent & share my location";
+            const explanation=document.createElement("small");explanation.textContent="Live location is covered by the TaskBuddy Terms and limited to this active booking. Both you and your assigned Partner must choose Share live location and grant Android location permission. Sharing runs while the app is open, can be stopped at any time, and ends when the booking completes, is cancelled or the Partner is reassigned. ETA is shown only when verified route data is available; TaskBuddy will not guess it.";
+            const action=document.createElement("button");action.type="button";action.textContent=customerLocationTrackers.has(row.id)?"Refresh live sharing":"Share live location";
             const statusLine=document.createElement("small");statusLine.setAttribute("role","status");statusLine.textContent="Not started.";
             const locations=document.createElement("div");
             const mapToggle=document.createElement("button");mapToggle.type="button";mapToggle.className="secondary";mapToggle.textContent="Show live map";
@@ -877,7 +877,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
               }catch(error){statusLine.textContent=(error.message||"Live map is unavailable.")+" You can still open the latest shared point in Google Maps.";mapPanel.hidden=true;}
             });
             action.addEventListener("click",async()=>{action.disabled=true;try{
-              const existing=customerLocationTrackers.get(row.id);if(existing){await existing.stop();customerLocationTrackers.delete(row.id);action.textContent="Consent & share my location";statusLine.textContent="";return;}
+              const existing=customerLocationTrackers.get(row.id);if(existing){await existing.stop();customerLocationTrackers.delete(row.id);action.textContent="Share live location";statusLine.textContent="";return;}
               const controller=await startBookingLiveLocation({supabase,bookingId:row.id,onStatus:m=>statusLine.textContent=m,onUpdate:list=>{
                 customerLocationPoints.set(row.id,list);
                 const liveMap=customerTrackingMaps.get(row.id);if(liveMap)void liveMap.update(list).catch(error=>{statusLine.textContent=error.message||"Live map refresh failed.";});
@@ -891,7 +891,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           }
           if(["partner_en_route","in_progress","awaiting_customer_approval"].includes(row.booking_status)){
             const live=document.createElement("div");live.className="tb-live-route";live.innerHTML='<span class="tb-route-node">⌂</span><span class="tb-route-label">You</span><span class="tb-route-node">●</span><span class="tb-route-label">Partner status: '+String(row.booking_status).replaceAll("_"," ")+'</span>';
-            const mapNote=document.createElement("small");mapNote.className="hint";mapNote.textContent="Booking status is live. Mutual live location sharing can be enabled above after both participants consent; Google Maps navigation is available separately.";item.append(live,mapNote);
+            const mapNote=document.createElement("small");mapNote.className="hint";mapNote.textContent="Booking status is live. Both participants can start live location sharing above after granting Android permission; sharing is limited to this booking. Google Maps navigation is available separately.";item.append(live,mapNote);
           }
           if(row.booking_status==="awaiting_customer_approval" && slugs.get(row.service_category_id)!=="bike-ride"){
             const deliveryFlow=["pickup-drop","parcel-item-delivery","parcel-delivery","item-delivery"].includes(slugs.get(row.service_category_id));const codeButton=document.createElement("button");codeButton.type="button";codeButton.textContent=deliveryFlow?"Generate delivery confirmation OTP":"Generate completion OTP";codeButton.style.marginTop="8px";
