@@ -205,7 +205,7 @@ export function mountCustomerWorkspace({supabase, expectedRole="customer"}) {
     const button=e.currentTarget;button.disabled=true;
     try{
       const newPhone=mobilePhone(root.querySelector("#tbwNewMobile").value),otp=String(root.querySelector("#tbwNewMobileOtp").value||"").trim();
-      if(!newPhone||!/^d{6}$/.test(otp)||!mobileChange.newChallengeId)throw new Error("Enter the 6-digit OTP sent to your new mobile number.");
+      if(!newPhone||!/^\d{6}$/.test(otp)||!mobileChange.newChallengeId)throw new Error("Enter the 6-digit OTP sent to your new mobile number.");
       await invokeCustomerOtp("verify_mobile_change",newPhone,{stage:"new",challenge_id:mobileChange.newChallengeId,otp});
       mobileChange.newVerified=true;setMobileStatus("New mobile number verified. Confirm the change to update your account.");refreshMobileButtons();
     }catch(err){setMobileStatus(err.message);button.disabled=false;}
