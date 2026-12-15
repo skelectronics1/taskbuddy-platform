@@ -76,7 +76,7 @@ test("Customer notification updates are restricted to read acknowledgement colum
   assert.match(profileSource, /update\(\{read_at:new Date\(\)\.toISOString\(\)\}\)/);
   const grantMigration = read("supabase/migrations/20261215133000_customer_notification_column_grants.sql");
   assert.match(grantMigration, /grant update\(read_at,seen_at\)/i);
-  assert.match(grantMigration, /revoke update on table public\.taskbuddy_notifications/i);
+  assert.match(grantMigration, /revoke all on table public\.taskbuddy_notifications/i);
 });
 
 test("Customer deletion is a review request, never an immediate Auth user deletion", () => {
