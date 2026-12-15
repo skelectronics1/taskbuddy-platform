@@ -58,7 +58,8 @@ create or replace function private.taskbuddy_reset_location_consent_on_reassignm
 returns trigger language plpgsql security definer set search_path=''
 as $$
 begin
- if new.partner_user_id is distinct from old.partner_user_id then
+ if new.partner_user_id is distinct from old.partner_user_id
+    and new.booking_status not in ('completed','cancelled') then
    update public.booking_location_sessions
       set customer_consented_at=null,partner_consented_at=null,started_at=null,
           ended_at=null,end_reason=null,updated_at=now()
