@@ -133,3 +133,11 @@ All apps use the same release number unless a platform-specific release is recor
 
 - Security run 49647021434 passed CodeQL, Gitleaks Secret Scan, npm dependency audit and TaskBuddy Doctor on the latest documented branch head.
 - CodeQL source analysis passed; individual alert closure state remains separately unverified.
+
+
+## 2026-12-16 — Latest Staging APK rebuild completed
+
+- Staging workflow run 49646342710 completed SUCCESS for Customer and Partner after the Doctor migration-path correction.
+- Latest artifacts: Customer 16930262595 (v0.1.24-staging.1), Partner 16930681982 (v0.1.27-staging.1).
+- Latest Security run 49647407697 passed CodeQL, Secret Scan, npm audit and TaskBuddy Doctor.
+- These are isolated Staging QA APKs only; physical-device and two-account booking E2E acceptance remain pending.
