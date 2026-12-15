@@ -182,3 +182,12 @@ These entries were recovered from prior conversation summaries, not from a compl
 - Customer now plays the booking-placed cue only after the booking insert succeeds; matching/assignment, en-route, work-start, completion and recognized paid/advance-paid state transitions are mapped to sound cues when a prior state exists in the active app session.
 - Partner maps en-route, work-start and completed status transitions to corresponding cues. The existing 4-second same-message deduplication remains active.
 - This is partial event-driven wiring. Payment success still depends on the booking row's verified payment_status transition, and the current sandbox payment UI is not proof of a production gateway/webhook. Assignment events loaded on first app launch do not replay historical cues. All other event-specific sounds and native Android notification channels remain pending.
+
+
+## Partner incoming-order notification sound — Owner-approved design (2026-12-16)
+
+- **Decision:** A newly received Partner booking offer must use a distinct, pleasant, reassuring, calming and clearly audible TaskBuddy tone, with enough presence to be noticed in a busy environment without sounding harsh, startling or alarm-like.
+- **Implementation:** Warm major-key melody, prominent but controlled loudness envelope, one deliberate repeat, and separate event mapping from route/work/payment/completion cues.
+- **Trigger discipline:** Play only when a new offer ID is first observed after initial offer-list initialization. Do not play for historical offers, routine refreshes, or the same offer repeatedly.
+- **User/system controls:** Respect the Partner's Sound on/off preference and Android/device volume. The app must not force or secretly raise system volume.
+- **Status:** Foreground/live-app implementation added on feature/original-apps-google-maps; real Android audibility QA and background/terminated-app FCM notification delivery remain incomplete. Do not mark the end-to-end notification feature production-complete until those gates pass.
