@@ -861,13 +861,14 @@ async function loadPartnerAssignedBookings(){
    mapPanel.appendChild(mapCanvas);
    mapToggle.addEventListener("click",async()=>{
     mapPanel.hidden=!mapPanel.hidden;
-    if(mapPanel.hidden)return;
+    let mapController=partnerTrackingMaps.get(bookingId);
+    if(mapPanel.hidden){if(mapController)await mapController.map.hide();return;}
     try{
-     let mapController=partnerTrackingMaps.get(bookingId);
+     mapController=partnerTrackingMaps.get(bookingId);
      if(!mapController){
       mapController=await mountTaskBuddyTrackingMap({element:mapCanvas,initialPoints:partnerLocationPoints.get(bookingId)||[],id:"taskbuddy-partner-"+bookingId});
       partnerTrackingMaps.set(bookingId,mapController);
-     }else await mapController.update(partnerLocationPoints.get(bookingId)||[]);
+     }else {await mapController.map.show();await mapController.update(partnerLocationPoints.get(bookingId)||[]);}
      mapToggle.textContent="Hide live map";
     }catch(error){status.textContent=(error.message||"Live map is unavailable.")+" Use the Google Maps navigation link for the assigned booking address.";mapPanel.hidden=true;}
    });
