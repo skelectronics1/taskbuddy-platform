@@ -227,6 +227,69 @@ async function verifyPartnerCashRefill(req:Request,body:any){
  if(!constantTimeEqual(expected,signature.toLowerCase()))throw new Error("Razorpay Cash refill signature verification failed.");
  return await applyCapturedPartnerCashRefill(refillId,paymentId,user.id);
 }
+async function bookingActor(req:Request){
+ try{return {user:await customer(req),role:"customer"};}
+ catch{return {user:await partner(req),role:"partner"};}
+}
+async function createBookingQr(req:Request,body:any){
+ const actor=await bookingActor(req);await paymentSwitch();
+ const qrFlags=await rest("taskbuddy_feature_controls?feature_key=eq.razorpay_qr_payments&select=enabled&limit=1");
+ if(qrFlags?.[0]?.enabled!==true)throw new Error("QR_PAYMENTS_DISABLED: Booking QR payments are currently paused by Founder Admin.");
+ const bookingId=String(body.booking_id||"");
+ if(!/^[0-9a-f-]{36}$/i.test(bookingId))throw new Error("A valid TaskBuddy booking is required.");
+ const rows=await rest("bookings?select=id,booking_number,customer_user_id,partner_user_id,booking_status,payment_status,estimated_total,advance_percent,quote_approved_at&id=eq."+bookingId+"&limit=1");
+ const booking=rows?.[0];if(!booking)throw new Error("TaskBuddy booking not found.");
+ if(actor.role==="customer"&&booking.customer_user_id!==actor.user.id)throw new Error("This booking does not belong to your Customer account.");
+ if(actor.role==="partner"&&booking.partner_user_id!==actor.user.id)throw new Error("This booking is not assigned to your Partner account.");
+ if(booking.booking_status!=="completed")throw new Error("Final balance QR is available only after the booking is completed.");
+ if(!booking.quote_approved_at)throw new Error("The final booking quote has not been approved.");
+ const total=Math.round(Number(booking.estimated_total||0)*100);
+ const [payments,walletDebits]=await Promise.all([
+  rest("taskbuddy_payment_orders?select=amount&booking_id=eq."+bookingId+"&status=eq.paid"),
+  rest("taskbuddy_customer_wallet_ledger?select=amount_paise&booking_id=eq."+bookingId+"&customer_user_id=eq."+booking.customer_user_id+"&entry_type=eq.booking_debit&direction=eq.debit&status=eq.posted")
+ ]);
+ const paidGateway=(payments||[]).reduce((n:any,x:any)=>n+Math.round(Number(x.amount||0)*100),0);
+ const paidWallet=(walletDebits||[]).reduce((n:any,x:any)=>n+Number(x.amount_paise||0),0);
+ const due=Math.max(0,total-paidGateway-paidWallet);
+ if(due<=0)throw new Error("This booking has no remaining balance to collect.");
+ const active=await rest("taskbuddy_payment_qr_sessions?select=id,gateway_qr_code_id,amount_paise,image_url,expires_at&booking_id=eq."+bookingId+"&status=eq.active&limit=1");
+ if(active?.[0]?.gateway_qr_code_id&&new Date(active[0].expires_at).getTime()>Date.now()&&Number(active[0].amount_paise)===due){
+  return {success:true,session_id:active[0].id,qr_code_id:active[0].gateway_qr_code_id,image_url:active[0].image_url,amount:due,currency:"INR",expires_at:active[0].expires_at,reused:true};
+ }
+ for(const old of (active||[])){
+  try{await razorpay("/payments/qr_codes/"+encodeURIComponent(old.gateway_qr_code_id)+"/close",{method:"POST",body:"{}"});}catch{}
+  await rest("taskbuddy_payment_qr_sessions?id=eq."+old.id+"&status=eq.active",{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({status:"closed"})});
+ }
+ const expiry=new Date(Date.now()+5*60*1000).toISOString();
+ const local=await rest("taskbuddy_payment_qr_sessions",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify({
+  booking_id:bookingId,customer_user_id:booking.customer_user_id,partner_user_id:booking.partner_user_id,
+  created_by:actor.user.id,creator_role:actor.role,gateway:"razorpay",amount_paise:due,currency:"INR",
+  status:"creating",expires_at:expiry,idempotency_key:"booking-qr:"+crypto.randomUUID(),
+  metadata:{purpose:"booking_balance",environment:MODE,expiry_seconds:300}
+ })});
+ const session=local?.[0];if(!session?.id)throw new Error("TaskBuddy could not create the QR session.");
+ try{
+  const qr=await razorpay("/payments/qr_codes",{method:"POST",body:JSON.stringify({
+   type:"upi",name:"TaskBuddy Booking #"+booking.booking_number,usage:"single_use",
+   fixed_amount:true,payment_amount:due,description:"TaskBuddy booking balance #"+booking.booking_number,
+   close_by:Math.floor(Date.now()/1000)+300,
+   notes:{taskbuddy_qr_session_id:session.id,taskbuddy_booking_id:bookingId,taskbuddy_customer_id:booking.customer_user_id,taskbuddy_environment:MODE}
+  })});
+  if(!qr?.id||!qr?.image_url)throw new Error("Razorpay QR API did not return a usable one-time QR.");
+  await rest("taskbuddy_payment_qr_sessions?id=eq."+session.id,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({gateway_qr_code_id:qr.id,image_url:qr.image_url,status:"active",expires_at:new Date((qr.close_by||Math.floor(Date.now()/1000)+300)*1000).toISOString()})});
+  return {success:true,session_id:session.id,qr_code_id:qr.id,image_url:qr.image_url,amount:due,currency:"INR",expires_at:expiry,reused:false};
+ }catch(error){
+  await rest("taskbuddy_payment_qr_sessions?id=eq."+session.id,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({status:"failed"})});
+  throw error;
+ }
+}
+async function applyCreditedBookingQr(qrCodeId:string,paymentId:string){
+ const sessions=await rest("taskbuddy_payment_qr_sessions?select=id,amount_paise,status&gateway=eq.razorpay&gateway_qr_code_id=eq."+encodeURIComponent(qrCodeId)+"&limit=1");
+ const session=sessions?.[0];if(!session)throw new Error("Razorpay QR payment has no matching TaskBuddy QR session.");
+ const payment=await razorpay("/payments/"+encodeURIComponent(paymentId),{method:"GET"});
+ if(payment.status!=="captured"||Number(payment.amount)!==Number(session.amount_paise)||payment.currency!=="INR")throw new Error("Razorpay QR payment amount or capture status does not match TaskBuddy.");
+ return await rest("/rpc/taskbuddy_apply_razorpay_qr_payment",{method:"POST",body:JSON.stringify({p_session_id:session.id,p_gateway_payment_id:paymentId,p_payment_method:payment.method||"upi"})});
+}
 async function createWalletTopup(req: Request, body: any) {
   const user = await customer(req);
   await paymentSwitch();
@@ -376,7 +439,12 @@ async function webhook(req: Request) {
   const payment = event?.payload?.payment?.entity;
   const order = event?.payload?.order?.entity;
   const razorpayOrderId = String(payment?.order_id || order?.id || "");
-  if (eventType === "payment.captured" || eventType === "order.paid") {
+  if(eventType==="qr_code.credited"){
+    const qrCodeId=String(event?.payload?.qr_code?.entity?.id||"");
+    const qrPaymentId=String(event?.payload?.payment?.entity?.id||"");
+    if(!qrCodeId||!qrPaymentId)throw new Error("Razorpay QR credited event is missing QR or payment reference.");
+    await applyCreditedBookingQr(qrCodeId,qrPaymentId);
+  } else if (eventType === "payment.captured" || eventType === "order.paid") {
     if (!payment?.id || !razorpayOrderId) return new Response("Payment event is missing required identifiers.", { status: 400 });
     const rows = await rest("taskbuddy_payment_orders?select=order_id&gateway=eq.razorpay&gateway_order_id=eq." + encodeURIComponent(razorpayOrderId) + "&limit=1");
     if (rows?.[0]?.order_id) await applyCapturedPayment(rows[0].order_id, String(payment.id));
@@ -414,6 +482,7 @@ Deno.serve(async (req: Request) => {
     if (body.action === "create_order") return json(await createOrder(req, body), 200, origin);
     if (body.action === "create_wallet_topup") return json(await createWalletTopup(req, body), 200, origin);
     if (body.action === "create_cash_refill") return json(await createPartnerCashRefill(req, body), 200, origin);
+    if (body.action === "create_booking_qr") return json(await createBookingQr(req, body), 200, origin);
     if (body.action === "verify_cash_refill") return json(await verifyPartnerCashRefill(req, body), 200, origin);
     if (body.action === "verify_order") return json(await verifyOrder(req, body), 200, origin);
     return json({ success: false, error: "Unsupported payment action." }, 400, origin);
