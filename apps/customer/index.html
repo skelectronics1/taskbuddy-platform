@@ -562,6 +562,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       const panel=$("bookingMapPanel");
       panel.classList.remove("hidden");
       if(bookingMapPicker){$("mapStatus").textContent="Map is ready. Tap the service destination or drag the pin.";return;}
+      const {data:mapControl,error:mapError}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","maps_provider").maybeSingle();
+      if(mapError||mapControl?.enabled!==true){$("mapStatus").textContent="In-app maps are currently disabled. Enter the complete address and use Google Maps search to verify the pin.";return;}
       $("mapStatus").textContent="Loading the in-app Google Map…";
       try{
         bookingMapPicker=await mountTaskBuddyMapPicker({
