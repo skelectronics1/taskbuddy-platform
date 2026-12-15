@@ -815,12 +815,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             const statusLine=document.createElement("small");statusLine.setAttribute("role","status");statusLine.textContent="Not started.";
             const locations=document.createElement("div");
             action.addEventListener("click",async()=>{action.disabled=true;try{
-              const existing=customerLocationTrackers.get(row.id);if(existing){statusLine.textContent="Live location sharing is already active in this session.";return;}
+              const existing=customerLocationTrackers.get(row.id);if(existing){await existing.stop();customerLocationTrackers.delete(row.id);action.textContent="Consent & share my location";statusLine.textContent="";return;}
               const controller=await startBookingLiveLocation({supabase,bookingId:row.id,onStatus:m=>statusLine.textContent=m,onUpdate:list=>{
                 locations.replaceChildren();
                 for(const point of list){const line=document.createElement("div");line.className="hint";const label=document.createElement("span");label.textContent=(point.participant_role==="partner"?"Partner":"You")+" · updated "+new Date(point.recorded_at).toLocaleTimeString();const map=document.createElement("a");map.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(point.latitude+","+point.longitude);map.target="_blank";map.rel="noopener noreferrer";map.textContent="View latest location";line.append(label," · ",map);locations.append(line);}
               }});
-              if(controller.active){customerLocationTrackers.set(row.id,controller);action.textContent="Stop live sharing";action.onclick=async()=>{action.disabled=true;try{await controller.stop();customerLocationTrackers.delete(row.id);action.textContent="Consent & share my location";action.onclick=null;}catch(e){statusLine.textContent=e.message;}finally{action.disabled=false;}};}
+              if(controller.active){customerLocationTrackers.set(row.id,controller);action.textContent="Stop live sharing";}
               else action.textContent="Consent saved · Retry after Partner consents";
             }catch(e){statusLine.textContent=e.message||"Could not start location sharing.";}finally{action.disabled=false;}});
             tracking.append(heading,document.createElement("br"),explanation,action,statusLine,locations);item.appendChild(tracking);
