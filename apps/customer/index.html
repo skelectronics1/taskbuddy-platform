@@ -761,6 +761,20 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","cashfree_payments").maybeSingle(),
           supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","razorpay_payments").maybeSingle()
         ]);if(cashfreeSwitchError)throw cashfreeSwitchError;if(razorpaySwitchError)throw razorpaySwitchError;const cashfreeEnabled=cashfreeSwitch?.enabled===true,razorpayEnabled=razorpaySwitch?.enabled===true;
+        const [{data:walletAccount,error:walletAccountError}]=await Promise.all([
+          supabase.from("taskbuddy_customer_wallet_accounts").select("balance_paise,wallet_status").eq("customer_user_id",user.id).maybeSingle()
+        ]);if(walletAccountError)throw walletAccountError;
+        const bookingIds=rows.map(x=>x.id);
+        let paidOrders=[],walletDebits=[];
+        if(bookingIds.length){
+          const [payments,debts]=await Promise.all([
+            supabase.from("taskbuddy_payment_orders").select("booking_id,amount,status,purpose").eq("customer_user_id",user.id).in("booking_id",bookingIds).eq("status","paid"),
+            supabase.from("taskbuddy_customer_wallet_ledger").select("booking_id,amount_paise,direction,status,entry_type").eq("customer_user_id",user.id).in("booking_id",bookingIds).eq("direction","debit").eq("status","posted")
+          ]);
+          if(payments.error)throw payments.error;if(debts.error)throw debts.error;
+          paidOrders=payments.data||[];walletDebits=debts.data||[];
+        }
+        const walletBalance=Number(walletAccount?.balance_paise||0);
         const ids=[...new Set(rows.map(x=>x.service_category_id).filter(Boolean))];
         let categories=[];
         if(ids.length){const r=await supabase.from("service_categories").select("id,name,slug").in("id",ids);if(r.error)throw r.error;categories=r.data||[];}
@@ -772,7 +786,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         const bookingSelect=$("supportBooking"); bookingSelect.replaceChildren(new Option("Not related to a booking",""));
         for(const row of rows)bookingSelect.add(new Option("#"+row.booking_number+" · "+(names.get(row.service_category_id)||"Task request"),row.id));
         host.replaceChildren();
-        if(!rows.length){host.textContent="You have not submitted any booking requests yet.";return;}
+        const walletSummary=document.createElement("div");walletSummary.className="notice";walletSummary.textContent="TaskBuddy Wallet balance: ₹"+(walletBalance/100).toFixed(2)+(walletAccount?.wallet_status==="frozen"?" · Wallet restricted":" · Wallet can be used for approved booking payments");host.appendChild(walletSummary);
+        if(!rows.length){host.appendChild(document.createTextNode(" You have not submitted any booking requests yet."));return;}
         for(const row of rows){
           const item=document.createElement("article");item.className="demo-item";
           const title=document.createElement("strong");title.textContent="#"+row.booking_number+" · "+(names.get(row.service_category_id)||"TaskBuddy service");
@@ -781,7 +796,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           if(row.required_skill_name){const skill=document.createElement("small");skill.textContent="Specialist skill requested: "+row.required_skill_name+" · Verified Partner document required";item.appendChild(skill);}
           const state=document.createElement("span");state.className="demo-pill";state.textContent=String(row.booking_status||"requested").replaceAll("_"," ").toUpperCase();
           const pay=document.createElement("small");pay.textContent="Payment: "+String(row.payment_status||"pending").replaceAll("_"," ")+" · Total: ₹"+Number(row.estimated_total||0).toFixed(2)+" (Base ₹"+Number(row.estimated_subtotal||0).toFixed(2)+" + Platform Fee ₹"+Number(row.platform_fee||0).toFixed(2)+" + GST ₹"+Number(row.gst_amount||0).toFixed(2)+")";
-          item.append(title,detail,desc,state,pay);
+          const gatewayPaid=paidOrders.filter(x=>x.booking_id===row.id).reduce((n,x)=>n+Math.round(Number(x.amount||0)*100),0);
+          const walletPaid=walletDebits.filter(x=>x.booking_id===row.id&&x.entry_type==="booking_debit").reduce((n,x)=>n+Number(x.amount_paise||0),0);
+          const remainingDue=Math.max(0,Math.round(Number(row.estimated_total||0)*100)-gatewayPaid-walletPaid);
+          const remainingLabel=document.createElement("small");remainingLabel.textContent="Remaining balance: ₹"+(remainingDue/100).toFixed(2);item.append(title,detail,desc,state,pay,remainingLabel);
           if(row.partner_user_id){const assigned=document.createElement("small");assigned.textContent="Assigned Partner: "+(partnerNames.get(row.partner_user_id)||"TaskBuddy Partner");item.appendChild(assigned);}
           if(row.booking_status==="partner_en_route" && !(slugs.get(row.service_category_id)==="other-personal-tasks" && row.scope_snapshot?.otp_workflow==="single_stage")){
             const pickupFlow=["pickup-drop","parcel-item-delivery","parcel-delivery","item-delivery"].includes(slugs.get(row.service_category_id));
@@ -823,6 +841,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
               approve.addEventListener("click",async()=>{if(!window.confirm("I have reviewed and approve the final TaskBuddy scope and price of ₹"+Number(row.estimated_total||0).toFixed(2)+". Continue?"))return;approve.disabled=true;try{const {error}=await supabase.from("bookings").update({quote_approved_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",row.id).is("quote_approved_at",null);if(error)throw error;status("Final quote approved. Payment is not available yet.","ok");await loadMyBookings();}catch(e){status(e.message||"Quote approval could not be saved.");approve.disabled=false;}});
               item.appendChild(approve);
             }else{const approved=document.createElement("small");approved.textContent="Quote approved by you on "+new Date(row.quote_approved_at).toLocaleString()+".";item.appendChild(approved);}
+          }
+          if(Number(row.estimated_total||0)>0 && row.quote_approved_at && remainingDue>0 && walletBalance>0 && walletAccount?.wallet_status==="active" && row.booking_status!=="cancelled"){
+            const walletButton=document.createElement("button");walletButton.type="button";const walletPayAmount=Math.min(walletBalance,remainingDue);walletButton.textContent="Pay ₹"+(walletPayAmount/100).toFixed(2)+" from Wallet";walletButton.style.marginTop="8px";
+            walletButton.addEventListener("click",async()=>{
+              walletButton.disabled=true;walletButton.textContent="Processing Wallet payment…";
+              try{
+                const {data:result,error}=await supabase.rpc("taskbuddy_customer_pay_booking_from_wallet",{p_booking_id:row.id,p_amount_paise:walletPayAmount,p_idempotency_key:"wallet-booking-"+crypto.randomUUID()});
+                if(error)throw error;if(!result?.success)throw new Error("Wallet payment was not confirmed.");
+                status("Wallet payment successful. Remaining balance: ₹"+(Number(result.remaining_due_paise||0)/100).toFixed(2),"ok");await loadMyBookings();
+              }catch(err){status(err.message||"Wallet payment failed.");walletButton.disabled=false;walletButton.textContent="Retry Wallet payment";}
+            });
+            item.append(walletButton);
           }
           if(Number(row.estimated_total||0)>0 && row.quote_approved_at && razorpayEnabled && row.payment_status!=="paid" && row.booking_status!=="cancelled"){
             const razorButton=document.createElement("button");razorButton.type="button";razorButton.textContent=row.payment_status==="advance_paid"||row.payment_status==="partially_paid"?"Pay remaining balance (Razorpay)":"Pay advance (Razorpay)";razorButton.style.marginTop="8px";
