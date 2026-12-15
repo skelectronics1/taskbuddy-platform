@@ -72,7 +72,7 @@ Deno.serve(async (req: Request) => {
     const phone = normalizePhone(body.phone);
     const stagingProject = (Deno.env.get("SUPABASE_URL") ?? "").includes("ikiwbynlobyyquiwwymp");
     const stagingTestPhones = new Set(["+919999999999", "+918888888888"]);
-    const stagingTestMode = stagingProject && !!phone && stagingTestPhones.has(phone);
+    const stagingTestMode = stagingProject && String(body.app ?? "") === "customer" && !!phone && stagingTestPhones.has(phone);
     let hmacKey = providerKey ?? "";
     if (stagingTestMode) {
       let serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")?.trim();
@@ -215,7 +215,7 @@ Deno.serve(async (req: Request) => {
       }
 
       const params = new URLSearchParams({
-        authkey: providerKey, mobile: phone.slice(3), country: "91", otp, channel: "sms",
+        authkey: providerKey ?? "", mobile: phone.slice(3), country: "91", otp, channel: "sms",
       });
       if (templateId) params.set("template_id", templateId);
       let providerResponse: Response;
