@@ -100,6 +100,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(prefers-reduced-motion:reduce){.tb-bottom-nav{animation:none}.tb-bottom-nav button{transition:none}}
 
  .tb-partner-map-panel{margin-top:9px;padding:8px;border:1px solid #9bc8e4;border-radius:12px;background:#edf6fb}.tb-partner-map-canvas{width:100%;height:280px;min-height:240px;border-radius:9px;overflow:hidden;background:#dce8f1}
+
+/* TaskBuddy dimensional motion — restrained, touch-safe and reduced-motion aware */
+.tb-live-route{perspective:720px;transform-style:preserve-3d}.tb-route-node{transform:perspective(420px) rotateX(9deg) translateZ(3px);box-shadow:0 5px 13px rgba(0,12,28,.28);transition:transform .28s ease,box-shadow .28s ease}.tb-route-node:active{transform:perspective(420px) rotateX(0) translateZ(0) scale(.97)}.tb-booking-progress span.done{animation:tb-stage-arrive .42s cubic-bezier(.2,.75,.25,1) both}@keyframes tb-stage-arrive{0%{opacity:.55;transform:perspective(520px) translateY(5px) rotateX(-18deg) scale(.94)}100%{opacity:1;transform:perspective(520px) translateY(0) rotateX(0) scale(1)}}@media(hover:hover){.service-card:hover,.demo-view:hover{transform:perspective(900px) rotateX(1deg) translateY(-2px);box-shadow:0 12px 28px rgba(0,10,25,.24)}}@media(prefers-reduced-motion:reduce){.tb-route-node,.tb-booking-progress span.done,.service-card,.demo-view{animation:none!important;transition:none!important;transform:none!important;scroll-behavior:auto!important}}
 </style>
 <link rel="icon" type="image/svg+xml" href="./taskbuddy-icon.svg"><link rel="manifest" href="./manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TaskBuddy Partner">
 <style id="taskbuddy-readable-text">
