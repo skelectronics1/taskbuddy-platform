@@ -60,3 +60,10 @@
 - Once native builds exist: final Customer/Partner application IDs and debug/release SHA-1 fingerprints.
 
 Do not ask the Owner to paste API keys into chat. Configure secrets directly in the approved Google Cloud/build environment.
+
+## Customer/Partner sound cue foundation (2026-12-16)
+
+- `apps/customer/modules/experience/taskbuddy-sound.js` and `apps/partner/modules/experience/taskbuddy-sound.js` provide original synthesized tonal cues and a visible Sound on/off control. The build sync and TaskBuddy Doctor checks include these modules.
+- This is not a finished recorded audio library or full booking-event sound system. The current status-message mapping is an initial foundation only; payment and booking sounds must ultimately be driven by authoritative event/state transitions and deduplicated.
+- Sound playback starts only after a user gesture unlocks Web Audio. The control persists the local preference and never changes OS volume.
+- Native Android sound channels, complete event coverage, haptics, professionally mastered audio assets and device QA remain pending.
