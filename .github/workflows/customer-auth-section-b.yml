@@ -1,0 +1,28 @@
+name: Customer authentication Section B regression
+on:
+  pull_request:
+    paths:
+      - 'apps/customer/index.html'
+      - 'apps/customer/www/index.html'
+      - 'supabase/functions/taskbuddy-create-app-account/index.ts'
+      - 'tests/customer-rules.test.mjs'
+      - '.github/workflows/customer-auth-section-b.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  customer-auth-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Verify Customer and Android web bundle stay in sync
+        run: node --input-type=module -e "import{readFileSync}from'node:fs';if(readFileSync('apps/customer/index.html','utf8')!==readFileSync('apps/customer/www/index.html','utf8'))process.exit(1)"
+      - name: Run Customer auth and profile regression tests
+        run: node --test tests/customer-rules.test.mjs

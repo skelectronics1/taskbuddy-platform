@@ -28,13 +28,24 @@ test("Customer signup and profile editing require a supported gender value", () 
   assert.match(profileSource, /gender,updated_at:/);
 });
 
-test("Customer authentication UI is mobile OTP-only, with no user password field", () => {
-  assert.match(customerSource, /Send login OTP/);
-  assert.match(customerSource, /Verify OTP &amp; Sign in/);
-  assert.doesNotMatch(customerSource, /<input[^>]+type=["']password["']/i);
+test("Customer signup requires mobile OTP, email, password, name, DOB and gender", () => {
+  assert.match(customerSource, /<input id="signupPassword" type="password"[^>]+required>/);
+  assert.match(customerSource, /taskbuddy_customer_otp_verified/);
+  assert.match(customerSource, /challenge_id:challengeId,email,password,gender/);
+  assert.match(accountFunction, /const password = String\(body\.password/);
+  assert.match(accountFunction, /auth\.admin\.createUser\(\{[\s\S]*?phone, email, password, phone_confirm: true, email_confirm: false/);
+  assert.match(accountFunction, /verifiedChallenge/);
   assert.doesNotMatch(customerSource, /Google Sign.?in/i);
-  assert.match(otpFunction, /sign in using your registered mobile number and OTP/i);
-  assert.doesNotMatch(otpFunction, /sign in with your email and password/i);
+});
+
+test("Customer login supports email/password and mobile OTP; password recovery is deep-link aware", () => {
+  assert.match(customerSource, /signInWithPassword\(\{ email, password \}\)/);
+  assert.match(customerSource, /Send login OTP/);
+  assert.match(customerSource, /resetPasswordForEmail\(email, \{ redirectTo: customerEmailRedirect \}\)/);
+  assert.match(customerSource, /type === "recovery"/);
+  assert.match(customerSource, /updateUser\(\{ password \}\)/);
+  assert.match(customerSource, /taskbuddy:\/\/auth\/callback/);
+  assert.match(customerSource, /appUrlOpen/);
 });
 
 test("Customer account creation requires an app-bound verified OTP and complete profile before Auth user creation", () => {
@@ -136,7 +147,10 @@ test("All staging Android apps use the isolated Supabase OTA endpoint and disabl
   }
 });
 
-test("Customer email verification messages do not expose an obsolete password-reset path", () => {
-  assert.doesNotMatch(customerSource, /password reset or verification link/i);
-  assert.match(customerSource, /email verification link could not be opened/i);
+test("Customer signup does not create an account before OTP and required profile validation", () => {
+  const otpGate = customerSource.indexOf("taskbuddy_customer_otp_verified");
+  const accountCall = customerSource.indexOf("taskbuddy-create-app-account");
+  assert.ok(otpGate >= 0 && accountCall > otpGate);
+  assert.match(customerSource, /email verification is pending/i);
+  assert.match(customerSource, /emailRedirectTo: customerEmailRedirect/);
 });
