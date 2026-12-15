@@ -18,8 +18,7 @@ const textExtensions = new Set([".html",".js",".mjs",".ts",".json",".xml",".css"
 const excluded = new Set(["node_modules",".git","build",".gradle","Pods","dist"]);
 const replacements = [
   [productionRef, stagingRef],
-  [`https://${productionRef}.supabase.co`, stagingUrl],
-  ["sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG", stagingKey]
+  [`https://${productionRef}.supabase.co`, stagingUrl]
 ];
 const touched = [];
 
@@ -34,6 +33,7 @@ function visit(dir) {
     let content = fs.readFileSync(file, "utf8");
     const original = content;
     for (const [from, to] of replacements) content = content.split(from).join(to);
+    content = content.replace(/sb_publishable_[A-Za-z0-9_-]+/g, stagingKey);
     if (content !== original) {
       fs.writeFileSync(file, content, "utf8");
       touched.push(path.relative(root, file));
@@ -47,6 +47,7 @@ for (const file of ["apps/app-versions.json","supabase/config.toml"]) {
   let content = fs.readFileSync(full, "utf8");
   const original = content;
   for (const [from, to] of replacements) content = content.split(from).join(to);
+  content = content.replace(/sb_publishable_[A-Za-z0-9_-]+/g, stagingKey);
   if (content !== original) {
     fs.writeFileSync(full, content, "utf8");
     touched.push(file);
@@ -86,4 +87,6 @@ const allAppText = allowedRoots.flatMap(dir => {
   collect(path.resolve(root,dir)); return files;
 }).map(f=>fs.readFileSync(f,"utf8")).join("\n");
 if (allAppText.includes(productionRef)) throw new Error("Production Supabase reference remains in app assets.");
+const clientKeys = [...new Set([...allAppText.matchAll(/sb_publishable_[A-Za-z0-9_-]+/g)].map(m => m[0]))];
+if (clientKeys.some(key => key !== stagingKey)) throw new Error("A non-staging Supabase publishable key remains in app assets.");
 console.log(JSON.stringify({target:"staging",projectRef:stagingRef,changedFiles:[...new Set(touched)].sort()},null,2));
