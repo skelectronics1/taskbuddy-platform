@@ -100,3 +100,13 @@ All apps use the same release number unless a platform-specific release is recor
 - Shared, Customer and Partner adapters now await the plugin's `NativeMap.create(options)` Promise directly.
 - Added a TaskBuddy Doctor regression guard for the v9 API contract and adapter-copy parity. Security Doctor check passed on commit 2f850fb; Android/device/provider acceptance remains pending.
 - No production migration/deployment, PR merge or APK distribution.
+
+
+## 2026-12-16 — Rule 198 location disclosure and privacy controls
+
+- Updated Terms of Service and Privacy Policy drafts to version 2026-12-16 with active-booking-only Customer/assigned Partner location sharing, Android OS permission, stop/withdraw, reassignment cleanup and foreground-only boundaries.
+- Customer and Partner booking controls now say Share live location; no separate mutual-consent popup is introduced.
+- Added a pending-consent withdrawal action; withdrawal clears both pending consent timestamps. Restart after a participant stop requires fresh consent from both participants.
+- Hardened the live-location Edge Function to derive role only from trusted `app_metadata`; TaskBuddy Doctor guards this and the withdrawal contract.
+- Added isolated Customer/Partner Staging APK workflow; Production-backend debug APK build is skipped on the Maps feature branch.
+- No Staging migration/function deployment has been performed yet; no Production migration/deployment, merge, APK release or distribution.
