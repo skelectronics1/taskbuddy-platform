@@ -3,7 +3,7 @@ name: Security checks
 on:
   pull_request:
   push:
-    branches: [main, feat/email-password-auth]
+    branches: [main, feat/email-password-auth, feature/original-apps-google-maps]
   workflow_dispatch:
 
 concurrency:
