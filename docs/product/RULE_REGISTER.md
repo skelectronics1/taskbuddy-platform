@@ -157,3 +157,13 @@ These entries were recovered from prior conversation summaries, not from a compl
 - No 3D map renderer, native Maps SDK, draggable pin/Places/reverse-geocoding, route/ETA engine, background location service or full payment-state UX is claimed complete.
 - Tracking implementation currently still asks each participant to explicitly consent in-app as well as the Android OS permission. The owner's later direction that booking/Partner terms should cover the in-app agreement requires a separately reviewed terms-version/acceptance data design before changing the backend contract; terms do not bypass Android OS permission.
 - Status: source implementation added on feature/original-apps-google-maps; build/CI and Android device verification pending. No production migration/deployment/merge/release performed.
+
+## Native Google Maps implementation increment — Customer and Partner (2026-12-16)
+
+- Added the Capacitor-9-compatible `@capgo/capacitor-native-map` v9 adapter to Customer and Partner app dependencies. It provides native Google Maps on Android, Apple MapKit on iOS, and a web fallback when configured; TaskBuddy's current distribution scope remains Android.
+- Customer booking intake now has an in-app native map panel with a draggable service-destination pin. The chosen booking pin is stored separately from current-device GPS and remains the authoritative destination for Partner navigation.
+- Partner booking cards now have a live-map panel that can render the latest mutually shared Customer/Partner location points as native markers. The initial map camera uses a 45-degree angle where supported.
+- Android manifest configuration reads `TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY` from the GitHub Actions environment and never embeds the key in repository source. The repository secret must be configured by the Owner; the Android key must ultimately be restricted to the exact package names and signing SHA-1 fingerprints.
+- This is native map and pin/marker integration source, not yet a verified functioning Maps release. Until the build secret is set and a real Android device test succeeds, the UI must report map unavailability and retain manual-address/external-Google-Maps fallback.
+- Places autocomplete, reverse geocoding, route Directions/ETA, continuous animated route progress, customer-side live map markers, approved terms-version tracking, background location service, and end-to-end booking/payment completion experience remain incomplete.
+- No production database change, migration, Edge Function deployment, merge, APK release or production deployment was performed.
