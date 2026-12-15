@@ -1,4 +1,19 @@
 \set ON_ERROR_STOP on
+
+do $
+declare v_id uuid;
+begin
+  v_id := public.create_taskbuddy_phone_otp_challenge(
+    '+919876543210','customer_mobile_change_old','TB-CUST-test-mobile-change-001',
+    'customer',repeat('a',64),clock_timestamp()+interval '5 minutes'
+  );
+  if v_id is null then raise exception 'Customer old-number OTP challenge was not created'; end if;
+  if not exists (
+    select 1 from public.taskbuddy_phone_otp_challenges
+    where id=v_id and purpose='customer_mobile_change_old' and app_name='customer'
+  ) then raise exception 'Customer mobile-change OTP challenge binding is incorrect'; end if;
+end $;
+
 do $$
 declare
   required_columns text[] := array[
