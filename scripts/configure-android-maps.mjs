@@ -32,19 +32,19 @@ function updateOpenedFile(filePath, update) {
 const placeholder='manifestPlaceholders = [TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY: System.getenv("TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY") ?: ""]';
 updateOpenedFile(gradlePath,gradle=>{
   if(gradle.includes("TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY"))return gradle;
-  const match=gradle.match(/defaultConfig\\s*\\{/);
+  const match=gradle.match(/defaultConfig\s*\{/);
   if(!match)throw new Error("defaultConfig block not found in "+gradlePath);
   const at=match.index+match[0].length;
-  return gradle.slice(0,at)+"\\n        "+placeholder+gradle.slice(at);
+  return gradle.slice(0,at)+"\n        "+placeholder+gradle.slice(at);
 });
 
 updateOpenedFile(manifestPath,manifest=>{
   let next=manifest;
   if(!next.includes('android:name="com.google.android.geo.API_KEY"')){
-    next=next.replace(/(<application\\b[^>]*>)/,'$1\\n        <meta-data android:name="com.google.android.geo.API_KEY" android:value="\\u0024{TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY}" />');
+    next=next.replace(/(<application\b[^>]*>)/,'$1\n        <meta-data android:name="com.google.android.geo.API_KEY" android:value="\u0024{TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY}" />');
   }
   for(const permission of ["android.permission.ACCESS_COARSE_LOCATION","android.permission.ACCESS_FINE_LOCATION"]){
-    if(!next.includes('android:name="'+permission+'"'))next=next.replace("</manifest>",'    <uses-permission android:name="'+permission+'" />\\n</manifest>');
+    if(!next.includes('android:name="'+permission+'"'))next=next.replace("</manifest>",'    <uses-permission android:name="'+permission+'" />\n</manifest>');
   }
   return next;
 });
