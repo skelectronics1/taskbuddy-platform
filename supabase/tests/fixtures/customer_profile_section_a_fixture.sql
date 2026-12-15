@@ -61,6 +61,37 @@ create table public.taskbuddy_phone_otp_challenges(
 create table public.bookings(
   id uuid primary key default gen_random_uuid(),
   customer_user_id uuid not null references auth.users(id),
+  booking_status text not null default 'requested',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create table public.taskbuddy_payment_orders(
+  id uuid primary key default gen_random_uuid(),
+  booking_id uuid references public.bookings(id),
+  customer_user_id uuid not null references auth.users(id),
+  amount numeric not null default 1,
+  currency text not null default 'INR',
+  status text not null default 'created',
+  updated_at timestamptz not null default now()
+);
+create table public.support_tickets(
+  id uuid primary key default gen_random_uuid(),
+  requester_user_id uuid not null references auth.users(id),
+  requester_role text not null,
+  subject text not null,
+  description text not null,
+  booking_id uuid references public.bookings(id),
+  status text not null default 'open',
+  priority text not null default 'normal',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create table public.support_ticket_messages(
+  id uuid primary key default gen_random_uuid(),
+  ticket_id uuid not null references public.support_tickets(id) on delete cascade,
+  sender_user_id uuid not null references auth.users(id),
+  sender_role text not null,
+  message text not null,
   created_at timestamptz not null default now()
 );
 alter table public.customer_profiles enable row level security;
