@@ -27,6 +27,24 @@ create table public.customer_addresses(
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+create table public.taskbuddy_phone_otp_challenges(
+  id uuid primary key default gen_random_uuid(),
+  phone_e164 text not null,
+  purpose text not null,
+  otp_hash text not null,
+  expires_at timestamptz not null,
+  request_id text not null,
+  app_name text not null,
+  status text not null,
+  attempts integer not null default 0,
+  provider_status text not null default 'pending',
+  created_at timestamptz not null default now(),
+  invalidated_at timestamptz,
+  consumed_at timestamptz,
+  verified_at timestamptz
+);
+
 create table public.bookings(
   id uuid primary key default gen_random_uuid(),
   customer_user_id uuid not null references auth.users(id),
