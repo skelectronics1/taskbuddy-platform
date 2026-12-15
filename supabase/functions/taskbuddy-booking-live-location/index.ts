@@ -20,7 +20,7 @@ Deno.serve(async(req:Request)=>{
   const {data:{user},error:authError}=await userClient.auth.getUser();
   if(authError||!user)return json({success:false,error:"Session is invalid."},401);
   const roles=Array.isArray(user.app_metadata?.taskbuddy_roles)?user.app_metadata.taskbuddy_roles:[user.app_metadata?.taskbuddy_role].filter(Boolean);
-  const role=String(user.user_metadata?.taskbuddy_app??user.app_metadata?.taskbuddy_role??"");
+  const role=String(user.app_metadata?.taskbuddy_role??"");
   if(!["customer","partner"].includes(role)||!roles.includes(role))return json({success:false,error:"Use the Customer or Partner app account."},403);
   const body=await req.json().catch(()=>({}));
   const bookingId=String(body.booking_id??"");
@@ -44,6 +44,17 @@ Deno.serve(async(req:Request)=>{
    const {data:s,error}=await admin.from("booking_location_sessions").upsert(values,{onConflict:"booking_id"}).select("*").single();
    if(error)throw error;
    return json({success:true,tracking_active:!!(s.customer_consented_at&&s.partner_consented_at&&s.started_at&&!s.ended_at),consent:{customer:!!s.customer_consented_at,partner:!!s.partner_consented_at}});
+  }
+  if(action==="withdraw"){
+   const {data:pending,error:pendingError}=await admin.from("booking_location_sessions").select("started_at,ended_at").eq("booking_id",bookingId).maybeSingle();
+   if(pendingError)throw pendingError;
+   if(!pending||pending.ended_at)return json({success:true,withdrawn:true,tracking_active:false});
+   if(pending.started_at)return json({success:false,error:"Live sharing is active. Use Stop live sharing to end this booking's session."},409);
+   const {error}=await admin.from("booking_location_sessions").update({
+    customer_consented_at:null,partner_consented_at:null,started_at:null,updated_at:new Date().toISOString()
+   }).eq("booking_id",bookingId).is("ended_at",null).is("started_at",null);
+   if(error)throw error;
+   return json({success:true,withdrawn:true,tracking_active:false,consent:{customer:false,partner:false}});
   }
   const {data:s,error:se}=await admin.from("booking_location_sessions").select("*").eq("booking_id",bookingId).maybeSingle();
   if(se)throw se;
