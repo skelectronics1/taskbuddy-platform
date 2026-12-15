@@ -197,6 +197,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         <label for="last">Last name</label><input id="last" autocomplete="family-name" maxlength="80" required>
         <label for="dob">Date of birth</label><input id="dob" type="date" autocomplete="bday" required>
         <label for="signupEmail">Email address</label><input id="signupEmail" type="email" autocomplete="email" maxlength="254" required>
+        <label for="signupPassword">Create password</label><input id="signupPassword" type="password" autocomplete="new-password" required>
+        <div class="hint">Use this password with your email to sign in. Mobile OTP is still required to verify your number during signup.</div>
         <label for="gender">Gender</label>
         <select id="gender" required><option value="">Select gender</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option><option value="prefer_not_to_say">Prefer not to say</option></select>
         <button id="createCustomerAccount" type="submit">Create account</button>
@@ -204,6 +206,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       </form>
 
       <form id="loginStep" class="hidden">
+        <label for="loginEmail">Email address</label><input id="loginEmail" type="email" autocomplete="username" maxlength="254">
+        <label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password">
+        <button id="customerPasswordLogin" type="button">Sign in with email and password</button>
+        <button id="customerForgotPassword" type="button" class="secondary">Forgot password?</button>
+        <div class="hint">Or sign in with your registered mobile number and OTP:</div>
         <label for="loginPhone">Registered mobile number</label><input id="loginPhone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10" pattern="[6-9][0-9]{9}" placeholder="10-digit mobile number" required>
         <button id="sendCustomerLoginOtp" type="button">Send login OTP</button>
         <div id="customerLoginOtpArea" class="hidden">
@@ -213,6 +220,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         <button type="button" class="secondary" id="backToSignup">Create a new account</button>
       </form>
 
+      <form id="passwordResetForm" class="hidden">
+        <h2>Reset your password</h2>
+        <label for="newCustomerPassword">New password</label><input id="newCustomerPassword" type="password" autocomplete="new-password" required>
+        <label for="confirmCustomerPassword">Confirm new password</label><input id="confirmCustomerPassword" type="password" autocomplete="new-password" required>
+        <button id="saveCustomerPassword" type="submit">Save new password</button>
+      </form>
 
       <section id="dashboard" class="hidden dashboard">
         <div id="customerEmailVerificationNotice" class="notice hidden" role="status">
@@ -346,7 +359,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     const $ = (id) => document.getElementById(id);
     mountCustomerDashboard({ dashboard: $("dashboard") });
     // Phone OTP delivery is handled by the Supabase Auth Send SMS Hook (APITxT).
-    const steps = ["phoneForm","otpForm","profileForm","loginStep","dashboard"];
+    const steps = ["phoneForm","otpForm","profileForm","loginStep","passwordResetForm","dashboard"];
     function status(message, kind="error") {
       $("status").textContent = message;
       $("status").className = "status show " + kind;
@@ -388,10 +401,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     }
     function show(step) {
       steps.forEach(id => $(id).classList.toggle("hidden", id !== step));
-      const n = ({phoneForm:1,otpForm:2,profileForm:3,loginStep:0,dashboard:3})[step] ?? 1;
+      const n = ({phoneForm:1,otpForm:2,profileForm:3,loginStep:0,passwordResetForm:0,dashboard:3})[step] ?? 1;
       $("stage").textContent = step === "loginStep" ? "Customer sign in" : "Customer signup · Step " + n + " of 3";
-      $("heading").textContent = ({phoneForm:"Create your customer account",otpForm:"Verify your mobile number",profileForm:"Complete your account",loginStep:"Welcome back",dashboard:"Your TaskBuddy home"})[step];
-      $("description").textContent = ({phoneForm:"Enter your Indian mobile number to receive a one-time password.",otpForm:"Enter the 6-digit code sent to your mobile number.",profileForm:"Add your required account details.",loginStep:"Sign in using your registered mobile number and a one-time password.",dashboard:"Choose a service to get started."})[step];
+      $("heading").textContent = ({phoneForm:"Create your customer account",otpForm:"Verify your mobile number",profileForm:"Complete your account",loginStep:"Welcome back",passwordResetForm:"Reset your password",dashboard:"Your TaskBuddy home"})[step];
+      $("description").textContent = ({phoneForm:"Enter your Indian mobile number to receive a one-time password.",otpForm:"Enter the 6-digit code sent to your mobile number.",profileForm:"Add your name, date of birth, email and password to complete signup.",loginStep:"Sign in using email and password, or use mobile OTP.",passwordResetForm:"Choose and confirm a new password.",dashboard:"Choose a service to get started."})[step];
       for(let i=1;i<=4;i++) $("bar"+i).classList.toggle("active", i<=n && n>0);
       clearStatus();
       if (step === "dashboard") {
@@ -992,7 +1005,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
     $("profileForm").addEventListener("submit", async (e) => {
       e.preventDefault(); clearStatus();
-      const email=$("signupEmail").value.trim().toLowerCase(), gender=$("gender").value;
+      const email=$("signupEmail").value.trim().toLowerCase(), password=$("signupPassword").value, gender=$("gender").value;
       const phone=sessionStorage.getItem("taskbuddy_signup_phone"), requestId=sessionStorage.getItem("taskbuddy_customer_otp_request_id"), challengeId=sessionStorage.getItem("taskbuddy_customer_otp_challenge_id");
       if(sessionStorage.getItem("taskbuddy_customer_otp_verified")!=="yes"||!phone||!requestId||!challengeId)return status("Verify your mobile number first. Request and verify a fresh OTP.");
       if(!$("first").value.trim()||!$("last").value.trim()||!validDob($("dob").value))return status("Enter your first name, last name and a valid date of birth.");
@@ -1000,7 +1013,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       if(!["male","female","other","prefer_not_to_say"].includes(gender))return status("Select your gender to continue.");
       const button=$("createCustomerAccount");busy(button,true);
       try{
-        const {data,error}=await supabase.functions.invoke("taskbuddy-create-app-account",{body:{app:"customer",phone,request_id:requestId,challenge_id:challengeId,email,gender,first_name:$("first").value.trim(),last_name:$("last").value.trim(),date_of_birth:$("dob").value}});
+        const {data,error}=await supabase.functions.invoke("taskbuddy-create-app-account",{body:{app:"customer",phone,request_id:requestId,challenge_id:challengeId,email,password,gender,first_name:$("first").value.trim(),last_name:$("last").value.trim(),date_of_birth:$("dob").value}});
         if(error){let message=error.message||"Account could not be created.";try{const payload=await error.context?.json();if(payload?.error)message=payload.error;}catch{}throw new Error(message);}
         if(!data?.success||!data.session?.access_token||!data.session?.refresh_token)throw new Error(data?.error||"Account creation could not be completed.");
         const {data:sessionData,error:sessionError}=await supabase.auth.setSession({access_token:data.session.access_token,refresh_token:data.session.refresh_token});if(sessionError)throw sessionError;
@@ -1031,6 +1044,61 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       try { await resendCustomerVerificationEmail(); }
       catch (error) { status(error.message || "Verification email could not be resent."); }
       finally { busy(button, false, "Resend verification email"); }
+    });
+
+    $("customerPasswordLogin").addEventListener("click", async () => {
+      const email = $("loginEmail").value.trim().toLowerCase();
+      const password = $("loginPassword").value;
+      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || !password) return status("Enter your registered email and password.");
+      const button = $("customerPasswordLogin"); busy(button, true);
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        const user = data.user;
+        if (!hasTaskBuddyRole(user, "customer")) { await supabase.auth.signOut(); throw new Error("This email is not registered for TaskBuddy Customer."); }
+        const { data: profile, error: profileError } = await supabase.from("customer_profiles")
+          .select("user_id,first_name").eq("user_id", user.id).maybeSingle();
+        if (profileError) throw profileError;
+        if (!profile) { await supabase.auth.signOut(); throw new Error("Your Customer profile is incomplete. Contact TaskBuddy support."); }
+        $("dashGreeting").textContent = "Welcome back" + (profile.first_name ? ", " + profile.first_name : "") + "!";
+        show("dashboard"); refreshCustomerEmailNotice(user); status("Signed in successfully.", "ok");
+      } catch (error) { status(error.message || "Email and password sign-in failed."); }
+      finally { busy(button, false, "Sign in with email and password"); }
+    });
+
+    $("customerForgotPassword").addEventListener("click", async () => {
+      const email = $("loginEmail").value.trim().toLowerCase();
+      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return status("Enter your registered email address first.");
+      const button = $("customerForgotPassword"); busy(button, true, "Sending recovery link…");
+      try {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: customerEmailRedirect });
+        if (error) throw error;
+        status("If this email is registered, a secure password-reset link has been sent.", "ok");
+      } catch (error) { status(error.message || "Password-reset email could not be sent."); }
+      finally { busy(button, false, "Forgot password?"); }
+    });
+
+    $("passwordResetForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const password = $("newCustomerPassword").value;
+      const confirmation = $("confirmCustomerPassword").value;
+      if (!password || password.length > 128) return status("Enter a valid new password (maximum 128 characters).");
+      if (password !== confirmation) return status("The new passwords do not match.");
+      const button = $("saveCustomerPassword"); busy(button, true);
+      try {
+        const { data, error } = await supabase.auth.updateUser({ password });
+        if (error) throw error;
+        const user = data.user;
+        if (!hasTaskBuddyRole(user, "customer")) { await supabase.auth.signOut(); throw new Error("This account is not registered for TaskBuddy Customer."); }
+        const { data: profile, error: profileError } = await supabase.from("customer_profiles")
+          .select("user_id,first_name").eq("user_id", user.id).maybeSingle();
+        if (profileError) throw profileError;
+        if (!profile) throw new Error("Your Customer profile could not be loaded.");
+        $("newCustomerPassword").value = ""; $("confirmCustomerPassword").value = "";
+        $("dashGreeting").textContent = "Welcome back" + (profile.first_name ? ", " + profile.first_name : "") + "!";
+        show("dashboard"); refreshCustomerEmailNotice(user); status("Your password was updated successfully.", "ok");
+      } catch (error) { status(error.message || "Password could not be updated."); }
+      finally { busy(button, false, "Save new password"); }
     });
 
     let customerLoginRequestId = "";
@@ -1099,6 +1167,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         if (session) {
           const { data: { user }, error: userError } = await supabase.auth.getUser();
           if (userError) throw userError;
+          if (type === "recovery") {
+            if (!hasTaskBuddyRole(user, "customer")) throw new Error("This recovery link is not for a TaskBuddy Customer account.");
+            show("passwordResetForm");
+            status("Secure recovery link verified. Set your new password.", "ok");
+            if (!nativeCallback) history.replaceState({}, document.title, callbackUrl.pathname);
+            return;
+          }
           if (!user?.email_confirmed_at || user.email_change) throw new Error("Email verification is not complete. Open the newest verification link.");
           const completed = await finishCustomerSignup();
           if (!completed && hasTaskBuddyRole(user, "customer")) {
@@ -1119,7 +1194,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         status(error?.message || "The email verification link could not be opened. Request a fresh verification link and try again.");
       }
     }
-    if (window.location.search.includes("token_hash=")) await completeCustomerEmailCallback(window.location.href);
+    if (window.location.search.includes("token_hash=") || window.location.search.includes("code=")) await completeCustomerEmailCallback(window.location.href);
     if (isNativeCustomerApp) {
       try {
         const { App } = await import("https://cdn.jsdelivr.net/npm/@capacitor/app@9.0.0/+esm");
