@@ -5,6 +5,9 @@ const APP_ASSETS: Record<string, string> = {
   "com.taskbuddy.customer": "customer-ota-manifest.json",
   "com.taskbuddy.partner": "partner-ota-manifest.json",
   "com.taskbuddy.admin": "founder-ota-manifest.json",
+  "com.taskbuddy.customer.staging": "customer-staging-ota-manifest.json",
+  "com.taskbuddy.partner.staging": "partner-staging-ota-manifest.json",
+  "com.taskbuddy.admin.staging": "founder-staging-ota-manifest.json",
 };
 const cors = {
   "Access-Control-Allow-Origin": "*",
