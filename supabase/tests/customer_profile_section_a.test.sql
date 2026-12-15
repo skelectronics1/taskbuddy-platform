@@ -20,7 +20,7 @@ begin
     select 1 from public.taskbuddy_phone_otp_challenges
     where id=v_new_id and purpose='customer_mobile_change_new' and app_name='customer'
   ) then raise exception 'Customer new-number OTP challenge binding is incorrect'; end if;
-end $;
+end $$;
 
 do $$
 declare
