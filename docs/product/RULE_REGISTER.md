@@ -173,8 +173,8 @@ These entries were recovered from prior conversation summaries, not from a compl
 - Customer booking tracking now has a native live map panel showing the latest mutually shared Customer/Partner markers. Partner booking tracking has the corresponding panel. Both panels are feature-gated by the existing `maps_provider` control and explicitly hide/show native map resources.
 - Added lightweight perspective/3D motion to booking progress and route nodes, with reduced-motion overrides. The native map camera uses a 45-degree angle where the platform supports it.
 - Both apps now explicitly state that ETA is displayed only when verified route data exists; no guessed ETA is presented.
-- The native map adapter waits for the plugin's map-ready event before placing markers, and destroys the map if readiness times out.
-- These remain source-level integration changes pending Android debug build and device validation. The Customer/Partner location session still requires explicit in-app mutual consent in addition to OS permission. The approved terms-based agreement redesign is not implemented yet.
+- The native map adapter awaits the plugin v9 `NativeMap.create(options)` Promise before placing markers. A prior unsupported second-callback pattern caused a false readiness timeout and was corrected under TB-MAP-20261216-001; TaskBuddy Doctor now guards the one-argument API contract and shared/Customer/Partner adapter parity.
+- These remain source-level integration changes pending final Android debug build and real-device validation. The Customer/Partner location session still requires explicit in-app mutual consent in addition to OS permission. The approved terms-based agreement redesign is not implemented yet.
 - No Directions/Routes API ETA, Places autocomplete, reverse geocoding, continuous route progress, background location, original recorded audio library, full 3D assets or end-to-end payment/invoice integration is claimed complete.
 
 ## Booking event sound wiring increment (2026-12-16)
@@ -199,12 +199,20 @@ This register tracks implementation state against approved rules; a passing sour
 
 | ID | Work item | Status | Evidence / remaining acceptance gates |
 |---|---|---|---|
-| TB-WIP-01 | Customer/Partner native map panels, draggable Customer destination pin and shared-location markers | IN PROGRESS | Source implemented on PR #40. Verify Maps secret is injected in the actual Android build, map feature flag, real Android device rendering and location flows. Places, reverse geocoding and verified Routes/ETA remain pending. |
+| TB-WIP-01 | Customer/Partner native map panels, draggable Customer destination pin and shared-location markers | IN PROGRESS | NativeMap v9 readiness bug fixed in shared/Customer/Partner adapters; Doctor regression guard passed on 2f850fb. Maps secret is non-empty in CI and manifest configuration passes. Await final APK CI and real Android map-tile/pin/live-marker QA. Places, reverse geocoding and verified Routes/ETA remain pending. |
 | TB-WIP-02 | Partner new-offer foreground sound | IN PROGRESS | Source implementation and live offer-ID trigger exist. Real-device audibility/volume QA remains; background/terminated delivery depends on FCM. |
-| TB-WIP-03 | Security workflow source/www synchronization | IN PROGRESS | Root cause TB-BUILD-20261216-001: Doctor ran before static bundle sync. Workflow order corrected; new CI run must prove Doctor passes. |
-| TB-WIP-04 | CodeQL high-severity findings on PR #40 | BLOCKED | CodeQL check reported 2 new high-severity alerts. Identify exact alert paths/lines and remediate or document a justified false positive before treating security gate as passed. |
+| TB-WIP-03 | Security workflow source/www synchronization | DONE | Root cause TB-BUILD-20261216-001 corrected. Security run 49641712962: source/www synchronization, TaskBuddy Doctor (0 failures) and npm audit passed on commit 2f850fb. |
+| TB-WIP-04 | CodeQL high-severity findings on PR #40 | IN PROGRESS | File-system race-condition fix committed as 1f9976a; CodeQL analysis on 2f850fb was still running when this register was updated. Confirm alert closure/state after analysis completes. |
 | TB-WIP-05 | Terms-based in-app tracking agreement | PENDING | Review the approved terms-consent direction and design auditable terms-version acceptance; OS location permission remains independently required. No production migration/deployment. |
 | TB-WIP-06 | Background/terminated-app Partner order notifications | PENDING | Complete native FCM workflow, notification channel/sound configuration and Android device QA. |
 | TB-WIP-07 | Live location background service, Routes/ETA and end-to-end map experience | PENDING | Verify package/plugin compatibility, privacy/permission model, battery behavior, real route data and device tests. |
 
 **Current implementation sequence:** finish the already-started PR #40 Maps/live-location/3D/sound increment and its CI/security/device acceptance first. After it is verified, take the next approved rule/work item from the Master Rule Book one at a time, update this register and the corresponding role rulebook/traceability records, and only then move to the next item. Pending/Proposed rules remain non-final and are not silently activated.
+
+
+## NativeMap v9 readiness regression correction (2026-12-16)
+
+- **Root-cause ID:** TB-MAP-20261216-001.
+- **Fix:** Shared, Customer and Partner adapters now await `NativeMap.create(options)` directly; the unsupported second callback was removed.
+- **Regression guard:** TaskBuddy Doctor asserts the v9 readiness contract and all three adapter copies remain byte-identical.
+- **Evidence:** Security dependency-audit/Doctor job 49641712962 passed; Doctor emitted the NativeMap readiness guard PASS and reported 0 failures on commit 2f850fb. CodeQL and Android APK build were still in progress at update time; device/provider acceptance remains pending.
