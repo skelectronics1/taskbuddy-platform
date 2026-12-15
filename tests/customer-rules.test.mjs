@@ -32,7 +32,7 @@ test("Customer signup requires mobile OTP, email, password, name, DOB and gender
   assert.match(customerSource, /<input id="signupPassword" type="password"[^>]+required>/);
   assert.match(customerSource, /taskbuddy_customer_otp_verified/);
   assert.match(customerSource, /challenge_id:challengeId,email,password,gender/);
-  assert.match(accountFunction, /const password = String\(body\.password/);
+  assert.match(accountFunction, /password = String\\(body\\.password/);
   assert.match(accountFunction, /auth\.admin\.createUser\(\{[\s\S]*?phone, email, password, phone_confirm: true, email_confirm: false/);
   assert.match(accountFunction, /verifiedChallenge/);
   assert.doesNotMatch(customerSource, /Google Sign.?in/i);
