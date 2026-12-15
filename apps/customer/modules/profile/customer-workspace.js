@@ -127,7 +127,7 @@ export function mountCustomerWorkspace({supabase, expectedRole="customer"}) {
       mobileChange.requestId=makeMobileRequestId();mobileChange.oldChallengeId="";mobileChange.newChallengeId="";mobileChange.oldVerified=false;mobileChange.newVerified=false;
       root.querySelector("#tbwOldMobileOtp").value="";root.querySelector("#tbwNewMobileOtp").value="";
       const result=await invokeCustomerOtp("send_mobile_change_old",phone);
-      mobileChange.oldChallengeId=result.challenge_id;setMobileStatus("OTP sent to your currently registered mobile number.");refreshMobileButtons();
+      mobileChange.oldChallengeId=result.challenge_id;setMobileStatus(result.test_mode ? "STAGING TEST OTP: "+result.debug_otp+" (no SMS sent)." : "OTP sent to your currently registered mobile number.");refreshMobileButtons();
     }catch(err){setMobileStatus(err.message);}finally{button.disabled=false;}
   });
   root.querySelector("#tbwVerifyOldMobileOtp").addEventListener("click",async e=>{
@@ -148,7 +148,7 @@ export function mountCustomerWorkspace({supabase, expectedRole="customer"}) {
       if(newPhone===oldPhone)throw new Error("Enter a new mobile number different from your current number.");
       const result=await invokeCustomerOtp("send_mobile_change_new",newPhone);
       mobileChange.newChallengeId=result.challenge_id;mobileChange.newVerified=false;root.querySelector("#tbwNewMobileOtp").value="";
-      setMobileStatus("OTP sent to your new mobile number.");refreshMobileButtons();
+      setMobileStatus(result.test_mode ? "STAGING TEST OTP: "+result.debug_otp+" (no SMS sent)." : "OTP sent to your new mobile number.");refreshMobileButtons();
     }catch(err){setMobileStatus(err.message);button.disabled=false;}
   });
   root.querySelector("#tbwVerifyNewMobileOtp").addEventListener("click",async e=>{
