@@ -64,14 +64,25 @@ Deno.serve(async (req: Request) => {
   try {
     const providerKey = Deno.env.get("APITXT_AUTH_KEY")?.trim();
     const templateId = Deno.env.get("APITXT_SMS_TEMPLATE_ID")?.trim();
-    if (!providerKey) return json({ error: "OTP provider is not configured." }, 503, origin);
-
     const body = await req.json().catch(() => null);
     if (!body || !["send", "send_login", "verify", "verify_signup", "login", "recover", "send_mobile_change_old", "send_mobile_change_new", "verify_mobile_change"].includes(body.action)) {
       return json({ error: "Unsupported OTP action. Use the approved signup or login OTP flow." }, 400, origin);
     }
 
     const phone = normalizePhone(body.phone);
+    const stagingProject = (Deno.env.get("SUPABASE_URL") ?? "").includes("ikiwbynlobyyquiwwymp");
+    const stagingTestPhones = new Set(["+919999999999", "+918888888888"]);
+    const stagingTestMode = stagingProject && !!phone && stagingTestPhones.has(phone);
+    let hmacKey = providerKey ?? "";
+    if (stagingTestMode) {
+      let serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")?.trim();
+      const secretsRaw = Deno.env.get("SUPABASE_SECRET_KEYS");
+      if (!serviceKey && secretsRaw) {
+        try { serviceKey = JSON.parse(secretsRaw).default; } catch { /* fail closed */ }
+      }
+      hmacKey = serviceKey ?? "";
+    }
+    if (!hmacKey) return json({ error: stagingTestMode ? "Staging OTP test mode is not configured." : "OTP provider is not configured." }, 503, origin);
     const appName = String(body.app ?? "");
     const loginFlow = body.action === "send_login" || body.action === "login" || (body.action === "recover" && body.flow === "login");
     const mobileChangeStage = body.action === "send_mobile_change_old" ? "old"
@@ -131,7 +142,7 @@ Deno.serve(async (req: Request) => {
     const ip = req.headers.get("cf-connecting-ip") ??
       req.headers.get("x-real-ip") ??
       req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-    const ipKey = await sha256(ip + ":" + providerKey);
+    const ipKey = await sha256(ip + ":" + hmacKey);
 
     if (body.action === "recover") {
       // Recover the exact active OTP challenge when SMS delivery succeeded but
@@ -186,13 +197,22 @@ Deno.serve(async (req: Request) => {
       if (recentError) return json({ error: "OTP service temporarily unavailable." }, 503, origin);
       if (recent?.length) return json({ error: "Please wait 30 seconds before requesting another OTP." }, 429, origin);
 
-      const otp = randomOtp();
-      const otpHash = await hmac(providerKey, phone + ":" + purpose + ":" + requestId + ":" + otp);
+      const otp = stagingTestMode ? "246810" : randomOtp();
+      const otpHash = await hmac(hmacKey, phone + ":" + purpose + ":" + requestId + ":" + otp);
       const { data: challengeId, error: createError } = await supabase.rpc("create_taskbuddy_phone_otp_challenge", {
         p_phone: phone, p_purpose: purpose, p_request_id: requestId, p_app_name: appName,
         p_otp_hash: otpHash, p_expires_at: new Date(Date.now() + 5 * 60_000).toISOString(),
       });
       if (createError || !challengeId) return json({ error: "Could not safely create OTP challenge." }, 503, origin);
+
+      if (stagingTestMode) {
+        const { data: activated, error: deliveryError } = await supabase.rpc("set_taskbuddy_phone_otp_delivery", {
+          p_challenge_id: challengeId, p_delivered: true, p_provider_request_id: "staging-test",
+        });
+        if (deliveryError || activated !== true) return json({ error: "Could not activate the staging OTP test challenge." }, 503, origin);
+        return json({ success: true, test_mode: true, debug_otp: otp, challenge_id: challengeId,
+          request_id: requestId, expires_in_seconds: 300, resend_after_seconds: 0 }, 200, origin);
+      }
 
       const params = new URLSearchParams({
         authkey: providerKey, mobile: phone.slice(3), country: "91", otp, channel: "sms",
@@ -239,7 +259,7 @@ Deno.serve(async (req: Request) => {
     if (!/^[0-9a-f-]{36}$/i.test(challengeId) || !/^\d{6}$/.test(otp)) {
       return json({ error: "Enter the 6-digit OTP for this request." }, 400, origin);
     }
-    const candidateHash = await hmac(providerKey, phone + ":" + purpose + ":" + requestId + ":" + otp);
+    const candidateHash = await hmac(hmacKey, phone + ":" + purpose + ":" + requestId + ":" + otp);
     const { data: result, error: verifyError } = await supabase.rpc("verify_taskbuddy_phone_otp_challenge", {
       p_challenge_id: challengeId, p_phone: phone, p_purpose: purpose,
       p_request_id: requestId, p_app_name: appName, p_candidate_hash: candidateHash,
