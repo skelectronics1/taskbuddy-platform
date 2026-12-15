@@ -32,6 +32,7 @@ const required = [
   "supabase/migrations/20261216100000_booking_live_location_tracking.sql",
   "supabase/functions/taskbuddy-booking-live-location/index.ts",
   "apps/customer/modules/experience/taskbuddy-sound.js", "apps/partner/modules/experience/taskbuddy-sound.js",
+  "apps/customer/modules/location/taskbuddy-native-map.js", "apps/partner/modules/location/taskbuddy-native-map.js", "apps/shared/modules/location/taskbuddy-native-map.js", "scripts/configure-android-maps.mjs",
   "apps/app-versions.json", "CHANGELOG.md", "docs/architecture/CONNECTION_MAP.md",
   "docs/operations/DEBUGGING_PLAYBOOK.md",
   "apps/customer/diagnostics.js", "apps/partner/diagnostics.js", "apps/founder/diagnostics.js",
@@ -138,20 +139,20 @@ const customerModulePairs = [
   "modules/profile/customer-workspace.js", "modules/services/service-guides.js", "modules/services/catalog.js",
   "modules/dashboard/customer-dashboard.js", "modules/booking/booking-validation.js",
   "modules/booking/booking-start-otp.js", "modules/matching/partner-matching.js",
-  "modules/auth/otp-client.js", "modules/location/booking-live-location.js", "modules/experience/taskbuddy-sound.js", "styles/customer-marketplace.css"
+  "modules/auth/otp-client.js", "modules/location/booking-live-location.js", "modules/location/taskbuddy-native-map.js", "modules/experience/taskbuddy-sound.js", "styles/customer-marketplace.css"
 ];
 for (const file of customerModulePairs) {
   const src="apps/customer/"+file, web="apps/customer/www/"+file;
   if (exists(src) && exists(web) && read(src)===read(web)) ok("Customer module source and web/Android copy match: "+file);
   else fail("Customer module source/www copy missing or out of sync: "+file);
 }
-for (const partnerModule of ["modules/booking/booking-start-otp.js","modules/location/booking-live-location.js","modules/experience/taskbuddy-sound.js"]) {
+for (const partnerModule of ["modules/booking/booking-start-otp.js","modules/location/booking-live-location.js","modules/location/taskbuddy-native-map.js","modules/experience/taskbuddy-sound.js"]) {
  if (exists("apps/partner/"+partnerModule) && exists("apps/partner/www/"+partnerModule) && read("apps/partner/"+partnerModule)===read("apps/partner/www/"+partnerModule)) ok("Partner module source and web/Android copy match: "+partnerModule);
  else fail("Partner module source/www copy missing or out of sync: "+partnerModule);
 }
 if (exists("apps/founder/admin.js") && exists("apps/founder/www/admin.js") && read("apps/founder/admin.js") === read("apps/founder/www/admin.js")) ok("Founder Admin JS source and web/Android copy match");
 else fail("Founder Admin JS source/www copy missing or out of sync");
-if (read("scripts/write-web-version.mjs").includes('"diagnostics.js"') && read("scripts/write-web-version.mjs").includes('"notifications.js"') && read("scripts/write-web-version.mjs").includes('"onboarding-ui.js"') && read("scripts/write-web-version.mjs").includes('"modules/profile/customer-workspace.js"') && read("scripts/write-web-version.mjs").includes('"modules/services/catalog.js"') && read("scripts/write-web-version.mjs").includes('"styles/customer-marketplace.css"') && read("scripts/write-web-version.mjs").includes('"modules/booking/booking-start-otp.js"') && read("scripts/write-web-version.mjs").includes('"modules/experience/taskbuddy-sound.js"')) ok("Pages and Android builds copy shared runtime and Customer/Partner workflow modules");
+if (read("scripts/write-web-version.mjs").includes('"diagnostics.js"') && read("scripts/write-web-version.mjs").includes('"notifications.js"') && read("scripts/write-web-version.mjs").includes('"onboarding-ui.js"') && read("scripts/write-web-version.mjs").includes('"modules/profile/customer-workspace.js"') && read("scripts/write-web-version.mjs").includes('"modules/services/catalog.js"') && read("scripts/write-web-version.mjs").includes('"styles/customer-marketplace.css"') && read("scripts/write-web-version.mjs").includes('"modules/booking/booking-start-otp.js"') && read("scripts/write-web-version.mjs").includes('"modules/experience/taskbuddy-sound.js"') && read("scripts/write-web-version.mjs").includes('"modules/location/taskbuddy-native-map.js"')) ok("Pages and Android builds copy shared runtime and Customer/Partner workflow modules");
 else fail("Pages/Android builds do not copy all shared runtime and Customer marketplace modules");
 for (const app of ["customer","partner"]) {
   const html = read(`apps/${app}/index.html`);
