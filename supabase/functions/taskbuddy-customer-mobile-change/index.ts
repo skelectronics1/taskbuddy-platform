@@ -98,7 +98,7 @@ Deno.serve(async (req: Request) => {
     const validChallenge = (x: any, purpose: string, phone: string) =>
       !!x && x.purpose === purpose && x.phone_e164 === phone &&
       x.status === "consumed" && !!x.verified_at && !!x.consumed_at &&
-      !x.invalidated_at && new Date(x.expires_at).getTime() > Date.now() &&
+      !x.invalidated_at &&
       new Date(x.verified_at).getTime() >= Date.now() - 30 * 60_000;
     if (!validChallenge(oldChallenge, "customer_mobile_change_old", oldPhone) ||
         !validChallenge(newChallenge, "customer_mobile_change_new", newPhone)) {
