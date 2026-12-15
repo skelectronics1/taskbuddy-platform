@@ -167,3 +167,12 @@ These entries were recovered from prior conversation summaries, not from a compl
 - This is native map and pin/marker integration source, not yet a verified functioning Maps release. Until the build secret is set and a real Android device test succeeds, the UI must report map unavailability and retain manual-address/external-Google-Maps fallback.
 - Places autocomplete, reverse geocoding, route Directions/ETA, continuous animated route progress, customer-side live map markers, approved terms-version tracking, background location service, and end-to-end booking/payment completion experience remain incomplete.
 - No production database change, migration, Edge Function deployment, merge, APK release or production deployment was performed.
+
+## Customer-side live map and dimensional motion increment (2026-12-16)
+
+- Customer booking tracking now has a native live map panel showing the latest mutually shared Customer/Partner markers. Partner booking tracking has the corresponding panel. Both panels are feature-gated by the existing `maps_provider` control and explicitly hide/show native map resources.
+- Added lightweight perspective/3D motion to booking progress and route nodes, with reduced-motion overrides. The native map camera uses a 45-degree angle where the platform supports it.
+- Both apps now explicitly state that ETA is displayed only when verified route data exists; no guessed ETA is presented.
+- The native map adapter waits for the plugin's map-ready event before placing markers, and destroys the map if readiness times out.
+- These remain source-level integration changes pending Android debug build and device validation. The Customer/Partner location session still requires explicit in-app mutual consent in addition to OS permission. The approved terms-based agreement redesign is not implemented yet.
+- No Directions/Routes API ETA, Places autocomplete, reverse geocoding, continuous route progress, background location, original recorded audio library, full 3D assets or end-to-end payment/invoice integration is claimed complete.
