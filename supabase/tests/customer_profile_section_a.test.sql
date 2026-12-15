@@ -22,7 +22,7 @@ begin
   if not (select relrowsecurity from pg_class where oid='public.customer_addresses'::regclass) then raise exception 'customer_addresses RLS is disabled'; end if;
   if not has_column_privilege('authenticated','public.customer_profiles','gender','UPDATE') then raise exception 'authenticated cannot update customer gender'; end if;
   if not has_column_privilege('authenticated','public.customer_addresses','apartment_building','UPDATE') then raise exception 'authenticated cannot update structured addresses'; end if;
-  if not exists (select 1 from pg_indexes where schemaname='public' and indexname='bookings_customer_created_at_idx') then raise exception 'Customer booking history index missing'; end if;
+  if not exists (select 1 from pg_indexes where schemaname='public' and indexname='bookings_customer_created_idx') then raise exception 'Customer booking history index missing'; end if;
 end $$;
 
 insert into auth.users(id) values ('10000000-0000-4000-8000-000000000001');
