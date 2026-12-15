@@ -309,6 +309,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     import { validateCustomerBooking } from "./modules/booking/booking-validation.js";
     import { createOtpRequestId, createPhoneOtpClient } from "./modules/auth/otp-client.js";
     import { getCustomerBookingStartOtp } from "./modules/booking/booking-start-otp.js";
+    import { startBookingLiveLocation } from "../shared/modules/location/booking-live-location.js";
 
     const SUPABASE_URL = "https://pmfsdxdtaeoahibvcqnx.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG";
@@ -316,6 +317,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
     });
     const taskBuddyPhoneOtp = createPhoneOtpClient(supabase);
+    const customerLocationTrackers = new Map();
     initTaskBuddyDiagnostics({ supabase, appId: "customer", appVersion: document.querySelector(".foot")?.textContent.match(/Version\s+([0-9.]+)/)?.[1] || "0.1.20" });
     initTaskBuddyOnboarding({ supabase, role: "customer" });
     function hasTaskBuddyRole(user, role) {
@@ -804,6 +806,24 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           const stages=["requested","matching","assigned","partner_en_route","in_progress","awaiting_customer_approval","completed"],stageIndex=stages.indexOf(row.booking_status);
           for(let i=0;i<stages.length;i++){const step=document.createElement("span");if(stageIndex>=i)step.className="done";progress.appendChild(step);}
           item.appendChild(progress);
+          if(row.partner_user_id && ["assigned","partner_en_route","in_progress","awaiting_customer_approval"].includes(row.booking_status)){
+            const tracking=document.createElement("div");tracking.className="notice";tracking.style.marginTop="10px";
+            const heading=document.createElement("strong");heading.textContent="Mutual live location";
+            const explanation=document.createElement("small");explanation.textContent="Both you and your assigned Partner must explicitly consent. Sharing runs while the app is open and stops automatically when the booking completes or is cancelled.";
+            const action=document.createElement("button");action.type="button";action.textContent=customerLocationTrackers.has(row.id)?"Refresh live sharing":"Consent & share my location";
+            const statusLine=document.createElement("small");statusLine.setAttribute("role","status");statusLine.textContent="Not started.";
+            const locations=document.createElement("div");
+            action.addEventListener("click",async()=>{action.disabled=true;try{
+              const existing=customerLocationTrackers.get(row.id);if(existing){statusLine.textContent="Live location sharing is already active in this session.";return;}
+              const controller=await startBookingLiveLocation({supabase,bookingId:row.id,onStatus:m=>statusLine.textContent=m,onUpdate:list=>{
+                locations.replaceChildren();
+                for(const point of list){const line=document.createElement("div");line.className="hint";const label=document.createElement("span");label.textContent=(point.participant_role==="partner"?"Partner":"You")+" · updated "+new Date(point.recorded_at).toLocaleTimeString();const map=document.createElement("a");map.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(point.latitude+","+point.longitude);map.target="_blank";map.rel="noopener noreferrer";map.textContent="View latest location";line.append(label," · ",map);locations.append(line);}
+              }});
+              if(controller.active){customerLocationTrackers.set(row.id,controller);action.textContent="Stop live sharing";action.onclick=async()=>{action.disabled=true;try{await controller.stop();customerLocationTrackers.delete(row.id);action.textContent="Consent & share my location";action.onclick=null;}catch(e){statusLine.textContent=e.message;}finally{action.disabled=false;}};}
+              else action.textContent="Consent saved · Retry after Partner consents";
+            }catch(e){statusLine.textContent=e.message||"Could not start location sharing.";}finally{action.disabled=false;}});
+            tracking.append(heading,document.createElement("br"),explanation,action,statusLine,locations);item.appendChild(tracking);
+          }
           if(["partner_en_route","in_progress","awaiting_customer_approval"].includes(row.booking_status)){
             const live=document.createElement("div");live.className="tb-live-route";live.innerHTML='<span class="tb-route-node">⌂</span><span class="tb-route-label">You</span><span class="tb-route-node">●</span><span class="tb-route-label">Partner status: '+String(row.booking_status).replaceAll("_"," ")+'</span>';
             const mapNote=document.createElement("small");mapNote.className="hint";mapNote.textContent="Live booking status is connected. Live map, route and moving Partner marker will activate after Maps API setup.";item.append(live,mapNote);
