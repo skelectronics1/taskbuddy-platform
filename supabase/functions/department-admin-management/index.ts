@@ -224,6 +224,17 @@ Deno.serve(async (req: Request) => {
       if (profileError) throw profileError;
       if (!profile && !roles.includes(accountType) && primaryRole !== accountType) return response({ error: "Account does not belong to the selected directory." }, 404, c.headers);
 
+      const summary = {
+        user_id: userId,
+        email: role === "admin" ? target.email ?? null : (target.email ? String(target.email)[0] + "***@" + String(target.email).split("@").pop() : null),
+        phone: role === "admin" ? target.phone ?? null : (target.phone ? "******" + String(target.phone).slice(-4) : null),
+        created_at: target.created_at,
+        last_sign_in_at: target.last_sign_in_at ?? null,
+        email_confirmed_at: target.email_confirmed_at ?? null,
+        phone_confirmed_at: target.phone_confirmed_at ?? null,
+        roles: roles.length ? roles : (primaryRole ? [primaryRole] : []),
+        account_status: String(target.app_metadata?.taskbuddy_account_status ?? (target.banned_until && new Date(target.banned_until).getTime() > Date.now() ? "suspended" : "active")),
+      };
       if (role === "department_admin") {
         const supportAllowed = permissions.includes("support.read");
         if (accountType === "customer") {
@@ -256,35 +267,65 @@ Deno.serve(async (req: Request) => {
         admin.from("app_feedback").select("id,app_version,feature_area,feedback_type,details,status,created_at").eq("reporter_user_id", userId).order("created_at", { ascending: false }).limit(50),
       ]);
       for (const r of [bookingsRes, supportRes, feedbackRes]) if (r.error) throw r.error;
-      const summary = {
-        user_id: userId,
-        email: role === "admin" ? target.email ?? null : (target.email ? String(target.email)[0] + "***@" + String(target.email).split("@").pop() : null),
-        phone: role === "admin" ? target.phone ?? null : (target.phone ? "******" + String(target.phone).slice(-4) : null),
-        created_at: target.created_at,
-        last_sign_in_at: target.last_sign_in_at ?? null,
-        email_confirmed_at: target.email_confirmed_at ?? null,
-        phone_confirmed_at: target.phone_confirmed_at ?? null,
-        roles: roles.length ? roles : (primaryRole ? [primaryRole] : []),
-        account_status: String(target.app_metadata?.taskbuddy_account_status ?? (target.banned_until && new Date(target.banned_until).getTime() > Date.now() ? "suspended" : "active")),
-      };
+
       if (accountType === "customer") {
-        const [addressesRes, paymentsRes] = await Promise.all([
-          admin.from("customer_addresses").select("id,label,address_text,locality,city,state,postal_code,is_default,created_at").eq("customer_user_id", userId).order("created_at", { ascending: false }).limit(50),
-          admin.from("taskbuddy_payment_orders").select("id,booking_id,amount,currency,status,created_at").eq("customer_user_id", userId).order("created_at", { ascending: false }).limit(50),
+        const [addressesRes,paymentsRes,walletAccountRes,walletLedgerRes,financeTransactionsRes,refundsRes,cashCollectionsRes,qrSessionsRes,preferencesRes,notificationRes,devicesRes,deletionRes,errorEventsRes,conversationsRes] = await Promise.all([
+          admin.from("customer_addresses").select("id,label,address_text,locality,city,state,postal_code,is_default,created_at").eq("customer_user_id",userId).order("created_at",{ascending:false}).limit(100),
+          admin.from("taskbuddy_payment_orders").select("id,order_id,booking_id,amount,currency,purpose,status,gateway,gateway_order_id,gateway_payment_id,gateway_payment_method,payment_status_detail,created_at,paid_at").eq("customer_user_id",userId).order("created_at",{ascending:false}).limit(500),
+          admin.from("taskbuddy_customer_wallet_accounts").select("customer_user_id,currency,balance_paise,wallet_status,created_at,updated_at").eq("customer_user_id",userId).maybeSingle(),
+          admin.from("taskbuddy_customer_wallet_ledger").select("id,entry_type,direction,amount_paise,balance_after_paise,status,payment_order_id,booking_id,gateway,gateway_payment_id,description,created_at").eq("customer_user_id",userId).order("created_at",{ascending:false}).limit(500),
+          admin.from("taskbuddy_finance_transactions").select("id,transaction_type,status,direction,booking_id,gateway,gateway_order_id,gateway_transaction_id,gross_paise,platform_fee_paise,tax_paise,gateway_fee_paise,gateway_fee_tax_paise,partner_payable_paise,net_platform_amount_paise,payment_method,description,occurred_at,settled_at").eq("customer_user_id",userId).order("created_at",{ascending:false}).limit(500),
+          admin.from("taskbuddy_finance_refunds").select("id,transaction_id,payment_order_id,booking_id,status,reason_code,reason,amount_paise,currency,gateway,gateway_refund_id,requested_at,approved_at,completed_at").eq("customer_user_id",userId).order("created_at",{ascending:false}).limit(200),
+          admin.from("taskbuddy_cash_collections").select("id,booking_id,partner_user_id,amount_paise,collection_stage,status,collected_at,customer_confirmed_at,admin_verified_at").eq("customer_user_id",userId).order("collected_at",{ascending:false}).limit(200),
+          admin.from("taskbuddy_payment_qr_sessions").select("id,booking_id,partner_user_id,creator_role,gateway,gateway_qr_code_id,gateway_payment_id,amount_paise,currency,status,image_url,expires_at,paid_at,created_at").eq("customer_user_id",userId).order("created_at",{ascending:false}).limit(100),
+          admin.from("taskbuddy_user_preferences").select("preferred_language,language_name,welcome_seen_at,permission_intro_seen_at,customer_welcome_seen_at,updated_at").eq("user_id",userId).maybeSingle(),
+          admin.from("taskbuddy_notification_preferences").select("in_app_enabled,push_enabled,sms_enabled,email_enabled,whatsapp_enabled,quiet_hours_enabled,quiet_hours_start,quiet_hours_end,timezone,updated_at").eq("user_id",userId).maybeSingle(),
+          admin.from("taskbuddy_notification_devices").select("id,app_role,platform,provider,device_label,active,last_seen_at,created_at,updated_at").eq("user_id",userId).order("last_seen_at",{ascending:false}).limit(50),
+          admin.from("customer_account_deletion_requests").select("id,reason,status,requested_at,reviewed_at,admin_note,completed_at").eq("customer_user_id",userId).order("requested_at",{ascending:false}).limit(50),
+          admin.from("taskbuddy_error_events").select("id,app_id,app_version,environment,actor_role,severity,error_code,error_message,screen,feature,route,source,http_status,status,created_at,resolved_at").eq("user_id",userId).order("created_at",{ascending:false}).limit(100),
+          admin.from("saarthi_conversations").select("id,owner_role,title,created_at,updated_at").eq("owner_user_id",userId).order("updated_at",{ascending:false}).limit(100),
         ]);
-        if (addressesRes.error) throw addressesRes.error;
-        if (paymentsRes.error) throw paymentsRes.error;
-        return response({ success: true, user: summary, profile, bookings: bookingsRes.data ?? [], addresses: addressesRes.data ?? [], payments: paymentsRes.data ?? [], support_tickets: supportRes.data ?? [], feedback: feedbackRes.data ?? [] }, 200, c.headers);
+        for(const r of [addressesRes,paymentsRes,walletAccountRes,walletLedgerRes,financeTransactionsRes,refundsRes,cashCollectionsRes,qrSessionsRes,preferencesRes,notificationRes,devicesRes,deletionRes,errorEventsRes,conversationsRes])if(r.error)throw r.error;
+        const conversationIds=(conversationsRes.data??[]).map((x:any)=>x.id);
+        const messagesRes=conversationIds.length?await admin.from("saarthi_messages").select("id,conversation_id,sender,content,model,created_at").eq("owner_user_id",userId).in("conversation_id",conversationIds).order("created_at",{ascending:false}).limit(500):{data:[],error:null};
+        if(messagesRes.error)throw messagesRes.error;
+        const [startOtpRes,completionOtpRes,otpRes]=await Promise.all([
+          admin.from("booking_start_challenges").select("id,booking_id,partner_user_id,attempts,expires_at,consumed_at,created_at").eq("customer_user_id",userId).order("created_at",{ascending:false}).limit(100),
+          admin.from("booking_completion_challenges").select("id,booking_id,partner_user_id,attempts,expires_at,consumed_at,created_at").eq("customer_user_id",userId).order("created_at",{ascending:false}).limit(100),
+          admin.from("booking_otp_challenges").select("id,booking_id,stage,partner_user_id,attempts,created_at,consumed_at,verified_at").eq("customer_user_id",userId).order("created_at",{ascending:false}).limit(100),
+        ]);
+        for(const r of [startOtpRes,completionOtpRes,otpRes])if(r.error)throw r.error;
+        return response({success:true,user:summary,profile,bookings:bookingsRes.data??[],addresses:addressesRes.data??[],payments:paymentsRes.data??[],wallet_account:walletAccountRes.data??null,wallet_ledger:walletLedgerRes.data??[],finance_transactions:financeTransactionsRes.data??[],refunds:refundsRes.data??[],cash_collections:cashCollectionsRes.data??[],qr_sessions:qrSessionsRes.data??[],notification_preferences:notificationRes.data??null,notification_devices:devicesRes.data??[],user_preferences:preferencesRes.data??null,account_deletion_requests:deletionRes.data??[],error_events:errorEventsRes.data??[],saarthi_conversations:conversationsRes.data??[],saarthi_messages:messagesRes.data??[],booking_start_challenges:startOtpRes.data??[],booking_completion_challenges:completionOtpRes.data??[],booking_otp_challenges:otpRes.data??[],support_tickets:supportRes.data??[],feedback:feedbackRes.data??[]},200,c.headers);
       }
-      const [skillsRes, identityRes, docsRes, serviceLinksRes, areaLinksRes, ledgerRes] = await Promise.all([
-        admin.from("partner_basic_skill_declarations").select("skill_key,can_perform").eq("partner_user_id", userId),
-        admin.from("partner_identity_verifications").select("identity_type,provider,verification_method,status,masked_identifier,verified_at,admin_note").eq("partner_user_id", userId).order("created_at", { ascending: false }).limit(30),
-        admin.from("partner_skill_documents").select("skill_name,document_type,status,admin_note,submitted_at").eq("partner_user_id", userId).order("submitted_at", { ascending: false }).limit(50),
-        admin.from("partner_service_categories").select("service_category_id,created_at").eq("partner_user_id", userId),
-        admin.from("partner_service_areas").select("service_area_id,created_at").eq("partner_user_id", userId),
-        admin.from("taskbuddy_finance_ledger").select("entry_type,direction,amount,currency,status,booking_id,created_at").eq("partner_user_id", userId).order("created_at", { ascending: false }).limit(100),
+      const [skillsRes,identityRes,docsRes,serviceLinksRes,areaLinksRes,ledgerRes,cashLimitRes,cashCollectionsRes,cashObligationsRes,cashRefillsRes,cashSettlementsRes,financeTransactionsRes,payoutsRes,qrSessionsRes,complianceRes,legacyKycRes,livePhotosRes,kycAuditRes,preferencesRes,notificationRes,devicesRes,errorEventsRes,conversationsRes] = await Promise.all([
+        admin.from("partner_basic_skill_declarations").select("skill_key,can_perform").eq("partner_user_id",userId),
+        admin.from("partner_identity_verifications").select("identity_type,provider,verification_method,status,masked_identifier,verified_at,admin_note").eq("partner_user_id",userId).order("created_at",{ascending:false}).limit(100),
+        admin.from("partner_skill_documents").select("id,skill_name,document_type,status,admin_note,submitted_at,reviewed_at").eq("partner_user_id",userId).order("submitted_at",{ascending:false}).limit(200),
+        admin.from("partner_service_categories").select("service_category_id,created_at").eq("partner_user_id",userId),
+        admin.from("partner_service_areas").select("service_area_id,created_at").eq("partner_user_id",userId),
+        admin.from("taskbuddy_finance_ledger").select("entry_type,direction,amount,currency,status,booking_id,created_at,external_reference,description").eq("partner_user_id",userId).order("created_at",{ascending:false}).limit(500),
+        admin.from("taskbuddy_partner_cash_limits").select("cash_limit_paise,collected_cash_outstanding_paise,available_cash_limit_paise,limit_status,block_reason,last_refilled_at,last_cash_collection_at,updated_at").eq("partner_user_id",userId).maybeSingle(),
+        admin.from("taskbuddy_cash_collections").select("id,booking_id,customer_user_id,amount_paise,collection_stage,status,collected_at,customer_confirmed_at,admin_verified_at,notes").eq("partner_user_id",userId).order("collected_at",{ascending:false}).limit(500),
+        admin.from("taskbuddy_partner_cash_obligations").select("id,booking_id,cash_collection_id,obligation_type,amount_paise,outstanding_paise,status,created_at,updated_at").eq("partner_user_id",userId).order("created_at",{ascending:false}).limit(500),
+        admin.from("taskbuddy_partner_cash_refills").select("id,amount_paise,refill_method,reference_masked,status,gateway,gateway_order_id,gateway_payment_id,gateway_payment_method,submitted_at,verified_at,rejection_reason,metadata").eq("partner_user_id",userId).order("submitted_at",{ascending:false}).limit(200),
+        admin.from("taskbuddy_partner_cash_settlements").select("id,payout_id,obligation_id,amount_paise,settlement_method,status,approved_at,settled_at,idempotency_key").eq("partner_user_id",userId).order("created_at",{ascending:false}).limit(500),
+        admin.from("taskbuddy_finance_transactions").select("id,transaction_type,status,direction,booking_id,gateway,gateway_order_id,gateway_transaction_id,gross_paise,platform_fee_paise,tax_paise,gateway_fee_paise,gateway_fee_tax_paise,partner_payable_paise,net_platform_amount_paise,payment_method,description,occurred_at,settled_at").eq("partner_user_id",userId).order("created_at",{ascending:false}).limit(500),
+        admin.from("taskbuddy_partner_payouts").select("id,booking_id,status,amount_paise,currency,payout_method,beneficiary_name_snapshot,beneficiary_reference_masked,gateway_transfer_id,gateway_payout_id,prepared_at,approved_at,paid_at,failure_code,failure_reason,created_at,updated_at").eq("partner_user_id",userId).order("created_at",{ascending:false}).limit(300),
+        admin.from("taskbuddy_payment_qr_sessions").select("id,booking_id,customer_user_id,creator_role,gateway,gateway_qr_code_id,gateway_payment_id,amount_paise,currency,status,image_url,expires_at,paid_at,created_at").eq("partner_user_id",userId).order("created_at",{ascending:false}).limit(100),
+        admin.from("partner_compliance_documents").select("id,document_kind,document_label,masked_identifier,vehicle_type,status,verification_method,verification_reference,admin_note,submitted_at,reviewed_at,created_at,updated_at").eq("partner_user_id",userId).order("created_at",{ascending:false}).limit(200),
+        admin.from("partner_kyc_submissions").select("id,legal_name,date_of_birth,residential_address,masked_aadhaar,identity_document_type,status,admin_note,submitted_at,reviewed_at,created_at,updated_at").eq("partner_user_id",userId).order("created_at",{ascending:false}).limit(100),
+        admin.from("partner_live_photos").select("id,mime_type,captured_at,capture_method,status,admin_note,reviewed_at,created_at,updated_at").eq("partner_user_id",userId).order("created_at",{ascending:false}).limit(100),
+        admin.from("partner_kyc_access_audit").select("id,actor_user_id,resource_type,resource_id,action,created_at").eq("partner_user_id",userId).order("created_at",{ascending:false}).limit(500),
+        admin.from("taskbuddy_user_preferences").select("preferred_language,language_name,welcome_seen_at,permission_intro_seen_at,partner_welcome_seen_at,updated_at").eq("user_id",userId).maybeSingle(),
+        admin.from("taskbuddy_notification_preferences").select("in_app_enabled,push_enabled,sms_enabled,email_enabled,whatsapp_enabled,quiet_hours_enabled,quiet_hours_start,quiet_hours_end,timezone,updated_at").eq("user_id",userId).maybeSingle(),
+        admin.from("taskbuddy_notification_devices").select("id,app_role,platform,provider,device_label,active,last_seen_at,created_at,updated_at").eq("user_id",userId).order("last_seen_at",{ascending:false}).limit(50),
+        admin.from("taskbuddy_error_events").select("id,app_id,app_version,environment,actor_role,severity,error_code,error_message,screen,feature,route,source,http_status,status,created_at,resolved_at").eq("user_id",userId).order("created_at",{ascending:false}).limit(100),
+        admin.from("saarthi_conversations").select("id,owner_role,title,created_at,updated_at").eq("owner_user_id",userId).order("updated_at",{ascending:false}).limit(100),
       ]);
-      for (const r of [skillsRes, identityRes, docsRes, serviceLinksRes, areaLinksRes, ledgerRes]) if (r.error) throw r.error;
+      for(const r of [skillsRes,identityRes,docsRes,serviceLinksRes,areaLinksRes,ledgerRes,cashLimitRes,cashCollectionsRes,cashObligationsRes,cashRefillsRes,cashSettlementsRes,financeTransactionsRes,payoutsRes,qrSessionsRes,complianceRes,legacyKycRes,livePhotosRes,kycAuditRes,preferencesRes,notificationRes,devicesRes,errorEventsRes,conversationsRes])if(r.error)throw r.error;
+      const conversationIds=(conversationsRes.data??[]).map((x:any)=>x.id);
+      const messagesRes=conversationIds.length?await admin.from("saarthi_messages").select("id,conversation_id,sender,content,model,created_at").eq("owner_user_id",userId).in("conversation_id",conversationIds).order("created_at",{ascending:false}).limit(500):{data:[],error:null};
+      if(messagesRes.error)throw messagesRes.error;
       const serviceIds = (serviceLinksRes.data ?? []).map((x: any) => x.service_category_id);
       const areaIds = (areaLinksRes.data ?? []).map((x: any) => x.service_area_id);
       const [servicesRes, areasRes] = await Promise.all([
@@ -293,7 +334,7 @@ Deno.serve(async (req: Request) => {
       ]);
       if (servicesRes.error) throw servicesRes.error;
       if (areasRes.error) throw areasRes.error;
-      return response({ success: true, user: summary, profile, bookings: bookingsRes.data ?? [], services: servicesRes.data ?? [], areas: areasRes.data ?? [], basic_skills: skillsRes.data ?? [], identity_checks: identityRes.data ?? [], skill_documents: docsRes.data ?? [], ledger: ledgerRes.data ?? [], support_tickets: supportRes.data ?? [], feedback: feedbackRes.data ?? [] }, 200, c.headers);
+      return response({success:true,user:summary,profile,bookings:bookingsRes.data??[],services:servicesRes.data??[],areas:areasRes.data??[],basic_skills:skillsRes.data??[],identity_checks:identityRes.data??[],skill_documents:docsRes.data??[],ledger:ledgerRes.data??[],cash_limit:cashLimitRes.data??null,cash_collections:cashCollectionsRes.data??[],cash_obligations:cashObligationsRes.data??[],cash_refills:cashRefillsRes.data??[],cash_settlements:cashSettlementsRes.data??[],finance_transactions:financeTransactionsRes.data??[],payouts:payoutsRes.data??[],qr_sessions:qrSessionsRes.data??[],compliance_documents:complianceRes.data??[],kyc_submissions:legacyKycRes.data??[],live_photos:livePhotosRes.data??[],kyc_access_audit:kycAuditRes.data??[],notification_preferences:notificationRes.data??null,notification_devices:devicesRes.data??[],user_preferences:preferencesRes.data??null,error_events:errorEventsRes.data??[],saarthi_conversations:conversationsRes.data??[],saarthi_messages:messagesRes.data??[],support_tickets:supportRes.data??[],feedback:feedbackRes.data??[]},200,c.headers);
     }
 
     if (action === "directory_set_status") {
