@@ -205,3 +205,11 @@ A newly delivered Partner booking offer uses a dedicated TaskBuddy sound: warm, 
 - Root cause TB-MAP-20261216-001: the previous adapter supplied an unsupported second callback to `NativeMap.create` and awaited a callback Promise that never resolved. The v9 method accepts one options object and resolves with the ready map.
 - Shared, Customer and Partner adapters now use `await NativeMap.create(options)`. TaskBuddy Doctor includes a regression guard for this API contract and adapter parity.
 - Security dependency-audit/Doctor passed on commit `2f850fbf748a7ff559ef05a3179e2976e630563a`; the Doctor guard reported PASS and zero failures. Full CodeQL/Android workflow and device acceptance remain separate gates.
+
+
+## Rule 198 live-location disclosure and withdrawal update (2026-12-16)
+
+- Terms of Service and Privacy Policy drafts are versioned 2026-12-16 and describe active-booking-only Customer/assigned Partner sharing, Android OS permission, stop/withdraw behavior, reassignment cleanup, and the current foreground-only boundary.
+- Customer and Partner booking cards use the inline **Share live location** action; no separate mutual-consent popup is introduced. Both participants must start sharing. A pending request can be withdrawn; withdrawal clears both pending consent timestamps so a fresh mutual start is required.
+- The Edge Function now authorizes role only from trusted `app_metadata`; Doctor checks the authorization/withdrawal contract and helper parity.
+- Legal review remains required before public launch. No background service, FCM location transport, or Production deployment is implied by this documentation.
