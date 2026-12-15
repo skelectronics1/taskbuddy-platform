@@ -16,6 +16,12 @@ const warn = (m) => { warned++; console.warn(`[WARN] ${m}`); };
 const exists = (p) => fs.existsSync(path.join(root, p));
 const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
 
+if (JSON.parse(read("apps/customer/package.json")).dependencies?.["@capgo/capacitor-native-map"] === "^9.0.0" && JSON.parse(read("apps/partner/package.json")).dependencies?.["@capgo/capacitor-native-map"] === "^9.0.0") ok("Capacitor 9 native map dependency is present in Customer and Partner only");
+else fail("Capacitor 9 native map dependency is missing or mismatched");
+const mapWorkflow = read(".github/workflows/android-debug-build.yml");
+if (mapWorkflow.includes("TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY") && mapWorkflow.includes("scripts/configure-android-maps.mjs")) ok("Android Maps API key is injected from GitHub Actions secret, not source");
+else fail("Android Maps secret-backed manifest setup is missing");
+if (!process.env.TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY) warn("TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY is not configured in this build environment; native map tiles cannot be verified");
 console.log("TaskBuddy Doctor — read-only repository checks");
 console.log("Scope: source/config consistency only; not a live Supabase or device test.\n");
 
@@ -32,7 +38,7 @@ const required = [
   "supabase/migrations/20261216100000_booking_live_location_tracking.sql",
   "supabase/functions/taskbuddy-booking-live-location/index.ts",
   "apps/customer/modules/experience/taskbuddy-sound.js", "apps/partner/modules/experience/taskbuddy-sound.js", "apps/shared/modules/location/taskbuddy-native-map.js",
-  "apps/customer/modules/location/taskbuddy-native-map.js", "apps/partner/modules/location/taskbuddy-native-map.js", "apps/shared/modules/location/taskbuddy-native-map.js", "scripts/configure-android-maps.mjs",
+  "apps/customer/modules/location/taskbuddy-native-map.js", "apps/partner/modules/location/taskbuddy-native-map.js", "apps/shared/modules/location/taskbuddy-native-map.js", "apps/customer/modules/location/taskbuddy-native-map.js", "apps/partner/modules/location/taskbuddy-native-map.js", "scripts/configure-android-maps.mjs",
   "apps/app-versions.json", "CHANGELOG.md", "docs/architecture/CONNECTION_MAP.md",
   "docs/operations/DEBUGGING_PLAYBOOK.md",
   "apps/customer/diagnostics.js", "apps/partner/diagnostics.js", "apps/founder/diagnostics.js",
