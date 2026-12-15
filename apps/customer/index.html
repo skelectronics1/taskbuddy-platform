@@ -757,7 +757,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         const {data,error}=await supabase.from("bookings").select("id,booking_number,partner_user_id,service_category_id,task_description,required_skill_name,requested_date,requested_time,booking_status,payment_status,estimated_subtotal,platform_fee,gst_amount,estimated_total,advance_percent,quote_approved_at,scope_snapshot,created_at").eq("customer_user_id",user.id).order("created_at",{ascending:false}).limit(50);
         if(error)throw error;
         const rows=data||[];
-        const {data:cashfreeSwitch,error:cashfreeSwitchError}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","cashfree_payments").maybeSingle();if(cashfreeSwitchError)throw cashfreeSwitchError;const cashfreeEnabled=cashfreeSwitch?.enabled===true;
+        const [{data:cashfreeSwitch,error:cashfreeSwitchError},{data:razorpaySwitch,error:razorpaySwitchError}]=await Promise.all([
+          supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","cashfree_payments").maybeSingle(),
+          supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","razorpay_payments").maybeSingle()
+        ]);if(cashfreeSwitchError)throw cashfreeSwitchError;if(razorpaySwitchError)throw razorpaySwitchError;const cashfreeEnabled=cashfreeSwitch?.enabled===true,razorpayEnabled=razorpaySwitch?.enabled===true;
         const ids=[...new Set(rows.map(x=>x.service_category_id).filter(Boolean))];
         let categories=[];
         if(ids.length){const r=await supabase.from("service_categories").select("id,name,slug").in("id",ids);if(r.error)throw r.error;categories=r.data||[];}
@@ -820,6 +823,25 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
               approve.addEventListener("click",async()=>{if(!window.confirm("I have reviewed and approve the final TaskBuddy scope and price of ₹"+Number(row.estimated_total||0).toFixed(2)+". Continue?"))return;approve.disabled=true;try{const {error}=await supabase.from("bookings").update({quote_approved_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",row.id).is("quote_approved_at",null);if(error)throw error;status("Final quote approved. Payment is not available yet.","ok");await loadMyBookings();}catch(e){status(e.message||"Quote approval could not be saved.");approve.disabled=false;}});
               item.appendChild(approve);
             }else{const approved=document.createElement("small");approved.textContent="Quote approved by you on "+new Date(row.quote_approved_at).toLocaleString()+".";item.appendChild(approved);}
+          }
+          if(Number(row.estimated_total||0)>0 && row.quote_approved_at && razorpayEnabled && row.payment_status!=="paid" && row.booking_status!=="cancelled"){
+            const razorButton=document.createElement("button");razorButton.type="button";razorButton.textContent=row.payment_status==="advance_paid"||row.payment_status==="partially_paid"?"Pay remaining balance (Razorpay)":"Pay advance (Razorpay)";razorButton.style.marginTop="8px";
+            razorButton.addEventListener("click",async()=>{
+              razorButton.disabled=true;razorButton.textContent="Preparing secure Razorpay checkout…";
+              try{
+                const {data:order,error:orderError}=await supabase.functions.invoke("taskbuddy-razorpay-payments",{body:{action:"create_order",purpose:"booking",booking_id:row.id}});
+                if(orderError)throw orderError;if(!order?.success||!order?.razorpay_order_id||!order?.key_id||!order?.order_id)throw new Error(order?.error||"Razorpay order could not be created.");
+                if(!window.Razorpay)await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src="https://checkout.razorpay.com/v1/checkout.js";script.onload=resolve;script.onerror=()=>reject(new Error("Razorpay Checkout could not load."));document.head.append(script);});
+                const checkout=new window.Razorpay({key:order.key_id,amount:order.amount,currency:"INR",name:"TaskBuddy",description:"Booking payment · #"+row.booking_number,order_id:order.razorpay_order_id,handler:async response=>{
+                  status("Razorpay payment received. Verifying securely with TaskBuddy…");
+                  try{const {data:verified,error:verifyError}=await supabase.functions.invoke("taskbuddy-razorpay-payments",{body:{action:"verify_order",order_id:order.order_id,razorpay_order_id:response.razorpay_order_id,razorpay_payment_id:response.razorpay_payment_id,razorpay_signature:response.razorpay_signature}});if(verifyError)throw verifyError;if(!verified?.success||verified.payment_status!=="captured")throw new Error("Payment is not yet confirmed.");status("Razorpay payment verified successfully.","ok");await loadMyBookings();}catch(err){status("Payment verification pending. Booking status will change only after server confirmation: "+(err.message||"Check again shortly."));await loadMyBookings();}
+                }});
+                checkout.on("payment.failed",response=>status(response?.error?.description||"Razorpay reports a failed payment. Booking remains unpaid."));
+                checkout.open();
+              }catch(err){status(err.message||"Razorpay payment could not start.");}
+              finally{razorButton.disabled=false;razorButton.textContent="Retry Razorpay payment";}
+            });
+            item.append(razorButton);
           }
           if(Number(row.estimated_total||0)>0 && row.quote_approved_at && cashfreeEnabled && row.payment_status!=="paid" && row.booking_status!=="cancelled"){
             const paymentButton=document.createElement("button");paymentButton.type="button";paymentButton.textContent=row.payment_status==="advance_paid"||row.payment_status==="partially_paid"?"Pay remaining balance (Sandbox)":"Pay advance (Sandbox)";paymentButton.style.marginTop="8px";
