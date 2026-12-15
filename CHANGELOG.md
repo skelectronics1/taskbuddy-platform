@@ -85,3 +85,10 @@ All apps use the same release number unless a platform-specific release is recor
 - New offer IDs are detected on live offer refresh/Realtime-triggered refresh; first-load and already-visible offers stay silent, preventing historical/repeated alerts.
 - The Partner sound toggle remains available and now previews the Partner order tone when sound is enabled.
 - Sound remains subject to Android/device media and notification volume; the app does not force system volume. Background/terminated-app push sound remains gated on the separate FCM delivery foundation and device validation.
+
+
+## 2026-12-16 — CI source/www parity regression diagnosis and correction
+
+- Diagnosed Security checks Doctor failures: the Doctor compared maintained Customer/Partner source against stale `www/` copies because it ran before the static build synchronization step.
+- Reordered the Security workflow to build/synchronize Customer, Partner and Admin static bundles before running the read-only Doctor. This is a CI ordering correction, not a deployment.
+- Follow-up acceptance: verify the next Security workflow run reports zero Doctor failures; separately inspect and remediate the two new high-severity CodeQL alerts before considering the security gate complete.
