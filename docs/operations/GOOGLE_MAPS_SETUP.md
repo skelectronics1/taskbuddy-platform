@@ -100,3 +100,12 @@ Do not ask the Owner to paste API keys into chat. Configure secrets directly in 
 - The plugin's v9 `NativeMap.create(options)` method accepts one options object and resolves with the ready map instance. The previous adapter passed an unsupported second callback and awaited a Promise that never resolved, causing map initialization to time out and destroy the map.
 - The shared, Customer and Partner adapters now await `NativeMap.create(options)` directly. TaskBuddy Doctor verifies this contract and exact adapter parity.
 - Security Doctor regression check passed on commit `2f850fbf748a7ff559ef05a3179e2976e630563a`. Android APK build, real map tiles, draggable pin, live markers, key restrictions, Places, reverse geocoding and Routes/ETA remain separate acceptance gates.
+
+
+## PR #40 isolated Staging device QA (2026-12-16)
+
+- `.github/workflows/maps-pr-staging-android.yml` builds Customer and Partner Staging APKs only, with distinct package IDs `com.taskbuddy.customer.staging` and `com.taskbuddy.partner.staging`, Staging Supabase URL/publishable key, `is_prod: false`, and a hard fail if the Production Supabase URL appears in the generated web or Android assets.
+- The Staging build uses the existing stable Android debug signing key and the Google Maps Android API key secret. It does not modify Founder/Admin source.
+- The ordinary Production-backend debug APK workflow is skipped on `feature/original-apps-google-maps`; do not install older Production-connected debug artifacts for device QA. Use only artifacts from the isolated Staging workflow.
+- Staging `maps_provider` feature control is ON. The live-location migration and Edge Function are not yet deployed to Staging, so native map rendering/pin QA can proceed first; live participant tracking remains blocked until the Staging backend is prepared.
+- The latest Staging workflow run and CodeQL status must be checked before sharing APK artifacts. No Production migration, function deployment, merge, or release is part of this process.
