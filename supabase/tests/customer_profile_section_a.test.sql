@@ -1,7 +1,7 @@
 \set ON_ERROR_STOP on
 
 do $$
-declare v_old_id uuid; v_new_id uuid;
+declare v_old_id uuid; v_new_id uuid; v_partner_id uuid;
 begin
   v_old_id := public.create_taskbuddy_phone_otp_challenge(
     '+919876543210','customer_mobile_change_old','TB-CUST-test-mobile-change-001',
@@ -11,7 +11,13 @@ begin
     '+919123456789','customer_mobile_change_new','TB-CUST-test-mobile-change-001',
     'customer',repeat('b',64),clock_timestamp()+interval '5 minutes'
   );
-  if v_old_id is null or v_new_id is null then raise exception 'Both Customer mobile-change OTP challenges must be created'; end if;
+  v_partner_id := public.create_taskbuddy_phone_otp_challenge(
+    '+918765432109','partner_login','TB-PART-test-partner-login-001',
+    'partner',repeat('c',64),clock_timestamp()+interval '5 minutes'
+  );
+  if v_old_id is null or v_new_id is null or v_partner_id is null then
+    raise exception 'Customer mobile-change and existing Partner OTP challenges must be created';
+  end if;
   if not exists (
     select 1 from public.taskbuddy_phone_otp_challenges
     where id=v_old_id and purpose='customer_mobile_change_old' and app_name='customer'
@@ -20,7 +26,12 @@ begin
     select 1 from public.taskbuddy_phone_otp_challenges
     where id=v_new_id and purpose='customer_mobile_change_new' and app_name='customer'
   ) then raise exception 'Customer new-number OTP challenge binding is incorrect'; end if;
+  if not exists (
+    select 1 from public.taskbuddy_phone_otp_challenges
+    where id=v_partner_id and purpose='partner_login' and app_name='partner'
+  ) then raise exception 'Partner login OTP challenge compatibility was broken'; end if;
 end $$;
+
 
 do $$
 declare
