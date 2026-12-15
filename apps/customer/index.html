@@ -582,6 +582,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       try{await ensureBookingLocationMap();$("mapStatus").textContent="Drag the pin or tap the map to choose the exact service location.";}
       catch(error){$("mapStatus").textContent="Map could not load. Use GPS or enter the complete address manually. "+(error.message||"");}
     });
+    $("bookingLocationSearch").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();$("searchBookingLocation").click();}});
     $("searchBookingLocation").addEventListener("click",async buttonEvent=>{
       const button=buttonEvent.currentTarget,host=$("bookingLocationResults");button.disabled=true;host.replaceChildren();
       try{
