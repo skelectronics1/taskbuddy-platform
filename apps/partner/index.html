@@ -850,11 +850,11 @@ async function loadPartnerAssignedBookings(){
    const status=document.createElement("small");status.setAttribute("role","status");status.textContent="Customer consent is also required.";
    const points=document.createElement("div");
    button.addEventListener("click",async()=>{button.disabled=true;try{
-    const existing=partnerLocationTrackers.get(bookingId);if(existing){status.textContent="Sharing is active. Use Stop to end it.";return;}
+    const existing=partnerLocationTrackers.get(bookingId);if(existing){await existing.stop();partnerLocationTrackers.delete(bookingId);button.textContent="Consent & share my live location";status.textContent="";return;}
     const controller=await startBookingLiveLocation({supabase,bookingId,onStatus:m=>status.textContent=m,onUpdate:list=>{
      points.replaceChildren();for(const point of list){const line=document.createElement("div");line.className="hint";const label=document.createElement("span");label.textContent=(point.participant_role==="customer"?"Customer":"You")+" · "+new Date(point.recorded_at).toLocaleTimeString();const map=document.createElement("a");map.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(point.latitude+","+point.longitude);map.target="_blank";map.rel="noopener noreferrer";map.textContent="View latest location";line.append(label," · ",map);points.append(line);}
     }});
-    if(controller.active){partnerLocationTrackers.set(bookingId,controller);button.textContent="Stop live sharing";button.onclick=async()=>{button.disabled=true;try{await controller.stop();partnerLocationTrackers.delete(bookingId);button.textContent="Consent & share my live location";button.onclick=null;}catch(e){status.textContent=e.message;}finally{button.disabled=false;}};}
+    if(controller.active){partnerLocationTrackers.set(bookingId,controller);button.textContent="Stop live sharing";}
     else button.textContent="Consent saved · Retry after Customer consents";
    }catch(e){status.textContent=e.message||"Could not start location sharing.";}finally{button.disabled=false;}});
    share.append(button,status,points);card.appendChild(share);
