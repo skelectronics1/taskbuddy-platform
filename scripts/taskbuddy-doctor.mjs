@@ -29,6 +29,8 @@ const required = [
   "supabase/migrations/20261213130000_taskbuddy_shared_user_preferences.sql",
   "supabase/migrations/20261213140000_taskbuddy_role_specific_welcome_timestamps.sql",
   "supabase/migrations/20261214103000_enforce_booking_start_otp_for_partner.sql",
+  "supabase/migrations/20261216100000_booking_live_location_tracking.sql",
+  "supabase/functions/taskbuddy-booking-live-location/index.ts",
   "apps/app-versions.json", "CHANGELOG.md", "docs/architecture/CONNECTION_MAP.md",
   "docs/operations/DEBUGGING_PLAYBOOK.md",
   "apps/customer/diagnostics.js", "apps/partner/diagnostics.js", "apps/founder/diagnostics.js",
@@ -79,7 +81,7 @@ const cfg = exists("supabase/config.toml") ? read("supabase/config.toml") : "";
 const adminManagementFunction = "supabase/functions/department-admin-management/index.ts";
 if (exists(adminManagementFunction) && read(adminManagementFunction).includes('"https://localhost"')) ok("Founder/Admin Edge Function allows secure Android WebView origin");
 else fail("Founder/Admin Edge Function is missing the secure Android WebView origin");
-for (const fn of ["bootstrap-founder-admin","saarthi-chat","saarthi-alert-ingest","partner-kyc-review","taskbuddy-error-ingest"]) {
+for (const fn of ["bootstrap-founder-admin","saarthi-chat","saarthi-alert-ingest","partner-kyc-review","taskbuddy-error-ingest","taskbuddy-booking-live-location"]) {
   const section = cfg.split("[functions." + fn + "]")[1]?.split("\n\n")[0] || "";
   /verify_jwt\s*=\s*(true|false)/.test(section) ? ok("JWT setting declared for " + fn) : fail("JWT setting missing for " + fn);
 }
@@ -93,7 +95,8 @@ const jsFiles = [
   "apps/customer/modules/services/service-guides.js", "apps/customer/modules/services/catalog.js",
   "apps/customer/modules/dashboard/customer-dashboard.js", "apps/customer/modules/booking/booking-validation.js",
   "apps/customer/modules/booking/booking-start-otp.js", "apps/customer/modules/matching/partner-matching.js",
-  "apps/customer/modules/auth/otp-client.js",
+  "apps/customer/modules/auth/otp-client.js", "apps/customer/modules/location/booking-live-location.js",
+  "apps/partner/modules/location/booking-live-location.js",
   "apps/partner/modules/booking/booking-start-otp.js",
   "apps/founder/admin.js"
 ].filter(exists);
@@ -128,16 +131,17 @@ const customerModulePairs = [
   "modules/profile/customer-workspace.js", "modules/services/service-guides.js", "modules/services/catalog.js",
   "modules/dashboard/customer-dashboard.js", "modules/booking/booking-validation.js",
   "modules/booking/booking-start-otp.js", "modules/matching/partner-matching.js",
-  "modules/auth/otp-client.js", "styles/customer-marketplace.css"
+  "modules/auth/otp-client.js", "modules/location/booking-live-location.js", "styles/customer-marketplace.css"
 ];
 for (const file of customerModulePairs) {
   const src="apps/customer/"+file, web="apps/customer/www/"+file;
   if (exists(src) && exists(web) && read(src)===read(web)) ok("Customer module source and web/Android copy match: "+file);
   else fail("Customer module source/www copy missing or out of sync: "+file);
 }
-const partnerModule="modules/booking/booking-start-otp.js";
-if (exists("apps/partner/"+partnerModule) && exists("apps/partner/www/"+partnerModule) && read("apps/partner/"+partnerModule)===read("apps/partner/www/"+partnerModule)) ok("Partner work-start OTP module source and web/Android copy match");
-else fail("Partner work-start OTP module source/www copy missing or out of sync");
+for (const partnerModule of ["modules/booking/booking-start-otp.js","modules/location/booking-live-location.js"]) {
+ if (exists("apps/partner/"+partnerModule) && exists("apps/partner/www/"+partnerModule) && read("apps/partner/"+partnerModule)===read("apps/partner/www/"+partnerModule)) ok("Partner module source and web/Android copy match: "+partnerModule);
+ else fail("Partner module source/www copy missing or out of sync: "+partnerModule);
+}
 if (exists("apps/founder/admin.js") && exists("apps/founder/www/admin.js") && read("apps/founder/admin.js") === read("apps/founder/www/admin.js")) ok("Founder Admin JS source and web/Android copy match");
 else fail("Founder Admin JS source/www copy missing or out of sync");
 if (read("scripts/write-web-version.mjs").includes('"diagnostics.js"') && read("scripts/write-web-version.mjs").includes('"notifications.js"') && read("scripts/write-web-version.mjs").includes('"onboarding-ui.js"') && read("scripts/write-web-version.mjs").includes('"modules/profile/customer-workspace.js"') && read("scripts/write-web-version.mjs").includes('"modules/services/catalog.js"') && read("scripts/write-web-version.mjs").includes('"styles/customer-marketplace.css"') && read("scripts/write-web-version.mjs").includes('"modules/booking/booking-start-otp.js"')) ok("Pages and Android builds copy shared runtime and Customer/Partner workflow modules");
