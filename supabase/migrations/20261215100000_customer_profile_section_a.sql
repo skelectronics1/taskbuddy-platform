@@ -79,8 +79,10 @@ as $function$
 declare
   v_id uuid;
 begin
-  if p_phone !~ ('^' || chr(92) || '+91[6-9][0-9]{9}
-)
+  if length(p_phone) <> 13
+     or left(p_phone, 3) <> '+91'
+     or substring(p_phone, 4, 1) not between '6' and '9'
+     or translate(substring(p_phone, 5), '0123456789', '') <> ''
      or p_purpose not in (
        'customer_signup','partner_signup','customer_login','partner_login',
        'customer_mobile_change_old','customer_mobile_change_new'
@@ -90,12 +92,12 @@ begin
        'customer_signup','customer_login','customer_mobile_change_old','customer_mobile_change_new'
      ))
      or (p_app_name='partner' and p_purpose not in ('partner_signup','partner_login'))
-     or p_request_id !~ '^TB-(CUST|PART)-[a-zA-Z0-9-]{8,80}
-
-     or (p_app_name='customer' and p_request_id not like 'TB-CUST-%')
-     or (p_app_name='partner' and p_request_id not like 'TB-PART-%')
-     or p_otp_hash !~ '^[0-9a-f]{64}
-
+     or length(p_request_id) not between 16 and 100
+     or position(' ' in p_request_id) > 0
+     or (p_app_name='customer' and left(p_request_id, 9) <> 'TB-CUST-')
+     or (p_app_name='partner' and left(p_request_id, 9) <> 'TB-PART-')
+     or length(p_otp_hash) <> 64
+     or translate(lower(p_otp_hash), '0123456789abcdef', '') <> ''
      or p_expires_at <= clock_timestamp()
      or p_expires_at > clock_timestamp() + interval '6 minutes' then
     raise exception 'Invalid OTP challenge parameters';
