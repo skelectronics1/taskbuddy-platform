@@ -29,7 +29,7 @@ create table public.customer_addresses(
   postal_code text not null default '',
   latitude double precision,
   longitude double precision,
-  constraint customer_addresses_check check ((latitude is null and longitude is null) or (latitude between -90 and 90 and longitude between -180 and 180)),
+  constraint customer_addresses_check check ((latitude is null or latitude between -90 and 90) and (longitude is null or longitude between -180 and 180)),
   is_default boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
