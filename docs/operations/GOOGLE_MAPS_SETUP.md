@@ -108,7 +108,7 @@ Do not ask the Owner to paste API keys into chat. Configure secrets directly in 
 - The Staging build uses the existing stable Android debug signing key and the Google Maps Android API key secret. It does not modify Founder/Admin source.
 - The ordinary Production-backend debug APK workflow is skipped on `feature/original-apps-google-maps`; do not install older Production-connected debug artifacts for device QA. Use only artifacts from the isolated Staging workflow.
 - Staging `maps_provider` feature control is ON. The live-location migration is applied to Staging as version `20261215205713` (recorded name `20261216100000_booking_live_location_tracking`), and the user-FK index follow-up is version `20261215205827`. Edge Function `taskbuddy-booking-live-location` is ACTIVE v1 with `verify_jwt=true`. The migration and function are Staging-only; Production remains untouched.
-- Staging APK run 49644778156 passed for Customer and Partner. Artifacts: Customer 16930171036 (0.1.24-staging.1), Partner 16928878182 (0.1.27-staging.1). Latest Security run 49647021434 passed CodeQL, Secret Scan, npm audit and Doctor. A follow-up Staging build run 49646342710 has Customer SUCCESS and Partner build still in progress after the Doctor filename correction; app source is unchanged from the successful artifacts. No Production migration, function deployment, merge, or release is part of this process.
+- Latest Staging APK run 49646342710 passed for Customer and Partner. Artifacts: Customer 16930262595 (0.1.24-staging.1), Partner 16930681982 (0.1.27-staging.1). Latest Security run 49647407697 passed CodeQL, Secret Scan, npm audit and Doctor. Use these latest artifacts for device QA. No Production migration, function deployment, merge, or release is part of this process.
 
 
 ### Staging backend verification (2026-12-16)
@@ -122,7 +122,10 @@ Do not ask the Owner to paste API keys into chat. Configure secrets directly in 
 
 ### Successful Staging artifacts
 
-- Customer: `taskbuddy-customer-staging-v0.1.24.apk` — GitHub artifact ID `16930171036`.
-- Partner: `taskbuddy-partner-staging-v0.1.27.apk` — GitHub artifact ID `16928878182`.
+- Customer: `taskbuddy-customer-staging-v0.1.24.apk` — GitHub artifact ID `16930262595`.
+- Partner: `taskbuddy-partner-staging-v0.1.27.apk` — GitHub artifact ID `16930681982`.
 - Both passed the Staging isolation gate; do not substitute the older Production-connected debug APKs.
 - Staging database currently has 0 auth users and 0 bookings. Create two Staging test accounts and one assigned booking before testing mutual live-location, arrival/pickup, withdrawal, stop/restart and completion cleanup.
+
+
+Latest verification: Staging workflow run 49646342710 completed SUCCESS for both roles. Latest Security run 49647407697 completed SUCCESS for CodeQL, Secret Scan, npm audit and TaskBuddy Doctor. Earlier Staging artifact IDs 16930171036 and 16928878182 are superseded.
