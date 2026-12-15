@@ -127,3 +127,15 @@ Client telemetry is session-authenticated. Errors before login/signup completion
 - **Regression guard:** Keep Doctor after the three build commands in Security checks; require all source/www parity and build-marker checks to pass on the same PR commit.
 - **Status:** Fix committed to the existing development branch; rerun of Security checks and CodeQL review still required. Do not mark the overall Maps/sound workstream done until checks and device/provider tests pass.
 - **Production impact:** No production database, Edge Function, deployment, merge or APK release action was performed.
+
+
+## TB-MAP-20261216-001 — NativeMap v9 create readiness callback misuse
+
+- **Surface:** Customer and Partner native map panels; shared Capacitor map adapter.
+- **Observed:** Map creation could wait for its 12-second readiness timeout and destroy the native map before markers or pin interactions were initialized.
+- **Root cause:** The adapter passed a second callback to `NativeMap.create(options, callback)` and awaited a Promise resolved only by that callback. The v9 API accepts a single options object; `NativeMap.create(options)` itself resolves with the ready map instance. The unsupported callback was never invoked.
+- **Correction:** All three maintained adapters (shared, Customer, Partner) now await `NativeMap.create(options)` directly. Plugin mount failures are handled through the returned Promise rejection and existing screen-level fallback/cleanup.
+- **Regression guard:** TaskBuddy Doctor now asserts the v9 one-argument readiness contract and exact parity between shared, Customer and Partner adapter copies. It fails if the unsupported callback pattern returns.
+- **Verification:** On commit `2f850fbf748a7ff559ef05a3179e2976e630563a`, Security dependency-audit/Doctor job passed; Doctor reported the NativeMap readiness regression guard PASS and 0 failures. CodeQL and the three-app Android build were still running at the time of this entry. Real-device map-tile, pin-drag and lifecycle QA remains required.
+- **Status:** Source fix committed; automated regression guard passed; end-to-end map/device acceptance remains IN PROGRESS.
+- **Production impact:** No production migration, Edge Function deployment, PR merge, APK distribution or production deployment was performed.
