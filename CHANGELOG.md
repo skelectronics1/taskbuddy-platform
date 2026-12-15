@@ -127,3 +127,9 @@ All apps use the same release number unless a platform-specific release is recor
 - Security run 49646600670 passed CodeQL, Secret Scan, npm audit and TaskBuddy Doctor on the feature branch.
 - Staging booking live-location migration and Edge Function are active; real E2E remains pending because Staging has no test users or bookings.
 - Production-connected debug APK artifacts are not approved for QA. No merge, Production deployment, or APK release.
+
+
+## 2026-12-16 — Final Security workflow verification
+
+- Security run 49647021434 passed CodeQL, Gitleaks Secret Scan, npm dependency audit and TaskBuddy Doctor on the latest documented branch head.
+- CodeQL source analysis passed; individual alert closure state remains separately unverified.
