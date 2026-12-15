@@ -9,17 +9,9 @@ async function loadNativeMap(){
 }
 const validPoint=p=>p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lng))&&Math.abs(Number(p.lat))<=90&&Math.abs(Number(p.lng))<=180;
 async function createReadyMap(NativeMap,options){
- let resolveReady;
- const ready=new Promise(resolve=>{resolveReady=resolve;});
- const map=await NativeMap.create(options,()=>resolveReady());
- let timeout;
- try{
-  await Promise.race([ready,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error("Google Map did not finish loading. Check the Maps API key, billing and network.")),12000);})]);
-  return map;
- }catch(error){
-  try{await map.destroy();}catch{}
-  throw error;
- }finally{clearTimeout(timeout);}
+ // NativeMap.create resolves when the native view is mounted and ready.
+ // It accepts one options object; a second callback is not part of the v9 API.
+ return await NativeMap.create(options);
 }
 export async function mountTaskBuddyMapPicker({element,initialPoint,onPick=()=>{},id="taskbuddy-booking-pin"}){
  if(!element)throw new Error("Map container is missing.");
