@@ -168,13 +168,13 @@ A feature is not complete merely because a screen exists. Completion requires:
 - Customer booking destination is a user-selected address/map pin and is authoritative for fulfilment and Partner navigation. Current Customer GPS must never silently replace a separately selected destination.
 - Customer and Partner apps now contain a Capacitor 9-compatible native map integration foundation. Customer can select/drag a booking pin; Partner can open a map panel for latest shared participant location markers. The Android key is injected from a GitHub Actions secret, not source code.
 - Live participant location remains foreground-only, booking-scoped and subject to OS permission and current in-app mutual consent. No covert background tracking. Terms acceptance cannot replace Android OS permission.
-- Native map functionality remains unverified until the Owner configures the repository secret and real-device tests pass. Routing/ETA, Places/reverse geocoding, customer-side live marker rendering, background service, full 3D assets, full event-driven sound library and complete payment/receipt flow remain implementation gaps.
+- GitHub Actions confirms the non-empty Maps secret is injected into the Customer/Partner build environment and the native manifest-configuration step passes. Actual Google Maps tile rendering, Places/reverse geocoding and Routes/ETA still require provider and real-device verification; package/SHA-1 key restrictions remain release gates. Background service, full 3D assets, full event-driven sound library and complete payment/receipt flow remain implementation gaps.
 - Production migration/deployment, PR merge, APK release and production deployment require separate explicit approval.
 
 ## 14.1 Customer/Partner map UI and motion implementation increment
 
 - Customer booking tracking and Partner booking tracking now each have a native live map panel for latest shared participant markers. Customer destination selection remains a separate draggable booking pin.
-- Map panels respect the existing `maps_provider` feature control. Map-ready timeout and native map lifecycle cleanup are implemented in the adapter.
+- Map panels respect the existing `maps_provider` feature control. The native adapter now awaits the Capacitor plugin's `NativeMap.create(options)` readiness Promise and retains lifecycle cleanup/fallback handling. A prior unsupported second-callback pattern that caused a 12-second timeout was corrected on PR #40.
 - Subtle dimensional progress/route motion is added with reduced-motion support. Native map tilt is set to 45 degrees where supported.
 - ETA is intentionally not fabricated: it remains unavailable until verified routing/ETA data is integrated. Places, reverse geocoding, Directions/ETA, terms-based tracking acceptance, background tracking, complete sound library and end-to-end payment flow remain outstanding.
 
@@ -198,3 +198,10 @@ A newly delivered Partner booking offer uses a dedicated TaskBuddy sound: warm, 
 - Do not mark a work item DONE merely because an APK builds or a screen exists. Use IN PROGRESS, BLOCKED or PENDING until every applicable acceptance gate is verified.
 - After the current workstream is closed, implement the next approved rule in sequence, one at a time. Pending/Proposed decisions remain inactive until the Owner approves them.
 - Existing release controls remain unchanged: no production migrations/Edge Function deployments, PR merge, APK publication/release or production deployment without the separately required explicit approval.
+
+
+## NativeMap v9 readiness correction (2026-12-16)
+
+- Root cause TB-MAP-20261216-001: the previous adapter supplied an unsupported second callback to `NativeMap.create` and awaited a callback Promise that never resolved. The v9 method accepts one options object and resolves with the ready map.
+- Shared, Customer and Partner adapters now use `await NativeMap.create(options)`. TaskBuddy Doctor includes a regression guard for this API contract and adapter parity.
+- Security dependency-audit/Doctor passed on commit `2f850fbf748a7ff559ef05a3179e2976e630563a`; the Doctor guard reported PASS and zero failures. Full CodeQL/Android workflow and device acceptance remain separate gates.
