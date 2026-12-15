@@ -1,5 +1,5 @@
 -- Read-only regression assertions for mandatory Partner Aadhaar address KYC.
--- Run after migration 20261215100000_partner_activation_requires_verified_aadhaar_address.sql.
+-- Run after migration 20261215100500_partner_activation_requires_verified_aadhaar_address.sql.
 -- This test creates no Partner records and changes no feature flags or production data.
 
 do $$
