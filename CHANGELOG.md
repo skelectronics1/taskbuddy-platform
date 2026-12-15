@@ -110,3 +110,12 @@ All apps use the same release number unless a platform-specific release is recor
 - Hardened the live-location Edge Function to derive role only from trusted `app_metadata`; TaskBuddy Doctor guards this and the withdrawal contract.
 - Added isolated Customer/Partner Staging APK workflow; Production-backend debug APK build is skipped on the Maps feature branch.
 - No Staging migration/function deployment has been performed yet; no Production migration/deployment, merge, APK release or distribution.
+
+
+## 2026-12-16 — Staging live-location backend ready for QA
+
+- Applied booking-scoped live-location migration to Staging only; aligned the local migration filename with the actual recorded Supabase migration version.
+- Added a follow-up index for `booking_live_locations.user_id`; the Performance Advisor no longer flags that foreign key.
+- Deployed `taskbuddy-booking-live-location` to Staging as ACTIVE v1 with JWT verification enabled.
+- Verified both private location tables have RLS enabled, no client policies and no direct anon/authenticated grants. The Security Advisor's no-policy informational finding is intentional.
+- Production migration/function deployment remains blocked; isolated Customer/Partner Staging APKs and physical-device E2E QA remain pending.
