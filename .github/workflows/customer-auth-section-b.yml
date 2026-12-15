@@ -1,5 +1,8 @@
 name: Customer authentication Section B regression
 on:
+  push:
+    branches:
+      - section-b-customer-auth
   pull_request:
     paths:
       - 'apps/customer/index.html'

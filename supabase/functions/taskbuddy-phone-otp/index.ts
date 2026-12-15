@@ -303,7 +303,8 @@ Deno.serve(async (req: Request) => {
           return json({ error: "This mobile number is not registered for the requested TaskBuddy app." }, 403, origin);
         }
         const { data: existingAuth, error: existingAuthError } = await supabase.auth.admin.getUserById(existing.user_id);
-        if (existingAuthError || !existingAuth.user || normalizePhone(existingAuth.user.phone) !== phone) {
+        const email = String(existingAuth.user?.email ?? "").trim().toLowerCase();
+        if (existingAuthError || !existingAuth.user || normalizePhone(existingAuth.user.phone) !== phone || !email) {
           return json({ error: "Your registered account could not be verified. Contact TaskBuddy support." }, 403, origin);
         }
         const profileTable = appName === "customer" ? "customer_profiles" : "partner_profiles";
@@ -312,31 +313,25 @@ Deno.serve(async (req: Request) => {
         if (profileError) return json({ error: "Your account profile could not be verified. Please retry." }, 503, origin);
         if (!profile) return json({ error: "Your TaskBuddy profile is incomplete. Contact support to restore it." }, 409, origin);
 
-        const passwordBytes = new Uint8Array(24);
-        crypto.getRandomValues(passwordBytes);
-        const temporaryPassword = "TbOtp-" + [...passwordBytes].map((b) => b.toString(16).padStart(2, "0")).join("") + "!a9";
-        const { error: updateError } = await supabase.auth.admin.updateUserById(existing.user_id, {
-          password: temporaryPassword,
-          phone_confirm: true,
-          user_metadata: { ...(existingAuth.user.user_metadata || {}), taskbuddy_app: appName, taskbuddy_otp_request_id: requestId },
-        });
-        if (updateError) {
-          console.error("OTP login session preparation failed", updateError.message);
+        // The SMS OTP has already been verified and bound to this phone/app/request.
+        // Mint a one-time email magic link without changing the user's chosen password.
+        const { data: magic, error: magicError } = await supabase.auth.admin.generateLink({ type: "magiclink", email });
+        const tokenHash = magic?.properties?.hashed_token;
+        if (magicError || !tokenHash) {
+          console.error("OTP session link generation failed", magicError?.message ?? "missing_token_hash");
           return json({ error: "Mobile verified, but secure sign-in could not finish. Please retry." }, 503, origin);
         }
         const loginClient = createClient(Deno.env.get("SUPABASE_URL")!, anonKey, {
           auth: { persistSession: false, autoRefreshToken: false },
         });
-        const { data: login, error: loginError } = await loginClient.auth.signInWithPassword({ phone, password: temporaryPassword });
+        const { data: login, error: loginError } = await loginClient.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" });
         if (loginError || !login.session || login.user?.id !== existing.user_id) {
           console.error("OTP login session issue", loginError?.message ?? "session_missing");
           return json({ error: "Mobile verified, but secure sign-in could not finish. Please retry." }, 503, origin);
         }
         return json({ success: true, verified: true, app: appName, session: {
-          access_token: login.session.access_token,
-          refresh_token: login.session.refresh_token,
-          expires_in: login.session.expires_in,
-          token_type: login.session.token_type,
+          access_token: login.session.access_token, refresh_token: login.session.refresh_token,
+          expires_in: login.session.expires_in, token_type: login.session.token_type,
         } }, 200, origin);
       }
       const role = appName;
