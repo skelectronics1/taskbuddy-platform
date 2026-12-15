@@ -8,11 +8,24 @@ async function loadNativeMap(){
  return module.NativeMap;
 }
 const validPoint=p=>p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lng))&&Math.abs(Number(p.lat))<=90&&Math.abs(Number(p.lng))<=180;
+async function createReadyMap(NativeMap,options){
+ let resolveReady;
+ const ready=new Promise(resolve=>{resolveReady=resolve;});
+ const map=await NativeMap.create(options,()=>resolveReady());
+ let timeout;
+ try{
+  await Promise.race([ready,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error("Google Map did not finish loading. Check the Maps API key, billing and network.")),12000);})]);
+  return map;
+ }catch(error){
+  try{await map.destroy();}catch{}
+  throw error;
+ }finally{clearTimeout(timeout);}
+}
 export async function mountTaskBuddyMapPicker({element,initialPoint,onPick=()=>{},id="taskbuddy-booking-pin"}){
  if(!element)throw new Error("Map container is missing.");
  const NativeMap=await loadNativeMap();
  const center=validPoint(initialPoint)?{lat:Number(initialPoint.lat),lng:Number(initialPoint.lng)}:{lat:22.9734,lng:78.6569};
- const map=await NativeMap.create({id,element,config:{center,zoom:validPoint(initialPoint)?16:5,androidLiteMode:false}});
+ const map=await createReadyMap(NativeMap,{id,element,config:{center,zoom:validPoint(initialPoint)?16:5,androidLiteMode:false}});
  let markerId=null,closed=false;
  const place=async(lat,lng)=>{
   if(closed||!Number.isFinite(lat)||!Number.isFinite(lng))return;
@@ -32,7 +45,7 @@ export async function mountTaskBuddyTrackingMap({element,initialPoints=[],id="ta
  const usable=initialPoints.filter(p=>validPoint({lat:p.latitude,lng:p.longitude}));
  const first=usable[0];
  const center=first?{lat:Number(first.latitude),lng:Number(first.longitude)}:{lat:22.9734,lng:78.6569};
- const map=await NativeMap.create({id,element,config:{center,zoom:first?15:5,androidLiteMode:false}});
+ const map=await createReadyMap(NativeMap,{id,element,config:{center,zoom:first?15:5,androidLiteMode:false}});
  const markerIds=new Map();let closed=false;
  const update=async(points=[])=>{
   if(closed)return;
