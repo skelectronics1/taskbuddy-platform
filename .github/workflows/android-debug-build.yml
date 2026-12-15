@@ -45,6 +45,8 @@ permissions:
 jobs:
   build-debug-apk:
     name: Build ${{ matrix.app }} debug APK
+    # PR #40 uses the isolated Staging APK workflow; never produce installable Production-backend debug APKs from this branch.
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'feature/original-apps-google-maps') && github.ref != 'refs/heads/feature/original-apps-google-maps' }}
     runs-on: ubuntu-latest
     env:
       TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY: ${{ secrets.TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY }}
