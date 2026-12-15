@@ -31,7 +31,7 @@ alter table public.customer_addresses
   add column if not exists landmark text not null default '',
   add column if not exists additional_instructions text not null default '';
 
-do $
+do $$
 begin
   if not exists (
     select 1 from pg_constraint
@@ -42,7 +42,9 @@ begin
       add constraint customer_addresses_label_allowed_check
       check (lower(btrim(label)) in ('home','work','other')) not valid;
   end if;
-end $;
+end $$;
+
+
 
 alter table public.customer_addresses
   drop constraint if exists customer_addresses_coordinates_pair_check;
