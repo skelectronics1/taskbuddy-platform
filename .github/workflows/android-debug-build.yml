@@ -27,6 +27,7 @@ on:
       - 'packages/**'
       - 'scripts/set-android-version.mjs'
       - 'scripts/write-web-version.mjs'
+      - 'scripts/configure-supabase-target.mjs'
       - 'scripts/taskbuddy-doctor.mjs'
       - 'supabase/functions/**'
       - 'supabase/migrations/**'
