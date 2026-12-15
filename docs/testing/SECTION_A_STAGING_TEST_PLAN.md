@@ -18,13 +18,14 @@
 4. Change email. Open the newest verification email on the same Android device; confirm it opens TaskBuddy and displays successful verification. Also test Resend.
 5. Change mobile from `9999999999` to `8888888888`: verify the current-number OTP first, then the new-number OTP, then confirm. Confirm the new number is primary and the profile/booking history remains on the same account.
 6. Save a Home, Work or Other address with all optional building/flat/floor/block/street/locality/landmark/instructions fields.
-7. Search a landmark/address, choose a result, open the map, drag the pin and tap another map location. Save and reload; verify coordinates persist. Separately test GPS permission granted and denied.
-8. Submit a booking when the service category and service area are enabled in Staging. Confirm the Customer screen does not display the internal booking number.
-9. Open Booking History. Verify Upcoming, Ongoing, Completed and Cancelled groups, open Booking Details, inspect activity and payment records, print a booking summary, and load older history.
-10. Create a Support request, reply to it, and load older support requests. Use a Founder/Admin staging account to reply and confirm the Customer receives an in-app notification.
-11. Open Settings and test all ten sections: My Profile, Saved Addresses, Payment & Wallet, Notifications, Language, Account Security, Privacy & Permissions, Help & Support, Delete Account and Logout.
-12. Save notification preferences. Confirm in-app notification entries appear for booking status, linked payment status and Admin support replies; mark one as read.
-13. Submit a Delete Account request. Confirm it appears as Pending and the account remains active; this is a review request, not immediate deletion.
+7. In Saved Addresses, search a landmark/address, choose a result, open the map, drag the pin and tap another map location. Save and reload; verify coordinates persist. Separately test GPS permission granted and denied.
+8. In the Booking Form itself, search a service location, select a result, move the map pin, submit a booking and confirm the Partner sees that exact service pin after assignment.
+9. Submit a booking when the service category and service area are enabled in Staging. Confirm the Customer screen does not display the internal booking number.
+10. Open Booking History. Verify Upcoming, Ongoing, Completed and Cancelled groups, open Booking Details, inspect activity and payment records, print a booking summary, and load older history.
+11. Create a Support request, reply to it, and load older support requests. Use a Founder/Admin staging account to reply and confirm the Customer receives an in-app notification.
+12. Open Settings and test all ten sections: My Profile, Saved Addresses, Payment & Wallet, Notifications, Language, Account Security, Privacy & Permissions, Help & Support, Delete Account and Logout.
+13. Save notification preferences. Confirm in-app notification entries appear for booking status, linked payment status and Admin support replies; mark one as read.
+14. Submit a Delete Account request. Confirm it appears as Pending and the account remains active; this is a review request, not immediate deletion.
 
 ## Partner App
 
