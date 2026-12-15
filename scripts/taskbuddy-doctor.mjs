@@ -237,10 +237,25 @@ for (const app of ["customer","partner"]) {
   const authModule = "apps/" + app + "/modules/auth/otp-client.js";
   const authSource = exists(authModule) ? read(authModule) : html;
   const otpLogin = html.includes('taskBuddyPhoneOtp("send_login"') && html.includes('taskBuddyPhoneOtp("login"');
-  const noPasswordAuth = !html.includes("signInWithPassword(") && !html.includes("signupPassword") && !html.includes("partnerSignupPassword");
   const noGoogleAuth = !/signInWithOAuth|linkIdentity|getTaskBuddyGoogleCredential|native-google-auth/.test(html);
-  if (otpLogin && noPasswordAuth && noGoogleAuth && authSource.includes("taskbuddy-phone-otp")) ok(app + " uses mobile OTP-only signup/login without Google or password auth");
-  else fail(app + " authentication must use mobile OTP only; password and Google auth are not allowed");
+  if (app === "customer") {
+    const emailPasswordAuth = html.includes("signInWithPassword(") &&
+      html.includes("signupPassword") && html.includes("customerPasswordLogin") &&
+      html.includes("customerForgotPassword") && html.includes("resetPasswordForEmail(");
+    if (otpLogin && emailPasswordAuth && noGoogleAuth && authSource.includes("taskbuddy-phone-otp")) {
+      ok("Customer signup verifies mobile OTP and captures email/password; login supports email/password and mobile OTP with password recovery");
+    } else {
+      fail("Customer authentication must retain mobile OTP and provide email/password signup/login and recovery; Google auth is not allowed");
+    }
+  } else {
+    const noPasswordAuth = !html.includes("signInWithPassword(") &&
+      !html.includes("signupPassword") && !html.includes("partnerSignupPassword");
+    if (otpLogin && noPasswordAuth && noGoogleAuth && authSource.includes("taskbuddy-phone-otp")) {
+      ok("Partner uses the approved mobile OTP-only signup/login without Google or password auth");
+    } else {
+      fail("Partner authentication must remain mobile OTP-only; Google and password auth are not allowed in this section");
+    }
+  }
 }
 const partnerPackage = JSON.parse(read("apps/partner/package.json"));
 const partnerHtml = read("apps/partner/index.html");
