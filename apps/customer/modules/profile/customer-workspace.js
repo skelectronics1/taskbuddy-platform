@@ -90,7 +90,7 @@ export function mountCustomerWorkspace({supabase, expectedRole="customer"}) {
       <div class="tbw-grid"><div><label>Quiet hours start</label><input type="time" name="quiet_hours_start"></div><div><label>Quiet hours end</label><input type="time" name="quiet_hours_end"></div></div>
       <button type="submit">Save notification preferences</button><div id="tbwNotificationStatus" class="tbw-muted" role="status"></div>
     </form><h4>Your notifications</h4><button id="tbwRefreshNotifications" type="button" class="tbw-secondary">Refresh notifications</button><div id="tbwNotificationList" class="tbw-muted">Loading notifications…</div><div id="tbwUpdates" class="tbw-muted">Live booking updates appear here when available.</div></section>
-    <section class="tbw-panel" data-panel="support"><h3>TaskBuddy Support</h3><p>Raise a support request and track its status here. Push notifications are OFF; check this screen for updates.</p><form id="tbwSupport"><label>Subject</label><input name="subject" minlength="3" maxlength="160" required><label>Describe the issue</label><textarea name="description" minlength="5" maxlength="5000" required></textarea><button type="submit">Create support ticket</button></form><div id="tbwSupportStatus" class="tbw-muted"></div><h4>My support requests</h4><div id="tbwSupportHistory" class="tbw-muted">Loading support history…</div></section>
+    <section class="tbw-panel" data-panel="support"><h3>TaskBuddy Support</h3><p>Raise a support request and track its status here. Push notifications are OFF; check this screen for updates.</p><form id="tbwSupport"><label>Subject</label><input name="subject" minlength="3" maxlength="160" required><label>Describe the issue</label><textarea name="description" minlength="5" maxlength="5000" required></textarea><button type="submit">Create support ticket</button></form><div id="tbwSupportStatus" class="tbw-muted"></div><h4>My support requests</h4><div id="tbwSupportHistory" class="tbw-muted">Loading support history…</div><button id="tbwLoadOlderSupport" type="button" class="tbw-secondary" hidden>Load older support requests</button></section>
     <section class="tbw-panel" data-panel="feedback"><h3>Share app feedback</h3><form id="tbwFeedback"><label>Feedback type</label><select name="feedback_type"><option value="usability">App usability</option><option value="bug">Report a problem</option><option value="error">Other error</option><option value="performance">App performance</option></select><label>Which section?</label><select name="feature_area"><option>Customer App</option><option>Booking</option><option>Payments</option><option>SAARTHI</option><option>Account</option></select><label>Your feedback</label><textarea name="details" minlength="10" maxlength="3000" required></textarea><button type="submit">Send feedback</button></form><div id="tbwFeedbackStatus" class="tbw-muted"></div></section>
     <section class="tbw-panel" data-panel="rules"><h3>Customer service rules</h3><ul>
       <li>Customer KYC is not required. Keep your mobile number verified and account details accurate.</li>
@@ -146,7 +146,7 @@ export function mountCustomerWorkspace({supabase, expectedRole="customer"}) {
   async function loadDeletionRequests(){const user=await currentUser(),host=root.querySelector("#tbwDeleteHistory");const {data,error}=await supabase.from("customer_account_deletion_requests").select("id,status,reason,requested_at,reviewed_at,completed_at").eq("customer_user_id",user.id).order("requested_at",{ascending:false}).limit(10);if(error)throw error;host.replaceChildren();const open=(data||[]).some(x=>["pending","under_review"].includes(x.status));root.querySelector("#tbwDeleteRequest button[type=submit]").disabled=open;if(!data?.length){host.textContent="No account deletion requests submitted.";return;}for(const item of data){host.append(el("p","tbw-muted","Request "+item.status.replaceAll("_"," ")+" · "+new Date(item.requested_at).toLocaleString()));}}
   root.querySelector("#tbwDeleteRequest").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const user=await currentUser(),fd=new FormData(e.currentTarget);if(fd.get("confirm_request")!=="on")throw new Error("Confirm that you understand this is a deletion request.");const {error}=await supabase.from("customer_account_deletion_requests").insert({customer_user_id:user.id,reason:String(fd.get("reason")||"").trim(),status:"pending"});if(error){if(error.code==="23505")throw new Error("An account deletion request is already pending review.");throw error;}e.currentTarget.reset();status("tbwDeleteStatus","Deletion request submitted. Your account remains active until the request is reviewed and completed.");await loadDeletionRequests();}catch(err){status("tbwDeleteStatus",err.message);}finally{b.disabled=false;}});
   root.querySelector("#tbwCheckPermissions").addEventListener("click",async e=>{const b=e.currentTarget;b.disabled=true;try{let locationState="Not available";if(window.Capacitor?.isNativePlatform?.()){const {Geolocation}=await import("https://cdn.jsdelivr.net/npm/@capacitor/geolocation@9.0.0/+esm");const p=await Geolocation.checkPermissions();locationState=p.location||p.coarseLocation||"prompt";}else if(navigator.permissions?.query){try{locationState=(await navigator.permissions.query({name:"geolocation"})).state;}catch{locationState="Browser does not expose this permission state";}}const notificationState=("Notification" in window)?Notification.permission:"Not supported";status("tbwPrivacyPermissionStatus","Location permission: "+locationState+". Browser notifications: "+notificationState+". Permissions are controlled by your device settings.");}catch(err){status("tbwPrivacyPermissionStatus","Could not read device permissions: "+err.message);}finally{b.disabled=false;}});
-  async function loadSecurityStatus(){const user=await currentUser();const parts=["Registered mobile: "+(user.phone||"Not verified"),"Mobile verification: "+(user.phone_confirmed_at?"Verified":"Pending"),"Email: "+(user.email||"Not linked"),"Email verification: "+(user.email_confirmed_at?"Verified":"Pending"),"Last sign-in: "+(user.last_sign_in_at?new Date(user.last_sign_in_at).toLocaleString():"Not available"),"Customer KYC: Not required"];status("tbwSecurityStatus",parts.join("\\n"));}
+  async function loadSecurityStatus(){const user=await currentUser();const parts=["Registered mobile: "+(user.phone||"Not verified"),"Mobile verification: "+(user.phone_confirmed_at?"Verified":"Pending"),"Email: "+(user.email||"Not linked"),"Email verification: "+(user.email_confirmed_at?"Verified":"Pending"),"Last sign-in: "+(user.last_sign_in_at?new Date(user.last_sign_in_at).toLocaleString():"Not available"),"Customer KYC: Not required"];status("tbwSecurityStatus",parts.join(" · "));}
 
   async function loadProfile(){const user=await currentUser();const {data,error}=await supabase.from("customer_profiles").select("first_name,last_name,date_of_birth,gender").eq("user_id",user.id).maybeSingle();if(error)throw error;if(data){for(const k of ["first_name","last_name","date_of_birth","gender"])root.querySelector('[name="'+k+'"]').value=data[k]||"";if(!data.gender)status("tbwProfileStatus","Select your gender and save your profile to complete this required field.");}root.querySelector("#tbwEmail").value=user.email||"Not linked";root.querySelector("#tbwEmailStatus").textContent=user.email_confirmed_at?"Email status: Verified":(user.new_email||user.email_change?"New email verification pending":"Email status: Not verified");root.querySelector("#tbwPhone").value=user.phone||"Not verified";}
   root.querySelector("#tbwEmailChange").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const user=await currentUser();const next=String(root.querySelector("#tbwNewEmail").value||"").trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next))throw new Error("Enter a valid email address.");if(next===String(user.email||"").toLowerCase())throw new Error("Enter an email address different from your current one.");const {data,error}=await supabase.auth.updateUser({email:next},{emailRedirectTo:window.location.origin+window.location.pathname});if(error)throw error;root.querySelector("#tbwEmailChangeStatus").textContent="Verification link sent to the new email address. Your current email remains active until verification is completed.";root.querySelector("#tbwEmailStatus").textContent="New email verification pending";root.querySelector("#tbwNewEmail").value="";}catch(err){status("tbwEmailChangeStatus",err.message);}finally{b.disabled=false;}});
@@ -341,45 +341,54 @@ export function mountCustomerWorkspace({supabase, expectedRole="customer"}) {
   }
   root.querySelector("#tbwLoadOlderBookings").addEventListener("click",()=>loadBookings(false));
   root.querySelector("#tbwRefreshBookings").addEventListener("click",async e=>{e.currentTarget.disabled=true;try{await loadBookings(true);}finally{e.currentTarget.disabled=false;}});
-  async function loadSupport(){
-    const form=root.querySelector("#tbwSupport"),history=root.querySelector("#tbwSupportHistory");
-    const [{data:flags,error:flagError},{data:user,error:userError}]=await Promise.all([
-      supabase.from("taskbuddy_feature_controls").select("feature_key,enabled").in("feature_key",["customer_app","customer_support"]),
-      supabase.auth.getUser()
-    ]);
-    if(flagError)throw flagError;if(userError)throw userError;
-    const flagMap=Object.fromEntries((flags||[]).map(x=>[x.feature_key,x.enabled]));
-    const enabled=flagMap.customer_app!==false&&flagMap.customer_support!==false;
-    form.hidden=!enabled;history.hidden=!enabled;
-    if(!enabled){status("tbwSupportStatus","Support requests are currently paused by Founder Admin.");return;}
-    const {data,error}=await supabase.from("support_tickets").select("id,subject,description,status,priority,created_at,updated_at").eq("requester_user_id",user.user.id).eq("requester_role","customer").order("created_at",{ascending:false}).limit(50);
-    if(error)throw error;
-    const ids=(data||[]).map(x=>x.id);
-    const messageRes=ids.length?await supabase.from("support_ticket_messages").select("id,ticket_id,sender_user_id,sender_role,message,created_at").in("ticket_id",ids).order("created_at",{ascending:true}):{data:[],error:null};
-    if(messageRes.error)throw messageRes.error;
-    const messages=messageRes.data||[];
-    history.replaceChildren();
-    if(!data?.length){history.append(el("p","tbw-muted","No support requests yet."));return;}
-    for(const ticket of data){
-      const card=el("article","tbw-row"),title=el("strong","",ticket.subject),meta=el("div","tbw-muted",new Date(ticket.created_at).toLocaleString()),desc=el("p","",ticket.description),pill=el("span","tbw-pill",ticket.status.replaceAll("_"," "));
-      const thread=el("div","tbw-row");
-      for(const msg of messages.filter(x=>x.ticket_id===ticket.id))thread.append(el("p","tbw-muted",(msg.sender_role==="admin"?"TaskBuddy Support":"You")+": "+msg.message+" · "+new Date(msg.created_at).toLocaleString()));
-      const reply=el("form",""),textarea=el("textarea");textarea.name="message";textarea.maxLength=5000;textarea.required=true;textarea.placeholder="Reply to TaskBuddy Support";const send=el("button","");send.type="submit";send.textContent="Send reply";reply.append(textarea,send);
-      reply.addEventListener("submit",async e=>{e.preventDefault();send.disabled=true;try{const message=textarea.value.trim();if(!message)throw new Error("Reply cannot be empty.");const {error}=await supabase.from("support_ticket_messages").insert({ticket_id:ticket.id,sender_user_id:user.user.id,sender_role:"customer",message});if(error)throw error;status("tbwSupportStatus","Reply sent to TaskBuddy Support.");await loadSupport();}catch(err){status("tbwSupportStatus",err.message||"Reply could not be sent.");send.disabled=false;}});
-      card.append(title,meta,desc,pill,thread,reply);history.append(card);
-    }
+  const supportHistoryState={offset:0,pageSize:25,hasMore:true,loading:false};
+  async function loadSupport(reset=true){
+    if(supportHistoryState.loading)return;supportHistoryState.loading=true;
+    const form=root.querySelector("#tbwSupport"),history=root.querySelector("#tbwSupportHistory"),older=root.querySelector("#tbwLoadOlderSupport");
+    if(reset){supportHistoryState.offset=0;supportHistoryState.hasMore=true;history.textContent="Loading support history…";}
+    older.disabled=true;
+    try{
+      const [{data:flags,error:flagError},{data:user,error:userError}]=await Promise.all([
+        supabase.from("taskbuddy_feature_controls").select("feature_key,enabled").in("feature_key",["customer_app","customer_support"]),
+        supabase.auth.getUser()
+      ]);
+      if(flagError)throw flagError;if(userError)throw userError;
+      const flagMap=Object.fromEntries((flags||[]).map(x=>[x.feature_key,x.enabled]));
+      const enabled=flagMap.customer_app!==false&&flagMap.customer_support!==false;
+      form.hidden=!enabled;history.hidden=!enabled;older.hidden=!enabled;
+      if(!enabled){status("tbwSupportStatus","Support requests are currently paused by Founder Admin.");return;}
+      const from=supportHistoryState.offset,to=from+supportHistoryState.pageSize-1;
+      const {data,error}=await supabase.from("support_tickets").select("id,subject,description,status,priority,created_at,updated_at").eq("requester_user_id",user.user.id).eq("requester_role","customer").order("created_at",{ascending:false}).order("id",{ascending:false}).range(from,to);
+      if(error)throw error;
+      const rows=data||[],ids=rows.map(x=>x.id);
+      const messageRes=ids.length?await supabase.from("support_ticket_messages").select("id,ticket_id,sender_user_id,sender_role,message,created_at").in("ticket_id",ids).order("created_at",{ascending:true}):{data:[],error:null};
+      if(messageRes.error)throw messageRes.error;
+      if(reset)history.replaceChildren();
+      if(!rows.length&&reset){history.append(el("p","tbw-muted","No support requests yet."));}
+      const messages=messageRes.data||[];
+      for(const ticket of rows){
+        const card=el("article","tbw-row"),title=el("strong","",ticket.subject),meta=el("div","tbw-muted",new Date(ticket.created_at).toLocaleString()),desc=el("p","",ticket.description),pill=el("span","tbw-pill",ticket.status.replaceAll("_"," "));
+        const thread=el("div","tbw-row");
+        for(const msg of messages.filter(x=>x.ticket_id===ticket.id))thread.append(el("p","tbw-muted",(msg.sender_role==="admin"?"TaskBuddy Support":"You")+": "+msg.message+" · "+new Date(msg.created_at).toLocaleString()));
+        const reply=el("form",""),textarea=el("textarea");textarea.name="message";textarea.maxLength=5000;textarea.required=true;textarea.placeholder="Reply to TaskBuddy Support";const send=el("button","");send.type="submit";send.textContent="Send reply";reply.append(textarea,send);
+        reply.addEventListener("submit",async e=>{e.preventDefault();send.disabled=true;try{const message=textarea.value.trim();if(!message)throw new Error("Reply cannot be empty.");const {error}=await supabase.from("support_ticket_messages").insert({ticket_id:ticket.id,sender_user_id:user.user.id,sender_role:"customer",message});if(error)throw error;status("tbwSupportStatus","Reply sent to TaskBuddy Support.");await loadSupport(true);}catch(err){status("tbwSupportStatus",err.message||"Reply could not be sent.");send.disabled=false;}});
+        card.append(title,meta,desc,pill,thread,reply);history.append(card);
+      }
+      supportHistoryState.offset+=rows.length;supportHistoryState.hasMore=rows.length===supportHistoryState.pageSize;older.hidden=!supportHistoryState.hasMore;
+    }catch(err){if(reset)history.textContent="Support history could not be loaded: "+(err.message||"Unknown error");else status("tbwSupportStatus",err.message||"Older support history could not be loaded.");}
+    finally{supportHistoryState.loading=false;older.disabled=false;}
   }
+  root.querySelector("#tbwLoadOlderSupport").addEventListener("click",()=>loadSupport(false));
   root.querySelector("#tbwSupport").addEventListener("submit",async e=>{
     e.preventDefault();const button=e.submitter;button.disabled=true;
     try{
       const user=await currentUser(),fd=new FormData(e.currentTarget);
       const payload={requester_user_id:user.id,requester_role:"customer",subject:String(fd.get("subject")).trim(),description:String(fd.get("description")).trim(),priority:"normal"};
       const {error}=await supabase.from("support_tickets").insert(payload);if(error)throw error;
-      e.currentTarget.reset();status("tbwSupportStatus","Support ticket created. You can track its status below.");await loadSupport();
+      e.currentTarget.reset();status("tbwSupportStatus","Support ticket created. You can track its status below.");await loadSupport(true);
     }catch(err){status("tbwSupportStatus",err.message||"Support ticket could not be created.");}
     finally{button.disabled=false;}
   });
-
   async function loadPayments(){const user=await currentUser();const {data:gatewayFlag,error:gatewayFlagError}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","cashfree_payments").maybeSingle();if(gatewayFlagError)throw gatewayFlagError;const testButton=root.querySelector("#tbwTestPayment");if(testButton)testButton.hidden=gatewayFlag?.enabled!==true;if(gatewayFlag?.enabled!==true)status("tbwPaymentStatus","Cashfree gateway is paused by Founder Admin. Payment testing will appear here after activation.");const list=root.querySelector("#tbwPaymentList");list.textContent="Loading payment history…";const {data,error}=await supabase.from("taskbuddy_payment_orders").select("id,order_id,booking_id,amount,currency,purpose,status,cf_payment_id,payment_mode,payment_status_detail,created_at,paid_at").eq("customer_user_id",user.id).order("created_at",{ascending:false}).limit(50);if(error)throw error;list.replaceChildren();if(!data?.length){list.textContent="No payment records yet.";return;}for(const p of data){const row=el("div","tbw-row");row.append(el("strong","",money(p.amount)+" · "+p.purpose.replaceAll("_"," ")),el("p","", "Order: "+p.order_id+" · "+new Date(p.created_at).toLocaleString()),el("span","tbw-pill",p.status.toUpperCase()));if(p.status==="paid"){row.append(el("p","tbw-muted","Sandbox payment confirmed by Cashfree. Reference: "+(p.cf_payment_id||p.order_id)));}list.append(row);}}
   async function invokePayment(body){const {data,error}=await supabase.functions.invoke("taskbuddy-cashfree-payments",{body});if(error){let message=error.message||"Payment service unavailable.";try{const payload=await error.context?.json();if(payload?.error)message=payload.error;}catch{}throw new Error(message);}if(data?.success===false)throw new Error(data.error||"Payment request failed.");return data;}
   async function loadCashfreeSdk(){if(window.Cashfree)return;await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="https://sdk.cashfree.com/js/v3/cashfree.js";s.onload=resolve;s.onerror=()=>reject(new Error("Cashfree checkout SDK could not load."));document.head.append(s);});}
