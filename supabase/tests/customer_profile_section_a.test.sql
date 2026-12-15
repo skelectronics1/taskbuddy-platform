@@ -43,6 +43,18 @@ begin
   end if;
   if not (select relrowsecurity from pg_class where oid='public.customer_profiles'::regclass) then raise exception 'customer_profiles RLS is disabled'; end if;
   if not (select relrowsecurity from pg_class where oid='public.customer_addresses'::regclass) then raise exception 'customer_addresses RLS is disabled'; end if;
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='customer_profiles'
+      and policyname='Verified phone required to create customer profile'
+      and permissive='RESTRICTIVE'
+  ) then raise exception 'Customer profile INSERT verified-phone guard must be RESTRICTIVE'; end if;
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='customer_profiles'
+      and policyname='Verified phone required to update customer profile'
+      and permissive='RESTRICTIVE'
+  ) then raise exception 'Customer profile UPDATE verified-phone guard must be RESTRICTIVE'; end if;
   if not has_column_privilege('authenticated','public.customer_profiles','gender','UPDATE') then raise exception 'authenticated cannot update customer gender'; end if;
   if not has_column_privilege('authenticated','public.customer_addresses','apartment_building','UPDATE') then raise exception 'authenticated cannot update structured addresses'; end if;
   if not exists (select 1 from pg_indexes where schemaname='public' and indexname='bookings_customer_created_idx') then raise exception 'Customer booking history index missing'; end if;
