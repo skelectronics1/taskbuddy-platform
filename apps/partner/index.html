@@ -295,7 +295,7 @@ import { initTaskBuddyDiagnostics } from "./diagnostics.js";
 import { mountTaskBuddyNotifications } from "./notifications.js";
 import { initTaskBuddyOnboarding, showTaskBuddyStatus } from "./onboarding-ui.js";
 import { verifyPartnerBookingStartOtp, getPartnerBookingOtpStatus } from "./modules/booking/booking-start-otp.js";
-import { startBookingLiveLocation } from "../shared/modules/location/booking-live-location.js";
+import { startBookingLiveLocation } from "./modules/location/booking-live-location.js";
 const partnerLocationTrackers = new Map();
 const supabase = createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG",{
   auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
