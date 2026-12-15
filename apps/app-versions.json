@@ -7,10 +7,10 @@
   },
   "apps": {
     "customer": {
-      "version": "0.1.27",
-      "versionCode": 28,
+      "version": "0.1.28",
+      "versionCode": 29,
       "platform": "Android",
-      "releaseNotes": "Customer v0.1.27 staging: full ten-section Settings area, Supabase language and notification preferences, safe account deletion request, real in-app booking/payment/support notifications, draggable booking-time map pin and place search, paginated booking and support history, detailed booking activity and printable summaries, and native email-change deep link. Staging only; external payment and message providers remain off."
+      "releaseNotes": "Customer v0.1.28 staging: Customer signup now requires mobile OTP, email, name, date of birth, gender and a customer-chosen password; sign-in supports email/password or mobile OTP; secure email recovery and in-app password reset. Staging only; external payment and message providers remain off."
     },
     "partner": {
       "version": "0.1.28",
