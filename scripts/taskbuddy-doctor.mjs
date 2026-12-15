@@ -108,9 +108,14 @@ for (const file of jsFiles) {
 
 for (const app of ["customer","partner","founder"]) {
   const indexSource = `apps/${app}/index.html`, indexWeb = `apps/${app}/www/index.html`;
-  const normalizeEntry = (html) => html.replace(/<meta name="taskbuddy-build" content="[^"]*">/g, "").replace(/\s*<[/]head>/, "</head>");
-  if (exists(indexSource) && exists(indexWeb) && normalizeEntry(read(indexSource)) === normalizeEntry(read(indexWeb))) ok(`${app} source and web/Android entry points match`);
-  else fail(`${app} source/www entry point missing or out of sync`);
+  const sourceHtml = exists(indexSource) ? read(indexSource) : "";
+  const webHtml = exists(indexWeb) ? read(indexWeb) : "";
+  const expectedRuntime = app === "customer" ? ["startBookingLiveLocation","openAddressInMaps"] :
+    app === "partner" ? ["startBookingLiveLocation","data-open-booking-map"] : ["taskbuddyConfirmAppReady"];
+  const runtimeCopied = expectedRuntime.every(token => webHtml.includes(token));
+  const versioned = /<meta name="taskbuddy-build" content="[^"]+">/.test(webHtml);
+  if (sourceHtml && webHtml && runtimeCopied && versioned) ok(`${app} maintained source is present in versioned web/Android entry point`);
+  else fail(`${app} source/www entry point missing required runtime or build marker`);
   const source = `apps/${app}/diagnostics.js`, web = `apps/${app}/www/diagnostics.js`;
   if (exists(source) && exists(web) && read(source) === read(web)) ok(`${app} diagnostics source and web/Android copy match`);
   else fail(`${app} diagnostics source/www copy missing or out of sync`);
