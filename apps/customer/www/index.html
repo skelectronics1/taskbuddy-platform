@@ -157,16 +157,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <body><div id="taskbuddy-splash" aria-label="TaskBuddy loading" role="status"><div class="tb-splash-logo"><img src="./taskbuddy-icon.svg" alt=""></div><div class="tb-splash-name">TaskBuddy</div><div class="tb-splash-tag">Everyday help. Trusted local partners.</div></div>
   <main class="shell">
     <div class="brand"><img class="brand-logo" src="./taskbuddy-icon.svg" alt="TaskBuddy app logo"><div><strong>TaskBuddy</strong><small>Everyday help. Trusted local partners.</small></div></div>
-    <section class="public-business-info" aria-labelledby="publicBusinessHeading">
-      <h2 id="publicBusinessHeading">Business Information</h2>
-      <dl>
-        <dt>Business / Trade Name</dt><dd>TaskBuddy</dd>
-        <dt>Legal Name</dt><dd>Rahul Kumar</dd>
-        <dt>Business Type</dt><dd>Sole Proprietorship</dd>
-        <dt>Nature of Business</dt><dd>Managed-service platform for booking local assistance and home services.</dd>
-      </dl>
-      <p>TaskBuddy is operated and managed by Rahul Kumar, Sole Proprietor. These business details are available publicly and do not require customer login.</p>
-    </section>
     <section class="panel" aria-live="polite">
       <div class="eyebrow" id="stage">Customer signup · Step 1 of 4</div>
       <h1 id="heading">Create your customer account</h1>
@@ -1228,5 +1218,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 <script>(function(){const s=document.getElementById('taskbuddy-splash');if(!s)return;const hide=()=>setTimeout(()=>s.classList.add('tb-hidden'),650);if(document.readyState==='complete')hide();else window.addEventListener('load',hide,{once:true});setTimeout(hide,2800);})();
 ;
-</script></body>
+</script><footer class="taskbuddy-info-footer customer-info-footer" aria-label="TaskBuddy information" style="margin:18px 0 12px;padding:14px 12px;border-top:1px solid rgba(130,170,205,.25);font-size:13px;display:grid;gap:9px">
+ <div style="display:flex;gap:10px 16px;flex-wrap:wrap">
+  <details><summary>About Us</summary><p>TaskBuddy is a services-focused managed-service platform that helps customers discover and request everyday local assistance and home services from trusted Partners. Service availability depends on the active service area, eligibility and booking confirmation.</p></details>
+  <details><summary>Company Details / Business Information</summary><dl style="display:grid;grid-template-columns:minmax(125px,.85fr) 1.4fr;gap:6px 10px;margin:10px 0"><dt>Business / Trade Name</dt><dd>TASK BUDDY</dd><dt>Legal Name</dt><dd>Rahul Kumar</dd><dt>Business Type</dt><dd>Sole Proprietorship</dd><dt>Major Activity</dt><dd>Services</dd><dt>Udyam Registration No.</dt><dd>UDYAM-BR-26-0108832</dd><dt>Enterprise Classification</dt><dd>Micro (2026–27)</dd><dt>Nature of Business</dt><dd>Managed-service platform connecting customers with local service providers for everyday assistance and home services.</dd></dl><p>TaskBuddy is operated and managed by Rahul Kumar, Sole Proprietor. The registration details above reflect the current Udyam Registration Certificate.</p></details>
+  <details><summary>Terms &amp; Conditions</summary><p>Read the current TaskBuddy Terms of Service.</p><a href="https://github.com/skelectronics1/taskbuddy-platform/blob/main/legal/TERMS_OF_SERVICE.md" target="_blank" rel="noopener noreferrer">Open Terms &amp; Conditions</a></details>
+  <details><summary>Privacy Policy</summary><p>Read how TaskBuddy handles account, booking, location, verification and technical information.</p><a href="https://github.com/skelectronics1/taskbuddy-platform/blob/main/legal/PRIVACY_POLICY.md" target="_blank" rel="noopener noreferrer">Open Privacy Policy</a></details>
+ </div>
+ <div class="foot">TaskBuddy · Everyday help. Trusted local partners.</div>
+</footer></body>
 </html>
