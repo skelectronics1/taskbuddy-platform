@@ -36,10 +36,15 @@ Deno.serve(async(req:Request)=>{
   if(action==="consent"){
    const now=new Date().toISOString();
    const field=isCustomer?"customer_consented_at":"partner_consented_at";
-   const {data:existing}=await admin.from("booking_location_sessions").select("*").eq("booking_id",bookingId).maybeSingle();
-   if(existing?.ended_at)return json({success:false,error:"Location sharing has already stopped for this booking."},409);
-   const values:any={booking_id:bookingId,[field]:now,updated_at:now};
-   const other=isCustomer?existing?.partner_consented_at:existing?.customer_consented_at;
+   const {data:existing,error:existingError}=await admin.from("booking_location_sessions").select("*").eq("booking_id",bookingId).maybeSingle();
+   if(existingError)throw existingError;
+   if(existing?.ended_at&&existing.end_reason!=="participant_stopped")return json({success:false,error:"Location sharing has already ended for this booking."},409);
+   const values:any=existing?.ended_at?{
+    booking_id:bookingId,customer_consented_at:null,partner_consented_at:null,started_at:null,
+    ended_at:null,end_reason:null,updated_at:now
+   }:{booking_id:bookingId,updated_at:now};
+   values[field]=now;
+   const other=existing&&!existing.ended_at?(isCustomer?existing.partner_consented_at:existing.customer_consented_at):null;
    if(other)values.started_at=existing?.started_at??now;
    const {data:s,error}=await admin.from("booking_location_sessions").upsert(values,{onConflict:"booking_id"}).select("*").single();
    if(error)throw error;
