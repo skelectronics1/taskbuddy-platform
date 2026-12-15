@@ -802,6 +802,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         const {data,error}=await supabase.from("bookings").select("id,booking_number,partner_user_id,service_category_id,task_description,required_skill_name,requested_date,requested_time,booking_status,payment_status,estimated_subtotal,platform_fee,gst_amount,estimated_total,advance_percent,quote_approved_at,scope_snapshot,created_at").eq("customer_user_id",user.id).order("created_at",{ascending:false}).limit(50);
         if(error)throw error;
         const rows=data||[];
+        for(const booking of rows){
+          const previous=customerBookingStates.get(booking.id);
+          if(previous&&previous.booking_status!==booking.booking_status){
+            if(booking.booking_status==="matching")playTaskBuddyCue("matching");
+            else if(booking.booking_status==="assigned")playTaskBuddyCue("partner assigned");
+            else if(booking.booking_status==="partner_en_route")playTaskBuddyCue("en route");
+            else if(booking.booking_status==="in_progress")playTaskBuddyCue("work started");
+            else if(booking.booking_status==="completed")playTaskBuddyCue("booking completed");
+          }
+          if(previous&&previous.payment_status!==booking.payment_status&&["paid","advance_paid","partially_paid"].includes(booking.payment_status))playTaskBuddyCue("payment success");
+          customerBookingStates.set(booking.id,{booking_status:booking.booking_status,payment_status:booking.payment_status});
+        }
         const {data:cashfreeSwitch,error:cashfreeSwitchError}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","cashfree_payments").maybeSingle();if(cashfreeSwitchError)throw cashfreeSwitchError;const cashfreeEnabled=cashfreeSwitch?.enabled===true;
         const ids=[...new Set(rows.map(x=>x.service_category_id).filter(Boolean))];
         let categories=[];
