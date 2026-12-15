@@ -85,8 +85,9 @@ create policy "Users read own notifications" on public.taskbuddy_notifications
   for select to authenticated using (recipient_user_id=(select auth.uid()) and recipient_role=(select public.taskbuddy_app_role()));
 drop policy if exists "Users update own notification read state" on public.taskbuddy_notifications;
 create policy "Users update own notification read state" on public.taskbuddy_notifications
-  for update to authenticated using (recipient_user_id=(select auth.uid()))
-  with check (recipient_user_id=(select auth.uid()));
+  for update to authenticated
+  using (recipient_user_id=(select auth.uid()) and recipient_role=(select public.taskbuddy_app_role()))
+  with check (recipient_user_id=(select auth.uid()) and recipient_role=(select public.taskbuddy_app_role()));
 
 drop policy if exists "Users manage own notification preferences" on public.taskbuddy_notification_preferences;
 create policy "Users manage own notification preferences" on public.taskbuddy_notification_preferences
