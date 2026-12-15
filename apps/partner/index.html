@@ -867,6 +867,8 @@ async function loadPartnerAssignedBookings(){
     let mapController=partnerTrackingMaps.get(bookingId);
     if(mapPanel.hidden){if(mapController)await mapController.map.hide();return;}
     try{
+     const {data:mapControl,error:mapError}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","maps_provider").maybeSingle();
+     if(mapError||mapControl?.enabled!==true)throw new Error("TaskBuddy maps are currently disabled. Use the assigned-address navigation link instead.");
      mapController=partnerTrackingMaps.get(bookingId);
      if(!mapController){
       mapController=await mountTaskBuddyTrackingMap({element:mapCanvas,initialPoints:partnerLocationPoints.get(bookingId)||[],id:"taskbuddy-partner-"+bookingId});
