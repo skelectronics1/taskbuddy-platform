@@ -108,7 +108,7 @@ Do not ask the Owner to paste API keys into chat. Configure secrets directly in 
 - The Staging build uses the existing stable Android debug signing key and the Google Maps Android API key secret. It does not modify Founder/Admin source.
 - The ordinary Production-backend debug APK workflow is skipped on `feature/original-apps-google-maps`; do not install older Production-connected debug artifacts for device QA. Use only artifacts from the isolated Staging workflow.
 - Staging `maps_provider` feature control is ON. The live-location migration is applied to Staging as version `20261215205713` (recorded name `20261216100000_booking_live_location_tracking`), and the user-FK index follow-up is version `20261215205827`. Edge Function `taskbuddy-booking-live-location` is ACTIVE v1 with `verify_jwt=true`. The migration and function are Staging-only; Production remains untouched.
-- The latest Staging workflow run and CodeQL status must be checked before sharing APK artifacts. No Production migration, function deployment, merge, or release is part of this process.
+- Staging APK run 49644778156 passed for Customer and Partner. Artifacts: Customer 16930171036 (0.1.24-staging.1), Partner 16928878182 (0.1.27-staging.1). Security run 49646600670 passed CodeQL, Secret Scan, npm audit and Doctor. A follow-up Staging build run 49646342710 is rebuilding after a Doctor filename correction; app source is unchanged from the successful artifacts. No Production migration, function deployment, merge, or release is part of this process.
 
 
 ### Staging backend verification (2026-12-16)
@@ -118,3 +118,11 @@ Do not ask the Owner to paste API keys into chat. Configure secrets directly in 
 - Both `booking_location_sessions` and `booking_live_locations` have RLS enabled and no client policies. Direct `anon`/`authenticated` table grants are revoked; service-role access is used only by the authenticated Edge Function. The Security Advisor's RLS-with-no-policy informational finding is intentional.
 - Performance Advisor no longer reports the `booking_live_locations.user_id` foreign key as unindexed. Unused-index findings are expected until Staging location rows exist.
 - Staging map feature flag is ON. Device/E2E acceptance still requires Customer/Partner Staging APK artifacts and test accounts; no Production migration/function deployment was made.
+
+
+### Successful Staging artifacts
+
+- Customer: `taskbuddy-customer-staging-v0.1.24.apk` — GitHub artifact ID `16930171036`.
+- Partner: `taskbuddy-partner-staging-v0.1.27.apk` — GitHub artifact ID `16928878182`.
+- Both passed the Staging isolation gate; do not substitute the older Production-connected debug APKs.
+- Staging database currently has 0 auth users and 0 bookings. Create two Staging test accounts and one assigned booking before testing mutual live-location, arrival/pickup, withdrawal, stop/restart and completion cleanup.
