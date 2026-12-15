@@ -51,3 +51,7 @@ Temporary `pages.dev` hostnames can be used for early testing. An owned domain a
 - Cloudflare Worker deployment was observed in a failed state with no enabled public URL. Three Pages projects have not yet been confirmed as created or deployed.
 - Google OAuth production branding/domain verification remains pending until an owned domain is available and verified.
 - Do not claim a release or deployment until build, authentication, role-isolation, RLS, workflow, and rollback checks pass.
+
+## Change and release governance
+
+All code, rule, database, Edge Function and app releases follow the [TaskBuddy Change Management & Release Management procedure](docs/governance/CHANGE_AND_RELEASE_MANAGEMENT.md). Staging verification is not Production approval; Production merge and deployment require separate explicit Founder approval.
