@@ -1740,3 +1740,16 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 - The Booking OTP CI workflow type-checks the functions; it does not replace staging deployment or Customer/Partner device E2E.
 
 
+### Rule 199 Home Shifting implementation status
+- Rule 199 is Final: Customer arranges/pays truck/tempo; AI assesses photos/video, item inventory/quantity/condition, floors, lift/stairs and distance; multiple Partners may be assigned; Customer approves scope/price changes; fixed workload payout; no hidden fees; no bike requirement.
+- Current service workflow config is empty, booking schema has one `partner_user_id`, no multi-Partner assignment model was found, and SAARTHI/provider is OFF. Rule 199 is not implemented.
+
+### Rule 195 Driving implementation status
+- Rule 195 is Final: Customer supplies the vehicle; Partner supplies driving; approved time-based pricing includes hourly, half-day, full-day and approved extended-hour pricing.
+- Partner driving-licence check exists in dispatch, but the Customer-owned vehicle form, licence-class matching and time-block pricing are not wired into the booking workflow.
+
+### Service operating-boundary enforcement
+- Government Office Assistance excludes bank-related work; Document/Form Assistance excludes legal advice; Hospital Assistance is non-medical; Cleaning is performed by TaskBuddy worker and Customer supplies materials/tools.
+- Current service workflow configs are empty and free-text task descriptions are not guarded by these service-specific boundaries. Server-side enforcement and negative tests remain pending.
+
+
