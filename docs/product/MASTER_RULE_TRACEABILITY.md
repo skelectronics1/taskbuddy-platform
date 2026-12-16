@@ -1783,3 +1783,9 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 - The user has not approved live Razorpay activation; PhonePe is the later preferred option and Cashfree was only under evaluation. No live payment gateway or paid activation is established. Keep all payment switches OFF until explicit provider and launch approval.
 
 
+### Public website scope and feature-switch verification
+- Approved delivery scope is three Android apps plus one private Founder/Admin website; no public Customer or Partner website.
+- Both production and staging currently have `customer_website=true` and `partner_website=true` in `taskbuddy_feature_controls`, while `admin_website=true`. Actual public Pages deployment was not independently verified.
+- Do not deploy or expose Customer/Partner websites. Reconcile these feature switches to the approved scope; keep the Admin website behind Cloudflare Access default-deny.
+
+
