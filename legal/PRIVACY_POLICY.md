@@ -15,7 +15,7 @@ The Customer, Partner and Founder/Admin apps have different permissions. Founder
 
 Depending on the app, features used and your choices, we may process:
 
-- **Account and identity:** first and last name, date of birth where requested, email address, mobile number, Google account identifier and sign-in/session security data.
+- **Account and identity:** first and last name, date of birth where requested, email address, mobile number and sign-in/session security data.
 - **Customer service information:** service addresses, task descriptions, booking history, preferences, communications, ratings/feedback and support requests.
 - **Partner information:** profile, service areas, skills, availability, licence/qualification details where required for a selected service, verification results and documents/selfies submitted for Partner verification. Customer KYC is not required. We do not require a full Aadhaar copy as a default ordinary verification method.
 - **Location:** approximate or precise device location when you grant Android permission and use a location-dependent feature. Under Rule 198, Customer–Partner live location is limited to one active booking and requires both participants to choose Share live location and grant Android location permission. It is visible only to the Customer and currently assigned Partner for that booking. Sharing stops when the booking is completed or cancelled; prior points are cleared on Partner reassignment. The current implementation sends updates only while the app is open; background location tracking is not active. Any other Partner duty-location monitoring is not approved for launch and must not be enabled without separate notice and approval.
@@ -28,7 +28,7 @@ We do not intentionally collect data that is not needed for a stated service pur
 ## 3. Why we use data
 
 We use relevant data to:
-- create and secure accounts; verify a mobile number during Customer signup where OTP is enabled; and support returning sign-in through the linked Google Account;
+- create and secure accounts; support email-and-password sign-in; verify a mobile number during Customer signup and selected sensitive account actions when OTP is enabled;
 - prepare, quote, match, schedule, manage and document bookings;
 - show service progress and, for an active booking, enable the approved live-location and communication features;
 - verify Partner eligibility for the work they choose to perform;
@@ -50,7 +50,7 @@ For Rule 198, the Customer and currently assigned Partner may see each other's l
 We share only the data reasonably needed with:
 - the assigned/eligible Partner and Customer to perform and coordinate a confirmed booking;
 - Supabase, our database/authentication/storage and backend service provider;
-- Google, for Google sign-in;
+- Google Maps Platform, for map tiles and maps services when enabled; map requests may include the address or coordinates needed to render the requested map or route;
 - SMS/WhatsApp or other communication providers when OTP/notifications are configured and used;
 - a payment provider such as Cashfree only when the relevant payment feature is enabled;
 - an AI/model provider only when a user actively submits content to an enabled SAARTHI feature and the feature's notice explains that processing;
