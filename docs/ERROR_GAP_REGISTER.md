@@ -596,6 +596,19 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Dependencies:** Cancellation policy reconciliation, matching orchestrator, OTP lifecycle, finance/refund engine and booking-scoped chat.
 - **Status:** Open — normal workflow transitions exist, but Partner exception actions and deterministic reassignment are absent.
 
+
+
+### GAP-050 — Partner activation/suspension actions bypass the Founder approval gate
+- **Type:** Privileged Admin action / governance and KYC authorization gap
+- **Severity:** Critical
+- **Affected module:** Founder/Admin Partner Operations, KYC activation, Partner suspension/deactivation and Founder Approvals
+- **Evidence/source:** Branch `apps/founder/admin.js` `loadPartnersAdmin()` directly updates `partner_profiles.onboarding_status` to `verified` or `suspended`; the activation readiness check requires profile fields and five basic-skill declarations, and only requires a verified KYC record when `partner_kyc_provider` is ON. Both production and staging have that provider switch OFF. The `Admins manage partner profiles` RLS policy permits any `taskbuddy_app_role()='admin'` to manage all partner profiles, and the database activation trigger checks profile/skills/live photo/Aadhaar-if-provider-on but does not require a Founder approval record. The Admin module permission map gates the Partners module with `partners.read`; no separate `partners.activate`/suspend permission or Founder approval check is present on these actions.
+- **Observed impact:** An Admin/Department Admin can activate or suspend a Partner directly without the Founder approval required for KYC and suspension. With provider KYC OFF, the UI and trigger permit activation without a verified KYC record. This also bypasses the intended approval queue.
+- **Required correction:** Replace direct client updates with server-side transactional RPCs that require an approved Founder approval record, actor permission, reason, mandatory verified KYC, training pass and all other eligibility gates. Enforce the same requirement in RLS/trigger/backend so direct REST calls cannot bypass it. Separate read, activate, suspend and reactivate permissions.
+- **Acceptance tests:** Department Admin with read-only access cannot activate/suspend; direct REST/RPC attempts fail without Founder approval; approved Founder request enables exactly one action; duplicate/replayed approvals are idempotent; KYC/training gates remain mandatory; suspension requires reason, audit and correct availability/booking handling.
+- **Dependencies:** Founder approval workflow, role/permission matrix, mandatory KYC and training gates, atomic audit and negative authorization tests.
+- **Status:** Open — direct Admin mutation and missing Founder approval enforcement are confirmed in branch source and live RLS/trigger policy.
+
 ## Verified current positives (do not list as open errors)
 
 As of verified workflow run `49341822002` on commit `19841c0335989c0baa9944d9582d213000a2cb83` (earlier than the new Gap Register scanner commits):
