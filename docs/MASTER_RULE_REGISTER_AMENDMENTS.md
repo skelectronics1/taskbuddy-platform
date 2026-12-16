@@ -723,3 +723,38 @@ A previous amendment line allowed a cycle or two-wheeler. The later confirmed us
 ### Governance boundary
 
 Rule 201's status is preserved, but detailed wording is missing. Rule 202 remains pending. Do not add detailed Partner recruitment filters until the user resumes that discussion. No live DB, production, payment or deployment changes are authorized by this documentation entry.
+
+
+## AH — Pickup & Drop Vehicle Eligibility: authoritative correction
+**Status: Confirmed. This section supersedes the incorrect cycle-exclusion sentence in AG and any traceability statement that says a cycle alone is ineligible.**
+
+- On 5 December 2026, the user explicitly approved Cycle and Two-Wheeler for Pickup & Drop and excluded Three-/Four-Wheelers from the initial launch.
+- On 12 December 2026, the user accepted RC verification as the only additional vehicle-verification requirement.
+- A Cycle Partner does not require vehicle RC.
+- A Two-Wheeler Partner requires verified RC.
+- Three-/Four-Wheelers are not eligible for initial Pickup & Drop.
+- This restriction is specific to Pickup & Drop. Home Shifting does not require bike ownership and unrelated services must retain their own service-specific eligibility.
+- The live database offer-acceptance trigger currently matches this rule: it accepts `cycle` or `two_wheeler`, requires verified RC only for `two_wheeler`, and does not apply the restriction to Home Shifting.
+- No live database change is required for this rule. Correct the Rule Book/traceability wording and retain regression coverage.
+
+## AI — Partner KYC mandatory status and verified profile source of truth
+**Status: Confirmed by the user's later Partner KYC/profile clarification.**
+
+- Partner KYC is mandatory before Partner activation and work eligibility.
+- KYC-verified legal name, date of birth and address are the source of truth for the Partner's original/legal identity and address.
+- These verified fields must auto-fill the Partner profile and must not be editable by the Partner.
+- Customer KYC is not required.
+- Do not infer or add other universal KYC fields or document types beyond separately approved requirements.
+- Preserve the service-specific distinctions already approved: Aadhaar is used only for address verification; Driving Licence is required only where the selected service requires it; vehicle RC is required for a two-wheeler performing Pickup & Drop; a cycle does not require RC.
+- A disabled/unconfigured KYC provider must not silently turn mandatory KYC into optional manual activation. Until an approved verification path is available and verified, Partner activation/work eligibility must remain blocked.
+- This clarification supersedes any older statement that overall Partner KYC is merely Pending. Exact additional document types, provider behavior and reverification parameters remain Pending unless separately approved.
+
+## AJ — Customer/Partner authentication mode: approval provenance unresolved
+**Status: Unreconciled; no new authentication rule is approved by this entry.**
+
+- Current repository amendment text records Partner OTP-only login, and the implementation branch applies OTP-only login to Customer and Partner.
+- The user's previously recorded preference is email/password plus mobile OTP for Customer and Partner, with Google sign-in excluded.
+- The accessible source snapshot does not establish an approval that superseded the earlier preference.
+- Do not silently promote OTP-only to Final or treat the branch implementation as proof of approval.
+- Keep the auth mode Unreconciled until authoritative approval provenance is recovered. No production auth deployment or merge is authorized by this entry.
+
