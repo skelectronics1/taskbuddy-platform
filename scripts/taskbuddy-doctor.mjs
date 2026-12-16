@@ -31,17 +31,24 @@ const partnerLocation = read("apps/partner/modules/location/booking-live-locatio
 const customerIndex = read("apps/customer/index.html");
 const partnerIndex = read("apps/partner/index.html");
 if (liveLocationFunction.includes("user.user_metadata?.taskbuddy_app") ||
-    !liveLocationFunction.includes('const role=String(user.app_metadata?.taskbuddy_role??"");') ||
-    !liveLocationFunction.includes('if(action==="withdraw")') ||
-    !sharedLocation.includes("export async function withdrawBookingLiveLocation") ||
-    customerLocation !== sharedLocation || partnerLocation !== sharedLocation ||
-    !customerIndex.includes("withdrawBookingLiveLocation") || !partnerIndex.includes("withdrawBookingLiveLocation")) {
-  fail("Live-location authorization must use trusted app_metadata and support pending consent withdrawal");
-} else {
-  ok("Live-location authorization uses trusted app_metadata and pending consent can be withdrawn");
-}
+     !liveLocationFunction.includes('const role=String(user.app_metadata?.taskbuddy_role??"");') ||
+     !liveLocationFunction.includes('if(action==="withdraw")') ||
+     !liveLocationFunction.includes('if(action==="status")') ||
+     !sharedLocation.includes("export async function withdrawBookingLiveLocation") ||
+     !sharedLocation.includes('setInterval(checkStatus,5000)') ||
+     !sharedLocation.includes('action:"status"') ||
+     !sharedLocation.includes('get trackingActive(){return trackingActive;}') ||
+     customerLocation !== sharedLocation || partnerLocation !== sharedLocation ||
+     !customerIndex.includes('controller.trackingActive?"Stop live sharing":"Cancel sharing request"') ||
+     !partnerIndex.includes('controller.trackingActive?"Stop live sharing":"Cancel sharing request"')) {
+   fail("Live-location authorization, mutual-consent polling, or Customer/Partner adapter parity is broken");
+ } else {
+   ok("Live-location authorization uses trusted app_metadata; both apps poll for mutual consent and stop-state changes");
+ }
+ if (exists("scripts/test-booking-live-location.mjs") && JSON.parse(read("package.json")).scripts?.["test:booking-live-location"] === "node --test scripts/test-booking-live-location.mjs") ok("Mutual live-location regression tests are registered");
+ else fail("Mutual live-location regression tests are missing");
 const mapWorkflow = read(".github/workflows/android-debug-build.yml");
-if (mapWorkflow.includes("TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY") && mapWorkflow.includes("scripts/configure-android-maps.mjs")) ok("Android Maps API key is injected from GitHub Actions secret, not source");
+if (mapWorkflow.includes("TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY") && mapWorkflow.includes("scripts/configure-android-maps.mjs", "scripts/test-booking-live-location.mjs")) ok("Android Maps API key is injected from GitHub Actions secret, not source");
 else fail("Android Maps secret-backed manifest setup is missing");
 if (!process.env.TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY) warn("TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY is not configured in this build environment; native map tiles cannot be verified");
 console.log("TaskBuddy Doctor — read-only repository checks");
