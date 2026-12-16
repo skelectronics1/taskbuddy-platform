@@ -387,6 +387,52 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Status:** Open — AI-first direction is evidenced, but full Rule 197 wording approval is not.
 
 
+
+
+### GAP-033 — Staging has no active booking catalog or Partner coverage; production has no Partner profiles
+- **Type:** Booking readiness / operational coverage gap
+- **Severity:** Critical
+- **Affected module:** Customer booking, service-area controls, Partner matching, launch readiness
+- **Evidence/source:** 16 December 2026 read-only database counts. Staging has 0 service areas, 0 active service categories, 0 enabled booking-area controls, 0 Partner profiles and 0 Partner service-area/category mappings. Production has 1 active service area (Patna), 8 active service categories, 1 enabled area control and 2 area-service controls, but 0 Partner profiles and 0 Partner service-area/category mappings.
+- **Observed impact:** The configured staging target cannot run a booking test because it has no active service/area catalog. Production has no Partner candidates to receive or accept a booking, despite one active area and eight active services.
+- **Required correction:** Prepare isolated, explicitly identified staging test fixtures for an approved area/service and authorized test Partner. For production, complete approved Partner recruitment, mandatory KYC, training, activation and service/area mapping before enabling real bookings. Keep booking launch limits aligned to verified Partner coverage; do not invent minimum counts while the threshold remains Pending.
+- **Acceptance tests:** Staging Customer can create a test booking only in an enabled service/area with a mapped eligible test Partner; dispatch selects only mapped verified eligible Partners; uncovered services/areas reject booking safely; production remains paused until approved coverage exists.
+- **Dependencies:** Partner KYC, training gate, service workflow configuration, area/service approval and recruitment.
+- **Status:** Open — staging has no booking coverage data and production has no Partner profiles or mappings.
+
+### GAP-034 — Service-specific workflow configuration is empty for every service category
+- **Type:** Service workflow / product implementation gap
+- **Severity:** High
+- **Affected module:** Customer booking forms, Partner job instructions, Founder/Admin service controls and server-side validation
+- **Evidence/source:** The service workflow architecture document describes only a versioned configuration foundation, not activated service-specific workflows. Production has eight active service categories, each with `workflow_version=1` and `workflow_config={}`; staging has the same eight categories in Draft with empty workflow configs. No service-specific form schema is active.
+- **Observed impact:** Service categories may appear in the catalog, but the Customer/Partner/Admin experience does not yet provide the approved service-specific fields, evidence requirements, instructions, eligibility and stage transitions as a complete workflow.
+- **Required correction:** Map only already-approved service-scope rules into versioned service workflow configurations. Keep unapproved field lists, pricing, documents and operational steps Pending. Render and validate the same configuration across Customer, Partner and Admin; enforce it again on the server.
+- **Acceptance tests:** Each approved service config validates against a schema; Customer form renders only approved fields; Partner receives matching instructions; server rejects missing/invalid fields; booking captures immutable workflow version/snapshot; existing bookings retain their original snapshot.
+- **Dependencies:** Service-by-service rule approval, shared form components, backend validation and service E2E.
+- **Status:** Open — workflow configuration foundation exists but all eight service configs are empty.
+
+### GAP-035 — Customer Rewards/Referral and Partner incentive/leaderboard modules are absent
+- **Type:** Business feature / financial ledger gap
+- **Severity:** High
+- **Affected module:** Customer Rewards, Membership, Referral, Campaigns, Partner incentives, Leaderboards and Founder/Admin controls
+- **Evidence/source:** The 16 December 2026 public-schema audit found no dedicated points, rewards, referral, membership, leaderboard, rating or review tables in production or staging. The traceability audit records all 19 Customer Rewards/Referral/Membership/Campaign clauses and all 15 Partner Rewards/Leaderboard clauses as not end-to-end implemented. The approved 15-day points expiry and first-qualifying-booking referral split are policy only; conversion value, redemption cap, membership thresholds and several campaign parameters remain Pending.
+- **Observed impact:** No Customer points, membership qualification, referral attribution, Partner incentives, leaderboard ranking or reward Admin controls are operational. The generic finance ledger does not prove reward-fund segregation.
+- **Required correction:** Implement separate deterministic ledgers and Admin controls only from approved rules. Keep points out of Partner payout/GST/tax funds; referral applies only to the first qualifying booking and actual net profit; preserve all Pending conversion, cap, tier and campaign values as unset. SAARTHI remains optional and must not be required for core processing.
+- **Acceptance tests:** Eligible completed booking credits once; each credit expires 15 days after its own timestamp; refund/cancellation reversals are idempotent; referral pays once after first qualifying booking at the approved 0.5%/0.5% split of actual net profit; no later-booking rewards; Partner payout/tax funds cannot be used; Admin changes are permissioned and audited.
+- **Dependencies:** Pending conversion/cap/settlement and tier parameters, financial unit-economics validation, reward ledgers and audit RPCs.
+- **Status:** Open — reward/referral/leaderboard subsystems and their dedicated data structures are absent.
+
+### GAP-036 — AI-first Partner recruitment direction has no operational module
+- **Type:** Growth automation / Partner recruitment gap
+- **Severity:** High
+- **Affected module:** Founder/Admin recruitment intelligence, AI-assisted outreach, Partner application pipeline and area readiness
+- **Evidence/source:** Rule 201 is recorded as a confirmed Partner Recruitment clarification, and the user approved an AI-based recruitment direction. The exact complete Rule 201 wording and granular filters/thresholds remain unrecovered or deferred. The current feature index and audited schema contain no recruitment intelligence, prospect, outreach, invitation or follow-up module.
+- **Observed impact:** AI-assisted identification of Partner supply gaps, outreach, application tracking and recruitment progress are not operational. Area expansion remains dependent on manual work and unverified Partner supply.
+- **Required correction:** Preserve the high-level AI recruitment direction without inventing recruitment filters or thresholds. Recover the exact Rule 201 wording and approve the workflow before activation. Keep application, KYC, eligibility, training, assessment and activation as distinct controlled stages; AI recommendations must not auto-approve or activate a Partner.
+- **Acceptance tests:** AI identifies an approved area/service supply gap using authorized data; outreach is consent-aware and auditable; applications move through explicit stages; KYC/training/assessment gates cannot be bypassed; no unapproved filter or threshold is used; Founder can pause and review the pipeline.
+- **Dependencies:** Rule 201 source reconciliation, approved outreach channels/consent, Partner KYC, training and Founder approval.
+- **Status:** Open — high-level AI recruitment direction is recorded, but the module and exact operational specification are not available.
+
 ## Verified current positives (do not list as open errors)
 
 As of verified workflow run `49341822002` on commit `19841c0335989c0baa9944d9582d213000a2cb83` (earlier than the new Gap Register scanner commits):
