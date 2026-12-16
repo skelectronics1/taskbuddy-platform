@@ -705,7 +705,7 @@ This section preserves later user-approved historical decisions that were not fu
 
 - **Rule 195 — Customer-owned vehicle Driving Service (Final):** Customer supplies the vehicle; Partner supplies driving service. Approved pricing modes include hourly, half-day, full-day and extended-hour pricing.
 - **Rule 196 — Customer & Partner Driver Service Preferences (Final):** Customer selects a two-wheeler or four-wheeler driver; only Partners with the matching valid, verified driving licence may receive the request.
-- **Rule 197:** Pending; no implementation or activation without recovered approved wording.
+- **Rule 197:** Status Unreconciled; AI-first training-content direction is a user constraint, but the full revised wording and exact historical Rule ID mapping lack explicit user confirmation. See AK. Do not promote to Final or implement unapproved details.
 - **Rule 198 — Universal active-booking live location tracking (Final):** Customer and Partner can view live location/route/distance/ETA during an active booking; GPS-off alerts and SOS/Founder alerts; tracking stops on completion/cancellation; app-open location permission check. Separate Partner Duty-ON continuous Admin tracking remains Proposed, not Final.
 - **Rule 199 — Home Shifting (Final):** Customer arranges/pays truck/tempo; AI assesses workload factors; multiple Partners may be used; item inventory/verification and unloading/room placement; Customer approves scope/price changes; fixed workload payout and no hidden fees. Home Shifting does not require Partner bike ownership.
 - **Rule 200 — Partner booking notification service label (Final):** Partner notification must prominently display the exact service category.
@@ -757,4 +757,17 @@ Rule 201's status is preserved, but detailed wording is missing. Rule 202 remain
 - The accessible source snapshot does not establish an approval that superseded the earlier preference.
 - Do not silently promote OTP-only to Final or treat the branch implementation as proof of approval.
 - Keep the auth mode Unreconciled until authoritative approval provenance is recovered. No production auth deployment or merge is authorized by this entry.
+
+
+## AK — Rule 197 AI-first Training Content: status and provenance reconciliation
+**Status: Unreconciled. The AI-first direction is a user constraint; the complete revised Rule 197 wording is not confirmed.**
+
+- On 14 December 2026, the user stated that Partner training content should be handled through AI and should not depend on real Partners/people being available to produce the training material.
+- Preserve this AI-first direction as a user constraint for the future training-content module.
+- The detailed revised wording covering AI scripts, voice-over, avatars/characters, realistic correct/incorrect demonstrations, bilingual content and mandatory independent validation was proposed by the assistant. Retrieved conversation evidence does not show explicit user confirmation of that complete specification.
+- Do not mark the complete Rule 197 wording as Confirmed or Final until its approval provenance and historical Rule ID mapping are reconciled.
+- Rule 186 remains separately Confirmed: training questions must be genuine, necessary, work-related and tied to the specific chapter, applicable service and approved TaskBuddy rules; no Easy/Medium/Hard tiers.
+- Rule 197 and Rule 186 are distinct. Rule 186 governs question quality; Rule 197 concerns AI-first training-content production.
+- No training content/module should be represented as implemented or complete. Mandatory Partner training eligibility remains a separate implementation gate.
+
 
