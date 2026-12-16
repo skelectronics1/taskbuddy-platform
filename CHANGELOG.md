@@ -141,3 +141,13 @@ All apps use the same release number unless a platform-specific release is recor
 - Latest artifacts: Customer 16930262595 (v0.1.24-staging.1), Partner 16930681982 (v0.1.27-staging.1).
 - Latest Security run 49647407697 passed CodeQL, Secret Scan, npm audit and TaskBuddy Doctor.
 - These are isolated Staging QA APKs only; physical-device and two-account booking E2E acceptance remain pending.
+
+
+## 2026-12-16 — Mutual live-location consent synchronization
+
+- Fixed the first-participant wait path: both Customer and Partner clients now poll the authenticated booking-session status and automatically begin their own foreground location updates when the other participant consents.
+- Active clients detect a remote stop/session reset and clear their local tracker; server stop is idempotent and deletes booking location points.
+- Added three Node regression tests and wired them into the isolated Staging APK workflow after TaskBuddy Doctor.
+- Deployed Edge Function v2 to Staging only with JWT verification enabled; deployed source read-back matches the feature branch. Production remains untouched.
+- Updated Terms/Privacy draft wording to match the approved email/password + mobile OTP login flow and disclose Google Maps Platform processing when maps are enabled. Legal review remains required.
+- Latest Security and Staging CI for this increment is pending; physical device/two-account E2E, Places, reverse geocoding, Routes/ETA and background tracking remain pending.
