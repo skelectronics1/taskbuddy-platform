@@ -151,7 +151,7 @@ The older Android-only/no-website statements in this roadmap are superseded. The
 This checkpoint supersedes any older phase-status assumptions above. It records verified state, not a declaration of completion.
 
 ### Repository and CI
-- PR #26 `rules-alignment-implementation` remains OPEN and UNMERGED. Latest audited branch head: `c58b1a7`; branch compare: 395 commits ahead and 3 behind `main`. No merge, production deployment or APK release was performed.
+- PR #26 `rules-alignment-implementation` remains OPEN and UNMERGED. Latest code/QA audit head: `d97bb8b`; subsequent commits on this branch are documentation-only. PR #26 remains OPEN and UNMERGED. No merge, production deployment or APK release was performed.
 - On preceding code/QA head `d97bb8b`, Extended Quality Gates passed (read-only live Supabase catalog scan, Edge Function TypeScript checks, imports/assets/feature-map/migration checks); Booking OTP type-check passed; PostgreSQL 17 privilege regression passed in a disposable test database; Security checks passed (Trivy, ClamAV, secret scan, CodeQL and npm audit).
 - The Android APK workflow for that head was cancelled. The latest docs-only head has no associated workflow run. Do not claim current APKs or device E2E are ready.
 - The local Meta-Scanner Run All previously reported 6 local scanners passed, 5 external and 5 unavailable. This is not full registry coverage.
