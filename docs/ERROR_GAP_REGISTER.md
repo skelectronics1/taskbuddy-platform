@@ -520,6 +520,19 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Dependencies:** Mandatory KYC activation gate, approved provider flow, schema parity migration, Admin review process and role-negative tests.
 - **Status:** Open — verified identity records are stored separately; profile synchronization and immutable display are absent.
 
+
+
+### GAP-044 — In-app notifications exist, but push/background delivery is disabled
+- **Type:** Cross-app notification delivery gap
+- **Severity:** High
+- **Affected module:** Customer, Partner and Founder/Admin notifications; booking, safety, support and Admin alerts
+- **Evidence/source:** All three apps contain an in-app notification center backed by `taskbuddy_notifications`, Supabase Realtime INSERT/UPDATE subscriptions and a 30-second refresh poll. Both production and staging have `notification_in_app=true` and `push_notifications=false`. No active push-dispatch Edge Function or verified device-token delivery path was found in the inspected function inventory.
+- **Observed impact:** Notifications can appear while an app is open or after its polling refresh, but reliable background/killed-app push delivery is not operational. The user-requested strong cross-app notification behavior is therefore incomplete.
+- **Required correction:** Keep in-app Realtime/polling as the baseline and implement an approved push-token registration/rotation path, server-side push dispatcher, retry/deduplication and role-specific deep links. Do not expose sensitive booking/KYC details on lock screens.
+- **Acceptance tests:** Foreground Realtime delivery; background and killed-app push; duplicate suppression; token rotation/logout revocation; retry and dead-letter behavior; correct role/booking deep-link; quiet hours/preferences where approved; privacy-safe lock-screen payload.
+- **Dependencies:** Approved FCM configuration, token lifecycle schema, push dispatcher, notification policy and Android device E2E.
+- **Status:** Open — in-app notification center is present; push switch is OFF and background delivery is not verified.
+
 ## Verified current positives (do not list as open errors)
 
 As of verified workflow run `49341822002` on commit `19841c0335989c0baa9944d9582d213000a2cb83` (earlier than the new Gap Register scanner commits):
