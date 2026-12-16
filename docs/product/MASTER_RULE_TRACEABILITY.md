@@ -807,7 +807,7 @@ Architecture & Launch: Background Profile Refresh से Screen Auto-back/Unexpe
 ### TRAINING — Partner Eligibility, A–Z Training Video, Practical Demos & Quiz (39 clauses)
 
 **MB-TRAINING-01 — Source page 8, original item 1.**
-Eligibility Rules: Pickup & Drop Service के लिए Partner के पास Bike/Two-wheeler होना अनिवार्य है, क्योंकि सामान Transport करना और Pickup/Drop Locations के बीच यात्रा करना काम का हिस्सा है।
+Eligibility Rules: Pickup & Drop में Cycle या Two-Wheeler accepted हैं; Three-/Four-Wheelers initial launch में excluded हैं। Cycle के लिए RC आवश्यक नहीं; Two-Wheeler के लिए verified RC आवश्यक है।
 
 **MB-TRAINING-02 — Source page 8, original item 2.**
 Eligibility Rules: Home Shifting के लिए Bike Ownership Service-specific Eligibility Condition नहीं है; केवल Bike न होने पर Partner को Reject नहीं करेंगे।
@@ -837,7 +837,7 @@ Training Gate & Delivery: Training Video और Quiz Rules Final होने �
 Service-wise Practical Demonstrations: हर लागू Service का वास्तविक Practical Demo आवश्यक; केवल Theory/Slides पर्याप्त नहीं।
 
 **MB-TRAINING-11 — Source page 8, original item 11.**
-Service-wise Practical Demonstrations: Pickup & Drop Demo: Customer/Source से Item लेना; Item/Quantity/Condition और Destination Details Confirm करना; Handover Record; सामान सुरक्षित रखना/Transport; सही Recipient/Location पर Delivery; Official Completion OTP Process। Bike/Two-wheeler Requirement का Demo/Explanation।
+Service-wise Practical Demonstrations: Pickup & Drop Demo: Customer/Source से Item लेना; Item/Quantity/Condition और Destination Details Confirm करना; Handover Record; सामान सुरक्षित रखना/Transport; सही Recipient/Location पर Delivery; Official Completion OTP Process। Cycle or Two-Wheeler Eligibility का Demo/Explanation (Three-/Four-Wheelers excluded; RC only for Two-Wheeler)।
 
 **MB-TRAINING-12 — Source page 8, original item 12.**
 Service-wise Practical Demonstrations: Home Services Demo: Customer से Scope/Instructions समझना; काम शुरू करने से पहले Scope/Fare Confirm; Customer की स्वीकृति के बिना अतिरिक्त Scope/Price न बदलना; सही Tools/Process/Quality; Work Area और Property का ध्यान; Completion से पहले Customer Confirmation/Official Flow।
