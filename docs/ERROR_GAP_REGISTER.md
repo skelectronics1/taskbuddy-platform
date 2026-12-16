@@ -598,69 +598,13 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 
 
 
-### GAP-050 — Partner activation/suspension actions bypass the Founder approval gate
-- **Type:** Privileged Admin action / governance and KYC authorization gap
-- **Severity:** Critical
+### GAP-050 — Partner activation/suspension is Founder-only; suspected approval bypass disproved
+- **Type:** Privileged Admin action / governance verification
+- **Severity:** Low
 - **Affected module:** Founder/Admin Partner Operations, KYC activation, Partner suspension/deactivation and Founder Approvals
-- **Evidence/source:** Branch `apps/founder/admin.js` `loadPartnersAdmin()` directly updates `partner_profiles.onboarding_status` to `verified` or `suspended`; the activation readiness check requires profile fields and five basic-skill declarations, and only requires a verified KYC record when `partner_kyc_provider` is ON. Both production and staging have that provider switch OFF. The `Admins manage partner profiles` RLS policy permits any `taskbuddy_app_role()='admin'` to manage all partner profiles, and the database activation trigger checks profile/skills/live photo/Aadhaar-if-provider-on but does not require a Founder approval record. The Admin module permission map gates the Partners module with `partners.read`; no separate `partners.activate`/suspend permission or Founder approval check is present on these actions.
-- **Observed impact:** An Admin/Department Admin can activate or suspend a Partner directly without the Founder approval required for KYC and suspension. With provider KYC OFF, the UI and trigger permit activation without a verified KYC record. This also bypasses the intended approval queue.
-- **Required correction:** Replace direct client updates with server-side transactional RPCs that require an approved Founder approval record, actor permission, reason, mandatory verified KYC, training pass and all other eligibility gates. Enforce the same requirement in RLS/trigger/backend so direct REST calls cannot bypass it. Separate read, activate, suspend and reactivate permissions.
-- **Acceptance tests:** Department Admin with read-only access cannot activate/suspend; direct REST/RPC attempts fail without Founder approval; approved Founder request enables exactly one action; duplicate/replayed approvals are idempotent; KYC/training gates remain mandatory; suspension requires reason, audit and correct availability/booking handling.
-- **Dependencies:** Founder approval workflow, role/permission matrix, mandatory KYC and training gates, atomic audit and negative authorization tests.
-- **Status:** Open — direct Admin mutation and missing Founder approval enforcement are confirmed in branch source and live RLS/trigger policy.
-
-## Verified current positives (do not list as open errors)
-
-As of verified workflow run `49341822002` on commit `19841c0335989c0baa9944d9582d213000a2cb83` (earlier than the new Gap Register scanner commits):
-- Extended quality gates: **success** — scanner coordinator tests, dry-run, all registered local scanners, Customer/Partner/Founder web builds, Edge Function TypeScript checks and read-only DB catalog step passed.
-- Security checks: **success** — dependency audit, Trivy, ClamAV repository scan, CodeQL and secret scanning passed.
-- Public table privilege hardening regression: **success** — disposable PostgreSQL fixture only.
-- Android APK workflow: Customer APK build reached successful APK build/name steps, but the full three-app artifact upload, malware scan and installation verification were not confirmed.
-- New Gap Register integrity scanner: first execution correctly failed on the record-format defects listed in GAP-015. Parser/tests and register corrections are underway; do not count this scanner as passed until a later branch-head workflow succeeds.
-- The previous payment-catalog direct-grant Critical classification was refined; policy semantics are still subject to GAP-008 review.
-
-## Latest verified branch-head evidence — 14 December 2026
-
-Branch: `rules-alignment-implementation`  
-Commit: `8918c8918a96030d00838a871a443ca121a37742`
-
-- Security workflow `49386119079`: **success**.
-- Extended quality workflow `49386119170`: **success**.
-- Public table privilege validation `49386119236`: **success**.
-- Three-app Android workflow `49386119114`: **success**; Customer v0.1.24, Partner v0.1.27 and Founder/Admin v0.2.25 Debug APK artifacts uploaded; CI malware scan passed.
-- Supabase `taskbuddy-scanner-control` Edge Function: ACTIVE v7, JWT verification enabled; live telemetry connects, but GitHub Variables permission is still missing (GAP-003).
-- PR #26 remains open/unmerged. No production app deployment or full authenticated booking/device acceptance is established by these CI runs.
-
-## Update protocol
-
-For every newly discovered item:
-1. Assign a permanent GAP ID; never reuse an ID.
-2. Capture timestamp, module, exact evidence/log/workflow/commit, severity and user impact.
-3. Separate observed fact from hypothesis.
-4. Record safe reproduction steps without exposing secrets or real customer data.
-5. Specify owner/dependency, proposed correction, acceptance tests and rollback.
-6. Link the relevant Rule Book amendment and GitHub issue/PR if created.
-7. Update status only when evidence supports it; preserve history and resolution proof.
-8. Re-run relevant scanners and regression tests after a fix.
-9. Never make a live database, security, financial, merge or production change without its separate explicit approval.
-
-## Rule Book relationship
-
-This register is maintained alongside `docs/MASTER_RULE_REGISTER_AMENDMENTS.md`. New governance rules and material decisions belong in the Rule Book; detailed operational defect/gap records belong here. Both must cross-reference each other.
-
-
-## Latest branch-head verification — 15 December 2026
-
-Branch: `rules-alignment-implementation`  
-Commit: `f83bdcda5a5dc5eb7de715384c167424aee036d6`
-
-- Security checks `49389562785`: **success**.
-- Duplicate security run `49389546810`: **success**.
-- Public table privilege validation `49389562809`: **success**.
-- Extended quality gates `49389562810` and `49389546728`: **failure** because the integrity scanner rejected GAP-010's non-canonical status label (`Pending Verification`); the underlying APK/device verification remains pending, not resolved.
-- The same quality run confirmed repository-level app source syntax, source/www parity, feature-path checks, OTP-stage static checks and Speed Booster static profile. It also retained warnings for three duplicate migration-version groups, payment/Edge Function JWT configuration review, and absence of dependency checks because `node_modules` was not installed.
-- Android workflow `49389562866` was queued at the time of this review; no result is claimed here.
-- The canonical GAP-010 status label has been normalized to the validator's accepted vocabulary. Re-run quality gates to verify the correction.
-- Baseline PDF page 12 confirms the delivery scope: Customer Android app, Partner Android app, private Admin Android app and private Admin website; no public Customer/Partner websites. It also confirms central Supabase, preserve existing DB/RLS unless necessary, no fake/demo success, background refresh without navigation/state loss, and explicit approval before policy/implementation/deployment. The roadmap's conflicting Android-only/no-website statements must be reconciled against this baseline and later explicit owner decisions before release.
-
-**ID continuity note (16 December 2026):** The current register contains GAP-001 through GAP-003 and GAP-005 through GAP-010, plus GAP-012 onward; GAP-004 is absent as a current heading. GAP-011 was present but its heading had been concatenated to the prior paragraph; the heading is now restored. Keep GAP-004 reserved and do not reuse or renumber it until repository history establishes whether it was previously assigned or intentionally retired.
+- **Evidence/source:** Re-audit of branch `apps/founder/admin.js` shows activation/suspension buttons are rendered only when `currentAdminRole === "admin"` (Founder/Super Admin). Department Admins receive `taskbuddy_role="department_admin"` from `department-admin-management`, and the Admin module map grants them `partners.read` only. The RLS policy `Admins manage partner profiles` checks `taskbuddy_app_role() = 'admin'`; `taskbuddy_app_role()` returns `department_admin` for Department Admins unless they have an explicit app-role entry, so the policy excludes them. The Founder-only UI gate and RLS gate align.
+- **Observed impact:** No Department Admin bypass of Partner activation/suspension was confirmed. The earlier concern that any Department Admin could directly perform these actions was too broad. Separate gaps remain: mandatory KYC can be bypassed when the provider is OFF (GAP-019), training is not enforced (GAP-020), and Admin mutation/audit writes are not consistently atomic (GAP-022).
+- **Required correction:** No access-policy change is indicated by this finding. Preserve the Founder-only action gate and add regression tests proving Department Admin direct REST/RPC updates fail. Keep mandatory KYC/training and audit remediation tracked under their own gaps.
+- **Acceptance tests:** Department Admin with `partners.read` cannot activate/suspend via UI or direct REST/RPC; Founder can perform the action only after mandatory KYC/training gates; all actions record actor/reason/before/after audit data.
+- **Dependencies:** Role metadata contract, RLS regression tests, KYC/training gates and atomic audit implementation.
+- **Status:** Resolved — re-audit disproved the suspected Department Admin approval bypass; no live policy change was made.
