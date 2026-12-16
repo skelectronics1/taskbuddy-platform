@@ -533,6 +533,19 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Dependencies:** Approved FCM configuration, token lifecycle schema, push dispatcher, notification policy and Android device E2E.
 - **Status:** Open — in-app notification center is present; push switch is OFF and background delivery is not verified.
 
+
+
+### GAP-045 — SAARTHI is gated OFF; voice/image/PDF capability is not fully available across environments
+- **Type:** Optional AI assistant / multimodal integration gap
+- **Severity:** Medium
+- **Affected module:** Customer SAARTHI, Partner SAARTHI, Founder/Admin SAARTHI, file uploads and AI provider integration
+- **Evidence/source:** SAARTHI feature switches are OFF in production and staging. Production `saarthi-chat` v16 returns HTTP 503 when `OPENAI_API_KEY` is not configured and also respects Founder Admin feature switches. Staging does not have the `saarthi-chat` function. The three app widgets provide browser speech-to-text voice typing and text-to-speech read-aloud; the Edge Function accepts images and PDFs, but no audio-file upload/transcription path was found.
+- **Observed impact:** SAARTHI is not operational in either environment. Image/PDF support exists in production source but cannot be used while the feature/provider is unavailable; voice typing is browser-dependent and is not the same as uploading a recorded voice message.
+- **Required correction:** Keep SAARTHI optional and keep core booking/auth/payment/support workflows independent of AI. After provider cost/quality approval, configure a secure provider key, deploy the same reviewed function to staging and production, and implement the approved voice/image/PDF upload path through the quarantine lifecycle. Do not expose provider keys to app clients.
+- **Acceptance tests:** Customer, Partner and Founder/Admin each send text, image, PDF and recorded voice; provider-off state fails gracefully; file type/size/quarantine checks apply; role-specific data access is enforced; rate/cost limits and audit work; AI output cannot execute privileged actions without the normal approval flow.
+- **Dependencies:** Provider selection and credentials, staging function deployment, file quarantine, multimodal limits, role-specific prompts and privacy/security tests.
+- **Status:** Open — SAARTHI is disabled; provider key is missing in production and the function is absent from staging.
+
 ## Verified current positives (do not list as open errors)
 
 As of verified workflow run `49341822002` on commit `19841c0335989c0baa9944d9582d213000a2cb83` (earlier than the new Gap Register scanner commits):
