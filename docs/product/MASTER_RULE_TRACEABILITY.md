@@ -1753,3 +1753,8 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 - Current service workflow configs are empty and free-text task descriptions are not guarded by these service-specific boundaries. Server-side enforcement and negative tests remain pending.
 
 
+### Driving and Pet Care catalog wiring
+- Neither production nor staging service catalog currently contains a `driving` slug, despite Rule 195 being Final and dispatch source having a driving-licence branch. The Customer-owned vehicle form, licence-class matching and approved time-block pricing are not wired.
+- Partner `pet_care_opt_in` and a dispatch condition for `pet-care` exist, but no active `pet-care` catalog slug exists and all current categories have `requires_partner_opt_in=false`. The opt-in-only rule is therefore not connected to an active service.
+
+
