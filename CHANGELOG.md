@@ -166,3 +166,8 @@ All apps use the same release number unless a platform-specific release is recor
 - Both app jobs passed TaskBuddy Doctor with 0 failures/0 warnings and all four mutual-consent regression tests (4/4).
 - Security run 49702056527 passed CodeQL, Secret Scan, npm audit and all four tests.
 - Physical device/two-account booking E2E and Places/Geocoding/Routes/background tracking remain pending; Production remains untouched.
+
+
+### Security — 2026-12-16
+- Hardened Customer/Partner Staging backend rewriting to validate parsed HTTPS origins before changing Supabase endpoints. This closes CodeQL's incomplete URL substring-sanitization findings; see `TB-SEC-20261216-001` in the Debugging Playbook.
+- Security workflow run `49707166692` passed CodeQL, secret scanning, dependency audit, TaskBuddy Doctor, and live-location regression tests. Staging APK build verification remains tracked separately.
