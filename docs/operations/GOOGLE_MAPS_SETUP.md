@@ -122,8 +122,8 @@ Do not ask the Owner to paste API keys into chat. Configure secrets directly in 
 
 ### Successful Staging artifacts
 
-- Customer: `taskbuddy-customer-staging-v0.1.24.apk` — GitHub artifact ID `16930262595`.
-- Partner: `taskbuddy-partner-staging-v0.1.27.apk` — GitHub artifact ID `16930681982`.
+- Customer: `taskbuddy-customer-staging-v0.1.24.apk` — latest GitHub artifact ID `16955611918`.
+- Partner: `taskbuddy-partner-staging-v0.1.27.apk` — latest GitHub artifact ID `16954744709`.
 - Both passed the Staging isolation gate; do not substitute the older Production-connected debug APKs.
 - Staging database currently has 0 auth users and 0 bookings. Create two Staging test accounts and one assigned booking before testing mutual live-location, arrival/pickup, withdrawal, stop/restart and completion cleanup.
 
@@ -137,3 +137,6 @@ Latest verification: Staging workflow run 49646342710 completed SUCCESS for both
 - While active, clients also poll for a remote stop/session reset and clear their local controller and displayed points. The server `stop` action is idempotent and clears booking location rows.
 - Three Node regression cases cover first-participant auto-start, pending cancellation and remote stop detection. The Staging workflow runs `npm run test:booking-live-location` after TaskBuddy Doctor.
 - Edge Function v3 is deployed to Staging only; source read-back matches GitHub exactly. Security run 49702056527 passed CodeQL, Secret Scan, npm audit, Doctor and all four regression tests. Customer Staging job in run 49702056516 passed Doctor, tests and APK build; Partner APK build remains in progress. Physical device and two-account E2E remain required.
+
+
+Final Staging verification: run 49702056516 completed SUCCESS for both Customer and Partner. Customer artifact 16955611918 and Partner artifact 16954744709. Both jobs passed TaskBuddy Doctor with 0 failures/0 warnings and four regression tests (4/4). Security run 49702056527 also passed CodeQL, Secret Scan, npm audit and all four tests. These are isolated Staging APKs only.
