@@ -60,7 +60,9 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Acceptance tests:** Founder can read Auto-Monitoring state, pause/resume and verify persistence; authorized Founder can dispatch allow-listed branch workflows; unauthorized Customer/Partner and non-delegated Admin requests are denied; arbitrary workflow/branch/run IDs rejected; status is reconciled with GitHub; failures are visible; no scanner can auto-fix, mutate live data, perform financial actions, merge or deploy.
 - **Dependencies:** Correct GitHub token permissions stored only in Supabase Edge Function secrets; Supabase Edge Function v7; non-production GitHub Actions tests; durable audit implementation and negative authorization tests.
 - **Status:** In progress — Edge Function v7 is deployed and live telemetry is connected; GitHub Variables permission is still missing, so Auto-Monitoring configuration and workflow dispatch are not fully verified.
-- **Verification log (14 December 2026):** Latest branch head `8918c8918a96030d00838a871a443ca121a37742`. Security run `49386119079`, extended quality run `49386119170`, public privilege validation `49386119236`, and three-app Android run `49386119114` all completed successfully. This CI evidence does not resolve the GitHub Variables permission, real UI-to-backend workflow dispatch, durable audit or independent-monitor gaps.### GAP-004 — External Sentinel is not independently deployed
+- **Verification log (14 December 2026):** Latest branch head `8918c8918a96030d00838a871a443ca121a37742`. Security run `49386119079`, extended quality run `49386119170`, public privilege validation `49386119236`, and three-app Android run `49386119114` all completed successfully. This CI evidence does not resolve the GitHub Variables permission, real UI-to-backend workflow dispatch, durable audit or independent-monitor gaps.
+
+### GAP-004 — External Sentinel is not independently deployed
 - **Type:** Missing capability / monitoring resilience
 - **Severity:** High
 - **Affected module:** Monitoring, Watchtower, alerts
