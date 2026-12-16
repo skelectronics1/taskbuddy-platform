@@ -151,3 +151,10 @@ All apps use the same release number unless a platform-specific release is recor
 - Deployed Edge Function v2 to Staging only with JWT verification enabled; deployed source read-back matches the feature branch. Production remains untouched.
 - Updated Terms/Privacy draft wording to match the approved email/password + mobile OTP login flow and disclose Google Maps Platform processing when maps are enabled. Legal review remains required.
 - Latest Security and Staging CI for this increment is pending; physical device/two-account E2E, Places, reverse geocoding, Routes/ETA and background tracking remain pending.
+
+
+## 2026-12-16 — Mutual-consent regression CI passed
+
+- Security run 49702056527 passed CodeQL, Secret Scan, npm audit, TaskBuddy Doctor and all four mutual-consent regression tests (4/4).
+- Customer job in isolated Staging run 49702056516 passed Doctor, all four regression tests and Customer APK build. Partner APK job remains in progress.
+- Staging Edge Function v3 is ACTIVE with JWT verification and exact source read-back. Production remains untouched.
