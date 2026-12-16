@@ -67,6 +67,15 @@ Deno.serve(async(req:Request)=>{
   const {data:s,error:se}=await admin.from("booking_location_sessions").select("*").eq("booking_id",bookingId).maybeSingle();
   if(se)throw se;
   if(action==="status")return json({success:true,tracking_active:!!(s?.customer_consented_at&&s?.partner_consented_at&&s?.started_at&&!s?.ended_at),ended:!!s?.ended_at,consent:{customer:!!s?.customer_consented_at,partner:!!s?.partner_consented_at}});
+  if(action==="stop"){
+   if(s&&!s.ended_at){
+    const now=new Date().toISOString();
+    const {error}=await admin.from("booking_location_sessions").update({ended_at:now,end_reason:"participant_stopped",updated_at:now}).eq("booking_id",bookingId).is("ended_at",null);
+    if(error)throw error;
+   }
+   await admin.from("booking_live_locations").delete().eq("booking_id",bookingId);
+   return json({success:true,tracking_active:false});
+  }
   if(!s||s.ended_at)return json({success:false,error:"Location sharing is not active."},409);
   if(!s.customer_consented_at||!s.partner_consented_at||!s.started_at)return json({success:false,error:"Both Customer and Partner must consent before tracking starts."},409);
   if(action==="update"){
@@ -86,12 +95,6 @@ Deno.serve(async(req:Request)=>{
    const {data:rows,error}=await admin.from("booking_live_locations").select("participant_role,latitude,longitude,accuracy_m,recorded_at").eq("booking_id",bookingId).gte("recorded_at",staleBefore);
    if(error)throw error;
    return json({success:true,tracking_active:true,locations:rows??[]});
-  }
-  if(action==="stop"){
-   const {error}=await admin.from("booking_location_sessions").update({ended_at:new Date().toISOString(),end_reason:"participant_stopped",updated_at:new Date().toISOString()}).eq("booking_id",bookingId).is("ended_at",null);
-   if(error)throw error;
-   await admin.from("booking_live_locations").delete().eq("booking_id",bookingId);
-   return json({success:true,tracking_active:false});
   }
   return json({success:false,error:"Unsupported location action."},400);
  }catch(e){console.error("[taskbuddy-booking-live-location]",e);return json({success:false,error:e instanceof Error?e.message:"Location operation failed."},500);}
