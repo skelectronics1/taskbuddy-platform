@@ -1701,3 +1701,9 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 - Do not make core app workflows dependent on SAARTHI. Multimodal readiness requires provider approval, staging parity, secure file quarantine and role-specific E2E.
 
 
+### Booking participant UPDATE guard coverage
+- Production and staging have enabled `BEFORE UPDATE` triggers that restrict Customer and Partner changes to approved quote/cancellation/status transitions; OTP, required-skill and workflow snapshot fields have additional guards.
+- The broad authenticated column grants and RLS row policies still rely on these triggers. Static review found no explicit participant guard for booking `id`, `booking_number`, `created_at` or `service_form_data`; the workflow snapshot trigger protects only workflow version/config snapshot, not the service form payload.
+- Treat these columns as a residual data-integrity risk until default-deny allowlists/column grants and negative REST tests prove that Customer/Partner cannot modify them. No write test was run.
+
+
