@@ -25,6 +25,10 @@ function reply(body: unknown, status: number, origin: string | null) {
   return new Response(JSON.stringify(body), { status, headers: headers(origin) });
 }
 const normalize = (value: unknown) => String(value ?? "").trim().toLowerCase();
+async function sha256(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
 const loginIdPattern = /^[a-z0-9][a-z0-9._-]{3,31}$/;
 function decodeClaims(token: string): Record<string, unknown> {
   const part = token.split(".")[1];
@@ -62,6 +66,16 @@ Deno.serve(async (req: Request) => {
       const identifier = normalize(body?.login_id);
       const password = String(body?.password ?? "");
       if (!loginIdPattern.test(identifier) || !password || password.length > 256) return reply({ error: "User ID ya password galat hai." }, 401, origin);
+      const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+      const [ipLimit, identityLimit] = await Promise.all([
+        adminClient.rpc("consume_taskbuddy_rate_limit", { p_scope: "admin_login_ip_minute", p_key_hash: await sha256(ip + ":" + serviceKey), p_limit: 5, p_window_seconds: 60 }),
+        adminClient.rpc("consume_taskbuddy_rate_limit", { p_scope: "admin_login_identity_hour", p_key_hash: await sha256(identifier + ":" + serviceKey), p_limit: 10, p_window_seconds: 3600 }),
+      ]);
+      if (ipLimit.error || identityLimit.error) {
+        console.error("Founder login rate limiter unavailable", ipLimit.error?.message ?? identityLimit.error?.message ?? "unknown");
+        return reply({ error: "Login security check is temporarily unavailable. Please retry." }, 503, origin);
+      }
+      if (ipLimit.data !== true || identityLimit.data !== true) return reply({ error: "Too many login attempts. Wait before trying again." }, 429, origin);
       const { data: usersData, error: usersError } = await adminClient.auth.admin.listUsers({ page: 1, perPage: 1000 });
       if (usersError) {
         console.error("Founder login directory lookup failed", usersError.message);
