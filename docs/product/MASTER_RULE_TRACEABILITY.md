@@ -1794,3 +1794,9 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 - Align both flows so native email changes return to the app and show verification success only after Auth confirms the email change.
 
 
+
+
+### Supabase environment parity and latest CI verification — 16 December 2026
+- Read-only public schema inventory: production 49 tables; staging 70 tables. Staging-only set: customer_account_deletion_requests; taskbuddy_payment_webhook_events; taskbuddy_finance_documents; taskbuddy_finance_document_lines; taskbuddy_finance_transactions; taskbuddy_finance_journal_entries; taskbuddy_finance_journal_lines; taskbuddy_finance_refunds; taskbuddy_partner_payouts; taskbuddy_gateway_settlements; taskbuddy_finance_alerts; taskbuddy_payment_qr_sessions; taskbuddy_cash_collections; taskbuddy_partner_cash_obligations; taskbuddy_partner_cash_settlements; taskbuddy_partner_cash_limits; taskbuddy_partner_cash_refills; taskbuddy_customer_wallet_accounts; taskbuddy_customer_wallet_ledger; booking_location_sessions; booking_live_locations. No production-only public tables appeared in this comparison. Production/staging Edge Function inventories also differ and require exact source/version/JWT reconciliation. See GAP-058.
+- Production Security Advisor: leaked-password protection disabled (WARN); eight RLS-enabled tables without policies have no direct anon/authenticated/PUBLIC grants in the observed catalog, pending verification of intended service-role-only access; performance findings include 26 unindexed FKs, 31 unused indexes and 15 multiple-permissive-policy groups. See GAP-059 and Quality Gates snapshot. These findings are not permission to make blanket changes.
+- PR #26 commit dadeba7569c79b903e4eefd37952e58ba8c941ef: extended quality gates, public-table privilege validation and booking OTP validation passed; Android APK and Security Checks workflows were cancelled. See GAP-060. No current-commit APK release evidence exists.
