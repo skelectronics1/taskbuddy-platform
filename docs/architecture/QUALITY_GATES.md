@@ -78,7 +78,7 @@ ClamAV currently scans repository files and generated Android APKs in CI. It doe
 - PR #26 remains OPEN/UNMERGED. Latest documentation head `c58b1a7` has no associated workflow run; the following CI results belong to preceding code/QA head `d97bb8b`.
 - Passed: Extended Quality Gates (live DB catalog scan, Deno Edge Function checks, imports/assets/feature map/migrations); Booking OTP type-check; PostgreSQL 17 public-table privilege regression on disposable test DB; Security checks (Trivy, ClamAV, secret scan, CodeQL, npm audit).
 - Android APK workflow for `d97bb8b` was cancelled. No current APK build or device E2E pass is established.
-- Local Meta-Scanner Run All previously reported 6 local scanners passed, 5 external and 5 unavailable. A local structural validation of the current Gap Register passed with 57 unique headings (GAP-001 through GAP-057), with no duplicates, malformed headings or missing required fields/status/severity values.
+- Local Meta-Scanner Run All previously reported 6 local scanners passed, 5 external and 5 unavailable. A local structural validation of the current Gap Register passed with 62 unique headings (GAP-001 through GAP-062), with no duplicates, malformed headings or missing required fields/status/severity values.
 - The live database catalog scan reports 8 RLS-enabled public tables with no policies (no direct anon/authenticated/PUBLIC grants were found on those tables) and warnings for direct grants on `bookings` and `taskbuddy_payment_orders`; RLS/trigger behavior must be tested, not inferred from grants alone.
 - Production booking is enabled with zero Partner profiles/mappings; staging has no active booking catalog or Partner fixtures. This is a release blocker independent of CI.
 - Do not equate green CI with production readiness. Required next gates: Auth reconciliation, server-side booking column allowlist, Partner KYC/training enforcement, staging parity/fixtures, service workflow configs, booking coverage guard, device E2E and private Admin website verification.
@@ -98,7 +98,7 @@ ClamAV currently scans repository files and generated Android APKs in CI. It doe
 
 ### Gap-register validator correction — 16 December 2026
 - The first CI run after adding GAP-058 through GAP-060 correctly failed the register-integrity check because GAP-058 used a parenthetical variant of the required `Evidence/source:` field label.
-- Corrected the field label to the exact register schema on branch commit `9b44b6b3844e9a4ae037a1e6ef4ab3f529209328`. The register contains 60 unique sequential headings (GAP-001–GAP-060); a new CI run on the corrected head is required before marking the integrity gate passed.
+- Corrected the field label to the exact register schema on branch commit `9b44b6b3844e9a4ae037a1e6ef4ab3f529209328`. The register then contained 60 unique sequential headings (GAP-001–GAP-060); subsequent additions GAP-061 and GAP-062 are separately validated below.
 - Root cause: documentation-format deviation, not an application defect. No application source, database or deployment was changed.
 
 
@@ -106,3 +106,11 @@ ClamAV currently scans repository files and generated Android APKs in CI. It doe
 - Android build workflow `.github/workflows/android-debug-build.yml` targets staging project `ikiwbynlobyyquiwwymp`. Static inspection found 14 distinct Edge Function invocations across Customer, Partner and Founder/Admin; staging is missing 9 invoked slugs, including seven core flows (role provisioning, booking start/completion, dispatch, Founder/Admin login/bootstrap and scanner control). Cashfree and provider RC-KYC are two additional missing but feature-gated provider paths. See GAP-061.
 - Four shared function slugs have staging deployed source differing from the implementation branch: `taskbuddy-phone-otp`, `taskbuddy-partner-offers`, `department-admin-management`, `taskbuddy-ota-update`; `taskbuddy-create-app-account` matches the branch. Production source for the seven missing core functions matches the reviewed branch, but these functions are absent from staging. Record exact versions, source hashes, JWT settings and secrets before any staging deployment.
 - Auth review: Customer/Partner app login UI is phone+OTP only; signup omits a user-supplied password; account-creation code generates a random password; OTP login rotates the Auth password to a random temporary value. This contradicts the approved Email + Password + Mobile OTP baseline. See GAP-062. No code/Auth settings were changed.
+
+
+### Current audit and CI status — 16 December 2026
+- Gap Register now contains 62 unique sequential headings (GAP-001–GAP-062). Local structural validation against the repository validator's required fields, allowed status/severity values and unique IDs passed; no missing required fields were found.
+- Latest Extended Quality Gates run on PR head `4be137ae947deebb7cdd924f28632b5937415aca` completed successfully: live read-only Supabase catalog scan, imports/assets/feature-map/migration checks and Edge Function TypeScript checks all SUCCESS.
+- Latest Security Checks run on that head: secret scan, Trivy/ClamAV and npm dependency audit SUCCESS; CodeQL was CANCELLED and has been explicitly re-run as a single job. Do not mark the complete security workflow passed until the rerun result is confirmed.
+- Android APK build rerun from workflow run `49731517670` is in progress/queued on the earlier code snapshot `dadeba7569c79b903e4eefd37952e58ba8c941ef`; that run is code-equivalent to the latest branch for application source (later commits in this sequence are documentation-only), but no APK artifacts are yet verified. Customer, Partner and Founder/Admin device smoke/E2E remain open.
+- Auth and staging integration blockers are recorded as GAP-061 and GAP-062. No Edge Function deployment, Auth configuration change, migration replay, PR merge or production deployment was performed.
