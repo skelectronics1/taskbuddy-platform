@@ -1695,3 +1695,9 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 - Background/killed-app push delivery, device-token lifecycle, retry/dead-letter handling and role-specific deep-link behavior remain unverified/not implemented. Do not claim full notification readiness based only on the in-app bell.
 
 
+### SAARTHI multimodal readiness
+- SAARTHI remains optional and is OFF in both environments. Production `saarthi-chat` returns 503 if the provider key is missing or Founder Admin has disabled the feature; staging has no `saarthi-chat` function.
+- All three widgets support browser voice typing and read-aloud; this is not recorded-audio upload. Production function source accepts image/PDF attachments, but there is no verified audio-file transcription path.
+- Do not make core app workflows dependent on SAARTHI. Multimodal readiness requires provider approval, staging parity, secure file quarantine and role-specific E2E.
+
+
