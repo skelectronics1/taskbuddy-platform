@@ -891,13 +891,14 @@ async function loadPartnerAssignedBookings(){
    });
    button.addEventListener("click",async()=>{button.disabled=true;try{
     const existing=partnerLocationTrackers.get(bookingId);if(existing){await existing.stop();partnerLocationTrackers.delete(bookingId);button.textContent="Share live location";withdrawButton.hidden=true;status.textContent="Sharing stopped. Both participants must choose again to restart.";return;}
-    const controller=await startBookingLiveLocation({supabase,bookingId,onStatus:m=>status.textContent=m,onUpdate:list=>{
+    let controller;controller=await startBookingLiveLocation({supabase,bookingId,onStatus:m=>{status.textContent=m;if(controller){button.textContent=controller.trackingActive?"Stop live sharing":"Cancel sharing request";withdrawButton.hidden=true;}},onEnded:()=>{partnerLocationTrackers.delete(bookingId);button.textContent="Share live location";withdrawButton.hidden=true;},onUpdate:list=>{
      partnerLocationPoints.set(bookingId,list);
      const liveMap=partnerTrackingMaps.get(bookingId);if(liveMap)void liveMap.update(list).catch(error=>{status.textContent=error.message||"Live map refresh failed.";});
      points.replaceChildren();for(const point of list){const line=document.createElement("div");line.className="hint";const label=document.createElement("span");label.textContent=(point.participant_role==="customer"?"Customer":"You")+" · "+new Date(point.recorded_at).toLocaleTimeString();const map=document.createElement("a");map.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(point.latitude+","+point.longitude);map.target="_blank";map.rel="noopener noreferrer";map.textContent="View latest location";line.append(label," · ",map);points.append(line);}
     }});
-    if(controller.active){partnerLocationTrackers.set(bookingId,controller);button.textContent="Stop live sharing";withdrawButton.hidden=true;}
-    else {button.textContent="Check & start sharing";withdrawButton.hidden=false;}
+    partnerLocationTrackers.set(bookingId,controller);
+    button.textContent=controller.trackingActive?"Stop live sharing":"Cancel sharing request";
+    withdrawButton.hidden=true;
    }catch(e){status.textContent=e.message||"Could not start location sharing.";}finally{button.disabled=false;}});
    share.append(button,withdrawButton,status,mapToggle,mapPanel,points);card.appendChild(share);
   });
