@@ -17,8 +17,8 @@
 
 | Stable ID | Source page | Original section | Original local no. | Decision classification | Implementation/test status |
 |---|---:|---|---:|---|---|
-| MB-CUST-01 | 1 | Customer Profile, Signup, Address & Booking History | 1 | Recorded baseline requirement — approval label not explicit | Audited — see Customer first-section audit |
-| MB-CUST-02 | 1 | Customer Profile, Signup, Address & Booking History | 2 | Recorded baseline requirement — approval label not explicit | Audited — see Customer first-section audit |
+| MB-CUST-01 | Baseline/approved preference: signup requires verified mobile OTP, name, DOB and user-entered password before permanent account creation. | Branch UI collects mobile OTP, name, DOB, email and gender but omits user-entered password; `taskbuddy-create-app-account` generates an internal credential server-side. This is an implementation mismatch, not an approved amendment. | Restore the approved password requirement after Auth policy reconciliation; test that no permanent account exists before OTP, name, DOB and password are complete. | Not compliant / Unreconciled |
+| MB-CUST-02 | Approved preference: Email + Password plus mobile OTP for Customer login/signup; no Google sign-in. | Branch Customer login is mobile + OTP only, with no password input. This conflicts with the approved preference and is not an approved policy change. | Restore Email + Password plus mobile OTP and complete login/session E2E. | Not compliant / Unreconciled |
 | MB-CUST-03 | 1 | Customer Profile, Signup, Address & Booking History | 3 | Confirmed principle; parameters pending | Audited — see Customer first-section audit |
 | MB-CUST-04 | 1 | Customer Profile, Signup, Address & Booking History | 4 | Recorded baseline requirement — approval label not explicit | Audited — see Customer first-section audit |
 | MB-CUST-05 | 1 | Customer Profile, Signup, Address & Booking History | 5 | Recorded baseline requirement — approval label not explicit | Audited — see Customer first-section audit |
@@ -1239,7 +1239,7 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 
 - Customer profile editor now requires one of the supported gender values and will not write a blank gender.
 - The Customer profile module source and Android `www` mirror are kept identical.
-- Stale OTP-only login error text no longer tells Customers to sign in with email/password.
+- The branch UI currently uses OTP-only wording because that is its implemented state; this is not policy approval. The approved preference remains Email + Password plus mobile OTP, so the UI/error copy must be reconciled with that contract.
 - Stale email callback error text no longer refers to password reset.
 - Added static source-contract tests to the scanner test suite. These tests are not substitutes for live OTP, Auth, database or Android device tests.
 
@@ -1762,5 +1762,11 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 - Customer profile supports email change through Supabase email verification. Customer DOB and gender remain editable as approved.
 - Customer profile has no phone-change UI. Staging has `taskbuddy-customer-mobile-change` v4; production does not have this Edge Function.
 - The approved OTP-based phone-change workflow is therefore not available end-to-end; direct client phone mutation must remain blocked.
+
+
+### Historical Rule 198 ID mapping reconciliation
+- Active-booking Customer–Partner live location sharing is a confirmed feature requirement: consent/notice, role-scoped visibility, route/distance/ETA and stop on completion/cancellation.
+- A separate legacy Section P record also appears as Public Partner Search under Rule 198. The exact global ID mapping is not established by the accessible source snapshot.
+- Keep Rule 198 Unreconciled at the global-ID level; preserve both candidate records and do not renumber, delete or merge them. Partner Duty-ON continuous Admin tracking remains Proposed.
 
 
