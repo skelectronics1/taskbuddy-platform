@@ -1,0 +1,25 @@
+name: TaskBuddy Controlled Performance Probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  performance-probe:
+    if: ${{ vars.TASKBUDDY_LOAD_TEST_TARGET != '' && vars.TASKBUDDY_LOAD_TEST_APPROVED == 'true' }}
+    name: Bounded staging GET benchmark
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run strictly bounded benchmark
+        env:
+          TASKBUDDY_LOAD_TEST_TARGET: ${{ vars.TASKBUDDY_LOAD_TEST_TARGET }}
+          TASKBUDDY_LOAD_TEST_APPROVED: ${{ vars.TASKBUDDY_LOAD_TEST_APPROVED }}
+          TASKBUDDY_LOAD_TEST_REQUESTS: '20'
+          TASKBUDDY_LOAD_TEST_CONCURRENCY: '2'
+        run: node scripts/taskbuddy-performance-load.mjs

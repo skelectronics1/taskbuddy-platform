@@ -1,0 +1,191 @@
+{
+  "version": 3,
+  "description": "Canonical scanner registry. Implemented local runners are executable; CI/external and planned integrations remain separately identified.",
+  "scanners": [
+    {
+      "id": "repository-doctor",
+      "name": "TaskBuddy Doctor",
+      "status": "implemented",
+      "entrypoint": "scripts/taskbuddy-doctor.mjs",
+      "command": "node",
+      "args": [
+        "scripts/taskbuddy-doctor.mjs"
+      ],
+      "defaultRun": true,
+      "note": "",
+      "run": true,
+      "resourceGroups": [
+        "repository-read"
+      ],
+      "timeoutMs": 600000,
+      "dependsOn": []
+    },
+    {
+      "id": "quality-gates",
+      "name": "Extended Quality Scanner",
+      "status": "implemented",
+      "entrypoint": "scripts/taskbuddy-quality-scan.mjs",
+      "command": "node",
+      "args": [
+        "scripts/taskbuddy-quality-scan.mjs"
+      ],
+      "defaultRun": true,
+      "note": "",
+      "run": true,
+      "resourceGroups": [
+        "repository-read"
+      ],
+      "timeoutMs": 600000,
+      "dependsOn": []
+    },
+    {
+      "id": "payment-safety",
+      "name": "Payment Safety Scanner",
+      "status": "implemented",
+      "entrypoint": "scripts/taskbuddy-payment-safety-scan.mjs",
+      "command": "node",
+      "args": [
+        "scripts/taskbuddy-payment-safety-scan.mjs"
+      ],
+      "defaultRun": true,
+      "note": "Static source-pattern checks only; provider E2E is separate.",
+      "run": true,
+      "resourceGroups": [
+        "repository-read"
+      ],
+      "timeoutMs": 600000,
+      "dependsOn": []
+    },
+    {
+      "id": "supabase-connection",
+      "name": "Supabase Connection Configuration Scanner",
+      "status": "implemented",
+      "entrypoint": "scripts/taskbuddy-connection-scan.mjs",
+      "command": "node",
+      "args": [
+        "scripts/taskbuddy-connection-scan.mjs"
+      ],
+      "defaultRun": true,
+      "note": "Static configuration checks only; live connectivity is separate.",
+      "run": true,
+      "resourceGroups": [
+        "repository-read"
+      ],
+      "timeoutMs": 600000,
+      "dependsOn": []
+    },
+    {
+      "id": "gap-register-integrity",
+      "name": "Error and Gap Register Integrity Scanner",
+      "status": "implemented",
+      "entrypoint": "scripts/taskbuddy-gap-register-scan.mjs",
+      "command": "node",
+      "args": [
+        "scripts/taskbuddy-gap-register-scan.mjs"
+      ],
+      "defaultRun": true,
+      "note": "Validates unique permanent GAP IDs, required metadata, severity and status vocabulary.",
+      "run": true,
+      "resourceGroups": [
+        "repository-read"
+      ],
+      "timeoutMs": 600000,
+      "dependsOn": []
+    },
+    {
+      "id": "database-catalog",
+      "name": "Database Catalog Scanner",
+      "status": "implemented",
+      "entrypoint": "scripts/taskbuddy-database-scan.sql",
+      "run": false,
+      "defaultRun": false,
+      "note": "SQL scanner; runs only in CI when SUPABASE_DB_URL secret exists."
+    },
+    {
+      "id": "payment-catalog",
+      "name": "Payment Catalog Scanner",
+      "status": "implemented",
+      "entrypoint": "scripts/taskbuddy-payment-catalog-scan.sql",
+      "run": false,
+      "defaultRun": false,
+      "note": "SQL scanner; runs only in CI when SUPABASE_DB_URL secret exists."
+    },
+    {
+      "id": "security-ci",
+      "name": "Security / Supply-chain / APK Malware Scans",
+      "status": "implemented",
+      "entrypoint": ".github/workflows/security.yml",
+      "run": false,
+      "defaultRun": false,
+      "note": "Runs in GitHub Actions workflow; not executed from local Meta-Scanner."
+    },
+    {
+      "id": "ui-device-e2e",
+      "name": "Screen / Button / Navigation / Device E2E",
+      "status": "planned",
+      "note": "Not implemented: requires instrumented Android emulator/device suite, stable non-production accounts and deterministic test data."
+    },
+    {
+      "id": "performance-load",
+      "name": "Performance / Load / Stress",
+      "status": "planned",
+      "note": "Guarded bounded HTTPS GET benchmark runner is prepared. Activation requires dedicated staging target and explicit TASKBUDDY_LOAD_TEST_APPROVED=true; full stress testing remains pending.",
+      "entrypoint": "scripts/taskbuddy-performance-load.mjs"
+    },
+    {
+      "id": "upload-malware-quarantine",
+      "name": "Uploaded File Malware Quarantine",
+      "status": "planned",
+      "note": "ClamAV staged-directory scanner is prepared. Production Storage quarantine, audited promotion/rejection lifecycle and service worker remain pending.",
+      "entrypoint": "scripts/taskbuddy-upload-malware-quarantine-scan.mjs"
+    },
+    {
+      "id": "watchtower",
+      "name": "Scheduled Watchtower",
+      "status": "implemented",
+      "note": "Scheduled job inside security.yml verifies recent quality/security workflow runs. Shares the security workflow failure domain and does not verify live app health.",
+      "entrypoint": ".github/workflows/security.yml",
+      "run": false
+    },
+    {
+      "id": "external-sentinel",
+      "name": "External Sentinel",
+      "status": "planned",
+      "note": "Bounded HTTPS endpoint monitor runner is prepared. Activation requires TASKBUDDY_SENTINEL_URLS, independent scheduler and alternate alert route.",
+      "entrypoint": "scripts/taskbuddy-external-sentinel.mjs"
+    },
+    {
+      "id": "admin-command-center",
+      "name": "Admin Scanner Command Center",
+      "status": "planned",
+      "note": "Production taskbuddy-scanner-control v8 is ACTIVE and source-matches the implementation branch, but hard-codes rules-alignment-implementation; it is absent from the staging project used by branch APKs. TASKBUDDY_GITHUB_ACTIONS_TOKEN availability/permissions, persistent auto-monitoring and durable control audit remain unverified. Keep status planned until the intended environment and end-to-end controls are verified."
+    },
+    {
+      "id": "speed-booster",
+      "name": "Speed Booster",
+      "status": "implemented",
+      "note": "Read-only static payload profiler with size budgets, largest-asset report and optimization recommendations. Does not measure device runtime or modify code.",
+      "entrypoint": "scripts/taskbuddy-speed-booster.mjs",
+      "command": "node",
+      "args": [
+        "scripts/taskbuddy-speed-booster.mjs"
+      ],
+      "run": true,
+      "defaultRun": true,
+      "resourceGroups": [
+        "repository-read"
+      ],
+      "timeoutMs": 600000,
+      "dependsOn": []
+    },
+    {
+      "id": "global-approval-governance",
+      "name": "Global Approval Governance",
+      "status": "implemented",
+      "entrypoint": "docs/architecture/APPROVAL_GOVERNANCE.md",
+      "run": false,
+      "defaultRun": false,
+      "note": "Policy contract/documentation foundation only; runtime Founder/Admin enforcement is planned and not yet active."
+    }
+  ]
+}

@@ -3,8 +3,10 @@ name: Security checks
 on:
   pull_request:
   push:
-    branches: [main, feat/email-password-auth]
+    branches: [main, feat/email-password-auth, rules-alignment-implementation]
   workflow_dispatch:
+  schedule:
+    - cron: '45 2 * * *' # Daily 08:15 Asia/Kolkata
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -12,9 +14,11 @@ concurrency:
 
 permissions:
   contents: read
+  issues: write
 
 jobs:
   codeql:
+    if: ${{ github.event_name != 'schedule' || vars.TASKBUDDY_AUTO_MONITORING != 'false' }}
     name: CodeQL
     runs-on: ubuntu-latest
     permissions:
@@ -35,6 +39,7 @@ jobs:
         uses: github/codeql-action/analyze@v3
 
   secret-scan:
+    if: ${{ github.event_name != 'schedule' || vars.TASKBUDDY_AUTO_MONITORING != 'false' }}
     name: Scan repository for exposed secrets
     runs-on: ubuntu-latest
     permissions:
@@ -51,6 +56,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   dependency-audit:
+    if: ${{ github.event_name != 'schedule' || vars.TASKBUDDY_AUTO_MONITORING != 'false' }}
     name: Audit npm dependencies
     runs-on: ubuntu-latest
     steps:
@@ -70,3 +76,110 @@ jobs:
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Fail on high or critical dependency advisories
         run: npm audit --audit-level=high
+
+  malware-and-filesystem-scan:
+    if: ${{ github.event_name != 'schedule' || vars.TASKBUDDY_AUTO_MONITORING != 'false' }}
+    name: Trivy vulnerability/misconfiguration and ClamAV malware scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Trivy filesystem security scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,misconfig,secret
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          skip-dirs: .git,node_modules,android/.gradle,android/app/build,ios/Pods
+      - name: Install ClamAV signatures and scanner
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clamav clamav-freshclam
+          sudo systemctl stop clamav-freshclam || true
+          sudo freshclam
+      - name: Scan tracked repository files for malware
+        shell: bash
+        run: |
+          set -euo pipefail
+          git ls-files -z | xargs -0 -r clamscan --no-summary --infected --
+
+  scanner-failure-alert:
+    name: Notify on security scanner failure
+    if: ${{ always() && (needs.codeql.result == 'failure' || needs.secret-scan.result == 'failure' || needs.dependency-audit.result == 'failure' || needs.malware-and-filesystem-scan.result == 'failure') }}
+    needs: [codeql, secret-scan, dependency-audit, malware-and-filesystem-scan]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Create or refresh a deduplicated GitHub security alert
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = "[TaskBuddy Security Alert] Security or malware scan failed";
+            const body = [
+              "An automated TaskBuddy security scan failed.",
+              "",
+              "- Workflow: " + context.workflow,
+              "- Branch: " + context.ref,
+              "- Commit: " + context.sha,
+              "- Run: " + context.serverUrl + "/" + context.repo.owner + "/" + context.repo.repo + "/actions/runs/" + context.runId,
+              "",
+              "Open the failed job for the exact scanner finding. Quarantine suspicious artifacts and review the owning dependency/file before making a targeted fix. No automatic code changes or deployments are performed."
+            ].join("\n");
+            const open = await github.rest.issues.listForRepo({ ...context.repo, state: "open", per_page: 100 });
+            const existing = open.data.find(issue => issue.title === title);
+            if (existing) {
+              await github.rest.issues.update({ ...context.repo, issue_number: existing.number, body });
+              core.info("Updated existing security alert issue #" + existing.number);
+            } else {
+              const created = await github.rest.issues.create({ ...context.repo, title, body });
+              core.info("Created security alert issue #" + created.data.number);
+            }
+
+  independent-scanner-watchtower:
+    name: Scheduled Watchtower — verify scanner workflows are alive
+    if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && (github.event_name != 'schedule' || vars.TASKBUDDY_AUTO_MONITORING != 'false') }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      issues: write
+      contents: read
+    steps:
+      - name: Verify recent quality and security workflow executions
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const expected = ["taskbuddy-quality-gates.yml", "security.yml"];
+            const cutoff = Date.now() - 26 * 60 * 60 * 1000;
+            const problems = [];
+            for (const workflow_id of expected) {
+              const runs = await github.rest.actions.listWorkflowRuns({
+                ...context.repo, workflow_id, branch: "rules-alignment-implementation", per_page: 20
+              });
+              const recent = runs.data.workflow_runs.filter(r => r.id !== context.runId && new Date(r.created_at).getTime() >= cutoff && r.status === "completed");
+              if (!recent.length) {
+                problems.push(workflow_id + ": no run observed in the last 26 hours");
+                continue;
+              }
+              const latest = recent[0];
+              if (latest.status !== "completed" || latest.conclusion !== "success") {
+                problems.push(workflow_id + ": latest run status=" + latest.status + ", conclusion=" + latest.conclusion + ", run=" + latest.html_url);
+              }
+            }
+            if (problems.length) {
+              const title = "[TaskBuddy Watchtower] Scanner monitoring gap or failure";
+              const body = ["Scheduled Watchtower detected a scanner workflow gap/failure.", "", ...problems, "", "This monitor runs inside the security workflow and therefore shares its GitHub Actions failure domain. It verifies workflow activity only; it does not prove live app, database, payment provider or device health."].join("\n");
+              const open = await github.rest.issues.listForRepo({ ...context.repo, state: "open", per_page: 100 });
+              const existing = open.data.find(i => i.title === title);
+              if (existing) await github.rest.issues.update({ ...context.repo, issue_number: existing.number, body });
+              else await github.rest.issues.create({ ...context.repo, title, body });
+              core.setFailed("Watchtower detected a scanner workflow monitoring gap/failure.");
+            } else {
+              core.info("Scheduled Watchtower verified recent successful quality and security workflow runs; this is not an independent failure-domain check.");
+            }

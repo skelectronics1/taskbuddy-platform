@@ -56,3 +56,6 @@ verify_jwt = true
 
 [functions.taskbuddy-ota-update]
 verify_jwt = false
+
+[functions.taskbuddy-scanner-control]
+verify_jwt = true

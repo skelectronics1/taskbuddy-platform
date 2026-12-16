@@ -1,0 +1,207 @@
+{
+  "version": 1,
+  "description": "Canonical feature-to-code ownership index. Keep paths accurate when modules move.",
+  "features": {
+    "customer-auth": {
+      "owner": "Customer app",
+      "paths": [
+        "apps/customer/modules/auth/otp-client.js",
+        "apps/customer/index.html"
+      ],
+      "backend": [
+        "supabase/functions/taskbuddy-phone-otp/index.ts",
+        "supabase/functions/taskbuddy-create-app-account/index.ts"
+      ]
+    },
+    "customer-booking": {
+      "owner": "Customer app",
+      "paths": [
+        "apps/customer/modules/booking/booking-validation.js",
+        "apps/customer/modules/booking/booking-start-otp.js"
+      ],
+      "backend": [
+        "supabase/functions/taskbuddy-booking-start-v2/index.ts",
+        "supabase/functions/taskbuddy-booking-completion-v2/index.ts"
+      ]
+    },
+    "partner-booking": {
+      "owner": "Partner app",
+      "paths": [
+        "apps/partner/modules/booking/booking-start-otp.js",
+        "apps/partner/index.html"
+      ],
+      "backend": [
+        "supabase/functions/taskbuddy-booking-start-v2/index.ts",
+        "supabase/functions/taskbuddy-booking-completion-v2/index.ts"
+      ]
+    },
+    "partner-matching": {
+      "owner": "Matching service",
+      "paths": [
+        "apps/customer/modules/matching/partner-matching.js"
+      ],
+      "backend": [
+        "supabase/functions/taskbuddy-booking-dispatch/index.ts",
+        "supabase/functions/taskbuddy-partner-offers/index.ts"
+      ]
+    },
+    "founder-admin": {
+      "owner": "Founder/Admin app — preserve existing UI design",
+      "paths": [
+        "apps/founder/admin.js",
+        "apps/founder/www/admin.js"
+      ],
+      "backend": [
+        "supabase/functions/department-admin-management/index.ts"
+      ]
+    },
+    "diagnostics": {
+      "owner": "All app clients + private Admin Diagnostics",
+      "paths": [
+        "apps/customer/diagnostics.js",
+        "apps/partner/diagnostics.js",
+        "apps/founder/diagnostics.js",
+        "apps/founder/admin.js",
+        "apps/founder/notifications.js"
+      ],
+      "backend": [
+        "supabase/functions/taskbuddy-error-ingest/index.ts",
+        "supabase/migrations/20261212231020_taskbuddy_central_error_diagnostics.sql"
+      ]
+    },
+    "saarthi": {
+      "owner": "Shared SAARTHI assistant",
+      "paths": [
+        "apps/customer/saarthi-widget.js",
+        "apps/partner/saarthi-widget.js",
+        "apps/founder/saarthi-widget.js"
+      ],
+      "backend": [
+        "supabase/functions/saarthi-chat/index.ts"
+      ]
+    },
+    "notifications": {
+      "owner": "Notifications",
+      "paths": [
+        "apps/customer/notifications.js",
+        "apps/partner/notifications.js",
+        "apps/founder/notifications.js"
+      ],
+      "backend": [
+        "supabase/functions/saarthi-alert-ingest/index.ts"
+      ]
+    },
+    "repository-doctor": {
+      "owner": "Repository-wide static scanner / CI",
+      "paths": [
+        "scripts/taskbuddy-doctor.mjs",
+        "docs/architecture/FEATURE_MODULE_INDEX.json"
+      ],
+      "backend": [
+        "supabase/config.toml",
+        "supabase/functions/taskbuddy-error-ingest/index.ts"
+      ]
+    },
+    "quality-scanner": {
+      "owner": "Repository quality gates / CI",
+      "paths": [
+        "scripts/taskbuddy-quality-scan.mjs",
+        "scripts/taskbuddy-doctor.mjs",
+        "docs/architecture/QUALITY_GATES.md",
+        ".github/workflows/taskbuddy-quality-gates.yml"
+      ],
+      "backend": [
+        "supabase/config.toml",
+        "supabase/functions/taskbuddy-error-ingest/index.ts"
+      ]
+    },
+    "database-security-scanner": {
+      "owner": "Database catalog scanner / scheduled Supabase monitor",
+      "paths": [
+        "scripts/taskbuddy-database-scan.sql",
+        "scripts/taskbuddy-quality-scan.mjs",
+        ".github/workflows/taskbuddy-quality-gates.yml",
+        ".github/workflows/security.yml",
+        ".github/workflows/android-debug-build.yml"
+      ],
+      "backend": [
+        "supabase/migrations/20261212231020_taskbuddy_central_error_diagnostics.sql",
+        "supabase/functions/taskbuddy-error-ingest/index.ts"
+      ]
+    },
+    "payment-safety-scanner": {
+      "owner": "Payment safety regression scanner and Supabase payment catalog checks",
+      "paths": [
+        "scripts/taskbuddy-payment-safety-scan.mjs",
+        "scripts/taskbuddy-payment-catalog-scan.sql"
+      ],
+      "backend": [
+        "supabase/functions/taskbuddy-cashfree-payments/index.ts",
+        "supabase/migrations/20261212170000_taskbuddy_cashfree_sandbox_payment_orders.sql"
+      ]
+    },
+    "supabase-connection-scanner": {
+      "owner": "Supabase local configuration and deployed connection diagnostics",
+      "paths": [
+        "scripts/taskbuddy-connection-scan.mjs",
+        "supabase/config.toml",
+        "apps/app-versions.json"
+      ],
+      "backend": [
+        "supabase/functions/taskbuddy-error-ingest/index.ts"
+      ]
+    },
+    "master-meta-scanner": {
+      "owner": "Central scanner orchestration and registry",
+      "paths": [
+        "scripts/taskbuddy-meta-scanner.mjs",
+        "docs/architecture/SCANNER_REGISTRY.json",
+        "docs/architecture/SCANNER_CONTROL_ARCHITECTURE.md"
+      ],
+      "backend": []
+    },
+    "scanner-watchtower": {
+      "owner": "Independent scanner monitoring (planned)",
+      "paths": [
+        "docs/architecture/SCANNER_CONTROL_ARCHITECTURE.md",
+        "docs/architecture/SCANNER_REGISTRY.json"
+      ],
+      "backend": []
+    },
+    "global-approval-governance": {
+      "owner": "Cross-platform governance — all TaskBuddy modules and systems",
+      "paths": [
+        "docs/architecture/APPROVAL_GOVERNANCE.md",
+        "docs/architecture/APPROVAL_POLICY.json",
+        "docs/architecture/SCANNER_REGISTRY.json"
+      ],
+      "backend": [],
+      "note": "Policy foundation only; runtime authorization and audit enforcement remain pending."
+    },
+    "error-gap-register": {
+      "owner": "Repository governance / CI quality gate",
+      "paths": [
+        "docs/ERROR_GAP_REGISTER.md",
+        "docs/MASTER_RULE_REGISTER_AMENDMENTS.md",
+        "scripts/taskbuddy-gap-register-scan.mjs",
+        "tests/gap-register.test.mjs"
+      ],
+      "backend": [],
+      "note": "Permanent defect/gap inventory with automated validation of unique IDs, required metadata, severity and status."
+    },
+    "scanner-control-center": {
+      "owner": "Founder/Admin app — scanner execution and status controls",
+      "paths": [
+        "apps/founder/admin.js",
+        "apps/founder/scanner-center.js",
+        "apps/founder/www/admin.js",
+        "apps/founder/www/scanner-center.js",
+        "docs/architecture/SCANNER_CONTROL_ARCHITECTURE.md"
+      ],
+      "backend": [
+        "supabase/functions/taskbuddy-scanner-control/index.ts"
+      ],
+      "note": "Production Supabase Edge Function is ACTIVE v8 and its deployed source matches the implementation branch. It hard-codes the GitHub ref rules-alignment-implementation and is absent from the staging project used by branch APKs. TASKBUDDY_GITHUB_ACTIONS_TOKEN availability/permissions, durable control audit and production target-branch approval remain unverified; do not mark scanner control fully operational."
+    }
+  }
+}

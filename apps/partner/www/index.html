@@ -111,6 +111,25 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .admin-table{font-size:12px!important}
   @media(max-width:380px){body{padding:10px}.panel,.workspace{padding:14px}.admin-content{overflow-x:auto}}
 </style>
+<script>
+/* TaskBuddy Stable DOM Guard: skip identical HTML writes so background sync
+   does not tear down live nodes, focus, form state, or scroll on unchanged data. */
+(function installTaskBuddyStableDomGuard(){
+  if(window.__taskBuddyStableDomGuardInstalled || !window.Element) return;
+  const descriptor=Object.getOwnPropertyDescriptor(Element.prototype,"innerHTML");
+  if(!descriptor || !descriptor.get || !descriptor.set) return;
+  Object.defineProperty(Element.prototype,"innerHTML",{
+    configurable:descriptor.configurable,
+    enumerable:descriptor.enumerable,
+    get:descriptor.get,
+    set(value){
+      try { if(descriptor.get.call(this)===String(value ?? "")) return; } catch {}
+      return descriptor.set.call(this,value);
+    }
+  });
+  window.__taskBuddyStableDomGuardInstalled=true;
+})();
+</script>
 </head>
 <body><div id="taskbuddy-splash" aria-label="TaskBuddy loading" role="status"><div class="tb-splash-logo"><img src="./taskbuddy-icon.svg" alt=""></div><div class="tb-splash-name">TaskBuddy Partner</div><div class="tb-splash-tag">Everyday help. Trusted local partners.</div></div>
 <main class="shell">
@@ -118,13 +137,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <section class="panel" aria-live="polite">
 <div class="tag">Partner App · Secure Signup</div>
 <h1 id="heading">Create your Partner account</h1>
-<p id="description">Verify your Indian mobile number with OTP, then create your account with email and password.</p>
+<p id="description">Verify your Indian mobile number with OTP, then create your account with your profile details.</p>
 <div class="steps"><span id="bar1" class="active"></span><span id="bar2"></span><span id="bar3"></span></div>
 
 <form id="phoneForm">
 <label for="phone">Mobile number</label>
 <input id="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10" pattern="[6-9][0-9]{9}" placeholder="10-digit Indian mobile number" required>
-<div class="hint">Verify your mobile number once during signup. Sign in later with email and password.</div>
+<div class="hint">Verify your mobile number during signup. Sign in later using mobile OTP only.</div>
 <button id="sendOtp" type="submit">Send OTP</button>
 <button id="showPartnerLogin" type="button" class="secondary">Already have an account? Sign in</button>
 </form>
@@ -146,24 +165,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <select id="vehicle"><option value="none">No vehicle</option><option value="cycle">Cycle</option><option value="two_wheeler">Two-wheeler</option></select>
 <label class="check"><input id="petOptIn" type="checkbox"> I voluntarily opt in to eligible pet-care tasks</label>
 <label for="partnerSignupEmail">Email address</label><input id="partnerSignupEmail" type="email" autocomplete="email" maxlength="254" required>
-<label for="partnerSignupPassword">Create password</label><input id="partnerSignupPassword" type="password" autocomplete="new-password" minlength="12" required>
-<label for="partnerSignupPasswordConfirm">Confirm password</label><input id="partnerSignupPasswordConfirm" type="password" autocomplete="new-password" minlength="12" required>
+
 <button id="createPartnerAccount" type="submit">Create account</button>
 <button id="resendPartnerVerification" type="button" class="secondary hidden">Resend verification email</button>
 </form>
 
 <form id="loginStep" class="hidden">
-<label for="partnerLoginEmail">Email address or mobile number</label><input id="partnerLoginEmail" type="text" inputmode="email" autocomplete="username" placeholder="Email or 10-digit mobile number" maxlength="254" required>
-<label for="partnerLoginPassword">Password</label><input id="partnerLoginPassword" type="password" autocomplete="current-password" required>
-<button id="partnerLoginButton" type="submit">Sign in</button>
-<button id="forgotPartnerPassword" type="button" class="secondary">Forgot password?</button>
+<label for="partnerLoginPhone">Registered mobile number</label><input id="partnerLoginPhone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10" pattern="[6-9][0-9]{9}" placeholder="10-digit mobile number" required>
+<button id="sendPartnerLoginOtp" type="button">Send login OTP</button>
+<div id="partnerLoginOtpArea" class="hidden"><label for="partnerLoginOtp">6-digit OTP</label><input id="partnerLoginOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></div>
+<button id="partnerLoginButton" type="submit" disabled>Verify OTP &amp; Sign in</button>
 <button id="backPartnerSignup" type="button" class="secondary">Create a new account</button>
 </form>
 
-<form id="resetPasswordForm" class="hidden">
-<label for="partnerResetPassword">New password</label><input id="partnerResetPassword" type="password" autocomplete="new-password" minlength="12" required>
-<label for="partnerResetPasswordConfirm">Confirm new password</label><input id="partnerResetPasswordConfirm" type="password" autocomplete="new-password" minlength="12" required>
-<button id="savePartnerResetPassword" type="submit">Save password</button>
 </form>
 
 <div id="home" class="hidden home">
@@ -246,18 +260,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <div class="notice"><b>Account created:</b> <span id="partner-account-created">—</span></div>
   <div class="notice"><b>Verification:</b> <span id="partner-account-verification">—</span></div>
  </div>
- <div class="home-card" id="partner-password-security">
-  <strong>Password & security</strong>
-  <p>A fresh OTP sent to your registered mobile is required to change your password.</p>
-  <label for="partner-password-new">New password</label><input id="partner-password-new" type="password" minlength="12" autocomplete="new-password" placeholder="At least 12 characters">
-  <label for="partner-password-confirm">Confirm new password</label><input id="partner-password-confirm" type="password" minlength="12" autocomplete="new-password">
-  <button id="partner-password-send-otp" type="button">Send mobile OTP</button>
-  <div id="partner-password-otp-area" class="hidden">
-   <label for="partner-password-otp">Enter mobile OTP</label><input id="partner-password-otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
-   <button id="partner-password-change" type="button">Verify OTP & change password</button>
-  </div>
-  <p id="partner-password-status" class="hint">Password updates are protected by registered-mobile OTP.</p>
- </div>
  <div class="home-card"><strong>App preferences</strong><p>Enable notifications to receive job offers and booking updates.</p><button type="button" class="secondary" id="partner-notification-settings">Notification settings</button></div>
 
  </div>
@@ -311,7 +313,7 @@ function isTaskBuddyAppRole(user,role){
 }
 const isNativePartnerApp = !!window.Capacitor?.isNativePlatform?.();
 const $=id=>document.getElementById(id);
-const steps=["phoneForm","otpForm","profileForm","loginStep","resetPasswordForm","home"];
+const steps=["phoneForm","otpForm","profileForm","loginStep","home"];
 let partnerSaarthi=null;
 let partnerNotifications=null;
 function setStatus(message,type="error"){ $("status").textContent=message;$("status").className="status show "+type; }
@@ -319,10 +321,10 @@ function clearStatus(){ $("status").textContent="";$("status").className="status
 function busy(button,yes,label){button.disabled=yes;if(label)button.textContent=yes?"Please wait…":label;}
 function show(step){
   steps.forEach(id=>$(id).classList.toggle("hidden",id!==step));
-  const n=({phoneForm:1,otpForm:2,profileForm:3,loginStep:0,resetPasswordForm:0,home:3})[step]||1;
+  const n=({phoneForm:1,otpForm:2,profileForm:3,loginStep:0,home:3})[step]||1;
   $("bar1").classList.toggle("active",n>=1);$("bar2").classList.toggle("active",n>=2);$("bar3").classList.toggle("active",n>=3);
-  $("heading").textContent=({phoneForm:"Create your Partner account",otpForm:"Verify your mobile number",profileForm:"Complete your Partner profile",loginStep:"Welcome back",resetPasswordForm:"Choose a new password",home:"Partner Dashboard"})[step];
-  $("description").textContent=({phoneForm:"Enter your Indian mobile number to receive a one-time password.",otpForm:"Enter the 6-digit code sent to your mobile number.",profileForm:"Add your details and create a secure password.",loginStep:"Sign in using your registered email address or mobile number and password.",resetPasswordForm:"Set a new password for your account.",home:"Your Partner workspace is ready. Complete your profile and skills to request activation."})[step];
+  $("heading").textContent=({phoneForm:"Create your Partner account",otpForm:"Verify your mobile number",profileForm:"Complete your Partner profile",loginStep:"Welcome back",home:"Partner Dashboard"})[step];
+  $("description").textContent=({phoneForm:"Enter your Indian mobile number to receive a one-time password.",otpForm:"Enter the 6-digit code sent to your mobile number.",profileForm:"Add your required Partner details.",loginStep:"Sign in using your registered mobile number and a one-time password.",home:"Your Partner workspace is ready. Complete your profile and skills to request activation."})[step];
   clearStatus();
 }
 function savePending(){
@@ -398,9 +400,9 @@ async function finishPartnerSignup(){
   if(userError)throw userError;
   if(!hasTaskBuddyRole(user,"partner"))throw new Error("This account is not registered for TaskBuddy Partner.");
   if(!user.phone_confirmed_at)throw new Error("Verify your mobile number before completing signup.");
-  if(!user.email_confirmed_at||user.email_change||!user.email||user.email.toLowerCase()!==String(pending.email||"").toLowerCase()){
+  if(!user.email||user.email.toLowerCase()!==String(pending.email||"").toLowerCase()){
     show("profileForm");
-    setStatus("Confirm your email using the verification link we sent you.","ok");
+    setStatus("Your registered email could not be verified. Check the email address and try again.");
     return false;
   }
   await savePartnerProfile(user,pending);
@@ -546,20 +548,20 @@ $("backPartnerSignup").addEventListener("click",()=>show("phoneForm"));
 
 $("profileForm").addEventListener("submit",async e=>{
    e.preventDefault();clearStatus();
-   const email=$("partnerSignupEmail").value.trim().toLowerCase(),password=$("partnerSignupPassword").value,confirm=$("partnerSignupPasswordConfirm").value;
+   const email=$("partnerSignupEmail").value.trim().toLowerCase();
    const phone=sessionStorage.getItem("taskbuddy_partner_signup_phone"),requestId=sessionStorage.getItem("taskbuddy_partner_otp_request_id"),challengeId=sessionStorage.getItem("taskbuddy_partner_otp_challenge_id"),dob=$("partnerDob").value;
    if(sessionStorage.getItem("taskbuddy_partner_otp_verified")!=="yes"||!phone||!requestId||!challengeId)return setStatus("Verify your mobile number first. Request and verify a fresh OTP.");
    if(!$("displayName").value.trim()||!dob||new Date(dob)>=new Date(new Date().toDateString())||!$("city").value.trim()||!$("state").value.trim())return setStatus("Enter your full name, valid date of birth, city and state.");
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return setStatus("Enter a valid email address.");
-   if(password.length<12||password!==confirm)return setStatus("Use a password of at least 12 characters and confirm it correctly.");
+
    const button=$("createPartnerAccount");busy(button,true);
    try{
-     const {data,error}=await supabase.functions.invoke("taskbuddy-create-app-account",{body:{app:"partner",phone,request_id:requestId,challenge_id:challengeId,email,password,display_name:$("displayName").value.trim(),date_of_birth:dob,city:$("city").value.trim(),state:$("state").value.trim(),vehicle_type:$("vehicle").value,pet_care_opt_in:$("petOptIn").checked}});
+     const {data,error}=await supabase.functions.invoke("taskbuddy-create-app-account",{body:{app:"partner",phone,request_id:requestId,challenge_id:challengeId,email,display_name:$("displayName").value.trim(),date_of_birth:dob,city:$("city").value.trim(),state:$("state").value.trim(),vehicle_type:$("vehicle").value,pet_care_opt_in:$("petOptIn").checked}});
      if(error){let message=error.message||"Partner account could not be created.";try{const payload=await error.context?.json();if(payload?.error)message=payload.error;}catch{}throw new Error(message);}
      if(!data?.success||!data.session?.access_token||!data.session?.refresh_token)throw new Error(data?.error||"Partner account creation could not be completed.");
      const {data:sessionData,error:sessionError}=await supabase.auth.setSession({access_token:data.session.access_token,refresh_token:data.session.refresh_token});if(sessionError)throw sessionError;
      sessionStorage.removeItem("taskbuddy_partner_otp_challenge_id");sessionStorage.removeItem("taskbuddy_partner_otp_verified");localStorage.removeItem("taskbuddy_pending_partner_profile");
-     $("partnerSignupPassword").value="";$("partnerSignupPasswordConfirm").value="";
+
      try{const {error:mailError}=await supabase.auth.resend({type:"signup",email,options:{emailRedirectTo:partnerEmailRedirect}});if(mailError)throw mailError;}catch(_){}
      await openPartnerWorkspace(sessionData.user);
      setStatus("Partner account created successfully. Email verification is pending and can be completed later.","ok");
@@ -574,78 +576,54 @@ $("resendPartnerVerification").addEventListener("click",async()=>{
  catch(error){setStatus(error.message||"Verification email could not be resent.");}
 });
 
+$("sendPartnerLoginOtp").addEventListener("click",async()=>{
+  const phone="+91"+$("partnerLoginPhone").value.trim();
+  if(!/^\+91[6-9][0-9]{9}$/.test(phone))return setStatus("Enter a valid 10-digit Indian mobile number.");
+  const button=$("sendPartnerLoginOtp");busy(button,true);
+  try{
+    const requestId=newOtpRequestId();
+    const sent=await taskBuddyPhoneOtp("send_login",phone,requestId);
+    sessionStorage.setItem("taskbuddy_partner_login_phone",phone);
+    sessionStorage.setItem("taskbuddy_partner_login_request_id",requestId);
+    sessionStorage.setItem("taskbuddy_partner_login_challenge_id",sent.challenge_id);
+    $("partnerLoginOtpArea").classList.remove("hidden");
+    $("partnerLoginButton").disabled=false;
+    setStatus("Login OTP sent. Enter the 6-digit code.","ok");
+  }catch(error){setStatus(error.message||"Login OTP could not be sent.");}
+  finally{busy(button,false,"Send login OTP");}
+});
 $("loginStep").addEventListener("submit",async e=>{
   e.preventDefault();clearStatus();
   const button=$("partnerLoginButton");busy(button,true);
   try{
-    const identifier=$("partnerLoginEmail").value.trim();
-    const password=$("partnerLoginPassword").value;
-    let credentials;
-    if(identifier.includes("@")){
-      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier))throw new Error("Enter a valid email address or mobile number.");
-      credentials={email:identifier.toLowerCase(),password};
-    }else{
-      let phone=identifier.replace(/[\s()-]/g,"");
-      if(/^[6-9]\d{9}$/.test(phone))phone="+91"+phone;
-      if(!/^\+[1-9]\d{7,14}$/.test(phone))throw new Error("Enter a valid email address or 10-digit Indian mobile number.");
-      credentials={phone,password};
-    }
-    const {data,error}=await supabase.auth.signInWithPassword(credentials);
+    const phone=sessionStorage.getItem("taskbuddy_partner_login_phone");
+    const requestId=sessionStorage.getItem("taskbuddy_partner_login_request_id");
+    const challengeId=sessionStorage.getItem("taskbuddy_partner_login_challenge_id");
+    if(!phone||!requestId||!challengeId)throw new Error("Request a fresh login OTP first.");
+    const result=await taskBuddyPhoneOtp("login",phone,requestId,{challenge_id:challengeId,otp:$("partnerLoginOtp").value.trim()});
+    if(!result.session?.access_token||!result.session?.refresh_token)throw new Error("Secure login session was not returned.");
+    const {data,error}=await supabase.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});
     if(error)throw error;
     const user=data.user;
-      if(!user?.phone_confirmed_at||!hasTaskBuddyRole(user,"partner")){await supabase.auth.signOut();throw new Error("This account is not registered for TaskBuddy Partner.");}
-    $("partnerLoginPassword").value="";
+    if(!user?.phone_confirmed_at||!hasTaskBuddyRole(user,"partner")){await supabase.auth.signOut();throw new Error("This mobile number is not registered for TaskBuddy Partner.");}
+    sessionStorage.removeItem("taskbuddy_partner_login_phone");
+    sessionStorage.removeItem("taskbuddy_partner_login_request_id");
+    sessionStorage.removeItem("taskbuddy_partner_login_challenge_id");
     const opened=await openPartnerWorkspace(user);
     if(opened)setStatus("Signed in successfully.","ok");
-  }catch(error){const message=error.message||"Sign in failed.";setStatus(/email not confirmed/i.test(message)?"Email verification is pending. Sign in with your registered mobile number and the same password; you can verify your email later.":message);}
-  finally{busy(button,false,"Sign in");}
+  }catch(error){setStatus(error.message||"OTP sign-in failed.");}
+  finally{busy(button,false,"Verify OTP & Sign in");}
 });
 
-$("forgotPartnerPassword").addEventListener("click",async()=>{
-  const email=$("partnerLoginEmail").value.trim().toLowerCase();
-  if(!email||!email.includes("@"))return setStatus("Enter your registered email address to receive the password reset link.");
-  try{
-    const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:partnerEmailRedirect});
-    if(error)throw error;
-    setStatus("If the account is eligible, a password reset email has been sent.","ok");
-  }catch(error){setStatus(error.message||"Password reset could not be requested.");}
-});
-
-$("resetPasswordForm").addEventListener("submit",async e=>{
-  e.preventDefault();
-  const password=$("partnerResetPassword").value,confirm=$("partnerResetPasswordConfirm").value;
-  if(!passwordRecoveryReady)return setStatus("Open the latest password reset link from your email in the TaskBuddy Partner app first.");
-  if(password.length<12||password!==confirm)return setStatus("Use a password of at least 12 characters and confirm it correctly.");
-  const button=$("savePartnerResetPassword");busy(button,true);
-  try{
-    const {error}=await supabase.auth.updateUser({password});
-    if(error)throw error;
-    await supabase.auth.signOut();
-    passwordRecoveryReady=false;
-    $("partnerResetPassword").value="";$("partnerResetPasswordConfirm").value="";
-    show("loginStep");setStatus("Password updated successfully. Sign in with your new password.","ok");
-  }catch(error){setStatus(error.message||"Password could not be updated.");}
-  finally{busy(button,false,"Save password");}
-});
-
-let passwordRecoveryReady=false;
 if(isNativePartnerApp){
   try{
     const {App}=await import("https://cdn.jsdelivr.net/npm/@capacitor/app@9.0.0/+esm");
     const completeEmailCallback=async(url)=>{
       if(!url||!url.startsWith("taskbuddypartner://auth/callback"))return;
       try{
-        const callbackUrl=new URL(url);
-        const recoveryRequested=callbackUrl.searchParams.get("type")==="recovery"||callbackUrl.hash.includes("type=recovery");
         const {error}=await supabase.auth.exchangeCodeForSession(url);
         if(error)throw error;
         const {data:{session}}=await supabase.auth.getSession();
-        if(recoveryRequested||passwordRecoveryReady){
-          passwordRecoveryReady=true;
-          show("resetPasswordForm");
-          setStatus("Password reset link verified. Enter and confirm your new password.","ok");
-          return;
-        }
         if(session) {
           const {data:{user},error:userError}=await supabase.auth.getUser();
           if(userError)throw userError;
@@ -654,7 +632,7 @@ if(isNativePartnerApp){
           if(!completed&&hasTaskBuddyRole(user,"partner"))await openPartnerWorkspace(user);
           setStatus("Your email is verified successfully.","ok");$("partnerVerifyEmailButton")?.classList.add("hidden");
         }
-      }catch(error){show("loginStep");setStatus(error?.message||"The password reset or verification link could not be opened. Request a fresh link and try again.");}
+      }catch(error){show("loginStep");setStatus(error?.message||"The verification link could not be opened. Request a fresh link and try again.");}
     };
     await App.addListener("appUrlOpen",({url})=>completeEmailCallback(url));
     const launch=await App.getLaunchUrl();
@@ -664,10 +642,6 @@ if(isNativePartnerApp){
 
 $("signOut").addEventListener("click",async()=>{$("partnerVerifyEmailButton")?.classList.add("hidden");await supabase.auth.signOut();sessionStorage.removeItem("taskbuddy_partner_signup_phone");localStorage.removeItem("taskbuddy_pending_partner_profile");show("loginStep");});
 supabase.auth.onAuthStateChange((event,session)=>{
-  if(event==="PASSWORD_RECOVERY"){
-    passwordRecoveryReady=true;
-    setTimeout(()=>{show("resetPasswordForm");setStatus("Enter and confirm your new password.","ok");},0);
-  }
   if((event==="SIGNED_IN"||event==="USER_UPDATED")&&session?.user?.email_confirmed_at&&!session.user.email_change&&localStorage.getItem("taskbuddy_pending_partner_profile")){
     setTimeout(async()=>{
       try{
@@ -689,7 +663,7 @@ supabase.auth.onAuthStateChange((event,session)=>{
       if(done)return;
       show("profileForm");return;
     }
-    if(hasTaskBuddyRole(user,"partner")&&user.email_confirmed_at){
+    if(hasTaskBuddyRole(user,"partner")){
       await openPartnerWorkspace(user);
     }else{await supabase.auth.signOut();show("phoneForm");}
   }catch(error){show("phoneForm");setStatus(error.message||"Could not restore your sign-in session.");}
@@ -816,6 +790,31 @@ async function loadPartnerFeatureFlags(){
  if(error)throw error;return Object.fromEntries((data||[]).map(x=>[x.feature_key,x.enabled]));
 }
 const safeText=v=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function patchPartnerCards(host,html,keyAttribute){
+ const template=document.createElement("template");template.innerHTML=html;
+ const existing=new Map([...host.children].filter(node=>node.hasAttribute(keyAttribute)).map(node=>[node.getAttribute(keyAttribute),node]));
+ let index=0;
+ for(const incoming of [...template.content.children]){
+  const key=incoming.getAttribute(keyAttribute),old=existing.get(key);let node=incoming;
+  if(old){
+   if(old.isEqualNode(incoming))node=old;
+   else{
+    const focused=document.activeElement,activeForm=focused&&old.contains(focused)?focused.closest("form"):null;
+    const formAttribute=activeForm?.hasAttribute("data-start-booking")?"data-start-booking":activeForm?.hasAttribute("data-completion-booking")?"data-completion-booking":null;
+    const formValue=formAttribute?activeForm.getAttribute(formAttribute):null,fieldName=focused?.name,fieldValue=focused?.value;
+    old.replaceWith(incoming);
+    if(formAttribute){
+     const nextForm=[...incoming.querySelectorAll("form")].find(form=>form.getAttribute(formAttribute)===formValue);
+     const nextField=nextForm&&[...nextForm.elements].find(field=>field.name===fieldName);
+     if(nextField){nextField.value=fieldValue;nextField.focus({preventScroll:true});}
+    }
+   }
+   existing.delete(key);
+  }
+  const current=host.children[index];if(current!==node)host.insertBefore(node,current||null);index++;
+ }
+ for(const stale of existing.values())stale.remove();
+}
 async function loadPartnerOffers(){
  const flags=await loadPartnerFeatureFlags(),list=$("partner-offers-list");
  if(!flags.partner_app||!flags.partner_live_offers||!flags.partner_matching||!flags.partner_job_acceptance){list.textContent="Job matching is currently unavailable.";return;}
@@ -824,8 +823,8 @@ async function loadPartnerOffers(){
  if(!data?.success)throw new Error(data?.error||"Live Partner offers could not be loaded.");
  const offers=data.offers||[];
  if(!offers.length){list.textContent=data.message||"No matching live requests right now.";return;}
- list.innerHTML=offers.map(o=>'<article data-offer="'+safeText(o.offer_id)+'" style="padding:12px;margin:9px 0;border:1px solid #3e7193;border-radius:14px;background:linear-gradient(145deg,#153b5d,#0a2035);box-shadow:0 10px 24px #0004"><strong>Request #'+safeText(o.booking_number)+' · '+safeText(o.service_name)+'</strong><p>'+safeText(o.task_description)+'</p><div class="hint">'+safeText(o.requested_date)+' · '+safeText(o.requested_time)+' · '+safeText(o.service_area)+'</div><div class="hint">Indicative amount: ₹'+safeText(o.estimated_total)+' · Offer expires '+new Date(o.expires_at).toLocaleTimeString()+'</div>'+(o.required_skill_name?'<div class="hint"><b>Specialist skill:</b> '+safeText(o.required_skill_name)+' · Matching verified skill document required.</div>':'')+'<div class="hint">Customer exact address is shared only after job assignment.</div><button type="button" data-offer-action="accepted">Accept job</button><button type="button" class="secondary" data-offer-action="rejected">Decline</button></article>').join("");
- list.querySelectorAll("[data-offer-action]").forEach(btn=>btn.addEventListener("click",async()=>{const card=btn.closest("[data-offer]"),id=card.dataset.offer,decision=btn.dataset.offerAction;btn.disabled=true;try{const {error}=await supabase.from("booking_partner_offers").update({offer_status:decision}).eq("id",id).eq("offer_status","pending");if(error)throw error;setStatus(decision==="accepted"?"Job accepted. Booking is now assigned to you.":"Request declined.","ok");await loadPartnerOffers();await loadPartnerAssignedBookings();}catch(e){setStatus(e.message||"Could not update job request.");btn.disabled=false;}}));
+ patchPartnerCards(list,offers.map(o=>'<article data-offer="'+safeText(o.offer_id)+'" style="padding:12px;margin:9px 0;border:1px solid #3e7193;border-radius:14px;background:linear-gradient(145deg,#153b5d,#0a2035);box-shadow:0 10px 24px #0004"><strong>Request #'+safeText(o.booking_number)+' · '+safeText(o.service_name)+'</strong><p>'+safeText(o.task_description)+'</p><div class="hint">'+safeText(o.requested_date)+' · '+safeText(o.requested_time)+' · '+safeText(o.service_area)+'</div><div class="hint">Indicative amount: ₹'+safeText(o.estimated_total)+' · Offer expires '+new Date(o.expires_at).toLocaleTimeString()+'</div>'+(o.required_skill_name?'<div class="hint"><b>Specialist skill:</b> '+safeText(o.required_skill_name)+' · Matching verified skill document required.</div>':'')+'<div class="hint">Customer exact address is shared only after job assignment.</div><button type="button" data-offer-action="accepted">Accept job</button><button type="button" class="secondary" data-offer-action="rejected">Decline</button></article>').join(""),"data-offer");
+ list.querySelectorAll("[data-offer-action]").forEach(btn=>{if(btn.dataset.bound==="1")return;btn.dataset.bound="1";btn.addEventListener("click",async()=>{const card=btn.closest("[data-offer]"),id=card.dataset.offer,decision=btn.dataset.offerAction;btn.disabled=true;try{const {error}=await supabase.from("booking_partner_offers").update({offer_status:decision}).eq("id",id).eq("offer_status","pending");if(error)throw error;setStatus(decision==="accepted"?"Job accepted. Booking is now assigned to you.":"Request declined.","ok");await loadPartnerOffers();await loadPartnerAssignedBookings();}catch(e){setStatus(e.message||"Could not update job request.");btn.disabled=false;}});});
 }
 async function loadPartnerAssignedBookings(){
  const user=await currentPartnerUser(),target=$("partner-assigned-list"),flags=await loadPartnerFeatureFlags();
@@ -839,14 +838,14 @@ async function loadPartnerAssignedBookings(){
  if(categoryError)throw categoryError;
  const serviceSlugs=new Map((serviceCategories||[]).map(x=>[x.id,x.slug]));
  const otpStatuses=new Map();for(const b of data){if(b.booking_status==="partner_en_route"){try{otpStatuses.set(b.id,await getPartnerBookingOtpStatus({supabase,bookingId:b.id}));}catch(error){console.warn("[TaskBuddy] Booking OTP status unavailable",error);}}}
-  target.innerHTML=data.map(b=>{const otpStatus=otpStatuses.get(b.id),pickupFlow=otpStatus?.stage==="pickup"||["pickup-drop","parcel-item-delivery","parcel-delivery","item-delivery"].includes(serviceSlugs.get(b.service_category_id)),bikeRide=serviceSlugs.get(b.service_category_id)==="bike-ride";const next=b.booking_status==="assigned"?"partner_en_route":b.booking_status==="partner_en_route"?"in_progress":b.booking_status==="in_progress"?(bikeRide?"completed":"awaiting_customer_approval"):null;const label=next==="partner_en_route"?"Start route":next==="in_progress"?"Start work":next==="completed"?"Complete ride":next==="awaiting_customer_approval"?(pickupFlow?"Submit delivery for Customer confirmation":"Submit for Customer approval"):"";const addr=b.address_snapshot||{},addressText=[addr.address_text,addr.postal_code,addr.city,addr.state].filter(Boolean).join(", "),customerName=b.scope_snapshot?.customer_name||"";const stageIndex=({assigned:0,partner_en_route:1,in_progress:2,awaiting_customer_approval:3,completed:4})[b.booking_status]??0;const routeLabels=["Assigned","On the way","Work in progress","Customer confirmation","Completed"];const routeVisual='<div class="tb-live-route" aria-label="Booking progress"><span class="tb-route-node">✓</span><span class="tb-route-label">'+routeLabels[stageIndex]+'</span><span class="tb-route-node">'+(stageIndex>=2?"✓":"●")+'</span><span class="tb-route-label">Task</span><span class="tb-route-node">'+(stageIndex>=3?"✓":"○")+'</span></div><div class="hint">Live location tracking is not available yet.</div>';return '<div class="notice" data-assigned-booking="'+safeText(b.id)+'"><b>Booking #'+safeText(b.booking_number)+'</b>'+routeVisual+'<p>'+safeText(b.task_description)+'</p>'+(b.required_skill_name?'<div class="hint"><b>Specialist skill:</b> '+safeText(b.required_skill_name)+'</div>':'')+(customerName?'<div class="hint">Customer: '+safeText(customerName)+'</div>':'')+(addressText?'<div class="hint"><b>Assigned address:</b> '+safeText(addressText)+'</div>':'')+'<span>'+safeText(b.booking_status)+' · '+safeText(b.requested_date)+' '+safeText(b.requested_time)+' · ₹'+safeText(b.estimated_total)+'</span>'+(next&&allowStatus&&(b.booking_status!=="partner_en_route"||otpStatus?.can_start_work)?'<button type="button" data-next-status="'+next+'">'+label+'</button>':'')+(b.booking_status==="partner_en_route"&&allowStatus&&!otpStatus?.arrival_verified?'<form data-start-booking="'+safeText(b.id)+'" style="display:flex;gap:7px;margin-top:9px"><input name="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="Customer 6-digit '+(pickupFlow?"pickup":bikeRide?"ride start":"arrival")+' OTP" required><button type="submit">'+(pickupFlow?"Verify pickup":bikeRide?"Verify ride start":"Verify arrival")+'</button></form>':'')+(b.booking_status==="awaiting_customer_approval"&&allowCompletion?'<form data-completion-booking="'+safeText(b.id)+'" style="display:flex;gap:7px;margin-top:9px"><input name="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="Customer 6-digit '+(pickupFlow?"delivery":"completion")+' OTP" required><button type="submit">Verify & complete</button></form>':'')+'</div>';}).join("");
-  target.querySelectorAll("[data-completion-booking]").forEach(form=>form.addEventListener("submit",async e=>{e.preventDefault();const btn=form.querySelector("button"),bookingId=form.dataset.completionBooking,code=form.querySelector("input").value.trim();btn.disabled=true;try{const {data,error}=await supabase.functions.invoke("taskbuddy-booking-completion-v2",{body:{booking_id:bookingId,code}});if(error)throw error;if(!data?.success)throw new Error(data?.error||"Completion code verification failed.");setStatus("Booking completed after Customer OTP verification.","ok");await loadPartnerAssignedBookings();}catch(err){setStatus(err.message||"Completion code could not be verified.");btn.disabled=false;}}));
- target.querySelectorAll("[data-start-booking]").forEach(form=>form.addEventListener("submit",async e=>{
+  patchPartnerCards(target,data.map(b=>{const otpStatus=otpStatuses.get(b.id),pickupFlow=otpStatus?.stage==="pickup"||["pickup-drop","parcel-item-delivery","parcel-delivery","item-delivery"].includes(serviceSlugs.get(b.service_category_id)),bikeRide=serviceSlugs.get(b.service_category_id)==="bike-ride";const next=b.booking_status==="assigned"?"partner_en_route":b.booking_status==="partner_en_route"?"in_progress":b.booking_status==="in_progress"?(bikeRide?"completed":"awaiting_customer_approval"):null;const label=next==="partner_en_route"?"Start route":next==="in_progress"?"Start work":next==="completed"?"Complete ride":next==="awaiting_customer_approval"?(pickupFlow?"Submit delivery for Customer confirmation":"Submit for Customer approval"):"";const addr=b.address_snapshot||{},addressText=[addr.address_text,addr.postal_code,addr.city,addr.state].filter(Boolean).join(", "),customerName=b.scope_snapshot?.customer_name||"";const stageIndex=({assigned:0,partner_en_route:1,in_progress:2,awaiting_customer_approval:3,completed:4})[b.booking_status]??0;const routeLabels=["Assigned","On the way","Work in progress","Customer confirmation","Completed"];const routeVisual='<div class="tb-live-route" aria-label="Booking progress"><span class="tb-route-node">✓</span><span class="tb-route-label">'+routeLabels[stageIndex]+'</span><span class="tb-route-node">'+(stageIndex>=2?"✓":"●")+'</span><span class="tb-route-label">Task</span><span class="tb-route-node">'+(stageIndex>=3?"✓":"○")+'</span></div><div class="hint">Live location tracking is not available yet.</div>';return '<div class="notice" data-assigned-booking="'+safeText(b.id)+'"><b>Booking #'+safeText(b.booking_number)+'</b>'+routeVisual+'<p>'+safeText(b.task_description)+'</p>'+(b.required_skill_name?'<div class="hint"><b>Specialist skill:</b> '+safeText(b.required_skill_name)+'</div>':'')+(customerName?'<div class="hint">Customer: '+safeText(customerName)+'</div>':'')+(addressText?'<div class="hint"><b>Assigned address:</b> '+safeText(addressText)+'</div>':'')+'<span>'+safeText(b.booking_status)+' · '+safeText(b.requested_date)+' '+safeText(b.requested_time)+' · ₹'+safeText(b.estimated_total)+'</span>'+(next&&allowStatus&&(b.booking_status!=="partner_en_route"||otpStatus?.can_start_work)?'<button type="button" data-next-status="'+next+'">'+label+'</button>':'')+(b.booking_status==="partner_en_route"&&allowStatus&&!otpStatus?.arrival_verified?'<form data-start-booking="'+safeText(b.id)+'" style="display:flex;gap:7px;margin-top:9px"><input name="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="Customer 6-digit '+(pickupFlow?"pickup":bikeRide?"ride start":"arrival")+' OTP" required><button type="submit">'+(pickupFlow?"Verify pickup":bikeRide?"Verify ride start":"Verify arrival")+'</button></form>':'')+(b.booking_status==="awaiting_customer_approval"&&allowCompletion?'<form data-completion-booking="'+safeText(b.id)+'" style="display:flex;gap:7px;margin-top:9px"><input name="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="Customer 6-digit '+(pickupFlow?"delivery":"completion")+' OTP" required><button type="submit">Verify & complete</button></form>':'')+'</div>';}).join(""),"data-assigned-booking");
+  target.querySelectorAll("[data-completion-booking]").forEach(form=>{if(form.dataset.bound==="1")return;form.dataset.bound="1";form.addEventListener("submit",async e=>{e.preventDefault();const btn=form.querySelector("button"),bookingId=form.dataset.completionBooking,code=form.querySelector("input").value.trim();btn.disabled=true;try{const {data,error}=await supabase.functions.invoke("taskbuddy-booking-completion-v2",{body:{booking_id:bookingId,code}});if(error)throw error;if(!data?.success)throw new Error(data?.error||"Completion code verification failed.");setStatus("Booking completed after Customer OTP verification.","ok");await loadPartnerAssignedBookings();}catch(err){setStatus(err.message||"Completion code could not be verified.");btn.disabled=false;}});});
+ target.querySelectorAll("[data-start-booking]").forEach(form=>{if(form.dataset.bound==="1")return;form.dataset.bound="1";form.addEventListener("submit",async e=>{
   e.preventDefault();const btn=form.querySelector("button"),bookingId=form.dataset.startBooking,code=form.querySelector("input").value.trim();btn.disabled=true;btn.textContent="Verifying secure code…";
   try{const result=await verifyPartnerBookingStartOtp({supabase,bookingId,code});setStatus(result.message||"Customer OTP verified.","ok");await loadPartnerAssignedBookings();}
   catch(error){setStatus(error.message||"Customer OTP could not be verified.");btn.disabled=false;btn.textContent="Verify OTP";}
- }));
- target.querySelectorAll("[data-next-status]").forEach(btn=>btn.addEventListener("click",async()=>{const card=btn.closest("[data-assigned-booking]");btn.disabled=true;try{const {error}=await supabase.from("bookings").update({booking_status:btn.dataset.nextStatus,updated_at:new Date().toISOString()}).eq("id",card.dataset.assignedBooking);if(error)throw error;setStatus("Booking status updated. Your Customer receives the update.","ok");await loadPartnerAssignedBookings();}catch(e){setStatus(e.message||"Booking status could not be updated.");btn.disabled=false;}}));
+ });});
+ target.querySelectorAll("[data-next-status]").forEach(btn=>{if(btn.dataset.bound==="1")return;btn.dataset.bound="1";btn.addEventListener("click",async()=>{const card=btn.closest("[data-assigned-booking]");btn.disabled=true;try{const {error}=await supabase.from("bookings").update({booking_status:btn.dataset.nextStatus,updated_at:new Date().toISOString()}).eq("id",card.dataset.assignedBooking);if(error)throw error;setStatus("Booking status updated. Your Customer receives the update.","ok");await loadPartnerAssignedBookings();}catch(e){setStatus(e.message||"Booking status could not be updated.");btn.disabled=false;}});});
 }
 async function loadPartnerPreferences(){
  const user=await currentPartnerUser(),flags=await loadPartnerFeatureFlags(),host=$("partner-preferences");
@@ -1030,53 +1029,32 @@ function renderPartnerAccountDetails(user){
  $("partner-account-created").textContent=user.created_at?new Date(user.created_at).toLocaleDateString():"—";
  $("partner-account-verification").textContent=user.phone_confirmed_at?"Mobile verified":"Mobile verification pending";
 }
-let partnerPasswordOtpRequestId=null,partnerPasswordOtpChallengeId=null,partnerPasswordOtpPhone=null;
-$("partner-password-send-otp").addEventListener("click",async()=>{
- const btn=$("partner-password-send-otp");btn.disabled=true;
- try{
-  const user=await currentPartnerUser();
-  if(!user.phone||!user.phone_confirmed_at)throw new Error("Registered mobile number is not verified. Contact Support.");
-  const next=$("partner-password-new").value,confirm=$("partner-password-confirm").value;
-  if(next.length<12)throw new Error("Password must contain at least 12 characters.");
-  if(next!==confirm)throw new Error("New password and confirmation do not match.");
-  partnerPasswordOtpPhone=user.phone;partnerPasswordOtpRequestId=newOtpRequestId();
-  const result=await taskBuddyPhoneOtp("send",partnerPasswordOtpPhone,partnerPasswordOtpRequestId);
-  partnerPasswordOtpChallengeId=result.challenge_id;
-  $("partner-password-otp-area").classList.remove("hidden");
-  $("partner-password-status").textContent="OTP sent to your registered mobile. Verify it to change your password.";
- }catch(error){$("partner-password-status").textContent=error.message||"OTP could not be sent.";}
- finally{btn.disabled=false;}
-});
-$("partner-password-change").addEventListener("click",async()=>{
- const btn=$("partner-password-change");btn.disabled=true;
- try{
-  const user=await currentPartnerUser(),otp=$("partner-password-otp").value.trim();
-  const next=$("partner-password-new").value,confirm=$("partner-password-confirm").value;
-  if(!partnerPasswordOtpRequestId||!partnerPasswordOtpChallengeId||!partnerPasswordOtpPhone)throw new Error("Request a fresh mobile OTP first.");
-  if(!/^\\d{6}$/.test(otp))throw new Error("Enter the 6-digit OTP.");
-  if(next.length<12||next!==confirm)throw new Error("Enter matching passwords with at least 12 characters.");
-  const verified=await taskBuddyPhoneOtp("verify_password_change",partnerPasswordOtpPhone,partnerPasswordOtpRequestId,{challenge_id:partnerPasswordOtpChallengeId,otp});
-  if(!verified.session?.access_token||!verified.session?.refresh_token)throw new Error("OTP verified but secure account session was not returned.");
-  const {error:sessionError}=await supabase.auth.setSession({access_token:verified.session.access_token,refresh_token:verified.session.refresh_token});
-  if(sessionError)throw sessionError;
-  const {error}=await supabase.auth.updateUser({password:next});
-  if(error)throw error;
-  $("partner-password-new").value="";$("partner-password-confirm").value="";$("partner-password-otp").value="";
-  $("partner-password-otp-area").classList.add("hidden");partnerPasswordOtpRequestId=null;partnerPasswordOtpChallengeId=null;partnerPasswordOtpPhone=null;
-  $("partner-password-status").textContent="Password changed successfully after mobile OTP verification.";
- }catch(error){$("partner-password-status").textContent=error.message||"Password could not be changed.";}
- finally{btn.disabled=false;}
-});
 $("partner-notification-settings").addEventListener("click",async()=>{
- try{if(window.Capacitor?.isNativePlatform?.()){const {App}=await import("https://cdn.jsdelivr.net/npm/@capacitor/app@9.0.0/+esm");await App.openUrl({url:"app-settings:"});}else $("partner-password-status").textContent="Open your device Settings → Apps → TaskBuddy Partner → Notifications.";}catch{$("partner-password-status").textContent="Open Android Settings → Apps → TaskBuddy Partner → Notifications.";}
+ try{if(window.Capacitor?.isNativePlatform?.()){const {App}=await import("https://cdn.jsdelivr.net/npm/@capacitor/app@9.0.0/+esm");await App.openUrl({url:"app-settings:"});}else setStatus("Open your device Settings → Apps → TaskBuddy Partner → Notifications.","ok");}catch{setStatus("Open Android Settings → Apps → TaskBuddy Partner → Notifications.","ok");}
 });
 
-async function syncPartnerNow(){
+let partnerLastSyncSignature="",partnerLastFallbackAt=0;
+async function syncPartnerNow(event=null){
  if(partnerSyncBusy||!navigator.onLine)return;
  partnerSyncBusy=true;
  try{
   const {data:{session}}=await supabase.auth.getSession(),user=session?.user;
   if(!user||!isTaskBuddyAppRole(user,"partner"))return;
+  // One-second heartbeat; query the server only every 5 seconds when Realtime is unavailable.
+  if(!event){const now=Date.now();if(now-partnerLastFallbackAt<5000)return;partnerLastFallbackAt=now;}
+  const flags=await loadPartnerFeatureFlags();
+  if(!flags.partner_app){$("partner-workspace").hidden=true;$("personalKycCard").hidden=true;$("essentialSkillsSection").classList.add("hidden");$("partner-profile-card").hidden=true;$("homeNotice").textContent="Partner services are temporarily unavailable. Contact TaskBuddy support for updates.";return;}
+  $("personalKycCard").hidden=false;
+  $("partner-workspace").hidden=false;
+  const [{data:profile,error:profileError},{count:bookingCount,error:bookingError},{data:latestBooking,error:latestBookingError}]=await Promise.all([
+   supabase.from("partner_profiles").select("display_name,onboarding_status,availability_status,city,state,vehicle_type,pet_care_opt_in,updated_at").eq("user_id",user.id).maybeSingle(),
+   supabase.from("bookings").select("id",{count:"exact",head:true}).eq("partner_user_id",user.id),
+   supabase.from("bookings").select("updated_at").eq("partner_user_id",user.id).order("updated_at",{ascending:false}).limit(1).maybeSingle()
+  ]);
+  if(profileError)throw profileError;if(bookingError)throw bookingError;if(latestBookingError)throw latestBookingError;
+  const signature=[profile?.updated_at||"",bookingCount??0,latestBooking?.updated_at||""].join("|");
+  const firstSync=!partnerLastSyncSignature;
+  if(!event&&!firstSync&&signature===partnerLastSyncSignature)return;
   const active=document.activeElement;
   const partnerEditing=!!active&&/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)&&!!active.closest("#partner-workspace");
   if(partnerEditing){
@@ -1084,16 +1062,22 @@ async function syncPartnerNow(){
    partnerSyncBadge.dataset.sync="deferred";
    return;
   }
-  const flags=await loadPartnerFeatureFlags();
-  if(!flags.partner_app){$("partner-workspace").hidden=true;$("personalKycCard").hidden=true;$("essentialSkillsSection").classList.add("hidden");$("partner-profile-card").hidden=true;$("homeNotice").textContent="Partner services are temporarily unavailable. Contact TaskBuddy support for updates.";return;}
-  $("personalKycCard").hidden=false;
-  $("partner-workspace").hidden=false;
-  const [{data:profile,error:profileError},{count:bookingCount,error:bookingError}]=await Promise.all([
-   supabase.from("partner_profiles").select("display_name,onboarding_status,availability_status,city,state,vehicle_type,pet_care_opt_in,updated_at").eq("user_id",user.id).maybeSingle(),
-   supabase.from("bookings").select("id",{count:"exact",head:true}).eq("partner_user_id",user.id)
-  ]);
-  if(profileError)throw profileError;if(bookingError)throw bookingError;
-  if(profile){renderPartnerAccountDetails(user);loadPartnerLivePhotoStatus(user).catch(e=>{$("partner-live-photo-status").textContent=e.message||"Could not load live photo status.";});$("welcome").textContent="Welcome"+(profile.display_name?", "+profile.display_name:"")+"!";$("registrationStatus").textContent="Current status: "+profile.onboarding_status+". Availability: "+profile.availability_status+". Activation is completed after verification.";renderPartnerProfileEditor(profile,flags);}
+  const changedTable=event?.table||"";
+  if(profile&&(!event||firstSync||changedTable==="partner_profiles"||changedTable==="taskbuddy_feature_controls")){renderPartnerAccountDetails(user);loadPartnerLivePhotoStatus(user).catch(e=>{$("partner-live-photo-status").textContent=e.message||"Could not load live photo status.";});$("welcome").textContent="Welcome"+(profile.display_name?", "+profile.display_name:"")+"!";$("registrationStatus").textContent="Current status: "+profile.onboarding_status+". Availability: "+profile.availability_status+". Activation is completed after verification.";renderPartnerProfileEditor(profile,flags);}
+  if(event&&!firstSync){
+   if(changedTable==="bookings")await loadPartnerAssignedBookings();
+   else if(changedTable==="booking_partner_offers")await loadPartnerOffers();
+   else if(changedTable==="partner_profiles"){ /* profile fields patched above */ }
+   else if(["partner_kyc_review_cases","partner_kyc_submissions","partner_skill_documents","partner_basic_skill_declarations","partner_compliance_documents"].includes(changedTable))await loadPartnerOnboarding();
+   else if(changedTable==="taskbuddy_finance_ledger")await loadPartnerEarnings();
+   else if(["support_tickets","support_ticket_messages","app_feedback"].includes(changedTable))await loadPartnerSupportForms();
+   else if(["partner_service_areas","partner_service_categories"].includes(changedTable))await loadPartnerPreferences();
+   else if(changedTable==="taskbuddy_feature_controls")await Promise.all([loadPartnerOnboarding(),loadPartnerOffers(),loadPartnerAssignedBookings(),loadPartnerPreferences(),loadPartnerEarnings(),loadPartnerSupportForms()]);
+   else await Promise.all([loadPartnerOnboarding(),loadPartnerOffers(),loadPartnerAssignedBookings(),loadPartnerPreferences(),loadPartnerEarnings(),loadPartnerSupportForms()]);
+   partnerLastSyncSignature=signature;
+   partnerSyncBadge.textContent="Live sync connected · "+(bookingCount??0)+" assigned bookings · Updated "+new Date().toLocaleTimeString();
+   return;
+  }
   await loadPartnerOnboarding();
   $("partner-job-history-card").hidden=!flags.partner_app||!flags.partner_job_history;
   $("partner-preferences-card").hidden=!flags.partner_app||!flags.partner_preferences;
@@ -1101,6 +1085,7 @@ async function syncPartnerNow(){
   $("partner-earnings-card").hidden=!flags.partner_app||!flags.partner_earnings_view;
   $("partner-support-card").hidden=!flags.partner_app||(!flags.partner_support&&!flags.partner_feedback);
   await Promise.all([loadPartnerOffers(),loadPartnerAssignedBookings(),loadPartnerPreferences(),loadPartnerEarnings(),setPartnerAvailability(),loadPartnerSupportForms()]);
+  partnerLastSyncSignature=signature;
   partnerSyncBadge.textContent="Live sync connected · "+(bookingCount??0)+" assigned bookings · Updated "+new Date().toLocaleTimeString();
  }catch(error){partnerSyncBadge.textContent="Sync failed: "+(error.message||"Could not refresh Partner data")+". Showing last confirmed data.";}
  finally{partnerSyncBusy=false;}
@@ -1131,7 +1116,7 @@ supabase.auth.onAuthStateChange((_event,session)=>queueMicrotask(()=>startPartne
 window.addEventListener("focus",syncPartnerNow);
 window.addEventListener("online",syncPartnerNow);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncPartnerNow();});
-setInterval(syncPartnerNow,30000);
+setInterval(syncPartnerNow,1000);
 supabase.auth.getSession().then(({data})=>startPartnerLiveSync(data.session?.user||null));
  try { await window.taskbuddyConfirmAppReady?.("com.taskbuddy.partner"); } catch (error) { console.error("[TaskBuddy OTA] Startup readiness failed:", error); }
 

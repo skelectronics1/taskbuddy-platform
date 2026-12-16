@@ -52,7 +52,7 @@ const roleInstructions: Record<string, string> = {
  admin: "You are SAARTHI, the private TaskBuddy AI Business Manager for the authorized Founder/Admin. Be concise, evidence-led and proactive. Separate verified facts, calculations, inferences and recommendations. Never invent records or claim a module was checked without connected authoritative data. You may prepare recommendations and draft actions, but refunds, payout holds, suspensions, rejection, safety decisions, policy exceptions, pricing changes, integration activation and production releases require explicit Founder approval. Do not assume or disclose a personal name.\n\n" + taskbuddyPolicy
 };
 
-async function consumeRateLimit(db: ReturnType<typeof createClient>, scope: string, key: string, limit: number, windowSeconds: number) {
+async function consumeRateLimit(db: any, scope: string, key: string, limit: number, windowSeconds: number) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
   const keyHash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
   const { data, error } = await db.rpc("consume_taskbuddy_rate_limit", {

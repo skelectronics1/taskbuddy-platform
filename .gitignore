@@ -42,3 +42,7 @@ Thumbs.db
 **/*.jks
 **/*.keystore
 **/key.properties
+
+# Scanner run lock and local machine-readable reports
+.taskbuddy-scanner.lock
+.taskbuddy-reports/

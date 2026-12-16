@@ -19,6 +19,7 @@ const DEPARTMENTS: Record<string, string[]> = {
   finance: ["finance.read"],
   reports: ["reports.read"],
   technical_operations: ["diagnostics.read"],
+  scanner_operations: ["scanners.read", "scanners.control"],
   security_audit: ["security.read"],
 };
 const LOGIN_ID = /^[a-z0-9][a-z0-9._-]{3,31}$/;
@@ -224,6 +225,18 @@ Deno.serve(async (req: Request) => {
       if (profileError) throw profileError;
       if (!profile && !roles.includes(accountType) && primaryRole !== accountType) return response({ error: "Account does not belong to the selected directory." }, 404, c.headers);
 
+      const summary = {
+        user_id: userId,
+        email: role === "admin" ? target.email ?? null : (target.email ? String(target.email)[0] + "***@" + String(target.email).split("@").pop() : null),
+        phone: role === "admin" ? target.phone ?? null : (target.phone ? "******" + String(target.phone).slice(-4) : null),
+        created_at: target.created_at,
+        last_sign_in_at: target.last_sign_in_at ?? null,
+        email_confirmed_at: target.email_confirmed_at ?? null,
+        phone_confirmed_at: target.phone_confirmed_at ?? null,
+        roles: roles.length ? roles : (primaryRole ? [primaryRole] : []),
+        account_status: String(target.app_metadata?.taskbuddy_account_status ?? (target.banned_until && new Date(target.banned_until).getTime() > Date.now() ? "suspended" : "active")),
+      };
+
       if (role === "department_admin") {
         const supportAllowed = permissions.includes("support.read");
         if (accountType === "customer") {
@@ -256,17 +269,6 @@ Deno.serve(async (req: Request) => {
         admin.from("app_feedback").select("id,app_version,feature_area,feedback_type,details,status,created_at").eq("reporter_user_id", userId).order("created_at", { ascending: false }).limit(50),
       ]);
       for (const r of [bookingsRes, supportRes, feedbackRes]) if (r.error) throw r.error;
-      const summary = {
-        user_id: userId,
-        email: role === "admin" ? target.email ?? null : (target.email ? String(target.email)[0] + "***@" + String(target.email).split("@").pop() : null),
-        phone: role === "admin" ? target.phone ?? null : (target.phone ? "******" + String(target.phone).slice(-4) : null),
-        created_at: target.created_at,
-        last_sign_in_at: target.last_sign_in_at ?? null,
-        email_confirmed_at: target.email_confirmed_at ?? null,
-        phone_confirmed_at: target.phone_confirmed_at ?? null,
-        roles: roles.length ? roles : (primaryRole ? [primaryRole] : []),
-        account_status: String(target.app_metadata?.taskbuddy_account_status ?? (target.banned_until && new Date(target.banned_until).getTime() > Date.now() ? "suspended" : "active")),
-      };
       if (accountType === "customer") {
         const [addressesRes, paymentsRes] = await Promise.all([
           admin.from("customer_addresses").select("id,label,address_text,locality,city,state,postal_code,is_default,created_at").eq("customer_user_id", userId).order("created_at", { ascending: false }).limit(50),

@@ -5,7 +5,7 @@ const levels=new Set(["critical","high","medium","low"]);
 const headers={"Content-Type":"application/json","Cache-Control":"no-store"};
 function out(body:unknown,status=200){return new Response(JSON.stringify(body),{status,headers});}
 function equal(a:string,b:string){const x=new TextEncoder().encode(a),y=new TextEncoder().encode(b);if(x.length!==y.length)return false;let d=0;for(let i=0;i<x.length;i++)d|=x[i]^y[i];return d===0;}
-async function consumeRateLimit(db: ReturnType<typeof createClient>, scope: string, key: string, limit: number, windowSeconds: number) {
+async function consumeRateLimit(db: any, scope: string, key: string, limit: number, windowSeconds: number) {
  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(key));
  const keyHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
  const {data,error}=await db.rpc("consume_taskbuddy_rate_limit",{p_scope:scope,p_key_hash:keyHash,p_limit:limit,p_window_seconds:windowSeconds});

@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const allowedOrigins = new Set([
   "https://taskbuddy-customer.pages.dev",
+  "https://taskbuddy-partner.pages.dev",
   "https://taskbuddy-platform.pages.dev",
   "https://feature-saarthi-chat-ui-2026.taskbuddy-platform.pages.dev",
   "capacitor://localhost",
@@ -66,14 +67,15 @@ Deno.serve(async (req: Request) => {
     if (!providerKey) return json({ error: "OTP provider is not configured." }, 503, origin);
 
     const body = await req.json().catch(() => null);
-    if (!body || !["send", "verify", "verify_signup", "verify_password_change", "recover"].includes(body.action)) {
-      return json({ error: "Use action 'send' or 'verify'." }, 400, origin);
+    if (!body || !["send", "send_login", "verify", "verify_signup", "login", "recover"].includes(body.action)) {
+      return json({ error: "Unsupported OTP action. Use the approved signup or login OTP flow." }, 400, origin);
     }
 
     const phone = normalizePhone(body.phone);
     const appName = String(body.app ?? "");
-    const purpose = appName === "customer" ? "customer_signup"
-      : appName === "partner" ? "partner_signup" : "";
+    const loginFlow = body.action === "send_login" || body.action === "login" || (body.action === "recover" && body.flow === "login");
+    const purpose = appName === "customer" ? (loginFlow ? "customer_login" : "customer_signup")
+      : appName === "partner" ? (loginFlow ? "partner_login" : "partner_signup") : "";
     const requestId = String(body.request_id ?? "");
     if (!phone || !purpose ||
         !/^TB-(CUST|PART)-[a-zA-Z0-9-]{8,80}$/.test(requestId) ||
@@ -121,7 +123,7 @@ Deno.serve(async (req: Request) => {
       }, 200, origin);
     }
 
-    if (body.action === "send") {
+    if (body.action === "send" || body.action === "send_login") {
       // APITxT provides a no-DLT OTP route for eligible accounts.
       // Use an account template only when configured; otherwise omit it and
       // let APITxT apply its approved default no-DLT OTP route.
@@ -233,6 +235,52 @@ Deno.serve(async (req: Request) => {
       const { data: existingRows, error: lookupError } = await supabase.rpc("taskbuddy_lookup_auth_user_by_phone", { p_phone: phone });
       if (lookupError) return json({ error: "Account verification is temporarily unavailable." }, 503, origin);
       const existing = Array.isArray(existingRows) ? existingRows[0] : null;
+      if (body.action === "login") {
+        if (!existing) return json({ error: "No TaskBuddy account exists for this mobile number. Please sign up first." }, 404, origin);
+        const existingRole = String(existing.app_metadata?.taskbuddy_role ?? "");
+        const priorRoles = Array.isArray(existing.app_metadata?.taskbuddy_roles)
+          ? existing.app_metadata.taskbuddy_roles.filter((value: unknown): value is string => typeof value === "string")
+          : (existingRole ? [existingRole] : []);
+        if (existingRole !== appName && !priorRoles.includes(appName)) {
+          return json({ error: "This mobile number is not registered for the requested TaskBuddy app." }, 403, origin);
+        }
+        const { data: existingAuth, error: existingAuthError } = await supabase.auth.admin.getUserById(existing.user_id);
+        if (existingAuthError || !existingAuth.user || normalizePhone(existingAuth.user.phone) !== phone) {
+          return json({ error: "Your registered account could not be verified. Contact TaskBuddy support." }, 403, origin);
+        }
+        const profileTable = appName === "customer" ? "customer_profiles" : "partner_profiles";
+        const { data: profile, error: profileError } = await supabase.from(profileTable)
+          .select("user_id").eq("user_id", existing.user_id).maybeSingle();
+        if (profileError) return json({ error: "Your account profile could not be verified. Please retry." }, 503, origin);
+        if (!profile) return json({ error: "Your TaskBuddy profile is incomplete. Contact support to restore it." }, 409, origin);
+
+        const passwordBytes = new Uint8Array(24);
+        crypto.getRandomValues(passwordBytes);
+        const temporaryPassword = "TbOtp-" + [...passwordBytes].map((b) => b.toString(16).padStart(2, "0")).join("") + "!a9";
+        const { error: updateError } = await supabase.auth.admin.updateUserById(existing.user_id, {
+          password: temporaryPassword,
+          phone_confirm: true,
+          user_metadata: { ...(existingAuth.user.user_metadata || {}), taskbuddy_app: appName, taskbuddy_otp_request_id: requestId },
+        });
+        if (updateError) {
+          console.error("OTP login session preparation failed", updateError.message);
+          return json({ error: "Mobile verified, but secure sign-in could not finish. Please retry." }, 503, origin);
+        }
+        const loginClient = createClient(Deno.env.get("SUPABASE_URL")!, anonKey, {
+          auth: { persistSession: false, autoRefreshToken: false },
+        });
+        const { data: login, error: loginError } = await loginClient.auth.signInWithPassword({ phone, password: temporaryPassword });
+        if (loginError || !login.session || login.user?.id !== existing.user_id) {
+          console.error("OTP login session issue", loginError?.message ?? "session_missing");
+          return json({ error: "Mobile verified, but secure sign-in could not finish. Please retry." }, 503, origin);
+        }
+        return json({ success: true, verified: true, app: appName, session: {
+          access_token: login.session.access_token,
+          refresh_token: login.session.refresh_token,
+          expires_in: login.session.expires_in,
+          token_type: login.session.token_type,
+        } }, 200, origin);
+      }
       const role = appName;
       const passwordBytes = new Uint8Array(24);
       crypto.getRandomValues(passwordBytes);
@@ -271,7 +319,7 @@ Deno.serve(async (req: Request) => {
         });
         if (createUserError || !created.user) {
           console.error("OTP account creation failed", createUserError?.message ?? "unknown");
-          return json({ error: "This mobile number could not be registered. Sign in with your email and password or contact support." }, 409, origin);
+          return json({ error: "This mobile number could not be registered. Sign in using your registered mobile number and OTP, or contact support." }, 409, origin);
         }
         userId = created.user.id;
       }
