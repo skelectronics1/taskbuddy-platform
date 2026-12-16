@@ -72,7 +72,7 @@
 
 - All bank-related work prohibited.
 - Utility bill payment: removed from TaskBuddy scope by owner instruction on 2026-12-09. Do not implement or activate unless explicitly re-approved.
-- Pickup & Drop requires a bike/two-wheeler; a cycle alone is not eligible. Applicable two-wheeler RC verification is required. Home Shifting has no bike-ownership requirement.
+- Pickup & Drop initially accepts Cycle or Two-Wheeler; Three-/Four-Wheelers are excluded. Cycle does not require RC; Two-Wheeler requires verified RC. Home Shifting has no bike-ownership requirement.
 - Pet Care is Partner opt-in.
 - Customer supplies cleaning materials/tools/consumables.
 - Home shifting uses fixed/scope pricing, not universal hourly pricing.
