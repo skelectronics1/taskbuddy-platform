@@ -1662,7 +1662,7 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 
 
 ### Booking gate enforcement detail
-- Production `booking_requests=true` and `booking_control_settings.global_enabled=true`. Patna is active; Hospital Assistance is enabled for Patna. The database booking-control trigger checks global/area/service switches and daily limits, but does not require a verified/mapped Partner candidate before accepting a booking.
+- Production `booking_requests=true` and `booking_control_settings.global_enabled=true`. Patna is active; Hospital Assistance is enabled for Patna. Customer `loadCustomerCatalogData`, the booking INSERT RLS policy and the database booking-control trigger check active category/area, global/area/service switches and daily limits, but do not require a verified/mapped Partner candidate before accepting a booking.
 - Production currently has zero Partner profiles and zero Partner service-area/category mappings. Therefore the current production booking configuration is not aligned with the user's requirement to keep booking launch paused until adequate verified Partner coverage exists.
 - Staging `global_enabled=false`, has zero active service areas/categories and zero Partner mappings; it cannot execute a booking E2E without approved staging fixtures.
 - No live booking switch was changed.
