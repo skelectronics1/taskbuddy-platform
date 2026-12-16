@@ -94,3 +94,9 @@ ClamAV currently scans repository files and generated Android APKs in CI. It doe
 - Production and staging Edge Function inventories differ (24 listed vs 9 listed). Exact slug/version/source-hash/JWT/dependency reconciliation is required; counts alone do not establish which differences are intentional.
 - No production schema/function changes, migration replay, Auth setting changes, PR merge or deployment were performed during this read-only verification.
 - Linked gaps: GAP-058 (environment parity), GAP-059 (leaked-password protection), GAP-060 (cancelled APK/security workflows). Related traceability entries must remain Open until evidence-based acceptance criteria pass.
+
+
+### Gap-register validator correction — 16 December 2026
+- The first CI run after adding GAP-058 through GAP-060 correctly failed the register-integrity check because GAP-058 used a parenthetical variant of the required `Evidence/source:` field label.
+- Corrected the field label to the exact register schema on branch commit `9b44b6b3844e9a4ae037a1e6ef4ab3f529209328`. The register contains 60 unique sequential headings (GAP-001–GAP-060); a new CI run on the corrected head is required before marking the integrity gate passed.
+- Root cause: documentation-format deviation, not an application defect. No application source, database or deployment was changed.
