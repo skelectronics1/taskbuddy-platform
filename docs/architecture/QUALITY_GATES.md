@@ -125,3 +125,10 @@ ClamAV currently scans repository files and generated Android APKs in CI. It doe
 ## Branch APK to staging Edge Function compatibility — 16 December 2026
 - The Android branch workflow rewrites Customer, Partner and Founder/Admin app assets to staging project `ikiwbynlobyyquiwwymp` (see CONNECTION_MAP). Staging has eight function slugs; production has twenty. Seven core app-invoked functions are absent from staging: `taskbuddy-provision-app-role`, `taskbuddy-booking-start-v2`, `taskbuddy-booking-completion-v2`, `taskbuddy-booking-dispatch`, `founder-admin-auth`, `bootstrap-founder-admin` and `taskbuddy-scanner-control`. Two additional app-invoked functions absent from staging, `taskbuddy-cashfree-payments` and `taskbuddy-kyc-rc-verify`, are provider-gated and must remain OFF until separately approved. GAP-061 tracks this blocker.
 - This inventory does not prove function source parity, correct secrets/JWT configuration or runtime behavior. Do not deploy automatically. Review each source, dependencies, migration requirements and authorization before a staging-only deployment approved separately. Keep provider switches off and production untouched.
+
+
+### Latest code/QA workflow result — 16 December 2026
+- Last code/QA commit before the subsequent docs-only updates: `efcc162703c6ad9bd894f5b2248ce619658f39e5`. Extended Quality Gates, Public Table Privilege Hardening Validation and Booking OTP Validation completed SUCCESS.
+- Android APK workflow run `49813161302`: Customer, Partner and Founder APK jobs all CANCELLED; no current APK artifact was established.
+- Security workflow run `49813161351`: secret scan SUCCESS; npm dependency audit SUCCESS; CodeQL CANCELLED; Trivy vulnerability/misconfiguration + ClamAV malware scan CANCELLED. Overall workflow CANCELLED, not passed.
+- Later head `a2745ffe509f0db862fdc40929b536febc54c61b` contains docs-only changes, and Android workflow path filters do not trigger on docs-only changes. A new APK run is required after relevant code changes; no final device/E2E evidence exists.
