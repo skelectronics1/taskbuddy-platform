@@ -139,7 +139,7 @@ Recovered legacy records are recorded in that traceability file, including Rules
 
 **Unrecovered legacy ranges:** individual wording/status for Rules 1–40 (although previously reported as Final), 49–56, 58–98 (except limited fragments for 75–79), 100, 113–138, 141–142, 146–170, 175–194 and other unspecified numbers is not available in the recovered source records. Do not infer titles or wording.
 
-**Conflicts requiring source reconciliation:** Rule 46 (Final vs Pending), Rule 110 (Proposed vs Final), Rule 143 (Duplicate Booking Protection vs Training Language Switching), Rule 144 (Recurring Booking vs Training Chapter Restart). Rule 112 was rejected/paused and is not Final. Rule 201 is a confirmed Partner Recruitment clarification with exact wording still missing; Furniture Assembly/Installation is separately Future/Inactive. Rule 202 remains Proposed/Pending.
+**Conflicts requiring source reconciliation:** Rule 46 (Final vs Pending), Rule 110 (Proposed vs Final), Rule 143 (Duplicate Booking Protection vs Training Language Switching), Rule 144 (Recurring Booking vs Training Chapter Restart). Rule 112 was rejected/paused and is not Final. Rule 197 AI-first training content: AI-first direction is a user constraint, but the full revised wording lacks explicit approval provenance and remains Unreconciled. Rule 201 is a confirmed Partner Recruitment clarification with exact wording still missing; Furniture Assembly/Installation is separately Future/Inactive. Rule 202 remains Proposed/Pending.
 
 The historical register must preserve these conflicts and missing ranges. Do not renumber, merge duplicate topics or silently promote status.
 
