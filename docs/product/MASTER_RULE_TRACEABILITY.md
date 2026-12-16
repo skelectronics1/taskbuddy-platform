@@ -1653,3 +1653,11 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 - The exact historical Rule ID mapping remains part of the wider Rules 1–201 reconciliation gap. Rule 202 remains Proposed/Pending.
 
 
+## Booking data and service workflow readiness — 16 December 2026
+- Production: 1 active service area (Patna), 8 active service categories, 1 enabled area control, 2 area-service control rows, but 0 Partner profiles and 0 Partner service-area/category mappings.
+- Staging (the branch APK target): 0 service areas, 0 active service categories, 0 enabled area controls, 0 Partner profiles and 0 Partner service-area/category mappings. All eight service categories are Draft.
+- All eight production service categories have `workflow_version=1` and empty `workflow_config={}`; all eight staging categories are Draft with empty workflow configuration. The service workflow architecture is a foundation only, not a completed set of service-specific booking forms or Partner instructions.
+- Therefore, staging cannot run a real booking E2E without approved test catalog/area/Partner fixtures. Production has no Partner candidates to match; keep real booking launch paused until verified Partner coverage and service/area mapping are established.
+- The absence of points/rewards/referral/membership/leaderboard/rating/review/training/quiz/certificate/safety/emergency tables is confirmed in both inspected public schemas. Their detailed clause-level findings remain in the corresponding MB-REWARD, MB-PARTNER, MB-OTP and MB-TRAINING audit sections.
+
+
