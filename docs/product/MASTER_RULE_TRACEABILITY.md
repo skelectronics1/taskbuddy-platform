@@ -1726,3 +1726,9 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 - The actual remaining blockers are mandatory KYC bypass when provider is OFF (GAP-019), missing training gate (GAP-020), and non-atomic Admin mutation/audit writes (GAP-022).
 
 
+### Supabase Auth and SECURITY DEFINER advisor review
+- Production Security Advisor reports leaked-password protection disabled; this remains a configuration gap pending Auth policy reconciliation.
+- Staging Security Advisor reports seven authenticated-executable SECURITY DEFINER RPCs for wallet/cash operations. Static review found internal role/permission/ownership checks in each function; the advisor warning alone does not establish an exploit. Keep negative role/ownership tests and audit verification required.
+- RLS-enabled/no-policy tables are service-role/internal tables in the inspected set; no direct anon/authenticated/PUBLIC table grants were found for those tables. Preserve this least-privilege boundary.
+
+
