@@ -608,3 +608,16 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Acceptance tests:** Department Admin with `partners.read` cannot activate/suspend via UI or direct REST/RPC; Founder can perform the action only after mandatory KYC/training gates; all actions record actor/reason/before/after audit data.
 - **Dependencies:** Role metadata contract, RLS regression tests, KYC/training gates and atomic audit implementation.
 - **Status:** Resolved — re-audit disproved the suspected Department Admin approval bypass; no live policy change was made.
+
+
+### GAP-051 — Production Supabase Auth leaked-password protection is disabled
+- **Type:** Authentication security configuration
+- **Severity:** Medium
+- **Affected module:** Customer/Partner password authentication and Founder/Admin account security
+- **Evidence/source:** Production Supabase Security Advisor on 16 December 2026 reports `auth_leaked_password_protection` as WARN: leaked-password protection is disabled. The inspected staging Security Advisor did not report this warning. The production app/Auth contract still includes password-based account creation, while branch Customer/Partner Auth mode remains Unreconciled.
+- **Observed impact:** If password authentication is used, compromised passwords are not checked against the provider's breached-password dataset. This weakens account protection even if minimum length/complexity checks exist.
+- **Required correction:** After the Customer/Partner authentication policy is reconciled, enable Supabase leaked-password protection in production and confirm the corresponding staging setting. Preserve the approved minimum password rules and test the existing OTP/session flows; do not change login mode as part of this setting change.
+- **Acceptance tests:** Known compromised password is rejected; strong non-compromised password is accepted; password reset/update path works; OTP login and email verification remain unaffected; no password is logged or exposed.
+- **Dependencies:** Auth policy reconciliation, Supabase Auth configuration access and password-reset regression tests.
+- **Status:** Open — production advisor confirms the setting is disabled; no Auth configuration change was made.
+
