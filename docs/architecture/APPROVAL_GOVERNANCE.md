@@ -51,3 +51,13 @@ This branch adds the policy contract and proposal requirements as a governance f
 
 ## Deployment boundary
 Branch-only. No PR merge, production deployment, live database changes, policy changes, financial actions or production configuration changes are authorized by this work.
+
+
+## Verified role-enforcement snapshot — 16 December 2026
+
+- Partner Operations action buttons for activation/suspension are shown only to `currentAdminRole === "admin"` (Founder/Super Admin). Department Admin metadata is `taskbuddy_role="department_admin"`; the module map grants `partners.read` only, and the Partner profile RLS policy checks `taskbuddy_app_role() = 'admin'`. Re-audit found no Department Admin bypass; the earlier suspected bypass is closed in GAP-050.
+- Sensitive cash/wallet RPCs exposed to authenticated users have internal role/permission/ownership checks. Department Admin department mappings currently grant read permissions only; the sensitive `cash_management_manage` and `customer_wallet_manage` permissions are not assigned to those departments. Security Advisor warnings on SECURITY DEFINER RPCs are not, by themselves, proof of an exploit; preserve negative role/ownership tests.
+- Founder-only Partner action gating does not cure the separate mandatory KYC/training gaps: KYC provider remains OFF and job acceptance is not blocked by completed training (GAP-019/GAP-020).
+- Partner DOB immutability and booking participant column allowlists still require database-level hardening (GAP-046/GAP-047). Founder actions must also retain atomic before/after audit logging (GAP-022).
+
+
