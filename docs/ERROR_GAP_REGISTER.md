@@ -639,7 +639,7 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Type:** Service-specific eligibility / pricing workflow gap
 - **Severity:** High
 - **Affected module:** Driving service booking, Customer vehicle details, Partner driving licence verification and quote/pricing
-- **Evidence/source:** `docs/product/RULE_REGISTER.md` Rule 195 is Final: Customer supplies the vehicle; Partner supplies driving; approved pricing includes hourly, half-day, full-day and approved extended-hour pricing. Current service workflow configs are empty; the audited Customer booking form has no structured Customer-owned vehicle details or time-block selection. Dispatch checks for a verified Partner driving licence for the driving slug, but does not bind the job to a Customer-owned vehicle or match the licence class to the selected vehicle.
+- **Evidence/source:** `docs/product/RULE_REGISTER.md` Rule 195 is Final: Customer supplies the vehicle; Partner supplies driving; approved pricing includes hourly, half-day, full-day and approved extended-hour pricing. Current service workflow configs are empty; the audited Customer booking form has no structured Customer-owned vehicle details or time-block selection. Neither production nor staging service catalog contains a `driving` category slug, so the dispatch branch that checks a verified Partner driving licence is not reachable through the current catalog. It also does not bind the job to a Customer-owned vehicle or match licence class to vehicle class.
 - **Observed impact:** Driving work cannot be safely scoped or priced from the Customer booking form, and Partner licence eligibility is not matched to the Customer vehicle class.
 - **Required correction:** Add a Driving-specific booking form for Customer-owned vehicle details and approved time blocks; validate Partner licence class against the selected vehicle; do not treat a Partner-owned vehicle as required or substitute it for the Customer's vehicle.
 - **Acceptance tests:** Customer must confirm own vehicle and select approved time block; Partner without matching verified licence is excluded; no vehicle ownership requirement is imposed on Partner; pricing/extended-hour changes require Customer approval; receipt and Partner net payout reconcile.
@@ -656,4 +656,16 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Acceptance tests:** Bank-related Government Office request rejected/rerouted; legal-advice request rejected while basic form assistance remains available; medical treatment requests rejected while non-medical assistance remains available; Cleaning assigns TaskBuddy worker and displays Customer-supplied materials/tools; direct REST/RPC cannot bypass scope checks.
 - **Dependencies:** Service workflow configs, catalog copy, server-side validators, Admin review and role-negative tests.
 - **Status:** Open — operating boundaries are approved, but service-specific forms and backend scope enforcement are absent.
+
+
+### GAP-055 — Pet Care opt-in guard is disconnected from the active service catalog
+- **Type:** Service eligibility / Partner opt-in gap
+- **Severity:** Medium
+- **Affected module:** Pet Care catalog, Partner profile opt-in and booking dispatch
+- **Evidence/source:** `partner_profiles.pet_care_opt_in` exists and dispatch source contains a `pet-care` eligibility check. However, neither production nor staging `service_categories` contains a `pet-care` slug, and all eight current service categories have `requires_partner_opt_in=false`. The Pet Care-specific dispatch check is therefore not reachable through the current catalog.
+- **Observed impact:** The approved opt-in-only Pet Care service is not available as a distinct configured service; if later mapped under a generic category without a workflow flag, non-opted-in Partners could be considered.
+- **Required correction:** Add the approved Pet Care service/subservice configuration and connect it to `requires_partner_opt_in` plus server-side Partner eligibility. Keep the service unavailable if no eligible opted-in Partner exists. Do not expose it as a general Home Services job.
+- **Acceptance tests:** Only opted-in Partners receive Pet Care offers; non-opted-in Partner direct acceptance fails; opt-in changes are audited; no eligible opted-in Partner means no assignment; Pet Care-specific safety/workflow fields are enforced.
+- **Dependencies:** Service catalog/subcategory model, Partner profile opt-in, service workflow config and matching E2E.
+- **Status:** Open — Partner opt-in field and dispatch condition exist, but the active catalog has no Pet Care service slug or opt-in flag.
 
