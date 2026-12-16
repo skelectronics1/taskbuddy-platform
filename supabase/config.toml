@@ -1,4 +1,4 @@
-project_id = "pmfsdxdtaeoahibvcqnx"
+project_id = "ikiwbynlobyyquiwwymp"
 
 [functions.before-user-created-hook]
 verify_jwt = false
