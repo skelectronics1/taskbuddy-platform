@@ -1682,3 +1682,10 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 - Production/staging schema reconciliation and UI round-trip tests remain pending.
 
 
+### Partner KYC profile synchronization
+- Both environments store verified name, date of birth and address in `partner_identity_verifications`; manual KYC submissions store legal name, DOB and residential address.
+- `partner_profiles` does not contain a legal-name or address source-of-truth field. The production KYC Edge Function records identity verification but does not synchronize those values into the Partner profile.
+- Partner UI currently shows identity status/masked identifiers only; it does not auto-fill and lock verified legal name/DOB/address. Partner profile editor exposes display name/city/state separately.
+- Mandatory KYC activation and profile synchronization are both incomplete. Do not treat an identity verification row as proof that the Partner profile has been correctly populated.
+
+
