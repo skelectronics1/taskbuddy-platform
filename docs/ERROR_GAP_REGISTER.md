@@ -106,10 +106,10 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 
 ### GAP-008 — Payment catalog grants and effective RLS policy need a human security review
 - **Type:** Security finding
-- **Severity:** High (investigation); potential Critical if an effective unauthorized access path is confirmed
+- **Severity:** High
 - **Affected module:** `public.bookings`, `public.taskbuddy_payment_orders`, finance ledger and founder approvals
 - **Evidence/source:** Read-only CI job `49341822002` (job `151838918244`) successfully connected to the live database and reported WARNING grants for `public.bookings` and `public.taskbuddy_payment_orders`; RLS was enabled on both. It printed policy metadata: bookings SELECT is limited to the matching customer, assigned Partner with feature gates, Admin or `bookings.read` permission; booking INSERT checks customer ownership, no assigned Partner, requested/pending state and initial zeroed quote values; payment-order SELECT permits the matching `customer_user_id` or app-role Admin; finance-ledger SELECT is Admin-only. The scanner was refined to report grants as warnings rather than declaring a leak. The scan read catalog metadata only and explicitly read no payment rows, customer identities, credentials or provider payloads.
-- **Observed impact:** A grant may be constrained by RLS, but correctness depends on policy roles, commands, `USING`, `WITH CHECK`, ownership, views/functions and actual API access paths. A passing scanner job does not prove policy semantics safe.
+- **Observed impact:** Investigation severity is High; raise to Critical only if an effective unauthorized access path is confirmed. A grant may be constrained by RLS, but correctness depends on policy roles, commands, `USING`, `WITH CHECK`, ownership, views/functions and actual API access paths. A passing scanner job does not prove policy semantics safe.
 - **Required correction:** Review effective policies and grants with security evidence; verify customer/partner/admin access matrix; test cross-user reads/writes using non-owner roles. Propose least-privilege changes only if evidence confirms exposure.
 - **Acceptance tests:** Customer A cannot read/update Customer B's booking/payment rows; Partner can access only assigned/authorized records; anonymous cannot read protected data; admin access limited by approved role; server-only finance writes remain server-only.
 - **Dependencies:** Dedicated test identities and isolated database test fixture. Any live grant/RLS change requires separate explicit approval.
@@ -172,10 +172,10 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 
 ### GAP-014 — Edge Function JWT configuration is not explicit for three functions
 - **Type:** Security configuration warning
-- **Severity:** High (review); not a confirmed authentication bypass
+- **Severity:** High
 - **Affected module:** Payment webhook, payment API and Partner RC/KYC verification Edge Functions
 - **Evidence/source:** Master Scanner workflow job `151842813728` reported `PAYMENT_FUNCTION_CONFIG_MISSING` for the payment function configuration and `EDGE_FUNCTION_CONFIG_UNDECLARED` for `taskbuddy-cashfree-payments` and `taskbuddy-kyc-rc-verify`. Static checks cannot establish the deployed `verify_jwt` value or intended caller authentication.
-- **Observed impact:** Missing explicit configuration makes the intended JWT boundary ambiguous to maintainers and may conceal a mismatch between browser-authenticated endpoints and provider webhooks.
+- **Observed impact:** This is a configuration-review warning, not a confirmed authentication bypass. Missing explicit configuration makes the intended JWT boundary ambiguous to maintainers and may conceal a mismatch between browser-authenticated endpoints and provider webhooks.
 - **Required correction:** Inspect each function's code, callers, webhook design and deployed Supabase function settings. Explicitly declare `verify_jwt` per function based on caller type: user-JWT endpoints must verify the user and enforce role/ownership server-side; external webhooks must authenticate with provider signature and replay/idempotency controls. Do not blindly set all functions to the same value.
 - **Acceptance tests:** User endpoint rejects missing/invalid JWT and unauthorized role; webhook rejects invalid signature/replay and validates amount/order binding; deployed settings match repository config; Deno type checks pass.
 - **Dependencies:** Supabase function config and deployment inspection, provider sandbox webhook fixtures. Any live function config change requires separate approval.
