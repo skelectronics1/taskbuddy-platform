@@ -84,3 +84,13 @@ ClamAV currently scans repository files and generated Android APKs in CI. It doe
 - Do not equate green CI with production readiness. Required next gates: Auth reconciliation, server-side booking column allowlist, Partner KYC/training enforcement, staging parity/fixtures, service workflow configs, booking coverage guard, device E2E and private Admin website verification.
 
 
+
+
+## Fresh verification snapshot — 16 December 2026 (PR #26 code/QA head `dadeba7569c79b903e4eefd37952e58ba8c941ef`)
+
+- GitHub Actions for this commit: **SUCCESS** — TaskBuddy Extended Quality Gates; **SUCCESS** — Public Table Privilege Hardening Validation; **SUCCESS** — Booking OTP Validation. **CANCELLED** — TaskBuddy Android APKs (Customer/Partner/Founder); **CANCELLED** — Security Checks. Do not describe the cancelled workflows as passed. This snapshot is tied to the stated commit; any later branch commit requires a fresh run check.
+- Read-only Supabase inventory: production has 49 public tables; staging has 70. The 21 additional staging tables cover account deletion, payment webhooks, finance documents/transactions/journals/refunds/payouts/settlements/alerts, payment QR, cash collections/limits/refills, customer wallet and booking live-location. The compared inventories returned no production-only public tables. This is a drift finding, not authorization to replay migrations.
+- Production Security Advisor: 8 RLS-enabled tables have no policies; catalog inspection found no direct anon/authenticated/PUBLIC grants on those eight, so verify service-role-only access paths before classifying as exposed. Leaked-password protection is disabled (WARN). Performance Advisor reports 26 unindexed foreign keys, 31 unused indexes and 15 multiple-permissive-policy groups. Do not bulk-add/drop indexes or merge policies without workload/policy review.
+- Production and staging Edge Function inventories differ (24 listed vs 9 listed). Exact slug/version/source-hash/JWT/dependency reconciliation is required; counts alone do not establish which differences are intentional.
+- No production schema/function changes, migration replay, Auth setting changes, PR merge or deployment were performed during this read-only verification.
+- Linked gaps: GAP-058 (environment parity), GAP-059 (leaked-password protection), GAP-060 (cancelled APK/security workflows). Related traceability entries must remain Open until evidence-based acceptance criteria pass.
