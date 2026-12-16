@@ -71,3 +71,16 @@ ClamAV currently scans repository files and generated Android APKs in CI. It doe
 - Payment safety coverage still requires sandbox E2E tests for success, failure, pending, duplicate webhook, invalid signature, amount mismatch, repeated verification, customer/booking ownership, partial advance, full upfront Gift booking, post-completion balance, refunds and payout/ledger reconciliation. No production gateway activation is implied.
 - No scan may treat a successful HTTP response alone as proof that a payment settled. The trusted state must be reconciled against the provider and TaskBuddy's own order/booking ledger using idempotent server-side logic.
 - Uploaded-file malware quarantine/scanning, live provider settlement testing and full cross-role payment E2E remain separate implementation/verification items. Mark unavailable or not implemented rather than reporting clean.
+
+
+## Verified delivery gate snapshot — 16 December 2026
+
+- PR #26 remains OPEN/UNMERGED. Latest documentation head `c58b1a7` has no associated workflow run; the following CI results belong to preceding code/QA head `d97bb8b`.
+- Passed: Extended Quality Gates (live DB catalog scan, Deno Edge Function checks, imports/assets/feature map/migrations); Booking OTP type-check; PostgreSQL 17 public-table privilege regression on disposable test DB; Security checks (Trivy, ClamAV, secret scan, CodeQL, npm audit).
+- Android APK workflow for `d97bb8b` was cancelled. No current APK build or device E2E pass is established.
+- Local Meta-Scanner Run All previously reported 6 local scanners passed, 5 external and 5 unavailable. A local structural validation of the current Gap Register passed with 51 unique headings and all required fields/status/severity values; the latest docs-only head has not had a new CI scanner run.
+- The live database catalog scan reports 8 RLS-enabled public tables with no policies (no direct anon/authenticated/PUBLIC grants were found on those tables) and warnings for direct grants on `bookings` and `taskbuddy_payment_orders`; RLS/trigger behavior must be tested, not inferred from grants alone.
+- Production booking is enabled with zero Partner profiles/mappings; staging has no active booking catalog or Partner fixtures. This is a release blocker independent of CI.
+- Do not equate green CI with production readiness. Required next gates: Auth reconciliation, server-side booking column allowlist, Partner KYC/training enforcement, staging parity/fixtures, service workflow configs, booking coverage guard, device E2E and private Admin website verification.
+
+
