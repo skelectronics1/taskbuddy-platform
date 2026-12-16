@@ -1777,3 +1777,9 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 - Active-booking location sharing is a confirmed feature requirement, but the Rule 198 historical ID mapping remains Unreconciled. Do not enable tracking until consent, privacy, expiry/auto-stop and SOS routing are complete.
 
 
+### Payment gateway activation and provider status
+- `payment_gateway`, `razorpay_payments`, `customer_wallet_topups` and `partner_cash_refills` switches are OFF in both production and staging.
+- `taskbuddy-razorpay-payments` v16 exists only in staging, is hard-coded to test mode there and checks the Razorpay feature switch before payment actions. No production Razorpay function was found.
+- The user has not approved live Razorpay activation; PhonePe is the later preferred option and Cashfree was only under evaluation. No live payment gateway or paid activation is established. Keep all payment switches OFF until explicit provider and launch approval.
+
+
