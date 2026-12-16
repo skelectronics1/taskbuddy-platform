@@ -257,3 +257,6 @@ This register tracks implementation state against approved rules; a passing sour
 - Made server `stop` idempotent; location points are cleared. Pending cancellation remains supported.
 - Added `scripts/test-booking-live-location.mjs` with three regression cases; Staging workflow now runs it after Doctor. Latest CI result is pending.
 - Staging Edge Function v2 ACTIVE with JWT verification; source read-back matches branch. Production remains untouched.
+
+
+Latest verification detail (16 December 2026): Security run 49702056527 completed SUCCESS for CodeQL, Secret Scan and npm audit; Doctor reported 0 failures and 2 environment warnings; mutual-consent Node tests reported 4 passed/0 failed. In Staging run 49702056516, Customer job completed SUCCESS including Doctor, all four tests and APK build; Partner job remains in progress. Do not mark WR-003 DONE until Partner build and physical-device/two-account acceptance pass.
