@@ -45,6 +45,9 @@ jobs:
     if: github.ref != 'refs/heads/staging/customer-apk-isolation'
     name: Build ${{ matrix.app }} debug APK
     runs-on: ubuntu-latest
+    env:
+      TASKBUDDY_STAGING_BUILD: '1'
+      STAGING_SUPABASE_URL: https://ikiwbynlobyyquiwwymp.supabase.co
     strategy:
       fail-fast: false
       max-parallel: 1

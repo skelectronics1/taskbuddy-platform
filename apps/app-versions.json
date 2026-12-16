@@ -3,7 +3,7 @@
   "releaseChannel": "testing",
   "backend": {
     "provider": "Supabase",
-    "projectRef": "pmfsdxdtaeoahibvcqnx"
+    "projectRef": "ikiwbynlobyyquiwwymp"
   },
   "apps": {
     "customer": {

@@ -11,7 +11,8 @@ const allowedOrigins = new Set([
 
 function isAllowedOrigin(origin: string) {
   return allowedOrigins.has(origin) ||
-    /^https:\/\/[a-z0-9-]+\.taskbuddy-platform\.pages\.dev$/.test(origin);
+    /^https:\/\/[a-z0-9-]+\.taskbuddy-platform\.pages\.dev$/.test(origin) ||
+    /^https:\/\/[a-z0-9-]+\.taskbuddy-founder-private\.pages\.dev$/.test(origin);
 }
 
 function corsHeaders(origin: string | null) {

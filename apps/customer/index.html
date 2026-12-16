@@ -19,9 +19,9 @@ window.taskbuddyConfirmAppReady = async function (appId) {
     ]);
     const deviceId = typeof deviceResult === "string" ? deviceResult : deviceResult?.deviceId;
     if (deviceId) {
-      fetch("https://pmfsdxdtaeoahibvcqnx.supabase.co/functions/v1/taskbuddy-ota-update", {
+      fetch("https://ikiwbynlobyyquiwwymp.supabase.co/functions/v1/taskbuddy-ota-update", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "apikey": "sb_publishable_J_99tH-XeedRtichVqQ_hTsi8OgG" },
+        headers: { "Content-Type": "application/json", "apikey": "sb_publishable_X3jmaH64T43AjZmdA2e5Hg_GJ6tFJWJ" },
         body: JSON.stringify({
           action: "app_ready",
           app_id: appId,
@@ -185,6 +185,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         <label for="first">First name</label><input id="first" autocomplete="given-name" maxlength="80" required>
         <label for="last">Last name</label><input id="last" autocomplete="family-name" maxlength="80" required>
         <label for="dob">Date of birth</label><input id="dob" type="date" autocomplete="bday" required>
+        <label for="gender">Gender</label><select id="gender" required><option value="">Select gender</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option><option value="prefer_not_to_say">Prefer not to say</option></select>
         <label for="signupEmail">Email address</label><input id="signupEmail" type="email" autocomplete="email" maxlength="254" required>
         <label for="signupPassword">Create password</label><input id="signupPassword" type="password" autocomplete="new-password" minlength="12" required>
         <label for="signupPasswordConfirm">Confirm password</label><input id="signupPasswordConfirm" type="password" autocomplete="new-password" minlength="12" required>
@@ -310,8 +311,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     import { createOtpRequestId, createPhoneOtpClient } from "./modules/auth/otp-client.js";
     import { getCustomerBookingStartOtp } from "./modules/booking/booking-start-otp.js";
 
-    const SUPABASE_URL = "https://pmfsdxdtaeoahibvcqnx.supabase.co";
-    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG";
+    const SUPABASE_URL = "https://ikiwbynlobyyquiwwymp.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_X3jmaH64T43AjZmdA2e5Hg_GJ6tFJWJ";
     const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
       auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
     });
@@ -420,13 +421,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       return !Number.isNaN(d.getTime()) && d < new Date(new Date().toDateString());
     }
     function savePendingProfile() {
-      const p = { first_name:$("first").value.trim(), last_name:$("last").value.trim(), date_of_birth:$("dob").value };
+      const p = { first_name:$("first").value.trim(), last_name:$("last").value.trim(), date_of_birth:$("dob").value, gender:$("gender").value };
       localStorage.setItem("taskbuddy_pending_customer_profile", JSON.stringify(p));
     }
     function restorePendingProfile() {
       try {
         const p = JSON.parse(localStorage.getItem("taskbuddy_pending_customer_profile") || "null");
-        if(p){ $("first").value=p.first_name||""; $("last").value=p.last_name||""; $("dob").value=p.date_of_birth||""; return p; }
+        if(p){ $("first").value=p.first_name||""; $("last").value=p.last_name||""; $("dob").value=p.date_of_birth||""; $("gender").value=p.gender||""; return p; }
       } catch {}
       return null;
     }
@@ -552,19 +553,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         async function refreshCustomerLocationControl(){
       const button=$("useCurrentLocation");
       if(!button)return;
-      try{
-        const {data,error}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","maps_provider").maybeSingle();
-        const enabled=!error&&data?.enabled===true;
-        button.classList.toggle("hidden",!enabled);
-        if(!enabled)$("mapStatus").textContent="Enter your complete service address.";
-      }catch(_){
-        button.classList.add("hidden");
-        $("mapStatus").textContent="Enter your complete service address.";
-      }
+      const available=!!window.Capacitor?.isNativePlatform?.()||!!navigator.geolocation;
+      button.classList.toggle("hidden",!available);
+      if(!available)$("mapStatus").textContent="Current location is not supported here. Enter your complete service address.";
     }
     $("useCurrentLocation").addEventListener("click",async()=>{
-      const {data:mapControl,error:mapError}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","maps_provider").maybeSingle();
-      if(mapError||mapControl?.enabled!==true){$("mapStatus").textContent="Location services are currently unavailable. Enter your address manually.";return;}
       $("mapStatus").textContent="Requesting your current location…";
       try{
         if(window.Capacitor?.isNativePlatform?.()){
@@ -889,7 +882,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       const { data: { user }, error: userError } = await supabase.auth.getUser();
       if (userError) throw userError;
       if (!hasTaskBuddyRole(user, "customer")) throw new Error("This account is not registered for TaskBuddy Customer.");
-      if (!pending.first_name || !pending.last_name || !validDob(pending.date_of_birth)) {
+      if (!pending.first_name || !pending.last_name || !validDob(pending.date_of_birth) || !["male","female","other","prefer_not_to_say"].includes(pending.gender)) {
         show("profileForm");
         status("Complete your name and date of birth to finish signup.");
         return false;
@@ -897,7 +890,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       await ensureCustomerRole();
       const { error: saveError } = await supabase.from("customer_profiles").upsert({
         user_id: user.id, first_name: pending.first_name, last_name: pending.last_name,
-        date_of_birth: pending.date_of_birth
+        date_of_birth: pending.date_of_birth, gender: pending.gender
       }, { onConflict: "user_id" });
       if (saveError) throw saveError;
       localStorage.removeItem("taskbuddy_pending_customer_profile");
@@ -918,12 +911,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       const email=$("signupEmail").value.trim().toLowerCase(), password=$("signupPassword").value, confirm=$("signupPasswordConfirm").value;
       const phone=sessionStorage.getItem("taskbuddy_signup_phone"), requestId=sessionStorage.getItem("taskbuddy_customer_otp_request_id"), challengeId=sessionStorage.getItem("taskbuddy_customer_otp_challenge_id");
       if(sessionStorage.getItem("taskbuddy_customer_otp_verified")!=="yes"||!phone||!requestId||!challengeId)return status("Verify your mobile number first. Request and verify a fresh OTP.");
-      if(!$("first").value.trim()||!$("last").value.trim()||!validDob($("dob").value))return status("Enter your first name, last name and a valid date of birth.");
+      if(!$("first").value.trim()||!$("last").value.trim()||!validDob($("dob").value)||!["male","female","other","prefer_not_to_say"].includes($("gender").value))return status("Enter your first name, last name, date of birth and gender.");
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return status("Enter a valid email address.");
       if(password.length<12||password!==confirm)return status("Use a password of at least 12 characters and confirm it correctly.");
       const button=$("createCustomerAccount");busy(button,true);
       try{
-        const {data,error}=await supabase.functions.invoke("taskbuddy-create-app-account",{body:{app:"customer",phone,request_id:requestId,challenge_id:challengeId,email,password,first_name:$("first").value.trim(),last_name:$("last").value.trim(),date_of_birth:$("dob").value}});
+        const {data,error}=await supabase.functions.invoke("taskbuddy-create-app-account",{body:{app:"customer",phone,request_id:requestId,challenge_id:challengeId,email,password,first_name:$("first").value.trim(),last_name:$("last").value.trim(),date_of_birth:$("dob").value,gender:$("gender").value}});
         if(error){let message=error.message||"Account could not be created.";try{const payload=await error.context?.json();if(payload?.error)message=payload.error;}catch{}throw new Error(message);}
         if(!data?.success||!data.session?.access_token||!data.session?.refresh_token)throw new Error(data?.error||"Account creation could not be completed.");
         const {data:sessionData,error:sessionError}=await supabase.auth.setSession({access_token:data.session.access_token,refresh_token:data.session.refresh_token});if(sessionError)throw sessionError;

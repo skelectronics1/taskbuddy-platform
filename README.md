@@ -2,56 +2,60 @@
 
 **Everyday help. Trusted local partners.**
 
-TaskBuddy is delivered as three distinct Android apps plus three corresponding web experiences:
+TaskBuddy is delivered as three distinct Android apps and one private Founder/Admin website:
 
-- Customer Android app + Customer website
-- Partner Android app + Partner website
-- Private Founder/Admin Android app + private Founder/Admin website
+- Customer Android app — no separate public Customer website
+- Partner Android app — no separate public Partner website
+- Private Founder/Admin Android app
+- Private Founder/Admin website — Founder and explicitly authorized Department Admin access only
 
 ## Architecture principles
 
-- One approved TaskBuddy Supabase backend: `pmfsdxdtaeoahibvcqnx`. Never connect MAHADEV/DRAGON, VALMO, or the previous Apper backend.
+- Supabase is the central backend. Production and Staging are separate projects and must never be mixed.
+- Production Supabase project: `pmfsdxdtaeoahibvcqnx`.
+- Staging Supabase project: `ikiwbynlobyyquiwwymp`.
 - Separate Customer, Partner, and Founder/Admin experiences, navigation, design, and role-scoped workflows.
-- Customer and Partner websites are public-facing; Founder/Admin website must remain private.
-- All web and Android clients use the same backend with server-side role authorization and Supabase Row Level Security.
-- Admin access requires server-validated roles, resource-level permissions, secure sessions, audit logging, least privilege, and Cloudflare Access in front of the private website.
-- Product rules remain the source of truth; Final, Pending, and Future statuses must not be conflated.
+- Customer and Partner `www/` directories are embedded app assets; they are not independent public website deployment targets.
+- The Founder/Admin website must remain private behind Cloudflare Access and server-side Supabase authorization.
+- All Android clients and the private Admin website use server-side role authorization and Supabase Row Level Security.
+- Admin access requires server-validated roles, resource-level permissions, secure sessions, audit logging, and least privilege.
+- Customer/Partner login baseline is Email + Password + Mobile OTP; Google sign-in is disabled.
+- Product rules remain the source of truth; Confirmed, Proposed, Pending, Implemented, Verified and Released statuses must not be conflated.
 - SAARTHI assists operations but cannot autonomously approve high-impact financial, safety, dispute, suspension, policy, or production-release decisions.
-- Secrets and service-role keys must never be committed to Git or exposed in browser code.
+- Secrets and service-role keys must never be committed to Git or exposed in browser/app code.
 
 ## Repository layout
 
-- `apps/customer` — Customer Android app and web assets in `www/`
-- `apps/partner` — Partner Android app and web assets in `www/`
-- `apps/founder` — private Founder/Admin Android app and web assets in `www/`
+- `apps/customer` — Customer Android app and embedded web assets in `www/`
+- `apps/partner` — Partner Android app and embedded web assets in `www/`
+- `apps/founder` — private Founder/Admin Android app and private Admin website assets in `www/`
 - `supabase/migrations` — database migrations
 - `supabase/functions` — Edge Functions
 - `supabase/tests` — database and policy tests
-- `docs` — product specification, architecture, security, and deployment plan
+- `docs` — product specification, architecture, security, governance and deployment records
 
-## Web hosting plan
+## Web delivery
 
-Use three separate Cloudflare Pages projects connected to this repository:
+Only the private Founder/Admin website is a standalone website deployment target. It must use a private Cloudflare Pages project with Cloudflare Access plus application-level Supabase authorization. Do not create or publish separate public Customer or Partner websites.
 
-| Site | Pages output directory | Access |
-|---|---|---|
-| Customer | `apps/customer/www` | Public |
-| Partner | `apps/partner/www` | Public |
-| Founder/Admin | `apps/founder/www` | Private; Cloudflare Access plus Supabase authorization |
+Customer and Partner `www/` bundles are packaged into their Android apps. Their presence in the repository does not establish public web parity or authorize public website deployment.
 
-These are static web roots already present in the repository; they are not proof that all app features have web parity. The existing `taskbuddy-platform` Cloudflare Worker is a separate service and is not automatically the deployment target for these Pages projects. See [Cloudflare web delivery plan](docs/deployment/CLOUDFLARE_WEB_DELIVERY.md).
+## Android application identities
 
-Temporary `pages.dev` hostnames can be used for early testing. An owned domain and Google OAuth domain verification are still required before a fully public, verified Google Sign-In launch.
+- Customer: `com.taskbuddy.customer`
+- Partner: `com.taskbuddy.partner`
+- Founder/Admin: `com.taskbuddy.admin`
+
+Staging builds must use isolated Staging application IDs, Staging Supabase URL and publishable key, Staging OTA channel, and non-production telemetry. Verify packaged artifacts contain no Production project URL, Production secret, Live gateway credential or Production OTA endpoint.
 
 ## Current implementation status
 
-- The three Android package identities are `com.taskbuddy.customer`, `com.taskbuddy.partner`, and `com.taskbuddy.admin`.
-- Each app has a Capacitor `www/` directory. Customer and Partner have signup/login web shells; Founder/Admin has a login shell and initial live-data modules. These are starting implementations, not a claim of complete app/web feature parity.
-- The latest observed GitHub Actions runs for Android APKs, OTA release, security checks, and source backup completed successfully. This does not by itself prove device testing, Play Store release, or Cloudflare website deployment.
-- Cloudflare Worker deployment was observed in a failed state with no enabled public URL. Three Pages projects have not yet been confirmed as created or deployed.
-- Google OAuth production branding/domain verification remains pending until an owned domain is available and verified.
-- Do not claim a release or deployment until build, authentication, role-isolation, RLS, workflow, and rollback checks pass.
+- Existing Staging APK artifacts have been built for Customer, Partner and Founder/Admin. Build/package verification is not physical-device runtime acceptance.
+- The Staging Supabase project is active. Its current deployed schema, migrations, Edge Functions and security/performance advisories are tracked in the Master Control Blueprint and Staging integration work register.
+- Some feature branches and PRs remain open or draft. An open PR, committed migration or active function is not proof that the full end-to-end workflow is complete.
+- Physical-device login, role-isolation, booking, KYC, notifications, SAARTHI, location, wallet/payment and recovery testing remain separate acceptance gates where not evidenced.
+- Do not claim a release or deployment until build, authentication, role-isolation, RLS, workflow, integration and rollback checks pass.
 
 ## Change and release governance
 
-All code, rule, database, Edge Function and app releases follow the [TaskBuddy Change Management & Release Management procedure](docs/governance/CHANGE_AND_RELEASE_MANAGEMENT.md). Staging verification is not Production approval; Production merge and deployment require separate explicit Founder approval.
+All code, rules, database, Edge Function and app releases follow the [TaskBuddy Change Management & Release Management procedure](docs/governance/CHANGE_AND_RELEASE_MANAGEMENT.md). Changes flow through Development and Staging first. Staging verification is not Production approval; Production merge and deployment require separate explicit Founder approval.
