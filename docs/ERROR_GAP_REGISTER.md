@@ -572,6 +572,30 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Dependencies:** KYC profile synchronization, column-grant migration, trigger hardening and negative REST tests.
 - **Status:** Open — UPDATE grant and missing DOB guard are verified by static inspection; no write test or live change was performed.
 
+
+
+### GAP-048 — Booking-scoped Customer–Partner Work Chat is absent
+- **Type:** Booking communication / service coordination gap
+- **Severity:** High
+- **Affected module:** Customer booking detail, Partner job detail, Founder/Admin oversight and support escalation
+- **Evidence/source:** Production and staging public-schema searches found no booking-scoped chat/message table. The Customer and Partner apps expose support-ticket messaging, but the audited booking/job screens contain no booking conversation UI or booking-message API. Support-ticket messages are a separate support workflow and do not provide a live booking work chat.
+- **Observed impact:** Customer and assigned Partner cannot communicate in a scoped in-app thread about arrival, access, scope clarification or work progress; the platform cannot reliably retain booking-related communications for Admin review.
+- **Required correction:** Implement a booking-scoped message thread for the Customer, currently assigned Partner and authorized Admin roles. Enforce participant access server-side, preserve history across reassignment, prevent unauthorized phone/contact disclosure, and route media through the approved quarantine lifecycle. Do not replace the separate Support Center.
+- **Acceptance tests:** Only booking participants and authorized Admin can read/write; previous Partner loses write access after reassignment but history remains auditable; messages are idempotent and timestamped; attachments remain quarantined until clean; completed/cancelled booking retention follows approved policy.
+- **Dependencies:** Booking state machine, notification dispatcher, file quarantine, role-based RLS and privacy/retention rules.
+- **Status:** Open — no booking-scoped chat schema, API or UI was found.
+
+### GAP-049 — Partner delay, cancellation, no-show and reassignment handling is incomplete
+- **Type:** Booking lifecycle / exception handling gap
+- **Severity:** High
+- **Affected module:** Partner job actions, Customer booking status, Admin dispatch/reassignment and cancellation/refund handling
+- **Evidence/source:** Partner app booking actions expose the normal assigned → en-route → in-progress → awaiting-customer-approval workflow only. No Partner-side delay, cancellation, no-show or exception action was found. Customer cancellation is a direct booking update restricted by the database trigger to requested/matching/assigned stages and a reason. The dispatch function currently sends offers to all eligible Partners simultaneously; no sequential reassignment workflow or dedicated no-show/delay state record was found.
+- **Observed impact:** Operational exceptions cannot be handled through a complete, role-specific and auditable lifecycle. Admin may need manual status edits, and reassignment after Partner cancellation/no-show is not a deterministic guarded workflow.
+- **Required correction:** Implement server-side exception transitions for Partner delay, cancellation, no-show evidence, Customer cancellation and Admin reassignment. Apply approved role/stage rules, reason codes, notification, audit, refund/fee handling and sequential next-Partner selection. Keep time windows, fees and thresholds Pending where not explicitly approved.
+- **Acceptance tests:** Invalid role/stage transitions fail; Partner cannot self-complete or cancel outside approved stages; no-show requires the approved evidence/review path; reassignment revokes old Partner actions and resets required OTP stages safely; refunds/fees are idempotent and audited; Customer sees accurate status.
+- **Dependencies:** Cancellation policy reconciliation, matching orchestrator, OTP lifecycle, finance/refund engine and booking-scoped chat.
+- **Status:** Open — normal workflow transitions exist, but Partner exception actions and deterministic reassignment are absent.
+
 ## Verified current positives (do not list as open errors)
 
 As of verified workflow run `49341822002` on commit `19841c0335989c0baa9944d9582d213000a2cb83` (earlier than the new Gap Register scanner commits):
