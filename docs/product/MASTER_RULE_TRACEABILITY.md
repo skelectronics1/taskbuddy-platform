@@ -1720,3 +1720,10 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 - Booking-scoped chat, Partner exception transitions, no-show evidence, deterministic reassignment and associated OTP/refund/audit behavior remain incomplete.
 
 
+### Founder approval enforcement for Partner activation/suspension
+- The Founder Approvals module exists, but Partner Operations currently writes `partner_profiles.onboarding_status` directly from the Admin client.
+- The database RLS policy allows any app role `admin` to manage Partner profiles; the activation trigger does not require a Founder approval record. The UI's module permission is `partners.read`, with no distinct activation/suspension permission check.
+- With `partner_kyc_provider=false`, the activation readiness path does not require a verified KYC record. The user-approved Founder gate for KYC and suspension is therefore not enforced end-to-end.
+- Activation/suspension must be moved behind a Founder-approved transactional backend action; direct REST writes must fail.
+
+
