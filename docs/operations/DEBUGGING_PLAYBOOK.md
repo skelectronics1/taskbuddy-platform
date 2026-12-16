@@ -178,3 +178,13 @@ Client telemetry is session-authenticated. Errors before login/signup completion
 - **Correction:** Added `booking_live_locations_user_idx` on `user_id` in follow-up migration `20261215205827_booking_live_locations_user_idx`.
 - **Verification:** A fresh Performance Advisor result no longer lists an unindexed foreign key for `booking_live_locations`. Its two indexes are reported unused because the Staging table has no location rows yet; retain them for expected booking lookups.
 - **RLS note:** Supabase Security Advisor reports RLS enabled with no policies for both location tables. This is intentional: direct `anon`/`authenticated` grants are revoked, and the authenticated Edge Function accesses rows using service role only. Do not add client policies.
+
+
+## TB-LOC-20261216-002 — First participant did not begin sharing after mutual consent
+
+- **Surface:** Customer and Partner booking-card live-location controls and `taskbuddy-booking-live-location` Edge Function.
+- **Observed:** The first participant's `consent` request correctly waited for the other participant. When the second participant consented, only the second app started its 15-second GPS update/read loop. The first app had already returned from its initial request and did not resume automatically. If one participant stopped or restarted the session, the other app could keep a stale local controller until a user action.
+- **Root cause:** The client treated a pending mutual-consent response as a completed one-shot operation instead of keeping a status observer alive. The Edge Function had no read-only status action, and stop was not idempotent after a session had already ended.
+- **Correction:** Added an authenticated read-only `status` action that reports mutual consent/session state only to the current booking participant. Customer and Partner clients now poll status while waiting and while tracking, start GPS updates automatically when both participants consent, and clear the local controller when the session ends or is reset. `stop` is now idempotent and deletes booking location points.
+- **Regression coverage:** Added `scripts/test-booking-live-location.mjs` for (1) first participant auto-start after second consent, (2) pending request cancellation, and (3) remote stop detection. The Staging workflow runs this test after TaskBuddy Doctor. CI result for the new test is pending at this entry.
+- **Deployment:** Edge Function version 2 is deployed to Staging only, ACTIVE with `verify_jwt=true`; deployed source was read back and matched GitHub exactly. Production remains untouched.
