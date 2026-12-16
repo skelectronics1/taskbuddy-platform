@@ -1689,3 +1689,9 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 - Mandatory KYC activation and profile synchronization are both incomplete. Do not treat an identity verification row as proof that the Partner profile has been correctly populated.
 
 
+### Cross-app notification delivery status
+- Customer, Partner and Founder/Admin apps have an in-app notification center using Supabase Realtime and a 30-second refresh poll.
+- In-app notifications are enabled in both environments; push notifications are disabled in both.
+- Background/killed-app push delivery, device-token lifecycle, retry/dead-letter handling and role-specific deep-link behavior remain unverified/not implemented. Do not claim full notification readiness based only on the in-app bell.
+
+
