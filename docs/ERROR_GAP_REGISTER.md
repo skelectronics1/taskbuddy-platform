@@ -546,6 +546,19 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Dependencies:** Provider selection and credentials, staging function deployment, file quarantine, multimodal limits, role-specific prompts and privacy/security tests.
 - **Status:** Open — SAARTHI is disabled; provider key is missing in production and the function is absent from staging.
 
+
+
+### GAP-046 — Booking participant update guard does not explicitly protect every mutable column
+- **Type:** Database authorization / booking data integrity
+- **Severity:** High
+- **Affected module:** Customer/Partner booking updates, booking identifiers, service form data and audit integrity
+- **Evidence/source:** Production and staging both grant `authenticated` UPDATE on all `bookings` columns and have broad row-level Customer/Partner UPDATE policies. Both environments attach and enable `guard_booking_participant_updates`, which correctly restricts many ownership, pricing, payment, address, quote and status fields. Separate triggers protect required skill, OTP transitions and workflow version/config snapshots. However, the participant guard does not explicitly compare `id`, `booking_number`, `created_at` or `service_form_data`; the workflow snapshot trigger does not protect `service_form_data`. No separate booking trigger was found that protects those fields.
+- **Observed impact:** The main status/financial fields have server-side guards, so this is not unrestricted row access. However, participant UPDATE requests may still be able to alter unguarded booking metadata or structured service-form data, subject to database constraints. No write exploit test was performed.
+- **Required correction:** Make participant updates default-deny by comparing the full row and allowing only a minimal explicit field allowlist for each action. Prefer column-level UPDATE grants or server-side RPCs for quote approval, cancellation and Partner status transitions. Explicitly protect primary key, booking number, created/updated timestamps, service form data and every future booking column.
+- **Acceptance tests:** Customer and Partner direct REST updates to each forbidden column fail; approved quote approval/cancellation/status transitions still pass; Partner cannot modify price/payment/ownership/scope; OTP requirements remain enforced; Admin/service-role workflows continue; schema additions default to protected until allowlisted.
+- **Dependencies:** Reviewed RLS/column-grant migration, trigger/RPC hardening, booking API contract and positive/negative role tests.
+- **Status:** Open — static trigger review found unguarded participant-update fields; no write exploit test or live change was performed.
+
 ## Verified current positives (do not list as open errors)
 
 As of verified workflow run `49341822002` on commit `19841c0335989c0baa9944d9582d213000a2cb83` (earlier than the new Gap Register scanner commits):
