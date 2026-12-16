@@ -114,3 +114,7 @@ ClamAV currently scans repository files and generated Android APKs in CI. It doe
 - Latest Security Checks run on that head: secret scan, Trivy/ClamAV and npm dependency audit SUCCESS; CodeQL was CANCELLED and has been explicitly re-run as a single job. Do not mark the complete security workflow passed until the rerun result is confirmed.
 - Android APK build rerun from workflow run `49731517670` is in progress/queued on the earlier code snapshot `dadeba7569c79b903e4eefd37952e58ba8c941ef`; that run is code-equivalent to the latest branch for application source (later commits in this sequence are documentation-only), but no APK artifacts are yet verified. Customer, Partner and Founder/Admin device smoke/E2E remain open.
 - Auth and staging integration blockers are recorded as GAP-061 and GAP-062. No Edge Function deployment, Auth configuration change, migration replay, PR merge or production deployment was performed.
+
+
+### Founder/Admin login abuse-control gate — 16 December 2026
+- Production `founder-admin-auth` v14 uses `verify_jwt=false` for its login endpoint, performs its own password sign-in, and calls service-role `auth.admin.listUsers` before password verification. No function-level rate-limit/lockout call is visible in the inspected handler. Supabase Auth/platform limits may apply downstream but do not yet prove protection of the preceding privileged lookup. See GAP-063. Verify effective throttling and add a server-side limiter before directory lookup; do not expose account-existence details.
