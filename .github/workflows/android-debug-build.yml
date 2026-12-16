@@ -13,6 +13,8 @@ on:
       - 'scripts/set-android-version.mjs'
       - 'scripts/write-web-version.mjs'
       - 'scripts/taskbuddy-doctor.mjs'
+      - 'scripts/configure-android-maps.mjs'
+      - 'apps/shared/modules/location/**'
       - 'supabase/functions/**'
       - 'supabase/migrations/**'
       - 'apps/app-versions.json'
@@ -43,7 +45,11 @@ permissions:
 jobs:
   build-debug-apk:
     name: Build ${{ matrix.app }} debug APK
+    # PR #40 uses the isolated Staging APK workflow; never produce installable Production-backend debug APKs from this branch.
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'feature/original-apps-google-maps') && github.ref != 'refs/heads/feature/original-apps-google-maps' }}
     runs-on: ubuntu-latest
+    env:
+      TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY: ${{ secrets.TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY }}
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -76,6 +82,12 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Synchronize maintained app assets for repository diagnostics
+        run: |
+          node scripts/write-web-version.mjs customer
+          node scripts/write-web-version.mjs partner
+          node scripts/write-web-version.mjs founder
+
       - name: Run TaskBuddy Doctor
         run: npm run doctor
 
@@ -84,6 +96,10 @@ jobs:
 
       - name: Generate Android project
         run: npm run android:add:${{ matrix.app }}
+
+      - name: Configure native Google Maps for Customer and Partner
+        if: matrix.app != 'founder'
+        run: node scripts/configure-android-maps.mjs ${{ matrix.app }}
 
       - name: Cache Gradle dependencies
         uses: gradle/actions/setup-gradle@v4

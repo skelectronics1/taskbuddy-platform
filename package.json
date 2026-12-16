@@ -20,7 +20,10 @@
     "build:web:partner": "node scripts/write-web-version.mjs partner",
     "build:web:admin": "node scripts/write-web-version.mjs founder",
     "build:customer": "node scripts/write-web-version.mjs customer",
-    "build:partner": "node scripts/write-web-version.mjs partner"
+    "build:partner": "node scripts/write-web-version.mjs partner",
+    "android:maps:configure:customer": "node scripts/configure-android-maps.mjs customer",
+    "android:maps:configure:partner": "node scripts/configure-android-maps.mjs partner",
+    "test:booking-live-location": "node --test scripts/test-booking-live-location.mjs"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.0.0",

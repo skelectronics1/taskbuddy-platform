@@ -115,3 +115,86 @@ Use the event ID to find the diagnostics row. Correlate the original request wit
 Client telemetry is session-authenticated. Errors before login/signup completion may not be written to the central table; inspect the relevant Supabase function logs for those events. A missing event is not proof that no error occurred.
 
 **Current rollout:** The Supabase diagnostics table and authenticated ingestion function are deployed. App capture and Admin UI are on PR #10 and are not production-live until CI passes and the PR is merged.
+
+
+## TB-BUILD-20261216-001 — Doctor ran before source-to-www synchronization
+
+- **Surface:** GitHub Actions Security checks / Customer and Partner Android web bundles.
+- **Evidence:** Security run 49634926357, dependency-audit job 152869576340, commit `d6e0a730df717e09e86da68acfb87916b0e1e91f`.
+- **Observed:** Repository Doctor reported 8 failures: Customer and Partner maintained `index.html` copies lacked the current runtime/build marker; Customer and Partner live-location, native-map and sound module copies under `www/` were stale relative to maintained source.
+- **Root cause:** The Security workflow invoked `scripts/taskbuddy-doctor.mjs` before `npm run build:customer/partner/admin`. The build commands execute `scripts/write-web-version.mjs`, which copies the maintained source modules and injects the commit build marker. The Doctor therefore compared source against intentionally stale pre-build output.
+- **Correction:** Reorder the dependency-audit job so all three static app bundles are synchronized first, then run the read-only Doctor against the generated outputs. This changes CI validation order only; it does not deploy or publish the generated bundles.
+- **Regression guard:** Keep Doctor after the three build commands in Security checks; require all source/www parity and build-marker checks to pass on the same PR commit.
+- **Status:** Fix committed to the existing development branch; rerun of Security checks and CodeQL review still required. Do not mark the overall Maps/sound workstream done until checks and device/provider tests pass.
+- **Production impact:** No production database, Edge Function, deployment, merge or APK release action was performed.
+
+
+## TB-MAP-20261216-001 — NativeMap v9 create readiness callback misuse
+
+- **Surface:** Customer and Partner native map panels; shared Capacitor map adapter.
+- **Observed:** Map creation could wait for its 12-second readiness timeout and destroy the native map before markers or pin interactions were initialized.
+- **Root cause:** The adapter passed a second callback to `NativeMap.create(options, callback)` and awaited a Promise resolved only by that callback. The v9 API accepts a single options object; `NativeMap.create(options)` itself resolves with the ready map instance. The unsupported callback was never invoked.
+- **Correction:** All three maintained adapters (shared, Customer, Partner) now await `NativeMap.create(options)` directly. Plugin mount failures are handled through the returned Promise rejection and existing screen-level fallback/cleanup.
+- **Regression guard:** TaskBuddy Doctor now asserts the v9 one-argument readiness contract and exact parity between shared, Customer and Partner adapter copies. It fails if the unsupported callback pattern returns.
+- **Verification:** On commit `2f850fbf748a7ff559ef05a3179e2976e630563a`, Security dependency-audit/Doctor job passed; Doctor reported the NativeMap readiness regression guard PASS and 0 failures. CodeQL and the three-app Android build were still running at the time of this entry. Real-device map-tile, pin-drag and lifecycle QA remains required.
+- **Status:** Source fix committed; automated regression guard passed; end-to-end map/device acceptance remains IN PROGRESS.
+- **Production impact:** No production migration, Edge Function deployment, PR merge, APK distribution or production deployment was performed.
+
+
+## TB-SEC-20261216-001 — Mutable role metadata used in live-location authorization
+
+- **Surface:** `taskbuddy-booking-live-location` Edge Function.
+- **Observed:** Role selection read `user_metadata.taskbuddy_app` before checking the secure role list in `app_metadata`. The second check prevented the observed path from granting an unlisted role, but the authorization decision still depended on user-editable metadata.
+- **Root cause:** The function selected its active role from mutable `user_metadata` instead of the trusted server-controlled `app_metadata.taskbuddy_role`.
+- **Correction:** The function now derives role only from `app_metadata.taskbuddy_role` and verifies that role against `app_metadata.taskbuddy_roles`. TaskBuddy Doctor fails if the mutable claim returns.
+- **Verification:** Security dependency-audit/Doctor job on commit `9bb0e1d426e555f63b08eca70126c6d9848d9312` passed the new authorization regression guard; CodeQL was still running at the time of this entry. Staging deployment/device test remains pending.
+
+## TB-LOC-20261216-001 — Pending live-location consent could not be withdrawn
+
+- **Surface:** Customer and Partner booking live-location controls.
+- **Observed:** If one participant selected Share live location while waiting for the other participant, the request remained stored. There was no UI action to withdraw that pending request.
+- **Root cause:** The Edge Function supported `consent`, `read`, `update` and `stop`, but no pending-session `withdraw` action; the app returned only a retry message.
+- **Correction:** Added authenticated `withdraw` action. A participant can withdraw a pending request; both consent timestamps are cleared so the other participant must also start again. The Customer and Partner booking cards expose an inline Withdraw sharing request control—no separate consent popup. A participant-stopped session can be restarted only after both participants consent again.
+- **Verification:** TaskBuddy Doctor checks the trusted app_metadata role, the `withdraw` endpoint action, helper parity and both app UI imports. The Doctor checks passed on commit `9bb0e1d426e555f63b08eca70126c6d9848d9312`; staging backend deployment and device test remain pending.
+
+## TB-HOST-20261216-001 — Cloudflare Worker build failure (root cause not verified)
+
+- **Observed:** Cloudflare reported that the TaskBuddy platform Worker production build failed on commit `1f9976a` and was not deployed; the private Founder Pages preview reported success.
+- **Root cause:** NOT VERIFIED. The authenticated Cloudflare build log could not be retrieved in this session.
+- **Required next step:** Inspect the exact build log in the Cloudflare dashboard before changing configuration or retrying deployment. Do not deploy Production as part of diagnosis.
+
+
+## TB-MIG-20261216-001 — Staging migration version/file-name mismatch
+
+- **Surface:** Staging Supabase migration history for Rule 198 booking live-location tables.
+- **Observed:** The migration was applied with a requested name containing the original filename timestamp. Supabase recorded the execution-time version `20261215205713` and the supplied name `20261216100000_booking_live_location_tracking`, which did not match the original local filename version.
+- **Root cause:** The migration tool generated its own version timestamp at execution time; the original local file timestamp was assumed to be preserved.
+- **Correction:** The source migration file was renamed to `20261215205713_20261216100000_booking_live_location_tracking.sql`, matching the recorded Staging version and name. The follow-up index migration was applied and saved as `20261215205827_booking_live_locations_user_idx.sql`. TaskBuddy Doctor still referenced the old filename; Security run 49646164401 caught that stale required-file check. Doctor was corrected in commit `98addbb85e2877e7f8c50026032721b7f488d768` to require both new migration paths; the subsequent Staging workflow's Doctor step passed. No migration history rows were edited directly.
+- **Verification:** Staging migration history now lists both exact versions. The live-location Edge Function is ACTIVE v1 with `verify_jwt=true`. This is Staging only; Production migration/function remain untouched.
+
+## TB-PERF-20261216-001 — Live-location user foreign-key index
+
+- **Observed:** Supabase Performance Advisor identified the new `booking_live_locations.user_id` foreign key as unindexed.
+- **Correction:** Added `booking_live_locations_user_idx` on `user_id` in follow-up migration `20261215205827_booking_live_locations_user_idx`.
+- **Verification:** A fresh Performance Advisor result no longer lists an unindexed foreign key for `booking_live_locations`. Its two indexes are reported unused because the Staging table has no location rows yet; retain them for expected booking lookups.
+- **RLS note:** Supabase Security Advisor reports RLS enabled with no policies for both location tables. This is intentional: direct `anon`/`authenticated` grants are revoked, and the authenticated Edge Function accesses rows using service role only. Do not add client policies.
+
+
+## TB-LOC-20261216-002 — First participant did not begin sharing after mutual consent
+
+- **Surface:** Customer and Partner booking-card live-location controls and `taskbuddy-booking-live-location` Edge Function.
+- **Observed:** The first participant's `consent` request correctly waited for the other participant. When the second participant consented, only the second app started its 15-second GPS update/read loop. The first app had already returned from its initial request and did not resume automatically. If one participant stopped or restarted the session, the other app could keep a stale local controller until a user action.
+- **Root cause:** The client treated a pending mutual-consent response as a completed one-shot operation instead of keeping a status observer alive. The Edge Function had no read-only status action, and stop was not idempotent after a session had already ended.
+- **Correction:** Added an authenticated read-only `status` action that reports mutual consent/session state only to the current booking participant. Customer and Partner clients now poll status while waiting and while tracking, start GPS updates automatically when both participants consent, and clear the local controller when the session ends or is reset. `stop` is now idempotent and deletes booking location points.
+- **Regression coverage:** Added `scripts/test-booking-live-location.mjs` for (1) first participant auto-start after second consent, (2) pending request cancellation, and (3) remote stop detection. The Staging and Security workflows run these tests after TaskBuddy Doctor. Security run 49702056527 passed all four tests (4/4); Customer Staging job in run 49702056516 also passed Doctor and 4/4 tests. Partner Staging APK job also completed SUCCESS in run 49702056516. Latest artifacts: Customer 16955611918 and Partner 16954744709; both jobs reported Doctor 0 failures/0 warnings and 4/4 regression tests passed.
+- **Deployment:** Edge Function version 3 is deployed to Staging only, ACTIVE with `verify_jwt=true`; deployed source was read back and matched GitHub exactly. Production remains untouched.
+
+
+## TB-SEC-20261216-001 — Staging URL rewrite accepted partial-host matches
+
+- **Surface:** `scripts/prepare-customer-staging.mjs` and `scripts/prepare-role-staging.mjs`.
+- **Observed:** CodeQL reported incomplete URL substring sanitization because the Staging transform searched/replaced a Production Supabase URL as a substring. A URL containing that text in a path or under a different host could be modified even though it did not identify the Production Supabase origin.
+- **Root cause:** The transform compared URL text rather than validating the parsed URL origin before rewriting.
+- **Correction:** Both scripts now extract URL tokens, parse each candidate with the standard `URL` parser, and rewrite only when the parsed HTTPS origin exactly equals the approved Production Supabase origin. Post-transform checks also parse URL origins rather than relying on substring checks.
+- **Verification:** Security run `49707166692` completed SUCCESS. CodeQL's prior inline findings on these two scripts are now resolved/outdated; Gitleaks and npm/Doctor/regression-test jobs passed. Staging APK run `49707162887` is still in progress at the time of this entry.
+- **Release impact:** This fix improves build-time Staging isolation. It does not authorize or perform Production database migrations, Edge Function deployment, PR merge, or APK release.

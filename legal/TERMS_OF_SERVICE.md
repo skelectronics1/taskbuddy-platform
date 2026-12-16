@@ -1,13 +1,14 @@
 # TaskBuddy Terms of Service
 
-**Effective date: 13 December 2026**  
+**Effective date: 16 December 2026**  
+**Version: 2026-12-16**  
 **Contact:** anisabad41@gmail.com
 
 ## 1. Agreement and eligibility
 
 These Terms govern access to the TaskBuddy Customer App, Partner App and private Founder/Admin App and related local-assistance services in India. By creating an account or using a service, you agree to these Terms and the Privacy Policy. If you do not agree, do not use the service.
 
-TaskBuddy is intended for adults aged 18 or older. You must provide accurate account details, keep your sign-in method secure and use only accounts you are authorised to control. Customer signup may require mobile OTP verification when enabled; returning Customers use the Google Account linked to signup and are not intended to repeat signup OTP verification. Partner onboarding is separate from Customer registration.
+TaskBuddy is intended for adults aged 18 or older. You must provide accurate account details, keep your sign-in method secure and use only accounts you are authorised to control. Customer and Partner accounts use registered email-and-password sign-in. Customer signup uses mobile OTP verification when the OTP channel is enabled; returning sign-in does not require a repeat signup OTP. Partner onboarding and mandatory Partner KYC are separate from Customer registration. Phone-number changes and selected sensitive account actions require OTP verification when enabled. Google sign-in is not part of the currently approved login flow.
 
 ## 2. What TaskBuddy does
 
@@ -69,7 +70,7 @@ Customers must provide safe and lawful access, accurate task information, agreed
 
 ## 9. Location, communications and safety
 
-Where enabled and permission is granted, location features support matching and booking coordination. Under the approved active-booking rule, Customer and assigned Partner may share live location during an active booking; tracking ends when the booking is completed or cancelled. Location is not intended for unrelated surveillance. Users can manage Android permissions in device settings, though location-dependent features may stop working.
+Where enabled and permission is granted, location features support matching and booking coordination. For Rule 198, the Customer and currently assigned Partner may share precise live location only for their active booking. Each participant must choose **Share live location** in that booking and grant the relevant Android location permission; both participants must start sharing before the session becomes active. This is a booking control, not a separate consent popup. The location is visible only to the two participants in that booking. Either participant may stop sharing at any time. Sharing stops automatically when the booking is completed or cancelled, and previous location points are cleared when the Partner is reassigned. The current implementation sends updates only while the app is open; background location tracking is not active. Any future background tracking must be separately disclosed, show a persistent Android notification and require the applicable Android background-location permission. Location is not intended for unrelated surveillance.
 
 Use in-app communication only for the booking and safety purposes for which it is provided. Do not send passwords, OTPs, UPI PINs or unnecessary sensitive documents in chat. In an immediate emergency, contact local emergency services first; TaskBuddy support is not an emergency response service.
 
