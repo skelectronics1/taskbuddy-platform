@@ -80,6 +80,7 @@ jobs:
           node scripts/write-web-version.mjs partner
           node scripts/write-web-version.mjs founder
           npm run doctor
+          npm run test:booking-live-location
 
       - name: Transform app source to isolated Staging backend
         run: |
