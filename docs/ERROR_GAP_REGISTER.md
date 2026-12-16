@@ -373,6 +373,20 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Dependencies:** Cloudflare dashboard access, Pages project/hostname verification, Access policy review and explicit release approval.
 - **Status:** Open — scope documentation is inconsistent and private website Access has not been independently verified.
 
+
+
+### GAP-032 — Rule 197 AI-first training content status lacks full wording approval provenance
+- **Type:** Historical Rule ID / approval provenance conflict
+- **Severity:** High
+- **Affected module:** Partner training content, AI-first training generation, Master Rule Register and release traceability
+- **Evidence/source:** The 14 December 2026 conversation records the user's direction that AI should handle Partner training content and that real Partners/people should not be required to produce it. The detailed revised Rule 197 wording (AI scripts, voice-over, avatars, demonstrations and independent validation) was proposed by the assistant; retrieved conversation context does not show explicit user confirmation of the complete wording. Existing amendment section AG labels Rule 197 Pending, while later assistant-generated summaries label it Confirmed. Rule 186 is separately Confirmed and governs genuine, necessary, work-related training questions.
+- **Observed impact:** The Rule 197 status can be overstated as Confirmed, or the user-approved AI-first direction can be lost, leading to implementation of unapproved detail or omission of an approved constraint.
+- **Required correction:** Preserve AI-first training content as a user constraint. Keep the complete Rule 197 wording/status Unreconciled until explicit approval provenance and historical Rule ID mapping are recovered. Do not promote Rule 197 to Final or implement unapproved detail. Keep Rule 186 separate.
+- **Acceptance tests:** Rule Book, Master Rule Register and traceability all show the same Unreconciled status; AI-first direction remains recorded; no unapproved content-generation specification is marked Final; Rule 186 remains Confirmed.
+- **Dependencies:** Historical conversation/source reconciliation and explicit approval of the full Rule 197 wording.
+- **Status:** Open — AI-first direction is evidenced, but full Rule 197 wording approval is not.
+
+
 ## Verified current positives (do not list as open errors)
 
 As of verified workflow run `49341822002` on commit `19841c0335989c0baa9944d9582d213000a2cb83` (earlier than the new Gap Register scanner commits):
