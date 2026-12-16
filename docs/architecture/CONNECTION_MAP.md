@@ -120,3 +120,9 @@ Never call a connection "working" based only on a URL or a successful build.
 - A feature must be independently diagnosable and, where optional, independently disableable without blocking app startup or unrelated core workflows.
 - Use `npm run doctor -- --feature <feature-key>` to resolve a feature key to its owning source files and backend functions. The stack trace line/column must be interpreted against the same app version and commit.
 - This index is an initial ownership map, not proof that every listed feature is already independently isolated. Update it as modules are extracted or ownership changes.
+
+
+### Staging app-invoked Edge Function inventory — 16 December 2026
+- Branch APK workflow rewrites all three app assets to staging project `ikiwbynlobyyquiwwymp`.
+- Nine app-invoked functions are absent from staging: `taskbuddy-provision-app-role`, `taskbuddy-booking-start-v2`, `taskbuddy-booking-completion-v2`, `taskbuddy-cashfree-payments`, `taskbuddy-kyc-rc-verify`, `taskbuddy-booking-dispatch`, `bootstrap-founder-admin`, `founder-admin-auth`, `taskbuddy-scanner-control`. All nine slugs are present in production. Staging inventory: 8 functions; production: 20.
+- This is a read-only slug inventory and source-level invocation comparison, not runtime validation. Do not deploy these functions until source, secrets, JWT settings, migration dependencies and staging-only rollback have been reviewed and deployment explicitly approved. See GAP-061.
