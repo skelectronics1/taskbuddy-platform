@@ -5,10 +5,6 @@ const stagingUrl = process.env.STAGING_SUPABASE_URL ?? '';
 if (staging && !/^https:\/\/[a-z0-9]+\.supabase\.co$/i.test(stagingUrl)) {
   throw new Error('Staging build blocked: STAGING_SUPABASE_URL is missing or invalid.');
 }
-const stagingUrl = process.env.STAGING_SUPABASE_URL ?? '';
-if (staging && !/^https:\/\/[a-z0-9]+\.supabase\.co$/i.test(stagingUrl)) {
-  throw new Error('Staging build blocked: STAGING_SUPABASE_URL is missing or invalid.');
-}
 const config: CapacitorConfig = {
   appId: staging ? 'com.taskbuddy.customer.staging' : 'com.taskbuddy.customer',
   appName: staging ? 'TaskBuddy Staging' : 'TaskBuddy',
