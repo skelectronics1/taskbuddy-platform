@@ -494,6 +494,19 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Dependencies:** Central financial metrics, approved thresholds/weights/cadence, risk inputs, production migration/function deployment and finance E2E.
 - **Status:** Open — initial/manual cash-limit controls exist in staging; automatic engine and production parity are absent.
 
+
+
+### GAP-042 — Customer address structure is incomplete in UI and differs between environments
+- **Type:** Customer profile / address data contract gap
+- **Severity:** High
+- **Affected module:** Customer Profile, saved addresses, booking location and Supabase schema parity
+- **Evidence/source:** Customer profile UI exposes only label, free-text address, postal code, city, state and landmark. Staging `customer_addresses` has additional `apartment_building`, `flat_house_number`, `floor`, `block_tower`, `street_road` and `additional_instructions` columns, but the audited UI does not collect/use them. Production `customer_addresses` lacks those additional columns entirely. Both environments retain latitude/longitude columns.
+- **Observed impact:** The approved address structure cannot be captured consistently; data shape differs between staging and production, and Customers may be forced to compress apartment/building, flat, floor, block/tower and street details into one free-text field.
+- **Required correction:** Align the production/staging schema through reviewed migrations and expose the approved optional structured fields in the Customer address form and booking-time location flow. Preserve one or more addresses only as already approved; do not require multiple saved addresses. GPS/search/map pin remains separately gated by verified Maps provider credentials.
+- **Acceptance tests:** Create/update an address with optional Home/Work/Other label, apartment/building, flat/house, floor, block/tower, street/road, area/locality, landmark and instructions; verify round-trip in both environments; null optional fields remain valid; map pin coordinates are preserved; booking uses the selected address snapshot.
+- **Dependencies:** Schema migration reconciliation, Customer UI form, Maps provider verification and address/booking E2E.
+- **Status:** Open — staging has extra columns not present in production and the Customer UI does not expose the full approved structure.
+
 ## Verified current positives (do not list as open errors)
 
 As of verified workflow run `49341822002` on commit `19841c0335989c0baa9944d9582d213000a2cb83` (earlier than the new Gap Register scanner commits):
