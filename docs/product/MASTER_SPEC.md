@@ -229,5 +229,5 @@ A newly delivered Partner booking offer uses a dedicated TaskBuddy sound: warm, 
 - Root cause TB-LOC-20261216-002: the first participant's app returned after recording pending consent, so only the second participant started GPS updates; there was no read-only session-status action to wake the first client or detect a remote stop.
 - Edge Function now exposes an authenticated read-only `status` action. Customer and Partner controllers poll while waiting and while active, automatically start their own 15-second foreground location loop when both consent, and clear their local controller when the session is stopped/reset.
 - The `stop` action is idempotent and clears location points. Pending request cancellation remains supported.
-- Added three Node regression tests and wired them into the isolated Staging APK workflow after TaskBuddy Doctor. CI result is pending for the latest commit.
-- Staging Edge Function version 2 is ACTIVE with JWT verification enabled; deployed source read-back matches the branch. Production remains untouched.
+- Added four Node regression tests and wired them into Security and isolated Staging workflows after TaskBuddy Doctor. Security run 49702056527 passed all four tests; Customer Staging job in run 49702056516 passed Doctor, all four tests and APK build. Partner Staging APK job remains in progress.
+- Staging Edge Function version 3 is ACTIVE with JWT verification enabled; deployed source read-back matches the branch. Production remains untouched.
