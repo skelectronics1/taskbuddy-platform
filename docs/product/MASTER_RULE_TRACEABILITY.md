@@ -1789,3 +1789,8 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 - Do not deploy or expose Customer/Partner websites. Reconcile these feature switches to the approved scope; keep the Admin website behind Cloudflare Access default-deny.
 
 
+### Customer profile email-change deep-link status
+- Signup/resend verification uses `taskbuddy://auth/callback` for the native app. Profile email-change currently hardcodes `window.location.origin + window.location.pathname` and does not use the native redirect resolver.
+- Align both flows so native email changes return to the app and show verification success only after Auth confirms the email change.
+
+
