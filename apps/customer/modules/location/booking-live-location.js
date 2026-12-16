@@ -59,10 +59,10 @@ export async function startBookingLiveLocation({supabase,bookingId,onUpdate=()=>
   statusBusy=true;
   try{
    const status=await invoke(supabase,{action:"status",booking_id:bookingId});
-   if(status.ended||(trackingActive&&!status.tracking_active)){
-    const wasActive=trackingActive;
-    closed=true;clearTimers();onUpdate([]);
-    onStatus(wasActive?"Live location sharing has ended for this booking.":"This booking's live-location session has ended. Start a new request only if the booking is still active.");
+   if(status.ended||status.own_consent===false||(trackingActive&&!status.tracking_active)){
+    const wasActive=trackingActive,wasWithdrawn=status.own_consent===false&&!status.ended;
+    trackingActive=false;closed=true;clearTimers();onUpdate([]);
+    onStatus(wasWithdrawn?"Your sharing consent was withdrawn or reset. Tap Share live location to consent again.":wasActive?"Live location sharing has ended for this booking.":"This booking's live-location session has ended. Start a new request only if the booking is still active.");
     onEnded();return;
    }
    if(status.tracking_active&&!trackingActive){await beginTracking();return;}
