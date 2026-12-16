@@ -669,3 +669,15 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Dependencies:** Service catalog/subcategory model, Partner profile opt-in, service workflow config and matching E2E.
 - **Status:** Open — Partner opt-in field and dispatch condition exist, but the active catalog has no Pet Care service slug or opt-in flag.
 
+
+### GAP-056 — Customer mobile-number change is not available in the profile UI or production backend
+- **Type:** Customer account security / profile lifecycle gap
+- **Severity:** Medium
+- **Affected module:** Customer Profile, Auth phone identity, OTP verification and account recovery
+- **Evidence/source:** Customer profile UI provides an email-change flow using Supabase email verification but exposes no mobile-number change action. Staging has `taskbuddy-customer-mobile-change` v4 ACTIVE; production Edge Function inventory does not contain that function. Customer phone is held in Auth rather than a `customer_profiles` column.
+- **Observed impact:** A Customer cannot use the approved in-app phone-change journey. A staging-only backend function is not enough, and production lacks parity.
+- **Required correction:** Add a Customer profile phone-change screen that uses the dedicated old/new OTP workflow, updates Auth phone only after verification, records an audit event and preserves current sessions safely. Deploy the reviewed function to production only after approval. Do not expose direct phone mutation from the client.
+- **Acceptance tests:** Old/new OTP requirements pass; wrong/expired/used OTP fails; Auth phone changes only after both required verifications; email verification remains independent; existing booking ownership/session handling remains correct; direct client phone mutation is rejected.
+- **Dependencies:** Auth contract reconciliation, mobile-change Edge Function production deployment, Customer profile UI and OTP E2E.
+- **Status:** Open — staging function exists, but Customer UI and production function are absent.
+
