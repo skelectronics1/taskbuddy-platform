@@ -114,7 +114,7 @@ Use the event ID to find the diagnostics row. Correlate the original request wit
 
 Client telemetry is session-authenticated. Errors before login/signup completion may not be written to the central table; inspect the relevant Supabase function logs for those events. A missing event is not proof that no error occurred.
 
-**Current rollout:** The Supabase diagnostics table and authenticated ingestion function are deployed. App capture and Admin UI are on PR #10 and are not production-live until CI passes and the PR is merged.
+**Current rollout:** The Supabase diagnostics table and authenticated ingestion function are deployed in production. Current app-capture/Admin UI changes are in PR #26 (`rules-alignment-implementation`), which remains OPEN and UNMERGED; do not treat those branch changes as production-live. The staging project used by branch APKs has environment parity gaps.
 
 ## Feature-level fault isolation and direct code lookup
 
@@ -166,3 +166,18 @@ The new Edge Function type gate exposed a real declaration-order bug in `supabas
 4. If the event exists but no alert arrived, verify Founder Admin app metadata role, notification insert errors and Realtime connection. Do not expose user IDs, tokens, OTPs or KYC content in issue reports.
 
 These mechanisms do not provide closed-app mobile push or SMS/WhatsApp alerts until a push provider and its credentials/device permissions are configured. No scanner automatically changes database policy or source code.
+
+
+## Environment-specific triage — 16 December 2026
+
+1. **Confirm the target project before debugging.** Branch APKs target staging project `ikiwbynlobyyquiwwymp`; production is `pmfsdxdtaeoahibvcqnx`. Never use production as a substitute for missing staging test data.
+2. **Staging booking catalog empty:** zero active service areas, zero active categories, zero area controls and zero Partner mappings. Booking is globally disabled. A Customer booking failure in this state is expected configuration, not proof of a client regression.
+3. **Production booking coverage mismatch:** global booking is enabled and Patna/Hospital Assistance is enabled, but there are zero Partner profiles/mappings. Do not create live test bookings; the current Customer/DB path does not enforce Partner coverage.
+4. **Auth mismatch:** branch Customer/Partner Auth is OTP-only; approved preference remains email/password plus mobile OTP. Do not merge or deploy until policy provenance and production/staging function contracts are reconciled.
+5. **Partner eligibility:** KYC provider is OFF and training is not enforced. Do not activate a Partner or accept a job as proof of KYC/training readiness.
+6. **Booking data integrity:** participant update triggers restrict many fields, but direct UPDATE grants remain broad. Verify the explicit allowlist covers every booking column, especially `id`, `booking_number`, `created_at` and `service_form_data`.
+7. **Partner identity:** verified DOB is not immutable at the database column layer; KYC legal name/DOB/address are not synchronized into the Partner profile.
+8. **CI versus E2E:** static scanners, Deno type checks and APK compilation do not prove device login, OTP delivery, booking, dispatch, completion, refund or Admin website access. Always record exact commit SHA and test environment.
+9. **Canonical tracking:** record new findings in `ERROR_GAP_REGISTER.md` and `MASTER_RULE_TRACEABILITY.md`; do not create disconnected bug notes or invent Rule IDs.
+
+
