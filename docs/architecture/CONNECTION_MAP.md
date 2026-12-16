@@ -18,9 +18,10 @@
 | Customer | `apps/customer/` | Android APK/AAB via GitHub Actions / Play distribution | Supabase |
 | Partner | `apps/partner/` | Android APK/AAB via GitHub Actions / Play distribution | Supabase |
 | Founder/Admin Android | `apps/founder/` | Restricted Android APK/AAB via GitHub Actions | Supabase |
+| Private Founder/Admin website | `apps/founder/www/` | Private Cloudflare Pages behind Cloudflare Access; later/manual delivery after explicit Owner approval | Same Supabase |
 
 
-Customer, Partner, and Founder/Admin are Android apps only and connect to the same authorized Supabase backend.
+TaskBuddy has three Android apps plus one private Founder/Admin website. Customer and Partner public websites are out of scope. The private Admin website shares the same Supabase backend, roles, modules and server-side authorization as the Admin Android app.
 
 ## 3. Runtime dependency flow
 
@@ -42,7 +43,7 @@ The app-specific Supabase client configuration is in each app's source HTML/JS. 
 
 - `apps/customer`: Customer screens and client flows.
 - `apps/partner`: Partner screens and client flows.
-- `apps/founder`: private Founder/Admin Android client only; no web client.
+- `apps/founder`: private Founder/Admin Android client plus private website static assets under `apps/founder/www/`.
 - `packages/saarthi-widget`: canonical shared SAARTHI widget source; app copies must be synced and checked.
 - `supabase/migrations`: schema, RLS, storage policy changes; never edit production schema manually without a migration.
 - `supabase/functions`: trusted server-side operations.
@@ -63,11 +64,13 @@ Production is not updated by a preview build. Merge/release is a separate contro
 
 ## 5A. Automation status and safe change flow
 
-- **Website hosting:** Removed by Owner direction. No production website URL is part of TaskBuddy delivery.
-- **All app clients → Supabase:** Configured to use the same Supabase project ref pmfsdxdtaeoahibvcqnx; this is runtime backend sharing, not automatic UI/code generation.
+- **Public Customer/Partner website hosting:** Out of scope and must remain disabled; their availability switches are currently ON in both inspected Supabase environments and require reconciliation before any public website deployment.
+- **Private Founder/Admin website:** Remains an approved delivery surface using `apps/founder/www/` and the private `taskbuddy-founder-private` Cloudflare Pages project behind Cloudflare Access. Deployment and signed-out default-deny verification remain unverified; deploy only after explicit Owner approval.
+- **Production app clients → Supabase:** Production target is `pmfsdxdtaeoahibvcqnx`.
+- **Branch test APKs → Supabase staging:** The `rules-alignment-implementation` Android workflow rewrites Customer, Partner and Founder/Admin assets to isolated staging project `ikiwbynlobyyquiwwymp`. Verify `apps/app-versions.json` and the installed build label before testing; do not assume a branch APK uses production.
 - **Supabase schema → TypeScript:** Generated snapshot is stored at packages/supabase-types/database.types.ts. A GitHub workflow now generates a review PR daily or after migration/config changes. It requires repository Actions secrets SUPABASE_ACCESS_TOKEN and SUPABASE_PROJECT_ID.
 - **Supabase migrations → production:** Not yet automated. The live migration history and repository migration filename versions are not fully aligned. Do not run Supabase CLI db push until migration history is reconciled and a dry-run confirms no already-applied schema is replayed.
-- **Supabase Edge Functions → production:** Not yet automatically deployed. Deploy only after per-function authorization and required provider secrets are verified; KYC and alert-ingest functions remain gated.
+- **Supabase Edge Functions → environments:** Production and staging have different deployed function sets and versions. The staging project used by branch APKs is missing nine functions invoked by the three apps. Production has the invoked function names, but its Auth source differs from branch. Reconcile each environment's function inventory, source and JWT settings before release; KYC/payment providers remain gated.
 
 
 ### Intended one-change flow
@@ -103,7 +106,7 @@ Never call a connection "working" based only on a URL or a successful build.
 ## 8. Central error diagnostics
 
 - **Client capture:** `apps/customer/diagnostics.js`, `apps/partner/diagnostics.js`, and `apps/founder/diagnostics.js` capture uncaught browser errors, unhandled promise rejections, and HTTP 5xx responses. Matching `www/diagnostics.js` copies are bundled for Android WebView and static web output.
-- **Ingestion:** `taskbuddy-error-ingest` is deployed to the shared Supabase project with JWT verification enabled. It independently validates the user session and trusted `app_metadata.taskbuddy_roles` / `taskbuddy_role` before accepting events.
+- **Ingestion:** `taskbuddy-error-ingest` is deployed to the production Supabase project with JWT verification enabled; it is absent from the staging function inventory audited on 16 December 2026. It independently validates the user session and trusted `app_metadata.taskbuddy_roles` / `taskbuddy_role` before accepting events.
 - **Storage:** `public.taskbuddy_error_events` stores sanitized error details and request IDs. Client INSERT is prohibited; the Edge Function writes with server credentials. RLS limits read/update to trusted Admin app metadata. Ingestion is rate-limited to 30 events per authenticated user per minute.
 - **Admin:** Founder/Admin navigation includes a private Diagnostics module showing recent events, app/version, severity, error code/message, request ID, screen/feature, route, HTTP status, stack trace and Admin resolution status.
 - **Privacy:** Do not store access tokens, passwords, OTP values, full phone numbers, emails, request/response bodies, query strings or raw identity documents. The server redacts common sensitive patterns before insert.
