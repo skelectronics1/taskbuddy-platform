@@ -47,7 +47,6 @@ export async function startBookingLiveLocation({supabase,bookingId,onUpdate=()=>
  async function beginTracking(){
   if(closed||loopsStarted)return;
   loopsStarted=true;trackingActive=true;
-  if(statusTimer!==null){clearInterval(statusTimer);statusTimer=null;}
   onStatus("Both participants have agreed. Live location sharing is now active for this booking.");
   await send();await read();
   if(closed)return;
@@ -56,17 +55,18 @@ export async function startBookingLiveLocation({supabase,bookingId,onUpdate=()=>
   document.addEventListener("visibilitychange",visibility);
  }
  async function checkStatus(){
-  if(closed||trackingActive||statusBusy)return;
+  if(closed||statusBusy)return;
   statusBusy=true;
   try{
    const status=await invoke(supabase,{action:"status",booking_id:bookingId});
-   if(status.ended){
+   if(status.ended||(trackingActive&&!status.tracking_active)){
+    const wasActive=trackingActive;
     closed=true;clearTimers();onUpdate([]);
-    onStatus("This booking's live-location session has ended. Start a new request only if the booking is still active.");
+    onStatus(wasActive?"Live location sharing has ended for this booking.":"This booking's live-location session has ended. Start a new request only if the booking is still active.");
     onEnded();return;
    }
-   if(status.tracking_active){await beginTracking();return;}
-   onStatus("Sharing request saved. Waiting for the other booking participant to choose Share live location. Tracking has not started yet.");
+   if(status.tracking_active&&!trackingActive){await beginTracking();return;}
+   if(!trackingActive)onStatus("Sharing request saved. Waiting for the other booking participant to choose Share live location. Tracking has not started yet.");
   }catch(e){onStatus(e.message||"Could not refresh live-location consent status.");}
   finally{statusBusy=false;}
  }
@@ -83,10 +83,10 @@ export async function startBookingLiveLocation({supabase,bookingId,onUpdate=()=>
    onStatus(wasTracking?"Live location sharing stopped for this booking.":"Your sharing request was withdrawn. The other participant must choose again before tracking starts.");
   }
  };
+ statusTimer=setInterval(checkStatus,5000);
  if(trackingActive)await beginTracking();
  else{
   onStatus("Sharing request saved. Waiting for the other booking participant to choose Share live location. Tracking has not started yet.");
-  statusTimer=setInterval(checkStatus,5000);
   void checkStatus();
  }
  return controller;
