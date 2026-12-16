@@ -110,7 +110,7 @@ These entries were recovered from prior conversation summaries, not from a compl
 - Customer: existing opt-in GPS capture is retained; a Google Maps handoff opens either the captured coordinates or the entered address for visual verification. Existing booking creation stores captured latitude/longitude and source in the booking address snapshot.
 - Partner: assigned-booking cards can open Google Maps navigation using saved booking coordinates when present, otherwise the assigned address. Unassigned offers continue to withhold the exact address.
 - Change is isolated on `feature/original-apps-google-maps`; review PR: https://github.com/skelectronics1/taskbuddy-platform/pull/40 . No merge, production DB migration, key/secret configuration, APK release or deployment was performed.
-- **Not complete:** native in-app Maps SDK map/pin/search/reverse geocoding and Rule 198 mutual live location tracking. A Google Maps route handoff is not live tracking. Device verification, build validation, and release key restrictions remain required. Do not mark Rule 198 implemented based on this partial handoff.
+- **Partially implemented:** native map panels and a draggable Customer pin are in the feature branch; Rule 198 foreground mutual live-location now uses a private Staging backend and authenticated Edge Function. Both participants' consent is required, and both clients automatically start/stop their foreground loops based on session status. A Google Maps route handoff alone is not live tracking. Native device tile/pin QA, two-account E2E, Places, reverse geocoding, Routes/ETA, background service and production key restrictions remain required. Do not mark Rule 198 implemented based on this partial handoff.
 - This is an implementation record, not a new approved business rule or production activation. Preserve Rule 198 Final status and its existing consent/access/lifecycle requirements.
 
 
@@ -118,9 +118,9 @@ These entries were recovered from prior conversation summaries, not from a compl
 
 - Original Customer and Partner apps only; Staging and Founder/Admin excluded.
 - Customer address verification and Partner assigned-job navigation hand off to Google Maps URLs. Captured booking coordinates remain in the booking address snapshot.
-- Rule 198 foreground mutual tracking code added on the feature branch: authenticated Edge Function `taskbuddy-booking-live-location`, private session/latest-coordinate tables, mutual per-booking consent, role/assignment checks, 15-second client update/read loop while visible, 5-second write rate limit, 5-minute stale-point cleanup, reassignment consent reset, and automatic stop/coordinate deletion on completion/cancellation.
+- Rule 198 foreground mutual tracking code added on the feature branch: authenticated Edge Function `taskbuddy-booking-live-location`, private session/latest-coordinate tables, mutual per-booking consent, role/assignment checks, 15-second client update/read loop while visible, 5-second write rate limit, 5-minute stale-point cleanup, reassignment consent reset, automatic stop/coordinate deletion on completion/cancellation, and read-only session-status polling so both participants automatically start and detect remote stops.
 - Background location service, ongoing notification/battery handling, native in-app Maps SDK, draggable pin, Places search, reverse geocoding, moving map markers, Founder/Admin tracking alerts and expiring shareable active-booking location link remain incomplete. Do not call the whole Maps/live-tracking feature complete or production-ready until these are implemented and tested on real devices.
-- Migration is committed but **not applied** to Production. Edge Function is committed but **not deployed**. No release or activation was performed.
+- Migrations are applied to Staging only; Edge Function v2 is ACTIVE in Staging with `verify_jwt=true`. Production migration/function remain untouched. No release or production activation was performed.
 
 
 ## Booking-to-Completion Experience direction (2026-12-16; approved UX direction, implementation pending)
@@ -199,10 +199,10 @@ This register tracks implementation state against approved rules; a passing sour
 
 | ID | Work item | Status | Evidence / remaining acceptance gates |
 |---|---|---|---|
-| TB-WIP-01 | Customer/Partner native map panels, draggable Customer destination pin and shared-location markers | IN PROGRESS | NativeMap v9 readiness fix and Doctor regression guard passed. Staging maps_provider is ON; migration 20261215205713 and user-FK index 20261215205827 are applied; Edge Function v1 ACTIVE with verify_jwt=true. Isolated Customer/Partner Staging APK run 49646342710 completed SUCCESS after the Doctor filename fix; latest artifacts are Customer 16930262595 (0.1.24-staging.1) and Partner 16930681982 (0.1.27-staging.1). Production-backend debug APK job is skipped on this branch. Real-device map/pin/live-marker QA, Places, reverse geocoding and Routes/ETA remain pending. |
+| TB-WIP-01 | Customer/Partner native map panels, draggable Customer destination pin and shared-location markers | IN PROGRESS | Staging maps_provider is ON; migrations 20261215205713/20261215205827 applied; Edge Function v2 ACTIVE with verify_jwt=true. Latest successful Staging APKs: Customer 16930262595 and Partner 16930681982. Mutual-consent status polling and remote-stop handling added; three Node regression tests wired into Staging workflow. Latest CI for this new change is pending. Device map/pin/live-marker QA, two-account E2E, Places, reverse geocoding, Routes/ETA and background tracking remain pending. |
 | TB-WIP-02 | Partner new-offer foreground sound | IN PROGRESS | Source implementation and live offer-ID trigger exist. Real-device audibility/volume QA remains; background/terminated delivery depends on FCM. |
-| TB-WIP-03 | Security workflow source/www synchronization | DONE | Root cause TB-BUILD-20261216-001 corrected. Latest Security run 49646600670: source/www synchronization, TaskBuddy Doctor, npm audit, Secret Scan and CodeQL all passed on feature branch. |
-| TB-WIP-04 | CodeQL high-severity findings on PR #40 | IN PROGRESS | Latest CodeQL job in Security run 49646600670 completed SUCCESS. Individual Code Scanning alert closure state is not separately exposed by the available connector and remains NOT VERIFIED; retain this item until the alert list is checked. |
+| TB-WIP-03 | Security workflow source/www synchronization | DONE | Root cause TB-BUILD-20261216-001 corrected. Security run 49647407697 passed CodeQL, Secret Scan, npm audit and TaskBuddy Doctor. Newest run 49701468267 is pending for the mutual-consent changes. |
+| TB-WIP-04 | CodeQL high-severity findings on PR #40 | IN PROGRESS | CodeQL job in Security run 49647407697 completed SUCCESS. Individual Code Scanning alert closure state remains NOT VERIFIED; newest CodeQL run 49701468267 is pending. |
 | TB-WIP-05 | Rule 198 Terms/Privacy live-location disclosure | IN PROGRESS | Terms and Privacy drafts version 2026-12-16 now disclose active-booking-only sharing, both participants' inline Share live location action, Android OS permission, stop/withdraw, reassignment cleanup and foreground-only operation. No separate popup. Legal review remains required before public launch. |
 | TB-WIP-06 | Background/terminated-app Partner order notifications | PENDING | Complete native FCM workflow, notification channel/sound configuration and Android device QA. |
 | TB-WIP-07 | Live location background service, Routes/ETA and end-to-end map experience | PENDING | Current tracking is foreground-only. Background service/visible notification/battery behavior, Places/reverse geocoding, verified Routes/ETA and real-device E2E remain pending. No background tracking is active. |
@@ -248,3 +248,12 @@ This register tracks implementation state against approved rules; a passing sour
 - Staging APK run 49646342710 completed SUCCESS for Customer and Partner. Customer artifact 16930262595 (0.1.24-staging.1); Partner artifact 16930681982 (0.1.27-staging.1). Both passed package ID, Staging Supabase, Production URL isolation, is_prod:false, signing, Maps manifest and Doctor checks.
 - Latest Security run 49647407697 completed SUCCESS for CodeQL, Secret Scan, npm audit and TaskBuddy Doctor.
 - Use these latest Staging artifacts; earlier artifact IDs 16930171036/16928878182 are superseded.
+
+
+## Mutual-consent synchronization fix (16 December 2026)
+
+- Root-cause ID TB-LOC-20261216-002: the first participant's app returned after recording pending consent and did not start GPS updates when the second participant later consented; the other client could also retain a stale local controller after remote stop.
+- Added authenticated read-only `status` action to the Edge Function; both apps now poll while waiting/active, auto-start on mutual consent, and stop their local loops when a remote stop/reset is detected.
+- Made server `stop` idempotent; location points are cleared. Pending cancellation remains supported.
+- Added `scripts/test-booking-live-location.mjs` with three regression cases; Staging workflow now runs it after Doctor. Latest CI result is pending.
+- Staging Edge Function v2 ACTIVE with JWT verification; source read-back matches branch. Production remains untouched.
