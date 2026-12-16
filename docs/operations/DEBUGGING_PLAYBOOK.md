@@ -188,3 +188,13 @@ Client telemetry is session-authenticated. Errors before login/signup completion
 - **Correction:** Added an authenticated read-only `status` action that reports mutual consent/session state only to the current booking participant. Customer and Partner clients now poll status while waiting and while tracking, start GPS updates automatically when both participants consent, and clear the local controller when the session ends or is reset. `stop` is now idempotent and deletes booking location points.
 - **Regression coverage:** Added `scripts/test-booking-live-location.mjs` for (1) first participant auto-start after second consent, (2) pending request cancellation, and (3) remote stop detection. The Staging and Security workflows run these tests after TaskBuddy Doctor. Security run 49702056527 passed all four tests (4/4); Customer Staging job in run 49702056516 also passed Doctor and 4/4 tests. Partner Staging APK job also completed SUCCESS in run 49702056516. Latest artifacts: Customer 16955611918 and Partner 16954744709; both jobs reported Doctor 0 failures/0 warnings and 4/4 regression tests passed.
 - **Deployment:** Edge Function version 3 is deployed to Staging only, ACTIVE with `verify_jwt=true`; deployed source was read back and matched GitHub exactly. Production remains untouched.
+
+
+## TB-SEC-20261216-001 — Staging URL rewrite accepted partial-host matches
+
+- **Surface:** `scripts/prepare-customer-staging.mjs` and `scripts/prepare-role-staging.mjs`.
+- **Observed:** CodeQL reported incomplete URL substring sanitization because the Staging transform searched/replaced a Production Supabase URL as a substring. A URL containing that text in a path or under a different host could be modified even though it did not identify the Production Supabase origin.
+- **Root cause:** The transform compared URL text rather than validating the parsed URL origin before rewriting.
+- **Correction:** Both scripts now extract URL tokens, parse each candidate with the standard `URL` parser, and rewrite only when the parsed HTTPS origin exactly equals the approved Production Supabase origin. Post-transform checks also parse URL origins rather than relying on substring checks.
+- **Verification:** Security run `49707166692` completed SUCCESS. CodeQL's prior inline findings on these two scripts are now resolved/outdated; Gitleaks and npm/Doctor/regression-test jobs passed. Staging APK run `49707162887` is still in progress at the time of this entry.
+- **Release impact:** This fix improves build-time Staging isolation. It does not authorize or perform Production database migrations, Edge Function deployment, PR merge, or APK release.
