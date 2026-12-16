@@ -8,7 +8,7 @@
 
 These Terms govern access to the TaskBuddy Customer App, Partner App and private Founder/Admin App and related local-assistance services in India. By creating an account or using a service, you agree to these Terms and the Privacy Policy. If you do not agree, do not use the service.
 
-TaskBuddy is intended for adults aged 18 or older. You must provide accurate account details, keep your sign-in method secure and use only accounts you are authorised to control. Customer signup may require mobile OTP verification when enabled; returning Customers use the Google Account linked to signup and are not intended to repeat signup OTP verification. Partner onboarding is separate from Customer registration.
+TaskBuddy is intended for adults aged 18 or older. You must provide accurate account details, keep your sign-in method secure and use only accounts you are authorised to control. Customer and Partner accounts use registered email-and-password sign-in. Customer signup uses mobile OTP verification when the OTP channel is enabled; returning sign-in does not require a repeat signup OTP. Partner onboarding and mandatory Partner KYC are separate from Customer registration. Phone-number changes and selected sensitive account actions require OTP verification when enabled. Google sign-in is not part of the currently approved login flow.
 
 ## 2. What TaskBuddy does
 
