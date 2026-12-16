@@ -51,7 +51,7 @@ Deno.serve(async(req:Request)=>{
    if(other)values.started_at=existing?.started_at??now;
    const {data:s,error}=await admin.from("booking_location_sessions").upsert(values,{onConflict:"booking_id"}).select("*").single();
    if(error)throw error;
-   return json({success:true,tracking_active:!!(s.customer_consented_at&&s.partner_consented_at&&s.started_at&&!s.ended_at),consent:{customer:!!s.customer_consented_at,partner:!!s.partner_consented_at}});
+   return json({success:true,tracking_active:!!(s.customer_consented_at&&s.partner_consented_at&&s.started_at&&!s.ended_at),own_consent:!!s[field],consent:{customer:!!s.customer_consented_at,partner:!!s.partner_consented_at}});
   }
   if(action==="withdraw"){
    const {data:pending,error:pendingError}=await admin.from("booking_location_sessions").select("started_at,ended_at").eq("booking_id",bookingId).maybeSingle();
@@ -66,7 +66,7 @@ Deno.serve(async(req:Request)=>{
   }
   const {data:s,error:se}=await admin.from("booking_location_sessions").select("*").eq("booking_id",bookingId).maybeSingle();
   if(se)throw se;
-  if(action==="status")return json({success:true,tracking_active:!!(s?.customer_consented_at&&s?.partner_consented_at&&s?.started_at&&!s?.ended_at),ended:!!s?.ended_at,consent:{customer:!!s?.customer_consented_at,partner:!!s?.partner_consented_at}});
+  if(action==="status")return json({success:true,tracking_active:!!(s?.customer_consented_at&&s?.partner_consented_at&&s?.started_at&&!s?.ended_at),ended:!!s?.ended_at,own_consent:isCustomer?!!s?.customer_consented_at:!!s?.partner_consented_at,consent:{customer:!!s?.customer_consented_at,partner:!!s?.partner_consented_at}});
   if(action==="stop"){
    if(s&&!s.ended_at){
     const now=new Date().toISOString();
