@@ -136,7 +136,9 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Acceptance tests:** Three expected artifacts present; CI malware scan passed; package IDs/version/signature verified; each app installs and launches; correct role routing and native permissions; no production secrets bundled; critical app journeys pass on Android.
 - **Dependencies:** Workflow artifacts and Android emulator/device access; non-production test accounts and deterministic test fixtures for authenticated journeys.
 - **Status:** Pending verification — all three Debug APK artifacts were built, scanned and uploaded successfully; installation and real-device acceptance remain unverified.
-- **Verification log (14 December 2026):** Workflow `49386119114` on commit `8918c8918a96030d00838a871a443ca121a37742` produced all three APK artifacts. This supersedes the earlier cancelled-workflow evidence; the earlier cancellation remains historical and is not the current build status.### GAP-011 — Watchtower is not an independent live-app health monitor
+- **Verification log (14 December 2026):** Workflow `49386119114` on commit `8918c8918a96030d00838a871a443ca121a37742` produced all three APK artifacts. This supersedes the earlier cancelled-workflow evidence; the earlier cancellation remains historical and is not the current build status.
+
+### GAP-011 — Watchtower is not an independent live-app health monitor
 - **Type:** Monitoring coverage gap
 - **Severity:** Medium
 - **Affected module:** Watchtower, app availability, API health
@@ -145,7 +147,7 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Required correction:** Add endpoint health probes and heartbeat freshness; keep independent monitoring work tracked under GAP-004.
 - **Acceptance tests:** Detect unavailable endpoint and stale deployment; distinguish app outage from CI outage; alert without writing to production.
 - **Dependencies:** Approved monitoring provider/account, endpoint allowlist, heartbeat endpoint and alert destination; recurring cost review.
-- **Status:** Open — provider E2E remains unverified.
+- **Status:** Open — independent live-app health monitoring remains unverified.
 
 ### GAP-012 — Real payment-provider end-to-end and financial lifecycle tests are not verified
 - **Type:** Missing capability / verification gap
@@ -156,7 +158,7 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Required correction:** Add provider sandbox E2E with synthetic accounts and webhook fixtures; verify signature, idempotency, amount/currency/order binding, state transitions, reconciliation and immutable ledger behavior.
 - **Acceptance tests:** Duplicate webhook produces one financial effect; invalid signature rejected; amount mismatch rejected; refund/payout state reconciles; no real money used in CI.
 - **Dependencies:** Provider sandbox credentials and isolated webhook endpoint. Any real financial action requires separate approval.
-- **Status:** Open.
+- **Status:** Open — payment provider E2E remains unverified.
 
 
 ### GAP-013 — Duplicate Supabase migration version identifiers in repository
@@ -487,4 +489,4 @@ Commit: `f83bdcda5a5dc5eb7de715384c167424aee036d6`
 - The canonical GAP-010 status label has been normalized to the validator's accepted vocabulary. Re-run quality gates to verify the correction.
 - Baseline PDF page 12 confirms the delivery scope: Customer Android app, Partner Android app, private Admin Android app and private Admin website; no public Customer/Partner websites. It also confirms central Supabase, preserve existing DB/RLS unless necessary, no fake/demo success, background refresh without navigation/state loss, and explicit approval before policy/implementation/deployment. The roadmap's conflicting Android-only/no-website statements must be reconciled against this baseline and later explicit owner decisions before release.
 
-**ID continuity note (16 December 2026):** The current register contains GAP-001 through GAP-003 and GAP-005 through GAP-010, plus GAP-012 onward; GAP-004 and GAP-011 are absent from the current file. Keep those IDs reserved and do not reuse or renumber them until repository history establishes whether they were previously assigned or intentionally retired.
+**ID continuity note (16 December 2026):** The current register contains GAP-001 through GAP-003 and GAP-005 through GAP-010, plus GAP-012 onward; GAP-004 is absent as a current heading. GAP-011 was present but its heading had been concatenated to the prior paragraph; the heading is now restored. Keep GAP-004 reserved and do not reuse or renumber it until repository history establishes whether it was previously assigned or intentionally retired.
