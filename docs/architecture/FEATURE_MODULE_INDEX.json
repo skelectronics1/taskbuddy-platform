@@ -201,7 +201,7 @@
       "backend": [
         "supabase/functions/taskbuddy-scanner-control/index.ts"
       ],
-      "note": "Branch implementation only. Runtime requires deployment of the Edge Function and TASKBUDDY_GITHUB_ACTIONS_TOKEN secret. Auto-monitoring toggle, independent sentinel, durable control audit and complete scanner coverage remain pending."
+      "note": "Production Supabase Edge Function is ACTIVE v8 and its deployed source matches the implementation branch. It hard-codes the GitHub ref rules-alignment-implementation and is absent from the staging project used by branch APKs. TASKBUDDY_GITHUB_ACTIONS_TOKEN availability/permissions, durable control audit and production target-branch approval remain unverified; do not mark scanner control fully operational."
     }
   }
 }
