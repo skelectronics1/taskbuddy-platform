@@ -31,7 +31,10 @@ Deno.serve(async(req:Request)=>{
   const isCustomer=b.customer_user_id===user.id&&role==="customer";
   const isPartner=b.partner_user_id===user.id&&role==="partner";
   if(!isCustomer&&!isPartner)return json({success:false,error:"Only the booking Customer and currently assigned Partner can access location."},403);
-  if(!active(b.booking_status))return json({success:false,error:"Location sharing is available only during an active booking."},409);
+  if(!active(b.booking_status)){
+   if(action==="status")return json({success:true,tracking_active:false,ended:true,consent:{customer:false,partner:false}});
+   return json({success:false,error:"Location sharing is available only during an active booking."},409);
+  }
 
   if(action==="consent"){
    const now=new Date().toISOString();
@@ -63,6 +66,7 @@ Deno.serve(async(req:Request)=>{
   }
   const {data:s,error:se}=await admin.from("booking_location_sessions").select("*").eq("booking_id",bookingId).maybeSingle();
   if(se)throw se;
+  if(action==="status")return json({success:true,tracking_active:!!(s?.customer_consented_at&&s?.partner_consented_at&&s?.started_at&&!s?.ended_at),ended:!!s?.ended_at,consent:{customer:!!s?.customer_consented_at,partner:!!s?.partner_consented_at}});
   if(!s||s.ended_at)return json({success:false,error:"Location sharing is not active."},409);
   if(!s.customer_consented_at||!s.partner_consented_at||!s.started_at)return json({success:false,error:"Both Customer and Partner must consent before tracking starts."},409);
   if(action==="update"){
