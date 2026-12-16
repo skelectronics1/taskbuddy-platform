@@ -1714,3 +1714,9 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 - Revoke the column grant and enforce immutable KYC synchronization before marking the Partner identity rule implemented.
 
 
+### Booking communication and exception workflow
+- Booking-scoped Customer–Partner Work Chat is absent from the audited schema and app screens; current support-ticket messages are separate.
+- Partner booking UI exposes normal status progression but no delay/cancel/no-show action. Customer cancellation is guarded to requested/matching/assigned stages with a reason; Admin dispatch remains simultaneous rather than sequential.
+- Booking-scoped chat, Partner exception transitions, no-show evidence, deterministic reassignment and associated OTP/refund/audit behavior remain incomplete.
+
+
