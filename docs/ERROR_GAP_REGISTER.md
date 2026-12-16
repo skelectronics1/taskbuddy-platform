@@ -435,6 +435,52 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Dependencies:** Rule 201 source reconciliation, approved outreach channels/consent, Partner KYC, training and Founder approval.
 - **Status:** Open — high-level AI recruitment direction is recorded, but the module and exact operational specification are not available.
 
+
+
+### GAP-037 — Master Meta-Scanner Run All does not execute every registered scanner
+- **Type:** Scanner orchestration / coverage gap
+- **Severity:** High
+- **Affected module:** Master Meta-Scanner, Scanner Registry, Founder/Admin Scanner Control Center
+- **Evidence/source:** Latest Extended Quality Gates run `49726830957` on 16 December 2026. The local Meta-Scanner summary reports `executed=6`, `passed=6`, `failed=0`, `skipped=0`, `external=5`, `unavailable=5`. The six local scanners pass, but the five external and five unavailable scanners are not executed by that local Run All.
+- **Observed impact:** Run All currently means all implemented local scanners, not every scanner in the registry. External monitoring, device E2E, full load/stress, production Storage quarantine and other planned integrations remain unavailable or gated.
+- **Required correction:** Preserve the distinction between Passed, External, Planned and Unavailable. Complete the missing runner integrations and independent schedules/alerts. The UI must never display a full-system success when registered scanners remain external, unavailable or skipped.
+- **Acceptance tests:** Run All enumerates every registered scanner; each receives a terminal status and reason; configured external scanners execute; unconfigured scanners show explicit blockers; summary distinguishes local pass from full registry coverage; manual single-scanner execution is available only for supported entries.
+- **Dependencies:** Scanner-specific secrets, approved external endpoints, device E2E suite, load-test target/approval, Storage quarantine worker and alternate alert route.
+- **Status:** Open — six local scanners pass, but five external and five unavailable scanners remain unexecuted.
+
+### GAP-038 — Speed Booster is a static profiler, not an app runtime optimizer
+- **Type:** Performance optimization / evidence gap
+- **Severity:** Medium
+- **Affected module:** Customer, Partner and Founder/Admin app performance
+- **Evidence/source:** `scripts/taskbuddy-speed-booster.mjs` explicitly performs read-only HTML/JS/CSS size and duplicate-asset analysis. Its own limitations state that it does not measure Android device startup, network waterfall, CPU, memory, API latency or interactions, and it never modifies app code.
+- **Observed impact:** A passing Speed Booster scan proves only that configured static payload budgets were not exceeded; it does not prove that apps became faster or meet runtime performance targets.
+- **Required correction:** Keep the static profiler read-only. Add reproducible Android device/emulator baselines for cold/warm startup, screen transitions, memory, CPU, network and API latency. Apply only reviewed optimizations and compare before/after measurements.
+- **Acceptance tests:** Capture repeatable baseline and post-change metrics on supported devices; no regression in auth, booking, notifications, offline recovery or navigation; report median and tail latency with test conditions.
+- **Dependencies:** Instrumented device suite, deterministic test accounts/data, staging backend and approved performance budgets.
+- **Status:** Open — static analysis is implemented; device/runtime measurement and actual optimization evidence are not.
+
+### GAP-039 — Uploaded-file malware scanning is not connected to Supabase Storage lifecycle
+- **Type:** File security / quarantine lifecycle gap
+- **Severity:** High
+- **Affected module:** Customer/Partner/Admin photo, video, voice and document uploads; Supabase Storage
+- **Evidence/source:** `scripts/taskbuddy-upload-malware-quarantine-scan.mjs` scans only a private local directory supplied through `TASKBUDDY_QUARANTINE_SCAN_DIR`. It does not promote, reject or modify uploaded objects. The scanner registry explicitly marks production Storage quarantine, audited promotion/rejection lifecycle and worker as pending.
+- **Observed impact:** A successful local ClamAV scan does not prove that files uploaded through Customer, Partner or Admin apps are quarantined and scanned before use or download.
+- **Required correction:** Implement a private quarantine bucket and server-side lifecycle: upload -> quarantine -> scan -> clean/rejected state -> audited promotion or deletion. Prevent unscanned objects from being served or used in KYC/support/booking workflows.
+- **Acceptance tests:** Clean file is promoted once; infected/unsupported/oversized file remains quarantined or rejected; scanner timeout fails closed; duplicate events are idempotent; unauthorized users cannot read quarantine objects; every decision has an audit record.
+- **Dependencies:** Supabase Storage policies, ClamAV worker/runtime, file-size/type limits, service-role isolation and audit lifecycle.
+- **Status:** Open — local directory scanner exists; production Storage quarantine integration is not implemented or verified.
+
+### GAP-040 — Watchtower monitors workflow recency, not live TaskBuddy service health
+- **Type:** Observability / independent monitoring gap
+- **Severity:** Medium
+- **Affected module:** Customer/Partner/Admin availability, Auth, booking, dispatch, OTP and notification endpoints
+- **Evidence/source:** Scanner Registry defines Watchtower as a scheduled job inside `security.yml` that checks recent quality/security workflow runs. It shares the security workflow failure domain and does not probe live app/API health or deployment heartbeat.
+- **Observed impact:** Green CI and a recent workflow run can coexist with an unavailable production app, broken login, failed booking or stale Edge Function.
+- **Required correction:** Add independent, read-only health probes and heartbeat freshness for approved production/staging endpoints, with an alternate alert route and deduplicated incidents. Never perform booking/payment writes from health checks.
+- **Acceptance tests:** Detect unavailable endpoint, invalid auth configuration, stale deployment and OTP/dispatch health failure; distinguish CI outage from app outage; alert once per incident and recover cleanly.
+- **Dependencies:** Approved endpoint allowlist, independent scheduler/monitoring provider, safe probe credentials and alternate alert destination.
+- **Status:** Open — current Watchtower is workflow-health monitoring only.
+
 ## Verified current positives (do not list as open errors)
 
 As of verified workflow run `49341822002` on commit `19841c0335989c0baa9944d9582d213000a2cb83` (earlier than the new Gap Register scanner commits):
