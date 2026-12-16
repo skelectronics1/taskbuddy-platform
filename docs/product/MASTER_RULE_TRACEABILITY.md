@@ -1720,10 +1720,9 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 - Booking-scoped chat, Partner exception transitions, no-show evidence, deterministic reassignment and associated OTP/refund/audit behavior remain incomplete.
 
 
-### Founder approval enforcement for Partner activation/suspension
-- The Founder Approvals module exists, but Partner Operations currently writes `partner_profiles.onboarding_status` directly from the Admin client.
-- The database RLS policy allows any app role `admin` to manage Partner profiles; the activation trigger does not require a Founder approval record. The UI's module permission is `partners.read`, with no distinct activation/suspension permission check.
-- With `partner_kyc_provider=false`, the activation readiness path does not require a verified KYC record. The user-approved Founder gate for KYC and suspension is therefore not enforced end-to-end.
-- Activation/suspension must be moved behind a Founder-approved transactional backend action; direct REST writes must fail.
+### Founder-only Partner action gate — re-audit
+- Partner activation/suspension UI actions are restricted to `currentAdminRole === "admin"` (Founder/Super Admin). Department Admin invitation metadata sets `taskbuddy_role="department_admin"` and the Partners module grants `partners.read` only.
+- The Partner profile RLS policy checks `taskbuddy_app_role() = 'admin'`; the app-role function returns `department_admin` for Department Admins, so the direct RLS path excludes them. No Department Admin approval bypass was confirmed.
+- The actual remaining blockers are mandatory KYC bypass when provider is OFF (GAP-019), missing training gate (GAP-020), and non-atomic Admin mutation/audit writes (GAP-022).
 
 
