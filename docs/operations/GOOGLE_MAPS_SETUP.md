@@ -107,7 +107,7 @@ Do not ask the Owner to paste API keys into chat. Configure secrets directly in 
 - `.github/workflows/maps-pr-staging-android.yml` builds Customer and Partner Staging APKs only, with distinct package IDs `com.taskbuddy.customer.staging` and `com.taskbuddy.partner.staging`, Staging Supabase URL/publishable key, `is_prod: false`, and a hard fail if the Production Supabase URL appears in the generated web or Android assets.
 - The Staging build uses the existing stable Android debug signing key and the Google Maps Android API key secret. It does not modify Founder/Admin source.
 - The ordinary Production-backend debug APK workflow is skipped on `feature/original-apps-google-maps`; do not install older Production-connected debug artifacts for device QA. Use only artifacts from the isolated Staging workflow.
-- Staging `maps_provider` feature control is ON. The live-location migration is applied to Staging as version `20261215205713` (recorded name `20261216100000_booking_live_location_tracking`), and the user-FK index follow-up is version `20261215205827`. Edge Function `taskbuddy-booking-live-location` is ACTIVE v1 with `verify_jwt=true`. The migration and function are Staging-only; Production remains untouched.
+- Staging `maps_provider` feature control is ON. The live-location migration is applied to Staging as version `20261215205713` (recorded name `20261216100000_booking_live_location_tracking`), and the user-FK index follow-up is version `20261215205827`. Edge Function `taskbuddy-booking-live-location` is ACTIVE v2 with `verify_jwt=true`. It includes read-only session status and idempotent stop; the migration and function are Staging-only; Production remains untouched.
 - Latest Staging APK run 49646342710 passed for Customer and Partner. Artifacts: Customer 16930262595 (0.1.24-staging.1), Partner 16930681982 (0.1.27-staging.1). Latest Security run 49647407697 passed CodeQL, Secret Scan, npm audit and Doctor. Use these latest artifacts for device QA. No Production migration, function deployment, merge, or release is part of this process.
 
 
@@ -129,3 +129,11 @@ Do not ask the Owner to paste API keys into chat. Configure secrets directly in 
 
 
 Latest verification: Staging workflow run 49646342710 completed SUCCESS for both roles. Latest Security run 49647407697 completed SUCCESS for CodeQL, Secret Scan, npm audit and TaskBuddy Doctor. Earlier Staging artifact IDs 16930171036 and 16928878182 are superseded.
+
+
+### Mutual-consent synchronization correction (2026-12-16)
+
+- The first participant no longer has to tap Share again after the second participant consents. Both Customer and Partner clients poll the authenticated `status` action and automatically start their foreground location loops once both consents are present.
+- While active, clients also poll for a remote stop/session reset and clear their local controller and displayed points. The server `stop` action is idempotent and clears booking location rows.
+- Three Node regression cases cover first-participant auto-start, pending cancellation and remote stop detection. The Staging workflow runs `npm run test:booking-live-location` after TaskBuddy Doctor.
+- Edge Function v2 is deployed to Staging only; source read-back matches GitHub exactly. Latest CI for this code change is pending. Physical device and two-account E2E remain required.
