@@ -66,6 +66,8 @@ jobs:
           CF_PAGES_COMMIT_SHA: ${{ github.sha }}
       - name: Run TaskBuddy repository diagnostics
         run: node scripts/taskbuddy-doctor.mjs
+      - name: Test booking live-location mutual consent
+        run: node --test scripts/test-booking-live-location.mjs
       - name: Install workspace dependencies without lifecycle scripts
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Fail on high or critical dependency advisories
