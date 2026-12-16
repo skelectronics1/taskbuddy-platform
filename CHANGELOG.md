@@ -158,3 +158,11 @@ All apps use the same release number unless a platform-specific release is recor
 - Security run 49702056527 passed CodeQL, Secret Scan, npm audit, TaskBuddy Doctor and all four mutual-consent regression tests (4/4).
 - Customer job in isolated Staging run 49702056516 passed Doctor, all four regression tests and Customer APK build. Partner APK job remains in progress.
 - Staging Edge Function v3 is ACTIVE with JWT verification and exact source read-back. Production remains untouched.
+
+
+## 2026-12-16 — Both mutual-consent Staging APK builds passed
+
+- Staging run 49702056516 completed SUCCESS for Customer and Partner. Latest artifacts: Customer 16955611918, Partner 16954744709.
+- Both app jobs passed TaskBuddy Doctor with 0 failures/0 warnings and all four mutual-consent regression tests (4/4).
+- Security run 49702056527 passed CodeQL, Secret Scan, npm audit and all four tests.
+- Physical device/two-account booking E2E and Places/Geocoding/Routes/background tracking remain pending; Production remains untouched.
