@@ -1644,3 +1644,12 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 ### Readiness decision
 **Ready-to-Test: NOT GRANTED.** Staging is the configured target for branch APKs, but its missing Edge Functions block core flows. Production Auth contracts also differ from branch. KYC/training gates, sequential matching, offer timeout, safety, audit atomicity, website switches and environment parity require correction and evidence. No code, database, RLS, Edge Function, merge, deployment or APK-release changes were performed in this audit batch.
 
+
+## Historical Rule 197 status reconciliation — 16 December 2026
+- User-approved constraint: Partner training content should be AI-first and must not depend on real Partners/people being available to produce it.
+- Full revised Rule 197 wording (scripts, voice-over, avatars, practical visuals, bilingual content and independent validation) was proposed by the assistant; explicit user confirmation of the complete wording was not recovered.
+- Rule 197 status is therefore **Unreconciled**, not Confirmed/Final. Preserve the AI-first direction without promoting unapproved implementation detail.
+- Rule 186 remains separately Confirmed and governs genuine, necessary, work-related training questions tied to the specific chapter, service and approved rules.
+- The exact historical Rule ID mapping remains part of the wider Rules 1–201 reconciliation gap. Rule 202 remains Proposed/Pending.
+
+
