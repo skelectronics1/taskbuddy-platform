@@ -83,7 +83,7 @@ The first OTP-only implementation added `customer_login` and `partner_login` as 
 
 The function remains server-role-only (service_role EXECUTE; anon/authenticated denied). Live migration applied. Transactional validation was run without retaining test challenge rows. Full SMS-provider and session E2E tests remain pending.
 
-**Additional auth reconciliation correction:** The Partner UI had legacy Forgot Password/Reset Password routes and a Password & Security password-change panel. The panel called `verify_password_change`, but the Edge Function did not implement a distinct password-change purpose; the action could otherwise fall through into the signup branch after OTP verification. The UI routes and handlers have now been removed from both source and www copies, and the Edge Function allowlist now rejects `verify_password_change` as unsupported before any challenge processing. This is a fail-closed correction; do not treat password change as an available Partner feature. Partner signup/login remain mobile OTP-only. Full SMS-provider and session E2E tests remain pending.
+**Additional auth reconciliation correction:** The Partner UI had legacy Forgot Password/Reset Password routes and a Password & Security password-change panel. The panel called `verify_password_change`, but the Edge Function did not implement a distinct password-change purpose; the action could otherwise fall through into the signup branch after OTP verification. The UI routes and handlers have now been removed from both source and www copies, and the Edge Function allowlist now rejects `verify_password_change` as unsupported before any challenge processing. This is a fail-closed correction; do not treat password change as an available Partner feature. This removal did not approve OTP-only login. The approved Email + Password + Mobile OTP baseline remains in force; Customer and Partner OTP-only login is non-compliant and must be corrected before release. Full SMS-provider and session E2E tests remain pending.
 
 ## H. Reconciliation Status — Remaining Baseline Sections
 
@@ -754,7 +754,7 @@ Rule 201's status is preserved, but detailed wording is missing. Rule 202 remain
 
 - Current repository amendment text records Partner OTP-only login, and the implementation branch applies OTP-only login to Customer and Partner.
 - The user's previously recorded preference is email/password plus mobile OTP for Customer and Partner, with Google sign-in excluded.
-- The accessible source snapshot does not establish an approval that superseded the earlier preference.
+- The accessible source snapshot does not establish an approval that superseded the earlier preference. Customer/Partner app code currently omits user-entered passwords at signup and uses OTP-only login; the OTP handler rotates the Auth password to a generated temporary credential. This is a confirmed implementation gap, not a rule change.
 - Do not silently promote OTP-only to Final or treat the branch implementation as proof of approval.
 - Keep the auth mode Unreconciled until authoritative approval provenance is recovered. No production auth deployment or merge is authorized by this entry.
 
