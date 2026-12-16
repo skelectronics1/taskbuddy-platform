@@ -99,9 +99,11 @@
 
 ## Explicitly not launch-enabled by default
 
-- Rule 197: Pending.
-- Rule 198: Final — mutual Customer/Partner live location is limited to active bookings and stops on completion/cancellation.
-- Rule 201 Furniture Assembly/Installation: Future/inactive.
+- Rule 197: Unreconciled — the AI-first Partner training-content direction is a user constraint, but the full revised wording lacks explicit approval provenance.
+- Rule 198: Live-location sharing for an active booking is a confirmed feature requirement, but its historical global Rule ID mapping is Unreconciled because legacy sources also assign Rule 198 to Public Partner Search.
+- Rule 201: High-level AI-first Partner Recruitment Intelligence direction is confirmed; exact historical wording and detailed filters/thresholds remain unrecovered/deferred. No recruitment module is operational.
+- Furniture Assembly/Installation: Future/Inactive as a separate service item; do not merge it into Rule 201.
+- Rule 202: Proposed/Pending.
 - Utility bill payment: explicitly removed from scope; do not implement unless explicitly re-approved.
 - Staff departments: inactive at initial launch unless separately approved.
 
@@ -143,3 +145,31 @@ The initial Partner/Admin screens are non-functional shells. No production app p
 ## Delivery scope correction — 15 December 2026
 
 The older Android-only/no-website statements in this roadmap are superseded. The authoritative delivery scope is Customer Android app, Partner Android app, private Founder/Admin Android app, and private Founder/Admin website. Customer/Partner public websites are excluded. Current sequence is Android APKs first and private Admin website later/manual. This correction does not authorize a live deployment; explicit approval and verified release/access-control evidence remain mandatory.
+
+
+## Current delivery checkpoint — 16 December 2026
+This checkpoint supersedes any older phase-status assumptions above. It records verified state, not a declaration of completion.
+
+### Repository and CI
+- PR #26 `rules-alignment-implementation` remains OPEN and UNMERGED. Latest audited branch head: `c58b1a7`; branch compare: 395 commits ahead and 3 behind `main`. No merge, production deployment or APK release was performed.
+- On preceding code/QA head `d97bb8b`, Extended Quality Gates passed (read-only live Supabase catalog scan, Edge Function TypeScript checks, imports/assets/feature-map/migration checks); Booking OTP type-check passed; PostgreSQL 17 privilege regression passed in a disposable test database; Security checks passed (Trivy, ClamAV, secret scan, CodeQL and npm audit).
+- The Android APK workflow for that head was cancelled. The latest docs-only head has no associated workflow run. Do not claim current APKs or device E2E are ready.
+- The local Meta-Scanner Run All previously reported 6 local scanners passed, 5 external and 5 unavailable. This is not full registry coverage.
+
+### Environment and booking readiness
+- Staging (branch APK target) has zero active service areas, zero active service categories, zero enabled area controls, zero Partner profiles and zero Partner service/area mappings. Global booking is disabled. It cannot execute a booking E2E until approved staging fixtures exist.
+- Production has one active service area (Patna), eight active service categories and Hospital Assistance enabled for that area; global booking is enabled, but Partner profiles and Partner service/area mappings are zero. Customer UI and database booking guards do not require Partner coverage before accepting the request. This conflicts with the approved rule to keep bookings paused until sufficient verified Partner coverage exists.
+- No live booking switch was changed. Keep real booking launch paused until the Founder-approved coverage condition is met.
+
+### Core product blockers
+- Customer/Partner Auth contract remains Unreconciled: branch implements OTP-only while the approved preference is email/password plus mobile OTP; production and staging function inventories differ.
+- Partner KYC provider is OFF; training completion is not enforced before job acceptance. Verified legal name/DOB/address are not synchronized into locked Partner profile fields; Partner DOB can be changed through direct authenticated UPDATE.
+- All eight service-category workflow configs are empty. Service-specific forms, Partner instructions and server-side validation are not complete.
+- Rewards/referral/leaderboard, Safety Center, booking-scoped Work Chat, Partner delay/cancel/no-show exception flow, push notifications, AI recruitment and automatic cash-credit-limit increases are not operational.
+- SAARTHI is optional and OFF; provider configuration is missing in production and its function is absent from staging.
+- Production leaked-password protection is disabled. Booking participant UPDATE guards protect many core fields but leave residual metadata/service-form columns without explicit allowlist protection.
+
+### Release gate
+The three Android apps are **not ready for end-to-end booking tests**. First reconcile Auth, secure booking update allowlists, align staging migrations/functions, seed approved staging area/service/Partner fixtures, enforce KYC/training, populate service workflows, then run Customer → Partner → Admin device E2E. Admin website access/parity and production release gates remain separate verification steps.
+
+
