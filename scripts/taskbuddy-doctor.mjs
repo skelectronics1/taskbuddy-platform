@@ -37,6 +37,8 @@ if (liveLocationFunction.includes("user.user_metadata?.taskbuddy_app") ||
      !sharedLocation.includes("export async function withdrawBookingLiveLocation") ||
      !sharedLocation.includes('setInterval(checkStatus,5000)') ||
      !sharedLocation.includes('action:"status"') ||
+     !sharedLocation.includes('status.own_consent===false') ||
+     !liveLocationFunction.includes('own_consent:isCustomer?') ||
      !sharedLocation.includes('get trackingActive(){return trackingActive;}') ||
      customerLocation !== sharedLocation || partnerLocation !== sharedLocation ||
      !customerIndex.includes('controller.trackingActive?"Stop live sharing":"Cancel sharing request"') ||
