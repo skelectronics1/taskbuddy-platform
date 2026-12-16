@@ -1668,3 +1668,10 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 - No live booking switch was changed.
 
 
+### Partner Cash Credit Limit engine status
+- Staging provisions the approved ₹1,500 initial Partner limit (150000 paise) when a Partner reaches verified onboarding and has enforcement/collection/refill controls plus a manual Admin limit RPC.
+- No automatic Central Financial Engine recalculation/scoring function or schedule was found in staging or production. Production also lacks the matching cash-limit functions in the inspected inventory.
+- The user's approved gradual-increase inputs are work volume/continuity/flow/workload, reliability, verified complaints/cancellations/no-shows, cash collections, dues/refills/outstanding and risk indicators. Numeric weights, thresholds, steps and review cadence remain Pending; do not invent them.
+- No automatic limit increase is implemented or tested. Partner earnings must not be used to settle cash obligations and no cash payouts are authorized.
+
+
