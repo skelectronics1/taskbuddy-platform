@@ -559,6 +559,19 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Dependencies:** Reviewed RLS/column-grant migration, trigger/RPC hardening, booking API contract and positive/negative role tests.
 - **Status:** Open — static trigger review found unguarded participant-update fields; no write exploit test or live change was performed.
 
+
+
+### GAP-047 — Partner can directly update date_of_birth despite the KYC-locked profile rule
+- **Type:** Partner identity integrity / authorization gap
+- **Severity:** High
+- **Affected module:** Partner profile, KYC verified date of birth, profile UPDATE grants and RLS
+- **Evidence/source:** Production and staging both grant authenticated UPDATE on `partner_profiles.date_of_birth`. The Partner UPDATE RLS policy checks owner, Partner role and feature switches, but does not restrict the DOB column. The enabled `guard_partner_profile_activation_changes` trigger blocks Partner changes to `onboarding_status` and gates display_name/city/state/vehicle/pet/availability, but contains no check preventing `date_of_birth` changes. The Partner UI does not expose a DOB field, but the direct REST column grant remains.
+- **Observed impact:** A Partner can attempt to change their DOB through a direct authenticated API request even though KYC-verified DOB must be immutable. No write exploit test was performed.
+- **Required correction:** Revoke Partner UPDATE on `date_of_birth` at the column privilege layer and add a server-side immutable-field guard. Only the verified KYC synchronization path may set the field; any authorized Admin correction must require a reason and audit record. Keep legal name/address fields separately protected when added to the profile.
+- **Acceptance tests:** Direct REST/RPC DOB updates by Partner fail in both environments; KYC verification sets DOB correctly; repeat verification cannot silently overwrite it; Admin correction requires permission/reason/audit; Customer DOB edit remains unaffected.
+- **Dependencies:** KYC profile synchronization, column-grant migration, trigger hardening and negative REST tests.
+- **Status:** Open — UPDATE grant and missing DOB guard are verified by static inspection; no write test or live change was performed.
+
 ## Verified current positives (do not list as open errors)
 
 As of verified workflow run `49341822002` on commit `19841c0335989c0baa9944d9582d213000a2cb83` (earlier than the new Gap Register scanner commits):
