@@ -1770,3 +1770,10 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 - Keep Rule 198 Unreconciled at the global-ID level; preserve both candidate records and do not renumber, delete or merge them. Partner Duty-ON continuous Admin tracking remains Proposed.
 
 
+### Live location and Safety Center environment parity
+- Staging has `taskbuddy-booking-live-location` v3 ACTIVE and `booking_live_locations`/`booking_location_sessions` tables. Production has neither the function nor those tables.
+- `live_location_tracking=false` in both environments. Customer, Partner and Founder/Admin app screens have no Safety Center, SOS or live-share controls.
+- The staging function permits only the booking Customer and currently assigned Partner; there is no external share-token link. No SOS/emergency-contact tables or safety evidence intake workflow were found.
+- Active-booking location sharing is a confirmed feature requirement, but the Rule 198 historical ID mapping remains Unreconciled. Do not enable tracking until consent, privacy, expiry/auto-stop and SOS routing are complete.
+
+
