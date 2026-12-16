@@ -1707,3 +1707,10 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 - Treat these columns as a residual data-integrity risk until default-deny allowlists/column grants and negative REST tests prove that Customer/Partner cannot modify them. No write test was run.
 
 
+### Partner DOB immutability verification
+- Both production and staging grant authenticated Partners UPDATE on `partner_profiles.date_of_birth`.
+- The Partner RLS policy is owner/role/feature scoped; the attached activation trigger does not compare or block `date_of_birth` changes.
+- The Partner UI does not show a DOB edit control, but direct API protection is absent. KYC-verified DOB is therefore not server-side immutable.
+- Revoke the column grant and enforce immutable KYC synchronization before marking the Partner identity rule implemented.
+
+
