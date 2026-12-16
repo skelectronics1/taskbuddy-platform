@@ -28,7 +28,8 @@ TaskBuddy has three Android apps plus one private Founder/Admin website. Custome
 ```
 Customer Android ─┐
 Partner Android ──┼──> Supabase Auth / PostgREST / Realtime / Storage
-Founder Android ──┤              │
+Founder/Admin Android ──┤       │
+Private Admin website ──┘       │
                        ├── Postgres + RLS + migrations
                                 └── Edge Functions
                                       ├── bootstrap-founder-admin
