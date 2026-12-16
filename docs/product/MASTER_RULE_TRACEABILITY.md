@@ -1675,3 +1675,10 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 - No automatic limit increase is implemented or tested. Partner earnings must not be used to settle cash obligations and no cash payouts are authorized.
 
 
+### Customer address schema parity
+- Staging `customer_addresses` includes apartment/building, flat/house, floor, block/tower, street/road, landmark and additional-instructions columns; production does not have these additional columns.
+- Customer profile UI currently captures only label, free-text address, postal code, city, state and landmark. The approved structured address fields are not fully wired to the UI.
+- Multiple saved addresses are not a required launch dependency. GPS/search/map-pin remains gated on a verified Maps provider.
+- Production/staging schema reconciliation and UI round-trip tests remain pending.
+
+
