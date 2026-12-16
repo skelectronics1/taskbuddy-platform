@@ -158,7 +158,7 @@
       "id": "admin-command-center",
       "name": "Admin Scanner Command Center",
       "status": "planned",
-      "note": "Branch implementation now includes Admin navigation, scanner status/run UI, a JWT-protected Edge Function, GitHub Actions dispatch/status/cancel and a Scanner Operations department permission. Runtime is not active until the function is deployed and TASKBUDDY_GITHUB_ACTIONS_TOKEN is configured. Persistent auto-monitoring controls and durable control audit remain pending."
+      "note": "Production taskbuddy-scanner-control v8 is ACTIVE and source-matches the implementation branch, but hard-codes rules-alignment-implementation; it is absent from the staging project used by branch APKs. TASKBUDDY_GITHUB_ACTIONS_TOKEN availability/permissions, persistent auto-monitoring and durable control audit remain unverified. Keep status planned until the intended environment and end-to-end controls are verified."
     },
     {
       "id": "speed-booster",
