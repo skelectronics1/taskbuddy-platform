@@ -623,3 +623,37 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Dependencies:** Auth policy reconciliation, Supabase Auth configuration access and password-reset regression tests.
 - **Status:** Open — production advisor confirms the setting is disabled; no Auth configuration change was made.
 
+
+### GAP-052 — Rule 199 Home Shifting multi-Partner workflow is not implemented
+- **Type:** Service-specific workflow / multi-Partner orchestration gap
+- **Severity:** High
+- **Affected module:** Home Shifting booking, AI workload assessment, Partner assignment, truck/tempo responsibility and Customer approvals
+- **Evidence/source:** `docs/product/RULE_REGISTER.md` Rule 199 is Final and requires Customer-arranged/paid truck or tempo, AI workload assessment, multiple Partners as needed, item verification/unloading/room placement, Customer approval for scope/price changes, fixed workload payout and no bike requirement. Current service workflow configurations are empty. `bookings` has a single `partner_user_id`; no booking-to-multiple-Partner assignment table or Home Shifting item/logistics workflow was found. Dispatch assigns one Partner to a booking. SAARTHI/provider is OFF.
+- **Observed impact:** The approved Home Shifting workflow cannot capture the required inventory/assessment or coordinate multiple Partners and transport responsibility. A single-Partner dispatch cannot satisfy the multi-Partner rule.
+- **Required correction:** Build a Home Shifting-specific workflow and multi-Partner assignment model. Capture photos/video, item list/quantity/condition, floors, lift/stairs and distance; route assessment through the approved AI service; keep truck/tempo procurement/payment with Customer; require Customer approval for scope/price changes; preserve fixed workload payout and no hidden fees. Do not impose bike ownership.
+- **Acceptance tests:** Multi-Partner assignment and per-Partner work state; inventory and assessment snapshot; truck/tempo responsibility visible to Customer; scope/price changes require Customer approval; completion and payout reconcile across assigned Partners; no bike requirement; no duplicate assignment or payout.
+- **Dependencies:** Service workflow config, multi-Partner schema, AI provider, Customer approval flow, matching/finance and notification/chat modules.
+- **Status:** Open — Rule 199 is Final, but no multi-Partner Home Shifting workflow or data model is present.
+
+### GAP-053 — Rule 195 Driving service lacks Customer-owned vehicle and time-based booking workflow
+- **Type:** Service-specific eligibility / pricing workflow gap
+- **Severity:** High
+- **Affected module:** Driving service booking, Customer vehicle details, Partner driving licence verification and quote/pricing
+- **Evidence/source:** `docs/product/RULE_REGISTER.md` Rule 195 is Final: Customer supplies the vehicle; Partner supplies driving; approved pricing includes hourly, half-day, full-day and approved extended-hour pricing. Current service workflow configs are empty; the audited Customer booking form has no structured Customer-owned vehicle details or time-block selection. Dispatch checks for a verified Partner driving licence for the driving slug, but does not bind the job to a Customer-owned vehicle or match the licence class to the selected vehicle.
+- **Observed impact:** Driving work cannot be safely scoped or priced from the Customer booking form, and Partner licence eligibility is not matched to the Customer vehicle class.
+- **Required correction:** Add a Driving-specific booking form for Customer-owned vehicle details and approved time blocks; validate Partner licence class against the selected vehicle; do not treat a Partner-owned vehicle as required or substitute it for the Customer's vehicle.
+- **Acceptance tests:** Customer must confirm own vehicle and select approved time block; Partner without matching verified licence is excluded; no vehicle ownership requirement is imposed on Partner; pricing/extended-hour changes require Customer approval; receipt and Partner net payout reconcile.
+- **Dependencies:** Rule 195 service workflow, licence verification data, pricing engine, Customer approval and booking E2E.
+- **Status:** Open — Partner licence check exists, but Customer-owned vehicle and matching/pricing workflow are absent.
+
+### GAP-054 — Service-specific prohibited-scope and responsibility boundaries are not enforced
+- **Type:** Service safety / scope-control gap
+- **Severity:** High
+- **Affected module:** Government Office Assistance, Document/Form Assistance, Hospital Assistance, Cleaning and booking description validation
+- **Evidence/source:** Confirmed operating boundaries include: Government Office Assistance excludes bank-related work; Document/Form Assistance excludes legal advice; Hospital Assistance is non-medical; Cleaning is performed by TaskBuddy worker and Customer supplies materials/tools. All eight production service workflow configurations are empty. Customer booking accepts free-text task description and the booking database guard validates active category/area but does not enforce these scope/responsibility exclusions.
+- **Observed impact:** A Customer may submit a prohibited or out-of-scope request under an otherwise enabled category; Partner/Admin screens do not have a reliable structured boundary to accept, reject or route it.
+- **Required correction:** Add service-specific form fields, clear customer-facing exclusions, server-side validation and Admin review/rejection reasons. Enforce non-medical scope, no bank-related Government Office tasks, no legal advice, and Cleaning worker/material responsibilities. Do not add new prohibited categories or legal/medical advice capabilities.
+- **Acceptance tests:** Bank-related Government Office request rejected/rerouted; legal-advice request rejected while basic form assistance remains available; medical treatment requests rejected while non-medical assistance remains available; Cleaning assigns TaskBuddy worker and displays Customer-supplied materials/tools; direct REST/RPC cannot bypass scope checks.
+- **Dependencies:** Service workflow configs, catalog copy, server-side validators, Admin review and role-negative tests.
+- **Status:** Open — operating boundaries are approved, but service-specific forms and backend scope enforcement are absent.
+
