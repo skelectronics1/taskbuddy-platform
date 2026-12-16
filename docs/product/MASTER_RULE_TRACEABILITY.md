@@ -1560,7 +1560,7 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 
 | Stable ID | Requirement | Verified evidence / current state | Result / acceptance test |
 |---|---|---|---|
-| MB-TRAINING-01 | Pickup & Drop requires Partner bike/two-wheeler. | Live DB acceptance trigger and Partner UI allow cycle or two-wheeler; latest confirmed rule requires two-wheeler, cycle alone is ineligible. | Non-compliant; DB migration and UI/Edge Function alignment required. |
+| MB-TRAINING-01 | Pickup & Drop accepts Cycle or Two-Wheeler only; Three-/Four-Wheelers are excluded from initial launch. Cycle does not require RC; Two-Wheeler requires verified RC. | User-approved clarifications on 5 Dec and 12 Dec 2026; live DB offer-acceptance trigger accepts cycle/two_wheeler and requires verified vehicle_rc only for two_wheeler. Home Shifting is excluded from this restriction. | Compliant in live DB; prior AG/traceability cycle-exclusion wording is erroneous and superseded by Amendment AH. Regression tests remain required. |
 | MB-TRAINING-02 | Home Shifting does not require bike ownership. | Live DB trigger explicitly excludes Home Shifting from Pickup & Drop vehicle restriction. | Compliant at DB trigger; E2E pending. |
 | MB-TRAINING-03 | Other services have service-specific vehicle rules; no universal bike rule. | DB has service-specific Pickup & Drop, Driving and Pet Care checks; no universal bike condition found. | Partial; audit each remaining service-specific requirement. |
 | MB-TRAINING-04 | Partner KYC/document requirements are Pending; do not infer mandatory documents. | partner_kyc_provider is OFF. Admin code hardcodes Aadhaar/PAN/Driving Licence if the flag is enabled. | Pending; do not enable provider KYC or enforce unapproved document list. |
@@ -1601,3 +1601,46 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 | MB-TRAINING-39 | Whether Admin approval is required after training pass is Pending. | No post-training approval logic. | Pending; do not invent approval rule. |
 
 **Critical gate:** Partner booking acceptance is currently enabled even though the mandatory training gate is absent. This is not Ready-to-Test and must be disabled before any real Partner activation, unless a reviewed backend training-pass guard is implemented. The KYC provider remains OFF; its current code contains an unapproved fixed document list and must not be enabled until KYC requirements are approved.
+
+
+## Environment parity and role-footprint audit — 16 December 2026
+
+### Build targets and current CI evidence
+- PR #26 remains Open/Unmerged. Audited head: `311f820c60938d54724b5cfe7c774b0b4a935d61`; branch comparison: 348 commits ahead and 3 behind `main`.
+- Five CI workflows passed for the audited commit. This is build/static/CI evidence only; it is not device E2E or production release evidence.
+- The Android workflow explicitly rewrites the three app assets to isolated staging project `ikiwbynlobyyquiwwymp` for this branch. Production project remains `pmfsdxdtaeoahibvcqnx`. Never conflate the two environments.
+
+### Staging app-to-function contract
+- The three app source surfaces invoke 14 distinct Edge Functions. Staging currently has 8 active functions and lacks 9 invoked functions: `bootstrap-founder-admin`, `founder-admin-auth`, `taskbuddy-booking-completion-v2`, `taskbuddy-booking-dispatch`, `taskbuddy-booking-start-v2`, `taskbuddy-cashfree-payments`, `taskbuddy-kyc-rc-verify`, `taskbuddy-provision-app-role` and `taskbuddy-scanner-control`.
+- Core blocked paths include Customer/Partner role provisioning, Founder/Admin login, booking start/completion OTP, Founder dispatch and Scanner Control. Cashfree and provider-KYC calls remain separately gated OFF.
+- Staging `taskbuddy-phone-otp` supports Customer/Partner login purposes and staging `taskbuddy-create-app-account` matches branch source. Other staging functions (`department-admin-management`, `taskbuddy-partner-offers`) differ from branch source and require source/version reconciliation.
+- Production has all 14 app-invoked function names, but its Auth function source differs from branch: production OTP code lacks Customer/Partner login-purpose handling and production account creation requires a password while branch source generates one server-side. Production rollout therefore requires function contract alignment after auth-policy resolution.
+
+### Live feature-switch snapshot
+- Staging: `partner_job_acceptance=true`, `partner_kyc_provider=false`, `maps_provider=true` while its description says provider credentials are not configured, `live_location_tracking=false`, `customer_website=true`, `partner_website=true`, `push_notifications=false`, Cashfree/Razorpay/UPI switches OFF, SAARTHI switches OFF, Partner Face Verification OFF.
+- Production: `partner_job_acceptance=true`, `partner_kyc_provider=false`, `maps_provider=false`, `live_location_tracking=false`, `customer_website=true`, `partner_website=true`, `push_notifications=false`, payment gateways OFF, SAARTHI OFF, Partner Face Verification OFF.
+- Public Customer/Partner website switches conflict with the approved no-public-websites scope. Do not infer that these flags prove a Pages deployment exists.
+- Face Verification OFF and payment/SAARTHI switches OFF are consistent with the current gated-launch posture. Maps, KYC, live location and public website switches require reconciliation before their corresponding flows are presented as operational.
+
+### Partner eligibility and matching
+- Partner training, quiz and certificate tables/modules are absent. The Partner job-acceptance switch is ON and offer/dispatch/acceptance backend checks do not include a training-pass guard.
+- Partner KYC provider is OFF in both environments. The current Admin activation UI allows manual activation without a verified KYC record when the provider is OFF; this does not satisfy the later confirmed mandatory Partner KYC rule. The UI's provider-ON branch also lists Aadhaar, PAN and Driving Licence as globally required, which must be reconciled with the approved service-specific document rules.
+- Deployed dispatch inserts offers for all eligible Partners simultaneously. `booking_partner_offers.expires_at` defaults to three minutes in both environments, not the 10-second baseline.
+- Pickup & Drop vehicle eligibility is correct in the live database: Cycle or Two-Wheeler only; cycle needs no RC; two-wheeler requires verified RC; three-/four-wheelers are excluded. Amendment AH supersedes the incorrect cycle-exclusion wording in AG.
+
+### Customer, Partner, safety and finance footprint
+- Customer mobile-change backend exists in staging, but the Customer profile UI does not invoke it. Customer mobile-number change remains incomplete.
+- Staging has live-location tables and a participant-only location function, but the switch is OFF and there is no external share-token link or SOS/emergency-contact workflow. Dedicated Safety Center intake/evidence tables were not found.
+- Wallet tables exist in staging but top-up/payment switches remain OFF. Rewards, referral, training, quiz, certificate, ratings and leaderboard tables/modules were not found in the audited public schema.
+- In-app notifications are enabled; push notifications are disabled. SAARTHI remains optional and OFF. Payment gateways remain OFF.
+
+### Admin, security and scanner
+- Some Admin mutations update the target record and then write an audit/event record separately; an audit failure can occur after the business mutation has persisted. Atomic feature-control RPC exists but is not the pattern for every sensitive action.
+- Production still has anon/authenticated TRUNCATE, REFERENCES and TRIGGER grants on 18 public tables. Staging has the privilege-revocation migration recorded and no such grants. No production grant change was made.
+- Staging RLS-enabled/no-policy tables had no direct anon/authenticated/PUBLIC table grants in the inspected set. Seven public SECURITY DEFINER RPCs are executable by authenticated users but not anon; their internal role/ownership checks and negative tests remain part of security verification.
+- Production `taskbuddy-scanner-control` is ACTIVE v8 and source-matches the branch, but hard-codes `rules-alignment-implementation`; it is absent from staging. GitHub token secret availability/permissions and durable control audit remain unverified.
+- The private Founder/Admin website remains an approved fourth delivery surface, but Cloudflare Pages deployment and Access default-deny verification are not established by this audit.
+
+### Readiness decision
+**Ready-to-Test: NOT GRANTED.** Staging is the configured target for branch APKs, but its missing Edge Functions block core flows. Production Auth contracts also differ from branch. KYC/training gates, sequential matching, offer timeout, safety, audit atomicity, website switches and environment parity require correction and evidence. No code, database, RLS, Edge Function, merge, deployment or APK-release changes were performed in this audit batch.
+
