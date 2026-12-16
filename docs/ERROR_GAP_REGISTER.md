@@ -1,7 +1,7 @@
 # TaskBuddy Error & Gap Register
 
 **Register version:** 1.0  
-**Last reviewed:** 14 December 2026  
+**Last reviewed:** 16 December 2026  
 **Repository branch:** `rules-alignment-implementation`  
 **Scope:** Customer, Partner, Founder/Admin, Saarthi, scanners, approval governance, database/security, Android packaging and production readiness.
 
