@@ -1732,3 +1732,11 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 - RLS-enabled/no-policy tables are service-role/internal tables in the inspected set; no direct anon/authenticated/PUBLIC table grants were found for those tables. Preserve this least-privilege boundary.
 
 
+### Booking OTP rule conformance and environment parity
+- Production has active `taskbuddy-booking-start-v2` v5 and `taskbuddy-booking-completion-v2` v5. The branch Customer app invokes these functions for Customer OTP status/code and completion-code generation; the Partner app uses the same workflow for status and verification. Staging does not have either v2 function, and also lacks `taskbuddy-booking-dispatch`; therefore the branch APK target cannot complete booking OTP/dispatch E2E.
+- The OTP database challenge table has no `expires_at` column; challenges remain usable until consumed/verified/booking terminal state, with a five-attempt limit. This matches the approved no-time-expiry rule.
+- Service-stage logic: ordinary Home/service workflows use arrival + completion; Pickup & Drop uses pickup + delivery; Bike Ride uses one `ride_start` OTP and no separate completion OTP. Other Personal Tasks defaults to two-stage; a single-stage workflow can only be selected by the service-role snapshot path.
+- OTP challenge RPCs are executable only by `service_role`, not `authenticated` or `anon`. The deployed v2 Edge Functions authenticate with `auth.getUser()`, bind Customer/Partner role and booking assignment to the authenticated user ID, then call the service-role RPCs. No direct client execution path was found.
+- The Booking OTP CI workflow type-checks the functions; it does not replace staging deployment or Customer/Partner device E2E.
+
+
