@@ -1810,3 +1810,8 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 
 ### Founder/Admin login abuse-control traceability — 16 December 2026
 - Production `founder-admin-auth` v14 uses a public unauthenticated login action with internal password verification; before password sign-in it performs a service-role `auth.admin.listUsers` lookup. No function-level rate-limit/lockout call is visible. Upstream Auth/platform protections need verification; the privileged lookup remains an abuse-control gap. See GAP-063. No live function change was made.
+
+
+### Branch APK staging function compatibility — 16 December 2026
+- Branch Android builds are documented to target staging project `ikiwbynlobyyquiwwymp`. Nine function names invoked by the primary app source files are absent from staging but present in production: taskbuddy-provision-app-role; taskbuddy-booking-start-v2; taskbuddy-booking-completion-v2; taskbuddy-cashfree-payments; taskbuddy-kyc-rc-verify; taskbuddy-booking-dispatch; bootstrap-founder-admin; founder-admin-auth; taskbuddy-scanner-control. This blocks reliable staging verification of booking lifecycle and Founder/Admin functions. See GAP-061.
+- Function inventory presence does not prove source parity or correct secrets/JWT settings. No functions deployed; staging deployment plan requires explicit approval and schema compatibility review.
