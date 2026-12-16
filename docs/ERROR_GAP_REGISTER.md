@@ -145,7 +145,7 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Required correction:** Add endpoint health probes and heartbeat freshness; keep independent monitoring work tracked under GAP-004.
 - **Acceptance tests:** Detect unavailable endpoint and stale deployment; distinguish app outage from CI outage; alert without writing to production.
 - **Dependencies:** Approved monitoring provider/account, endpoint allowlist, heartbeat endpoint and alert destination; recurring cost review.
-- **Status:** Open.
+- **Status:** Open — provider E2E remains unverified.
 
 ### GAP-012 — Real payment-provider end-to-end and financial lifecycle tests are not verified
 - **Type:** Missing capability / verification gap
