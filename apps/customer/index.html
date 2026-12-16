@@ -553,19 +553,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         async function refreshCustomerLocationControl(){
       const button=$("useCurrentLocation");
       if(!button)return;
-      try{
-        const {data,error}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","maps_provider").maybeSingle();
-        const enabled=!error&&data?.enabled===true;
-        button.classList.toggle("hidden",!enabled);
-        if(!enabled)$("mapStatus").textContent="Enter your complete service address.";
-      }catch(_){
-        button.classList.add("hidden");
-        $("mapStatus").textContent="Enter your complete service address.";
-      }
+      const available=!!window.Capacitor?.isNativePlatform?.()||!!navigator.geolocation;
+      button.classList.toggle("hidden",!available);
+      if(!available)$("mapStatus").textContent="Current location is not supported here. Enter your complete service address.";
     }
     $("useCurrentLocation").addEventListener("click",async()=>{
-      const {data:mapControl,error:mapError}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","maps_provider").maybeSingle();
-      if(mapError||mapControl?.enabled!==true){$("mapStatus").textContent="Location services are currently unavailable. Enter your address manually.";return;}
       $("mapStatus").textContent="Requesting your current location…";
       try{
         if(window.Capacitor?.isNativePlatform?.()){
