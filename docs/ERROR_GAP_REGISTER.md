@@ -481,6 +481,19 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Dependencies:** Approved endpoint allowlist, independent scheduler/monitoring provider, safe probe credentials and alternate alert destination.
 - **Status:** Open — current Watchtower is workflow-health monitoring only.
 
+
+
+### GAP-041 — Partner Cash Credit Limit has initial provisioning and manual Admin control, but no automatic increase engine
+- **Type:** Financial engine / risk-scoring gap
+- **Severity:** High
+- **Affected module:** Partner Cash Credit Limit, cash collections/refills, Central Financial Engine and Founder/Admin finance controls
+- **Evidence/source:** Staging contains `provision_partner_cash_limit()`, which creates a verified Partner's initial limit at 150000 paise (₹1,500), plus enforcement guards, refill/obligation functions and manual `taskbuddy_admin_set_partner_cash_limit()`. No automatic recalculation/scoring function or scheduled engine was found in staging or production; the production project has no matching cash-limit functions in the inspected function inventory.
+- **Observed impact:** The initial ₹1,500 limit and manual Admin adjustment exist in staging, but the approved gradual automatic limit-increase assessment is not implemented. Production does not yet have the same cash-limit backend.
+- **Required correction:** Implement the Central Financial Engine's gradual limit review using the approved combined inputs: work volume, continuity, assigned/accepted/in-progress/completed/pending trends, workload, reliability, verified complaints/cancellations/no-shows, cash collections, TaskBuddy dues, verified refills/outstanding obligations and risk indicators. Keep thresholds, weights, increase steps and review cadence Pending until explicitly approved. Partner must not edit the limit; never deduct from Partner earnings or create cash payouts.
+- **Acceptance tests:** Verified Partner receives ₹1,500 initial limit; automatic increases occur only after approved policy conditions and are capped/audited; missing/negative risk signals block increases; manual Admin override requires permission/reason/audit; cash outstanding and refills reconcile; Partner cannot change the limit; no earnings deduction or cash payout is created.
+- **Dependencies:** Central financial metrics, approved thresholds/weights/cadence, risk inputs, production migration/function deployment and finance E2E.
+- **Status:** Open — initial/manual cash-limit controls exist in staging; automatic engine and production parity are absent.
+
 ## Verified current positives (do not list as open errors)
 
 As of verified workflow run `49341822002` on commit `19841c0335989c0baa9944d9582d213000a2cb83` (earlier than the new Gap Register scanner commits):
