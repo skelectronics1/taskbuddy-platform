@@ -96,7 +96,7 @@ A Partner booking/request notification must prominently show the exact service c
 - A one-time booking-address location capture is distinct from active-booking mutual live tracking.
 - Any Google Maps/mobile map API key must be restricted to the selected Android app identifier/signing configuration and only the required APIs for the chosen app implementation. Never commit a server-side or unrestricted credential.
 
-**Implementation status:** Customer permission introduction and booking-form GPS/map-picker controls are present. Customer and Partner app shells now perform a best-effort app-open geolocation permission-status check through the platform Permissions API where supported; they explain denied/not-yet-granted states and preserve manual address entry without prompting at app launch. Devices/WebViews without that API receive a clear fallback. Native-device permission behavior still requires physical Android testing. Rule 198 mutual live tracking is not yet implemented. The Google Maps API key is blank, so embedded Maps and reverse geocoding are not operational. Do not describe these workflows as fully live until the native permission path, map integration and tracking are implemented and tested.
+**Implementation status:** Customer permission introduction and booking-form GPS/map-picker controls are present. Customer and Partner app shells now perform a best-effort app-open geolocation permission-status check through the platform Permissions API where supported; they explain denied/not-yet-granted states and preserve manual address entry without prompting at app launch. Devices/WebViews without that API receive a clear fallback. Native-device permission behavior still requires physical Android testing. Rule 198 foreground mutual live tracking is implemented on the feature branch and its Staging backend is active: both booking participants must tap the inline Share control and grant Android location permission; the first participant now waits for the other and automatically begins when mutual consent is complete. Status polling also detects a remote stop/reset. Staging has no test users or bookings yet, so two-account device acceptance remains pending. Background tracking is not active. Native map tiles/pin, Places, reverse geocoding and verified Routes/ETA still require device/provider acceptance. Do not describe the overall Maps/live-location experience as production-ready.
 
 ## 9. Launch strategy and readiness
 
@@ -222,3 +222,12 @@ A newly delivered Partner booking offer uses a dedicated TaskBuddy sound: warm, 
 - The two location tables have RLS enabled, no client policies and no direct `anon`/`authenticated` table grants. Service-role access is restricted to the authenticated Edge Function. The Security Advisor's no-policy finding is intentional; the user-FK performance warning was fixed by the follow-up index.
 - Staging `maps_provider` is ON. Staging currently has zero auth users and zero bookings, so real two-account booking E2E cannot yet be run. Create Staging test accounts/bookings before validating live participant tracking.
 - No Production migration or Edge Function deployment has occurred. Terms/Privacy version 2026-12-16 remain drafts requiring legal review before public launch.
+
+
+## Mutual-consent synchronization regression correction (2026-12-16)
+
+- Root cause TB-LOC-20261216-002: the first participant's app returned after recording pending consent, so only the second participant started GPS updates; there was no read-only session-status action to wake the first client or detect a remote stop.
+- Edge Function now exposes an authenticated read-only `status` action. Customer and Partner controllers poll while waiting and while active, automatically start their own 15-second foreground location loop when both consent, and clear their local controller when the session is stopped/reset.
+- The `stop` action is idempotent and clears location points. Pending request cancellation remains supported.
+- Added three Node regression tests and wired them into the isolated Staging APK workflow after TaskBuddy Doctor. CI result is pending for the latest commit.
+- Staging Edge Function version 2 is ACTIVE with JWT verification enabled; deployed source read-back matches the branch. Production remains untouched.
