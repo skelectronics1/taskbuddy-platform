@@ -752,7 +752,7 @@ Rule 201's status is preserved, but detailed wording is missing. Rule 202 remain
 ## AJ — Customer/Partner authentication mode: approval provenance unresolved
 **Status: Unreconciled; no new authentication rule is approved by this entry.**
 
-- Current repository amendment text records Partner OTP-only login, and the implementation branch applies OTP-only login to Customer and Partner.
+- Historical amendment text records OTP-only behavior, but that behavior was never approved and is non-compliant. Current Customer/Partner app code omits user-entered passwords at signup and uses OTP-only login; the OTP handler rotates the Auth password to a generated temporary credential. This is a confirmed implementation gap, not a rule change.
 - The user's previously recorded preference is email/password plus mobile OTP for Customer and Partner, with Google sign-in excluded.
 - The accessible source snapshot does not establish an approval that superseded the earlier preference. Customer/Partner app code currently omits user-entered passwords at signup and uses OTP-only login; the OTP handler rotates the Auth password to a generated temporary credential. This is a confirmed implementation gap, not a rule change.
 - Do not silently promote OTP-only to Final or treat the branch implementation as proof of approval.
