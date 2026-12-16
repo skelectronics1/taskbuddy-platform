@@ -718,7 +718,7 @@ Furniture Assembly/Installation remains **Future/Inactive**. This is a service-s
 
 ### Pickup & Drop vehicle eligibility correction
 
-A previous amendment line allowed a cycle or two-wheeler. The later confirmed user clarification is that a **bike/two-wheeler is essential** for Partners performing Pickup & Drop because they transport items and travel between pickup/drop locations. A cycle alone is not sufficient. Where a two-wheeler is used, applicable RC verification is required. Do not apply this requirement to Home Shifting or universally to unrelated services.
+A later assistant-generated note incorrectly claimed that a bike/two-wheeler was essential and that a cycle alone was ineligible. The user did not approve that restriction. The authoritative user decision is: Cycle and Two-Wheeler are both accepted for initial Pickup & Drop; Three-/Four-Wheelers are excluded. The 12 December clarification adds RC verification only for a Two-Wheeler; a Cycle does not require RC. See AH for the confirmed correction.
 
 ### Governance boundary
 
