@@ -1761,7 +1761,7 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 ### Customer profile phone/email change status
 - Customer profile supports email change through Supabase email verification. Customer DOB and gender remain editable as approved.
 - Customer profile has no phone-change UI. Staging has `taskbuddy-customer-mobile-change` v4; production does not have this Edge Function.
-- The approved OTP-based phone-change workflow is therefore not available end-to-end; direct client phone mutation must remain blocked.
+- The approved OTP-based phone-change workflow is therefore not available end-to-end; direct client phone mutation must remain blocked. The staging v4 function currently requires both old and new OTP challenges verified within 30 minutes. The user rule only states that phone change requires OTP; the dual-OTP requirement and 30-minute window are implementation details, not confirmed policy, and remain Pending.
 
 
 ### Historical Rule 198 ID mapping reconciliation
