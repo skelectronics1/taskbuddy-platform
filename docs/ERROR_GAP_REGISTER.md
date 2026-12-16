@@ -693,3 +693,37 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Dependencies:** Shared Auth redirect resolver, Android deep-link intent filter, Customer verification callback and device E2E.
 - **Status:** Open — signup flow uses the native deep link, but profile email-change flow hardcodes the web origin.
 
+
+
+### GAP-058 — Staging and production schema/function parity is not established
+- **Type:** Environment parity / release blocker
+- **Severity:** High
+- **Affected module:** Supabase schema, finance, wallet, cash collection, live booking location, Customer deletion and all app integrations
+- **Evidence/source (read-only snapshot, 16 December 2026):** Production project `pmfsdxdtaeoahibvcqnx` has 49 public tables; staging project `ikiwbynlobyyquiwwymp` has 70. The 21 staging-only tables are: `customer_account_deletion_requests`, `taskbuddy_payment_webhook_events`, `taskbuddy_finance_documents`, `taskbuddy_finance_document_lines`, `taskbuddy_finance_transactions`, `taskbuddy_finance_journal_entries`, `taskbuddy_finance_journal_lines`, `taskbuddy_finance_refunds`, `taskbuddy_partner_payouts`, `taskbuddy_gateway_settlements`, `taskbuddy_finance_alerts`, `taskbuddy_payment_qr_sessions`, `taskbuddy_cash_collections`, `taskbuddy_partner_cash_obligations`, `taskbuddy_partner_cash_settlements`, `taskbuddy_partner_cash_limits`, `taskbuddy_partner_cash_refills`, `taskbuddy_customer_wallet_accounts`, `taskbuddy_customer_wallet_ledger`, `booking_location_sessions` and `booking_live_locations`. No production-only public tables were returned by the same comparison. Production and staging Edge Function inventories also differ (24 listed in production and 9 in staging); compare names, versions, source hashes, JWT settings and dependencies before treating either environment as a release mirror.
+- **Observed impact:** Features represented in staging may fail or behave differently in production because their tables/functions are absent. In particular, staging-only finance/wallet and live-location structures are not evidence of production availability. Migration names/versions alone are insufficient to prove parity.
+- **Required correction:** Build a migration-by-migration and Edge-Function-by-Edge-Function parity matrix using exact applied migration versions, schema definitions, grants, RLS policies, function versions/source hashes/JWT settings and feature switches. Classify every difference as intentional, pending, or defect. Do not replay migrations or deploy functions to production as part of this audit.
+- **Acceptance tests:** Every production-bound migration is verified against exact source and applied version; staging/prod table, column, constraint, index, policy, grant and function differences are explained; feature switches remain safe; rollback and backup plans are reviewed; production changes separately approved.
+- **Dependencies:** Complete migration/source reconciliation, feature-to-schema mapping, security review and explicit approval for each live change.
+- **Status:** Open — read-only inventory confirms 21 staging-only public tables and different Edge Function inventories; no parity certification or production migration is claimed.
+
+### GAP-059 — Supabase Auth leaked-password protection is disabled
+- **Type:** Security configuration finding
+- **Severity:** Medium
+- **Affected module:** Customer and Partner password creation/change, Auth security settings
+- **Evidence/source:** Production Supabase Security Advisor on 16 December 2026 reports `auth_leaked_password_protection` as WARN. The setting checks passwords against known compromised-password data and is currently disabled. The same advisor reports eight RLS-enabled tables without policies; catalog review found no direct anon/authenticated/PUBLIC grants on those eight tables, so those are recorded as service-role-only candidates requiring verification, not as confirmed public exposure.
+- **Observed impact:** Customers/Partners may be able to set a password known to be compromised; account-takeover resistance is weaker than the available Auth control permits.
+- **Required correction:** Review password policy and enable leaked-password protection in a controlled Auth configuration change; verify sign-up, password update, reset and existing-account behavior. Do not weaken minimum password requirements or change user credentials automatically.
+- **Acceptance tests:** Known compromised test password rejected; strong test password accepted; reset/update flow remains usable; no password value is logged or stored outside Auth; user-facing error is clear.
+- **Dependencies:** Auth configuration review, test accounts and explicit approval before changing the live Auth setting.
+- **Status:** Open — production warning observed; setting not changed.
+
+### GAP-060 — Latest PR Android APK and security workflows were cancelled
+- **Type:** Release verification gap
+- **Severity:** High
+- **Affected module:** Customer, Partner and Founder/Admin APK packaging; repository security pipeline
+- **Evidence/source:** For PR #26 code/QA commit `dadeba7569c79b903e4eefd37952e58ba8c941ef`, workflow runs on 16 December 2026 show Extended Quality Gates SUCCESS, Public Table Privilege Hardening Validation SUCCESS and Booking OTP Validation SUCCESS. The Android APK workflow and Security Checks workflow both completed with conclusion CANCELLED. Earlier APK artifacts are historical and do not prove that this latest commit produced releasable APKs.
+- **Observed impact:** No current-commit APK artifacts or complete security workflow result are established. The passing three checks do not replace dependency/secret/code scanning, APK malware scanning, package validation or device acceptance.
+- **Required correction:** Determine why the two workflows were cancelled; run the relevant workflows on the final reviewed code head; inspect all job results and artifacts; then perform clean-device installation and critical-path E2E. Do not use historical artifacts as current release evidence.
+- **Acceptance tests:** Android workflow completes successfully and publishes all three expected APKs from the same reviewed commit; Security Checks completes with all required jobs; APK package/version/signature and malware scan verified; device smoke/E2E evidence attached.
+- **Dependencies:** Final PR code head, GitHub Actions capacity/permissions, emulator/device test accounts and test fixtures.
+- **Status:** Open — two latest workflows were cancelled; no release sign-off.
