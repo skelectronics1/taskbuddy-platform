@@ -19,7 +19,7 @@ window.taskbuddyConfirmAppReady = async function (appId) {
     ]);
     const deviceId = typeof deviceResult === "string" ? deviceResult : deviceResult?.deviceId;
     if (deviceId) {
-      fetch("https://pmfsdxdtaeoahibvcqnx.supabase.co/functions/v1/taskbuddy-ota-update", {
+      fetch("https://ikiwbynlobyyquiwwymp.supabase.co/functions/v1/taskbuddy-ota-update", {
         method: "POST",
         headers: { "Content-Type": "application/json", "apikey": "sb_publishable_J_99tH-XeedRtichVqQ_hTsi8OgG" },
         body: JSON.stringify({
@@ -310,7 +310,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     import { createOtpRequestId, createPhoneOtpClient } from "./modules/auth/otp-client.js";
     import { getCustomerBookingStartOtp } from "./modules/booking/booking-start-otp.js";
 
-    const SUPABASE_URL = "https://pmfsdxdtaeoahibvcqnx.supabase.co";
+    const SUPABASE_URL = "https://ikiwbynlobyyquiwwymp.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG";
     const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
       auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
