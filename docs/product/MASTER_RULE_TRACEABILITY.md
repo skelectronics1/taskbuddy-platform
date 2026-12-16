@@ -1758,3 +1758,9 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 - Partner `pet_care_opt_in` and a dispatch condition for `pet-care` exist, but no active `pet-care` catalog slug exists and all current categories have `requires_partner_opt_in=false`. The opt-in-only rule is therefore not connected to an active service.
 
 
+### Customer profile phone/email change status
+- Customer profile supports email change through Supabase email verification. Customer DOB and gender remain editable as approved.
+- Customer profile has no phone-change UI. Staging has `taskbuddy-customer-mobile-change` v4; production does not have this Edge Function.
+- The approved OTP-based phone-change workflow is therefore not available end-to-end; direct client phone mutation must remain blocked.
+
+
