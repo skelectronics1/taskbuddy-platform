@@ -26,8 +26,8 @@ function client(state){
  const calls=[];
  const supabase={functions:{invoke:async(_name,{body})=>{
   calls.push(body.action);
-  if(body.action==="consent")return {data:{success:true,tracking_active:!!state.active,consent:{customer:true,partner:!!state.active}},error:null};
-  if(body.action==="status")return {data:{success:true,tracking_active:!!state.active,ended:!!state.ended,consent:{customer:true,partner:!!state.active}},error:null};
+  if(body.action==="consent")return {data:{success:true,tracking_active:!!state.active,own_consent:state.ownConsent!==false,consent:{customer:true,partner:!!state.active}},error:null};
+  if(body.action==="status")return {data:{success:true,tracking_active:!!state.active,ended:!!state.ended,own_consent:state.ownConsent!==false,consent:{customer:true,partner:!!state.active}},error:null};
   if(body.action==="update")return {data:{success:true,recorded:true},error:null};
   if(body.action==="read")return {data:{success:true,locations:[]},error:null};
   if(body.action==="stop"){state.active=false;state.ended=true;return {data:{success:true},error:null};}
@@ -78,5 +78,20 @@ test("an active client detects when the other participant ends sharing",async()=
   await statusTimer(env)();
   assert.equal(ended,1);
   assert.equal(env.intervals.size,0);
+ }finally{env.restore();}
+});
+
+
+test("a remote withdrawal clears the waiting participant's local consent state",async()=>{
+ const env=environment(),state={active:false,ended:false,ownConsent:true},mock=client(state);let ended=0;
+ try{
+  const controller=await startBookingLiveLocation({supabase:mock.supabase,bookingId:"00000000-0000-4000-8000-000000000004",onEnded:()=>ended++});
+  await tick();
+  assert.equal(controller.trackingActive,false);
+  state.ownConsent=false;
+  await statusTimer(env)();
+  assert.equal(ended,1);
+  assert.equal(env.intervals.size,0);
+  assert.ok(!mock.calls.includes("update"));
  }finally{env.restore();}
 });
