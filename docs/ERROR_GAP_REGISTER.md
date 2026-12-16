@@ -507,6 +507,19 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Dependencies:** Schema migration reconciliation, Customer UI form, Maps provider verification and address/booking E2E.
 - **Status:** Open — staging has extra columns not present in production and the Customer UI does not expose the full approved structure.
 
+
+
+### GAP-043 — Verified Partner identity is not synchronized into a locked Partner profile
+- **Type:** KYC data integrity / profile source-of-truth gap
+- **Severity:** High
+- **Affected module:** Partner KYC, Partner profile, Admin identity review and eligibility
+- **Evidence/source:** Both environments have `partner_identity_verifications` with `verified_name`, `verified_date_of_birth` and `verified_address`; `partner_kyc_submissions` stores `legal_name`, `date_of_birth` and `residential_address`. `partner_profiles` has `display_name` and `date_of_birth` but no legal-name or address fields. Production `taskbuddy-kyc-rc-verify` v11 inserts identity-verification records but does not update `partner_profiles`. Partner UI loads only identity status/masked identifier and does not auto-fill or display verified name/DOB/address as locked fields; profile editor allows display name/city/state edits.
+- **Observed impact:** The KYC-verified legal name, DOB and address are not reliably represented as the Partner profile's immutable source-of-truth fields. A verified identity record can exist separately without the approved profile synchronization/lock behavior.
+- **Required correction:** Implement a server-controlled, audited synchronization from verified KYC data to dedicated immutable legal identity/address profile fields. Display those fields read-only to Partner. Keep any separately approved public/display name distinct from legal name. Partner-side update APIs must reject edits to verified legal identity/DOB/address; Admin corrections require reason and audit.
+- **Acceptance tests:** Successful verification populates legal name/DOB/address exactly once; Partner UI shows read-only values; direct REST/RPC attempts to change them fail; provider rejection/timeout does not populate or unlock fields; Admin correction is permissioned and audited; booking/KYC uses the verified source.
+- **Dependencies:** Mandatory KYC activation gate, approved provider flow, schema parity migration, Admin review process and role-negative tests.
+- **Status:** Open — verified identity records are stored separately; profile synchronization and immutable display are absent.
+
 ## Verified current positives (do not list as open errors)
 
 As of verified workflow run `49341822002` on commit `19841c0335989c0baa9944d9582d213000a2cb83` (earlier than the new Gap Register scanner commits):
