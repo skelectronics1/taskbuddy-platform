@@ -206,6 +206,173 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Dependencies:** Baseline PDF and source records, current append-only amendment log, repository-wide code audit and executable test coverage.
 - **Status:** Open — source register itself confirms incomplete historical transcription; full reconciliation and rule-by-rule cross-check have not yet been completed.
 
+
+
+### GAP-017 — Staging app-to-Edge Function contract is incomplete
+- **Type:** Environment integration / release blocker
+- **Severity:** Critical
+- **Affected module:** Customer Android, Partner Android, Founder/Admin Android, Supabase staging
+- **Evidence/source:** 16 December 2026 audit of PR head `311f820c60938d54724b5cfe7c774b0b4a935d61`. The Android workflow explicitly rewrites all three app assets to staging project `ikiwbynlobyyquiwwymp`. The three app source surfaces invoke 14 distinct Edge Functions; staging has 8 active functions and is missing `bootstrap-founder-admin`, `founder-admin-auth`, `taskbuddy-booking-completion-v2`, `taskbuddy-booking-dispatch`, `taskbuddy-booking-start-v2`, `taskbuddy-cashfree-payments`, `taskbuddy-kyc-rc-verify`, `taskbuddy-provision-app-role` and `taskbuddy-scanner-control`. The app calls role provisioning during Customer/Partner signup; Founder/Admin login calls `founder-admin-auth`; booking OTP and dispatch call the missing functions. Cashfree and provider-KYC paths are separately feature-gated OFF. Staging `taskbuddy-create-app-account` matches branch source and `taskbuddy-phone-otp` supports Customer/Partner login purposes.
+- **Observed impact:** The three APKs cannot complete all core journeys against their configured staging backend. Customer/Partner signup role provisioning, Founder/Admin login, booking start/completion OTP, dispatch and scanner control are blocked by missing endpoints.
+- **Required correction:** Reconcile the app-to-function contract and deploy the reviewed, approved function set to staging, or explicitly gate/remove calls that are not in scope. Keep Cashfree and provider KYC disabled until their required checks pass. Do not point test APKs at production as a workaround.
+- **Acceptance tests:** Every invoked function is present or explicitly gated; Customer signup/login and Partner signup/login complete; Founder/Admin login and bootstrap work; Customer booking start OTP and Partner completion OTP work; Founder dispatch produces the expected offer; scanner control authenticates and dispatches; unauthorized roles and missing JWTs fail closed.
+- **Dependencies:** Staging Edge Function deployment approval, per-function JWT settings, required provider secrets, role-isolation tests and authenticated three-app E2E.
+- **Status:** Open — nine invoked functions are absent from the configured staging project; no staging deployment or E2E correction has been performed.
+
+### GAP-018 — Production Auth Edge Functions do not match the branch Auth contract
+- **Type:** Production deployment / API contract drift
+- **Severity:** High
+- **Affected module:** Customer signup/login, Partner signup/login, Supabase Auth
+- **Evidence/source:** 16 December 2026 comparison of production project `pmfsdxdtaeoahibvcqnx` with branch source. Production `taskbuddy-phone-otp` maps Customer/Partner requests to signup purposes and does not implement the branch's `customer_login` / `partner_login` purpose selection. Production `taskbuddy-create-app-account` requires a password in the request; branch source generates a server-side password and does not send one. The staging project differs: its OTP function supports login purposes and its account-creation function matches branch source.
+- **Observed impact:** Deploying the branch app to production without aligning the production Edge Functions would break the branch login/signup contract. This does not prove the staging APK has the same failure; staging is a separate backend.
+- **Required correction:** Resolve the approved Customer/Partner login policy first, then align and deploy the corresponding production Edge Function source with reviewed JWT, OTP-purpose, session and email-verification behavior.
+- **Acceptance tests:** Existing account login, new signup, OTP replay/expiry/rate limits, wrong-app purpose rejection, session recovery, email verification deep-link, duplicate account handling and role isolation pass against production-like fixtures before release.
+- **Dependencies:** Authentication policy provenance, reviewed Edge Function source, production deployment approval and SMS-provider E2E.
+- **Status:** Open — deployed production Auth source differs from branch source; no production function update has been performed.
+
+### GAP-019 — Partner activation can bypass mandatory Partner KYC
+- **Type:** Eligibility / identity-verification control gap
+- **Severity:** Critical
+- **Affected module:** Partner onboarding, Founder/Admin Partner activation, booking eligibility
+- **Evidence/source:** Both production and staging have `partner_kyc_provider=false` and `partner_job_acceptance=true`. Branch Admin UI explicitly permits manual activation when the provider is OFF using profile completion and five basic-skill declarations; it does not require a verified KYC submission. The live activation trigger requires Aadhaar verification only when the provider switch is ON. If the provider is ON, the branch Admin UI currently checks Aadhaar, PAN and Driving Licence together, while the approved service-specific rule does not make PAN/DL universal requirements.
+- **Observed impact:** A Partner can be activated without a verified KYC record while the provider switch is OFF. If the provider is later enabled, the Admin UI may over-require documents that are not approved as universal Partner KYC requirements.
+- **Required correction:** Fail closed on Partner activation until the mandatory KYC verification requirement is satisfied. Use KYC-verified legal name, DOB and address as the profile source of truth and prevent Partner edits to those fields. Do not invent a global document list: retain Aadhaar only for the approved address-verification purpose and apply Driving Licence/vehicle RC only to the service-specific requirements already approved. Customer KYC remains not required.
+- **Acceptance tests:** Activation is blocked without verified Partner KYC; legal name/DOB/address are populated from verified KYC and immutable to Partner; no global PAN/DL requirement is imposed; Driving service requires the applicable verified licence; two-wheeler Pickup & Drop requires verified RC; cycle Pickup & Drop does not require RC.
+- **Dependencies:** Partner KYC provider/API Setu approval or an explicitly approved verified manual-review path, Admin review workflow and role-isolation tests.
+- **Status:** Open — provider KYC is OFF and the current activation path permits manual activation without a verified KYC record.
+
+### GAP-020 — Mandatory Partner training is absent while job acceptance is enabled
+- **Type:** Eligibility / safety control gap
+- **Severity:** Critical
+- **Affected module:** Partner onboarding, training, quiz, certificate, offer acceptance and dispatch
+- **Evidence/source:** 16 December 2026 schema and source audit found no dedicated training, quiz or certificate tables/modules. Staging and production both have `partner_job_acceptance=true`. The deployed dispatch function, Partner offers function and database offer-acceptance trigger check onboarding, availability, service/area, skills and applicable vehicle/licence rules, but no training-pass or certificate gate.
+- **Observed impact:** An activated Partner can receive and accept work without completing the mandatory TaskBuddy training, practical demonstrations and knowledge check.
+- **Required correction:** Implement the approved training content, chapter progress, service-specific practical demos, quiz/attempt records, certificate status and Admin visibility. Add a fail-closed database/backend eligibility guard so no Partner receives or accepts work until the required training pass is recorded. Keep all unapproved quiz parameters Pending.
+- **Acceptance tests:** Untrained Partner cannot receive or accept an offer through UI, REST or direct RPC; completed and passed Partner can proceed; failed/incomplete attempts remain blocked; suspended/deactivated Partner certificate status does not authorize work; Admin sees version and pass evidence.
+- **Dependencies:** Final approved rule content, training media/question approval, training schema, backend guard and Partner E2E.
+- **Status:** Open — training module and backend eligibility guard are absent while Partner job acceptance is ON.
+
+### GAP-021 — Matching is simultaneous and offer expiry is three minutes, not the approved sequential flow
+- **Type:** Booking workflow / matching policy violation
+- **Severity:** Critical
+- **Affected module:** Booking dispatch, Partner offers, matching fairness and offer timeout
+- **Evidence/source:** Deployed `taskbuddy-booking-dispatch` maps all eligible Partners into one upsert to `booking_partner_offers`; it does not send one offer and wait before selecting the next Partner. Live `booking_partner_offers.expires_at` default is `now() + 00:03:00` in both production and staging. The approved baseline requires one suitable Partner at a time and a 10-second default offer window; only the configurable range/reassignment parameters remain Pending.
+- **Observed impact:** Multiple Partners receive the same booking simultaneously and the system uses a three-minute offer window, contrary to the sequential matching and 10-second baseline.
+- **Required correction:** Implement a server-controlled sequential offer orchestrator with safe timeout, rejection/no-response handling, idempotent next-Partner selection and fair-distribution inputs. Preserve the 10-second approved default; do not invent Pending timeout ranges or fairness weights.
+- **Acceptance tests:** Only one pending Partner offer exists per booking at a time; accept/reject/timeout advances exactly once; concurrent acceptance cannot double-assign; 10-second default is enforced; retries and duplicate dispatch are idempotent.
+- **Dependencies:** Matching policy reconciliation, transactional dispatch/offer state, approved timeout configuration and concurrency tests.
+- **Status:** Open — simultaneous dispatch and three-minute expiry are verified in live schema/function behavior.
+
+### GAP-022 — Sensitive Admin mutations and audit writes are not consistently atomic
+- **Type:** Audit integrity / privileged action control
+- **Severity:** High
+- **Affected module:** Founder/Admin Partner activation/suspension, booking quote/status changes and other direct mutations
+- **Evidence/source:** Branch Admin code updates `partner_profiles` or `bookings` directly and then performs a separate best-effort audit/event insert. It explicitly handles the case where the mutation succeeds but the audit insert fails. Feature-control changes use a separate atomic RPC, but this pattern is not consistently applied to other sensitive actions.
+- **Observed impact:** A privileged action can persist without its required audit record, leaving incomplete before/after history and weakening investigation and rollback evidence.
+- **Required correction:** Move sensitive mutations and their audit records into server-side transactional RPCs/database functions where possible. Where Supabase Auth Admin APIs are involved, use durable intent/result records and explicit recovery/compensation rather than a best-effort second write.
+- **Acceptance tests:** Force audit-write failure and prove the underlying mutation rolls back or remains in a durable recoverable state; verify actor, reason, before/after state, timestamp and idempotency for each privileged action.
+- **Dependencies:** Admin permission matrix, transactional backend changes, migration review and failure-injection tests.
+- **Status:** Open — direct mutation followed by separate audit/event write is present in branch source.
+
+### GAP-023 — Public Customer and Partner website switches are ON despite public sites being out of scope
+- **Type:** Product-scope / access configuration mismatch
+- **Severity:** High
+- **Affected module:** Customer/Partner website availability, public access controls, deployment governance
+- **Evidence/source:** Both production and staging have `customer_website=true` and `partner_website=true`. The feature-control descriptions state that these switches control public access to the respective websites, and the RLS policy allows anonymous users to read these availability switches. The approved delivery decision defers public Customer and Partner websites; this audit did not verify that public Pages projects are deployed.
+- **Observed impact:** Backend availability flags advertise public Customer/Partner website access even though public websites are not approved for the current delivery scope.
+- **Required correction:** Keep public Customer/Partner website access disabled before any public site deployment and reconcile the switch state with the approved delivery decision. Do not infer that a flag proves a website is deployed. The private Founder/Admin website remains a separate approved deliverable behind Cloudflare Access.
+- **Acceptance tests:** Anonymous requests cannot access Customer/Partner web surfaces; only approved private Admin hostname is reachable after Cloudflare Access; app API access remains independent of public website switches.
+- **Dependencies:** Explicit deployment approval, feature-switch review and Cloudflare Access verification.
+- **Status:** Open — both website availability switches are ON; no public-site deployment was confirmed in this audit.
+
+### GAP-024 — Staging Maps Provider switch is ON while its description says credentials are not configured
+- **Type:** External integration configuration mismatch
+- **Severity:** High
+- **Affected module:** Customer booking address, GPS/map pin, map tiles, geocoding and routing
+- **Evidence/source:** Staging has `maps_provider=true`; the same feature-control record states that map API credentials are not configured. Production has `maps_provider=false`. The Customer booking UI gates map/GPS controls on this feature switch.
+- **Observed impact:** Staging can expose map/GPS controls without a verified working provider configuration, producing a visible but non-functional booking location path.
+- **Required correction:** Keep the switch OFF until provider credentials, allowed origins, geocoding, map display and route requests are verified. Then enable only in the approved environment.
+- **Acceptance tests:** Map opens, GPS permission is handled, movable pin/search resolves the correct address, denied GPS falls back safely, provider errors never lose typed address data, and no secret is embedded in app assets.
+- **Dependencies:** Approved Maps provider credentials, privacy/permission review and Android device E2E.
+- **Status:** Open — staging switch is ON despite the recorded missing-credentials description.
+
+### GAP-025 — Safety Center and shareable live-booking link are not complete
+- **Type:** Safety feature / privacy workflow gap
+- **Severity:** High
+- **Affected module:** Customer Safety Center, Partner safety, live location sharing, emergency escalation
+- **Evidence/source:** Staging has a deployed `taskbuddy-booking-live-location` function and location-session/location tables, but `live_location_tracking=false`. The function authorizes only the booking Customer and currently assigned Partner; it does not provide an external share-token link for any recipient. No dedicated SOS/emergency-contact tables or safety evidence intake workflow were found.
+- **Observed impact:** The approved shareable live-location link, SOS fan-out to emergency contacts and TaskBuddy Emergency Support/Admin, and dedicated safety complaint/evidence workflow are not available.
+- **Required correction:** Complete participant consent, live session start/stop, revocation, privacy-safe external share token, booking-completion auto-stop, emergency contacts, SOS routing and private evidence intake with audit. Do not imply police/ambulance dispatch.
+- **Acceptance tests:** Only active-booking participants can start tracking; external link grants only the intended privacy-limited view; link stops/revokes on completion/cancellation; SOS sends booking ID/location to configured contacts and TaskBuddy Admin; unauthorized access and expired links fail closed.
+- **Dependencies:** Safety policy parameters, secure location storage, notification delivery and device/location permission tests.
+- **Status:** Open — live-location feature is OFF and the external share/SOS workflows are absent.
+
+### GAP-026 — Production still has excess table privileges removed in staging
+- **Type:** Database security / least-privilege gap
+- **Severity:** High
+- **Affected module:** Supabase public schema grants and RLS boundary
+- **Evidence/source:** 16 December 2026 read-only grants audit found `anon` and `authenticated` each hold TRUNCATE, REFERENCES and TRIGGER grants across the same 18 production public tables. Staging has the `revoke_extra_public_table_privileges` migration recorded and no such TRUNCATE/REFERENCES/TRIGGER grants. The production migration history does not contain that exact migration name.
+- **Observed impact:** Production client roles retain unnecessary table-level privileges that violate least privilege; RLS does not govern TRUNCATE.
+- **Required correction:** Review the intended grants table-by-table, reconcile migration versions/history, then apply a reviewed least-privilege migration to production only after explicit approval. Do not blindly replay the staging migration or assume matching names imply matching versions.
+- **Acceptance tests:** No unintended TRUNCATE/REFERENCES/TRIGGER grants remain for anon/authenticated/PUBLIC; intended SELECT/INSERT/UPDATE/DELETE behavior still passes positive/negative role tests; migration history and live schema are reconciled.
+- **Dependencies:** Migration version reconciliation, table ownership/grant review, production change approval and role-isolation tests.
+- **Status:** Open — excess grants are verified in production; no production grant change has been performed.
+
+### GAP-027 — Scanner Control is deployed to production but targets the feature branch and is absent from staging
+- **Type:** Scanner orchestration / environment drift
+- **Severity:** High
+- **Affected module:** Founder/Admin Scanner Control Center, Meta-Scanner, GitHub Actions dispatch
+- **Evidence/source:** Production `taskbuddy-scanner-control` is ACTIVE v8 and its deployed source matches the branch source. The function hard-codes GitHub ref `rules-alignment-implementation`; that branch is currently three commits behind `main`. The staging project used by debug APKs does not have `taskbuddy-scanner-control`. Availability/permissions of `TASKBUDDY_GITHUB_ACTIONS_TOKEN` were not independently verified.
+- **Observed impact:** Production scanner control operates against a feature branch rather than the current mainline, while the staging Admin app calls an Edge Function that is absent. Scanner status therefore cannot be treated as a verified production-wide Meta-Scanner.
+- **Required correction:** Define an approved target-branch policy, reconcile the branch with main, deploy the matching control function to the intended environment, verify least-privilege GitHub permissions and add durable control audit. Do not accept arbitrary branch/workflow/run IDs.
+- **Acceptance tests:** Founder and authorized Scanner Operations role can run allow-listed scans; unauthorized roles are denied; target ref is the approved branch; Run All reports each workflow distinctly; secret is never exposed; audit records every control action; staging Admin scanner calls succeed.
+- **Dependencies:** Branch reconciliation, GitHub token/permission verification, staging deployment approval and positive/negative scanner tests.
+- **Status:** Open — production function is branch-pinned and staging function is missing.
+
+### GAP-028 — Pickup & Drop cycle eligibility is incorrectly transcribed in later documentation
+- **Type:** Rule provenance / traceability discrepancy
+- **Severity:** High
+- **Affected module:** Partner eligibility, Pickup & Drop, Master Rule Register and traceability
+- **Evidence/source:** Retrieved user decisions dated 5 December 2026 explicitly allow a cycle or two-wheeler and exclude three-/four-wheelers; the 12 December clarification accepts RC verification only. The live database acceptance trigger allows `cycle` or `two_wheeler`, requires verified RC only for a two-wheeler, and does not apply this rule to Home Shifting. However, amendment section AG and traceability row MB-TRAINING-01 incorrectly state that cycle alone is ineligible.
+- **Observed impact:** The Rule Book and traceability report contradict the user's confirmed rule and could cause an unnecessary database/UI restriction.
+- **Required correction:** Append a superseding Rule Book clarification and correct the traceability row. Preserve the earlier incorrect wording as historical provenance, but mark it superseded. Do not change the live DB vehicle rule.
+- **Acceptance tests:** Cycle without RC is eligible; two-wheeler requires verified RC; three-/four-wheeler is rejected; Home Shifting remains outside this restriction.
+- **Dependencies:** Append-only Rule Book correction, traceability update and regression test evidence.
+- **Status:** Open — authoritative user decision and live DB agree; documentation correction and regression verification are pending.
+
+### GAP-029 — Customer/Partner authentication mode has unresolved approval provenance
+- **Type:** Authentication policy / governance conflict
+- **Severity:** Critical
+- **Affected module:** Customer signup/login, Partner signup/login, Auth Edge Functions and release approval
+- **Evidence/source:** The repository amendment records Partner OTP-only login and the branch implements OTP-only Customer/Partner login. The user's previously recorded preference is email/password plus mobile OTP for Customer and Partner, with Google sign-in excluded. The accessible repository evidence does not establish the approval that superseded that preference.
+- **Observed impact:** The branch may implement an unapproved authentication policy. Production Auth Edge Functions still reflect a password-based account-creation contract, while the branch uses a passwordless client flow.
+- **Required correction:** Keep the policy Unreconciled until authoritative approval provenance is recovered. Do not mark OTP-only as Final, merge the auth change or deploy it to production based solely on the amendment text.
+- **Acceptance tests:** After policy resolution, both apps pass signup/login/recovery/session tests; Google sign-in remains disabled; email verification and mobile OTP behavior match the approved rule; no stale password or OTP routes remain.
+- **Dependencies:** Original approval evidence, Master Rule Register correction, matching client/backend contracts and authenticated E2E.
+- **Status:** Open — policy provenance is unresolved; no auth policy promotion or production deployment has been performed.
+
+### GAP-030 — Customer mobile-number change backend is not connected to the Customer UI
+- **Type:** Feature integration gap
+- **Severity:** High
+- **Affected module:** Customer Profile, mobile-number change, OTP verification
+- **Evidence/source:** Staging has active `taskbuddy-customer-mobile-change` v4 and its OTP function supports old/new mobile verification actions. The audited Customer profile workspace contains no mobile-change UI or invocation of this function; the traceability audit also records the missing Customer mobile-change workflow.
+- **Observed impact:** Customers cannot complete the approved secure mobile-number change flow through the app despite backend function availability.
+- **Required correction:** Add a profile flow that verifies the current and new mobile numbers, retains the old verified number as primary until both checks succeed, then commits the new number and refreshes the Auth session.
+- **Acceptance tests:** Old OTP required; new OTP required; mismatched/expired/replayed OTP rejected; old phone remains primary until success; profile and Auth remain consistent; unauthorized users cannot change another account's number.
+- **Dependencies:** Customer profile UI, OTP provider E2E, session-refresh tests and account recovery regression.
+- **Status:** Open — backend function exists in staging but Customer UI is not wired to it.
+
+### GAP-031 — Private Founder/Admin website delivery and Access verification are not represented consistently
+- **Type:** Product delivery / access verification gap
+- **Severity:** High
+- **Affected module:** Founder/Admin website, Cloudflare Pages, Cloudflare Access and connection documentation
+- **Evidence/source:** The approved delivery decision and Cloudflare delivery plan include a private Founder/Admin website behind Cloudflare Access. The current connection map incorrectly says the three Android apps are the only surfaces and that no production website is in scope. This audit did not verify the current Pages deployment, hostname, signed-out default-deny behavior or Access policy.
+- **Observed impact:** The delivery map understates the approved four deliverables and there is no current evidence that the private Admin website is deployed and protected as required.
+- **Required correction:** Correct the connection map to show three Android apps plus the private Founder/Admin website; keep Customer/Partner public websites excluded. Verify the private Pages project and Cloudflare Access default-deny before sharing or releasing the Admin website. Do not deploy without explicit approval.
+- **Acceptance tests:** Signed-out/incognito visitors are blocked before Admin assets load; only Founder/authorized identities pass Access and Supabase role checks; website and Admin Android app share the same backend/modules/permissions; no service-role key is present in assets.
+- **Dependencies:** Cloudflare dashboard access, Pages project/hostname verification, Access policy review and explicit release approval.
+- **Status:** Open — scope documentation is inconsistent and private website Access has not been independently verified.
+
 ## Verified current positives (do not list as open errors)
 
 As of verified workflow run `49341822002` on commit `19841c0335989c0baa9944d9582d213000a2cb83` (earlier than the new Gap Register scanner commits):
