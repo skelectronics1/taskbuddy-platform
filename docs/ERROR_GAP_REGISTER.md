@@ -681,3 +681,15 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Dependencies:** Auth contract reconciliation, mobile-change Edge Function production deployment, Customer profile UI and OTP E2E.
 - **Status:** Open — staging function exists, but Customer UI and production function are absent.
 
+
+### GAP-057 — Customer profile email-change verification does not use the native app deep link
+- **Type:** Customer Auth callback / email verification UX gap
+- **Severity:** Medium
+- **Affected module:** Customer Profile email change, native Android deep link and verification success handling
+- **Evidence/source:** Customer signup/resend flow detects the native app and uses `taskbuddy://auth/callback` as `customerEmailRedirect`. The separate profile module `customer-workspace.js` calls `supabase.auth.updateUser({email: next}, {emailRedirectTo: window.location.origin + window.location.pathname})` unconditionally. It does not reuse the native deep-link target.
+- **Observed impact:** A native Customer changing email may be redirected to the web origin rather than returning to the installed app's verification callback/success screen. Signup verification and profile email-change verification therefore use inconsistent redirect behavior.
+- **Required correction:** Reuse the same native/web redirect resolver for profile email changes and route the callback through the existing verification handler. Show explicit success/failure state and refresh the verified email status only after Auth confirms completion.
+- **Acceptance tests:** Native Android email change opens TaskBuddy callback; web email change returns to the web route; invalid/expired token fails safely; old email remains active until verification; success screen and profile status update only after verified Auth state.
+- **Dependencies:** Shared Auth redirect resolver, Android deep-link intent filter, Customer verification callback and device E2E.
+- **Status:** Open — signup flow uses the native deep link, but profile email-change flow hardcodes the web origin.
+
