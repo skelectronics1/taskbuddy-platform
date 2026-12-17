@@ -47,7 +47,7 @@ let observed = { otp: [], account: [], login: [] };
 const browser = await chromium.launch({ headless: true });
 try {
   const context = await browser.newContext();
-  await context.route("https://pmfsdxdtaeoahibvcqnx.supabase.co/**", async route => {
+  await context.route("https://**.supabase.co/**", async route => {
     const request = route.request();
     const url = new URL(request.url());
     const path = url.pathname;
