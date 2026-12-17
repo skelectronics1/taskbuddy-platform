@@ -100,6 +100,8 @@ try {
   await page.locator("#tb-language-choice").selectOption("en");
   await page.locator(".tb-language-card button").click();
   await page.locator(".tb-language-overlay").waitFor({ state:"detached", timeout:10000 });
+  await page.locator("#permissionIntro:not(.hidden)").waitFor({ timeout:10000 });
+  await page.locator("#permissionContinue").click();
   if (await page.locator("#gender").getAttribute("required") === null) throw new Error("Gender field is not required.");
   if (await page.locator("#profileForm").isVisible()) throw new Error("Profile form must remain hidden before mobile OTP verification.");
 
