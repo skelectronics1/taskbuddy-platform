@@ -6,7 +6,7 @@ function configuredMapsKey() {
   return String(window.TASKBUDDY_GOOGLE_MAPS_API_KEY || meta?.content || "").trim();
 }
 
-async function loadGoogleMaps(apiKey = configuredMapsKey()) {
+export async function loadTaskBuddyGoogleMaps(apiKey = configuredMapsKey()) {
   if (!apiKey) throw new Error("Google Maps browser key is not configured. Add a referrer-restricted Maps JavaScript API key before enabling Maps.");
   if (window.google?.maps?.importLibrary) return window.google.maps;
   if (!mapsLoader) {
@@ -34,7 +34,7 @@ async function loadGoogleMaps(apiKey = configuredMapsKey()) {
 
 export async function mountTaskBuddyAddressMap({ mapElement, autocompleteHost, addressInput, onLocationChange, apiKey } = {}) {
   if (!mapElement || !addressInput) throw new Error("The address map is missing required page elements.");
-  const maps = await loadGoogleMaps(apiKey);
+  const maps = await loadTaskBuddyGoogleMaps(apiKey);
   const [{ Map }, { PlaceAutocompleteElement }] = await Promise.all([
     maps.importLibrary("maps"),
     maps.importLibrary("places")
