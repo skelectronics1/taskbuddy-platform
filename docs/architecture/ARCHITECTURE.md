@@ -118,3 +118,8 @@ All Maps keys are app-local restricted browser config; blank in current Staging 
 ```
 
 Maps JavaScript API, Places API (New) and Geocoding API are the current WebView implementation dependencies. WebView referrer behavior must be verified on a physical Android device before key restrictions or architecture are finalized. Staging Maps and Live Location switches remain OFF. No paid billing, Production deployment or real-user location test is authorized by this implementation.
+
+
+## 13. Staging APK environment isolation — 17 December 2026
+
+A generic debug build is not a Staging build. The Production debug workflow must run only from `main`; Staging PRs use the dedicated Staging Customer and Partner/Admin workflows. Those workflows check out the PR head, set the Staging build flag, supply the Staging Supabase URL and publishable key, run the role-specific preparation script, copy maintained web assets, and block compilation if a Production project URL remains. The APK must contain a `.staging` application ID, Staging OTA endpoint and Staging Supabase project ref. A generic debug APK containing Production references was not installed or used and is not valid for testing.
