@@ -132,6 +132,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
+          TASKBUDDY_STAGING_BUILD: ${{ (github.event.pull_request.base.ref == 'staging/customer-apk-isolation' || github.ref_name == 'staging/customer-apk-isolation') && '1' || '0' }}
         with:
           api-level: 35
           target: google_apis
@@ -139,11 +140,14 @@ jobs:
           profile: pixel_2
           disable-animations: true
           script: |
+            set -euo pipefail
             if [ "$TASKBUDDY_STAGING_BUILD" = "1" ]; then APP_ID=com.taskbuddy.customer.staging; else APP_ID=com.taskbuddy.customer; fi
+            test -n "$APP_ID"
             adb install -r apps/customer/android/app/build/outputs/apk/debug/app-debug.apk
-            adb shell am force-stop "$APP_ID" || true
-            adb shell am start -n "$APP_ID/.MainActivity"
-            for attempt in $(seq 1 30); do
+            adb shell pm path "$APP_ID" | grep -q '^package:'
+            adb shell am force-stop "$APP_ID"
+            adb shell monkey -p "$APP_ID" -c android.intent.category.LAUNCHER 1
+            for attempt in $(seq 1 45); do
               adb shell uiautomator dump /sdcard/taskbuddy-window.xml >/dev/null 2>&1 || true
               adb pull /sdcard/taskbuddy-window.xml /tmp/taskbuddy-window.xml >/dev/null 2>&1 || true
               if grep -q 'Mobile number' /tmp/taskbuddy-window.xml && grep -q 'Send OTP' /tmp/taskbuddy-window.xml; then break; fi
