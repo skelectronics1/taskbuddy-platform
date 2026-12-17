@@ -141,7 +141,7 @@ async function buildRoleContext(db: ReturnType<typeof createClient>, role: strin
     }
   } else {
     const summaryTables = ["customer_profiles","partner_profiles","bookings","support_tickets","service_categories","service_areas","taskbuddy_finance_ledger","taskbuddy_business_expenses","taskbuddy_partner_payouts","taskbuddy_finance_refunds","partner_kyc_review_cases","saarthi_alerts","taskbuddy_error_events","taskbuddy_founder_approvals"];
-    const counts = await Promise.all(summaryTables.map(async table => [table, await safeCount(db, table)]));
+    const counts = await Promise.all(summaryTables.map(async table => [table, await safeCount(db, table)] as const));
     context.company_record_counts = Object.fromEntries(counts);
     const [controls, alerts, tickets] = await Promise.all([
       safeRows(db, "taskbuddy_feature_controls", "feature_key,display_name,enabled,category,updated_at", [], 80, "updated_at"),
