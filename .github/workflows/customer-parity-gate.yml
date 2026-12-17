@@ -1,0 +1,134 @@
+name: TaskBuddy Customer parity gate (Website + Android)
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/customer-parity-gate.yml'
+      - 'apps/customer/**'
+      - 'packages/**'
+      - 'scripts/write-web-version.mjs'
+      - 'scripts/prepare-customer-staging.mjs'
+      - 'scripts/taskbuddy-doctor.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+  push:
+    branches:
+      - staging/customer-apk-isolation
+      - main
+    paths:
+      - '.github/workflows/customer-parity-gate.yml'
+      - 'apps/customer/**'
+      - 'packages/**'
+      - 'scripts/write-web-version.mjs'
+      - 'scripts/prepare-customer-staging.mjs'
+      - 'scripts/taskbuddy-doctor.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: customer-parity-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  customer-parity:
+    name: One source → Website build + Android APK
+    runs-on: ubuntu-latest
+    env:
+      STAGING_SUPABASE_URL: https://ikiwbynlobyyquiwwymp.supabase.co
+      STAGING_SUPABASE_PUBLISHABLE_KEY: ${{ vars.TASKBUDDY_STAGING_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - name: Checkout the exact same commit for both targets
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK packages
+        run: sdkmanager --channel=3 "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run shared repository diagnostics
+        run: npm run doctor
+
+      - name: Apply isolated Staging backend configuration
+        if: github.event.pull_request.base.ref == 'staging/customer-apk-isolation' || github.ref_name == 'staging/customer-apk-isolation'
+        run: |
+          test -n "$STAGING_SUPABASE_PUBLISHABLE_KEY" || { echo "::error::Set repository variable TASKBUDDY_STAGING_SUPABASE_PUBLISHABLE_KEY before running the Staging parity gate."; exit 1; }
+          node scripts/prepare-customer-staging.mjs
+
+      - name: Build canonical Customer web assets once
+        run: node scripts/write-web-version.mjs customer
+        env:
+          CF_PAGES_COMMIT_SHA: ${{ github.sha }}
+          CF_PAGES_BRANCH: ${{ github.head_ref || github.ref_name }}
+
+      - name: Verify generated Website assets match maintained source
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFile } from 'node:fs/promises';
+          const files = [
+            'manifest.webmanifest','saarthi-widget.js','diagnostics.js','notifications.js',
+            'onboarding-ui.js','taskbuddy-icon.svg','modules/profile/customer-workspace.js',
+            'modules/services/service-guides.js','modules/services/catalog.js',
+            'modules/dashboard/customer-dashboard.js','modules/matching/partner-matching.js',
+            'modules/booking/booking-validation.js','modules/booking/booking-start-otp.js',
+            'modules/auth/otp-client.js','styles/customer-marketplace.css'
+          ];
+          for (const file of files) {
+            const [source, web] = await Promise.all([
+              readFile('apps/customer/' + file), readFile('apps/customer/www/' + file)
+            ]);
+            if (!source.equals(web)) throw new Error('Website output differs from canonical source: ' + file);
+          }
+          const html = await readFile('apps/customer/www/index.html','utf8');
+          if (!html.includes('name="taskbuddy-build"')) throw new Error('Website build commit marker missing');
+          console.log('PASS: Website output is generated from the canonical Customer source.');
+          NODE
+
+      - name: Preserve one built web asset set for Android packaging
+        run: |
+          npm run android:add:customer
+          npm run android:sync:customer
+          test -s apps/customer/android/app/src/main/assets/public/index.html
+          cmp apps/customer/www/index.html apps/customer/android/app/src/main/assets/public/index.html
+          node -e "const fs=require('fs');const a=JSON.parse(fs.readFileSync('apps/customer/www/version.json'));if(a.commitSha!=='${{ github.sha }}')process.exit(1);console.log('Shared source commit:',a.commitSha)"
+
+      - name: Build Android APK from the exact Website asset set
+        working-directory: apps/customer/android
+        run: ./gradlew assembleDebug --no-daemon --max-workers=1
+
+      - name: Verify both outputs exist
+        run: |
+          test -s apps/customer/www/index.html
+          test -s apps/customer/www/version.json
+          test -s apps/customer/android/app/build/outputs/apk/debug/app-debug.apk
+          sha256sum apps/customer/www/index.html apps/customer/android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload paired Website and APK outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: taskbuddy-customer-parity-${{ github.sha }}
+          path: |
+            apps/customer/www/**
+            apps/customer/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
