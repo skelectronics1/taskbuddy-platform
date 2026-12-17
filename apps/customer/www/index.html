@@ -298,10 +298,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <script>
   // Native OAuth returns directly through the taskbuddy://auth/callback deep link.
   </script>
+  <script src="./maps-config.js"></script>
   <script type="module">
     import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm";
     import { mountSaarthi } from "./saarthi-widget.js";
     import { mountTaskBuddyAddressMap } from "./maps.js";
+    import { mountTaskBuddyLiveMap } from "./booking-live-map.js";
     import { mountCustomerWorkspace } from "./modules/profile/customer-workspace.js";
     import { initTaskBuddyDiagnostics } from "./diagnostics.js";
     import { mountTaskBuddyNotifications } from "./notifications.js";
@@ -818,7 +820,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           item.appendChild(progress);
           if(["partner_en_route","in_progress","awaiting_customer_approval"].includes(row.booking_status)){
             const live=document.createElement("div");live.className="tb-live-route";live.innerHTML='<span class="tb-route-node">⌂</span><span class="tb-route-label">You</span><span class="tb-route-node">●</span><span class="tb-route-label">Partner status: '+String(row.booking_status).replaceAll("_"," ")+'</span>';
-            const mapNote=document.createElement("small");mapNote.className="hint";mapNote.textContent="Live booking status is connected. Live map, route and moving Partner marker will activate after Maps API setup.";item.append(live,mapNote);
+            const liveMap=document.createElement("div");liveMap.dataset.bookingLiveMap=row.id;item.append(live,liveMap);
           }
           if(row.booking_status==="awaiting_customer_approval" && slugs.get(row.service_category_id)!=="bike-ride"){
             const deliveryFlow=["pickup-drop","parcel-item-delivery","parcel-delivery","item-delivery"].includes(slugs.get(row.service_category_id));const codeButton=document.createElement("button");codeButton.type="button";codeButton.textContent=deliveryFlow?"Generate delivery confirmation OTP":"Generate completion OTP";codeButton.style.marginTop="8px";
@@ -855,6 +857,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             item.append(paymentButton);
           }
           host.append(item);
+          const liveMapHost=item.querySelector("[data-booking-live-map]");
+          if(liveMapHost) void mountTaskBuddyLiveMap({container:liveMapHost,supabase,bookingId:row.id,role:"customer"});
         }
       }catch(error){host.textContent=error.message||"Bookings could not be loaded.";}
     }
