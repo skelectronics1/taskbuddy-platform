@@ -27,7 +27,7 @@ Owner direction: SAARTHI AI is expected to handle the complete AI-operable lifec
 - **Detect:** flag errors, abnormal patterns, stalled workflows, missing events, permission failures, stale location sessions, inconsistent states, suspicious access attempts and service degradation.
 - **Diagnose:** explain likely causes using available evidence; state uncertainty and missing telemetry rather than inventing a cause.
 - **Recommend:** propose corrective actions, safeguards, product improvements, operational capacity changes and additional requirements. Each new rule/feature remains Proposed/Awaiting Owner Approval until explicitly approved.
-- **Execute safely:** automate only pre-authorized, reversible, low-risk actions within documented permissions (for example, retries with idempotency, routine classification, summaries and non-sensitive reminders). Enforce server-side authorization and limits.
+- **Recommend safely:** analyze verified records, identify risks and prepare proposed actions only. SAARTHI does not execute business actions; any mutation is handled by a separate authenticated workflow after explicit authorized Founder/Admin approval.
 - **Escalate:** route safety, privacy, security, financial, dispute, account-access and policy exceptions to an authorized human with evidence and a clear decision request.
 - **Verify:** after an authorized action, check the authoritative resulting state and record success/failure; never claim success from merely issuing a command.
 - **Report:** provide role-specific dashboards, exception summaries, unresolved-work queues, system health and audit trails to authorized users.
@@ -48,7 +48,7 @@ For each identified gap, SAARTHI should create a traceable recommendation contai
 ### Autonomy levels
 1. **Observe and report:** allowed for authorized signals.
 2. **Analyze and recommend:** allowed; recommendations must cite underlying evidence/records.
-3. **Execute pre-approved low-risk actions:** allowed only through bounded, permission-checked server workflows.
+3. **Prepare recommendations only:** SAARTHI remains read-only. Any approved business mutation must be executed by a separate authenticated service after explicit approval for the exact action and scope.
 4. **High-impact decisions/actions:** require explicit authorized human approval, including payments/refunds/payout holds, safety determinations, disputes, account suspension/rejection, policy exceptions and changes to approved prices/scope.
 5. **New rules/features/data collection:** require Owner approval before becoming Final or being activated.
 
@@ -224,7 +224,7 @@ Detection and response requirements:
 - Collect only approved, minimized diagnostic events; redact secrets, tokens, payment credentials, precise coordinates and unnecessary personal data from telemetry.
 - Every report must identify its time window, data coverage and whether a statement is a verified fact, a calculated metric, an inference or a recommendation.
 - If telemetry is missing, stale or incomplete, say so and do not present absence of errors as proof that the app is healthy.
-- The AI Business Manager may automatically perform only pre-approved, reversible, low-risk tasks within server-enforced permissions. It may prepare task assignments, but actual assignment is limited to authorized staff/roles and configured workflow permissions.
+- The AI Business Manager is strictly read-only. It may prepare recommendations and proposed actions only; it cannot perform task assignment, send messages, change records, approve/reject, refund, suspend, alter settings or deploy code. A separate authenticated approval/executor workflow is required for every business mutation.
 - Refunds, payments, payout holds, safety decisions, disputes, suspensions/rejections, policy exceptions, pricing changes and production releases require authorized human approval.
 - New telemetry categories, new personal-data collection, new rules, new features and new autonomous actions require explicit Owner approval before production activation.
 
