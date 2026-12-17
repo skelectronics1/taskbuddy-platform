@@ -39,7 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       STAGING_SUPABASE_URL: https://ikiwbynlobyyquiwwymp.supabase.co
-      STAGING_SUPABASE_PUBLISHABLE_KEY: ${{ vars.TASKBUDDY_STAGING_SUPABASE_PUBLISHABLE_KEY }}
+      STAGING_SUPABASE_PUBLISHABLE_KEY: sb_publishable_X3jmaH64T43AjZmdA2e5Hg_GJ6tFJWJ
     steps:
       - name: Checkout the exact same commit for both targets
         uses: actions/checkout@v4
