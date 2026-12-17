@@ -19,7 +19,7 @@ Configure in Supabase Staging Edge Function Secrets:
 
 The current Staging function sends the Gemini key in the `x-goog-api-key` request header, not the URL. Secret presence/value is not independently verified by this audit.
 
-The function also uses Supabase-provided `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Do not put an OpenAI key in an Android app, browser bundle, GitHub file, or chat message.
+The function also uses Supabase-provided `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Do not put a Gemini key or any server credential in an Android app, browser bundle, GitHub file, or chat message.
 
 ## Founder/Admin bootstrap (implemented in production)
 
@@ -41,8 +41,8 @@ Users must never be able to set this claim through editable user metadata or sig
 - Production RLS verification: all five SAARTHI/allowlist tables have RLS enabled; anon has no SELECT privilege; the one-time Founder allowlist table has no SELECT privilege for authenticated clients.
 - Production Edge Functions: `bootstrap-founder-admin` and `saarthi-chat` are active with JWT verification enabled.
 - Founder/Admin bootstrap: one account is allowlisted in a private table. The function can promote only the signed-in allowlisted account, preserves existing app metadata, then removes the one-time allowlist entry.
-- Admin Google sign-in and bootstrap UI are implemented in the private Founder/Admin Android app; Android build/release verification remains required.
-- OpenAI API billing/key is not configured. `saarthi-chat` will return a clear provider-not-configured response until the key is added to Supabase Edge Function Secrets.
+- Founder/Admin access uses the approved private User ID/password flow; Google sign-in is disabled. Staging login still requires a provisioned, allowlisted Founder identity and physical-device test.
+- `GEMINI_API_KEY` presence is not independently verified. The function is deployed, but all SAARTHI switches remain OFF, so no live Gemini response has been tested.
 - Alert ingestion and KYC review functions are not yet deployed because their private ingestion secrets and trusted OCR/issuer worker are not configured.
 
 ## What this foundation provides
@@ -73,8 +73,8 @@ Alerts must be evidence-backed and generated from connected authoritative events
 ## Rollout order
 
 1. Finish the queued Android/Admin asset build and resolve any failures.
-2. Add the OpenAI API key through Supabase Edge Function Secrets; never expose it to clients.
-3. Verify Founder Google sign-in and one-time Admin bootstrap from the live app, then confirm the refreshed JWT contains the trusted Admin claim.
+2. Verify `GEMINI_API_KEY` is configured in Staging Edge Function Secrets without revealing its value; do not enable paid billing without approval.
+3. Provision the authorized Founder Staging identity through the secure bootstrap path; test User ID/password login and recovery, then verify the refreshed JWT and allowlist. Google sign-in remains disabled.
 4. Add trusted Customer and Partner role provisioning, then test cross-role RLS isolation.
 5. Connect authoritative business events, alert ingestion, push notifications and the trusted KYC OCR/issuer review pipeline.
 6. Complete the Admin modules, audit logs, app telemetry and approval-gated controls.
