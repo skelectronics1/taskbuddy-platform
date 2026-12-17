@@ -18,6 +18,13 @@ const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
 
 console.log("TaskBuddy Doctor — read-only repository checks");
 console.log("Scope: source/config consistency only; not a live Supabase or device test.\n");
+if (process.env.TASKBUDDY_STAGING_BUILD === "1") {
+  const expectedStagingUrl = "https://ikiwbynlobyyquiwwymp.supabase.co";
+  if (process.env.STAGING_SUPABASE_URL !== expectedStagingUrl) fail("Staging build must target the approved Staging Supabase project.");
+  else ok("Staging build URL matches the approved isolated Supabase project");
+  if (!(process.env.STAGING_SUPABASE_PUBLISHABLE_KEY || "").startsWith("sb_publishable_")) fail("Staging build publishable key is missing or invalid.");
+  else ok("Staging publishable key is present (value not printed)");
+}
 
 const required = [
   "apps/customer/package.json", "apps/partner/package.json", "apps/founder/package.json",
