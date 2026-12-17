@@ -449,6 +449,9 @@ async function writeAdminAudit(action,targetType,targetId,beforeState,afterState
 }
 async function loadSupportTickets(){
  const data=await rows("support_tickets","id,requester_user_id,requester_role,subject,description,status,priority,booking_id,created_at,updated_at","created_at");
+ const priorityRank={urgent:0,high:1,normal:2,low:3};
+ const isClosed=t=>["resolved","closed"].includes(String(t.status||"").toLowerCase());
+ data.sort((a,b)=>Number(isClosed(a))-Number(isClosed(b))||(priorityRank[String(a.priority||"normal").toLowerCase()]??2)-(priorityRank[String(b.priority||"normal").toLowerCase()]??2)||String(b.created_at).localeCompare(String(a.created_at)));
  const ids=data.map(x=>x.id);
  const messageRes=ids.length?await supabase.from("support_ticket_messages").select("id,ticket_id,sender_user_id,sender_role,message,created_at").in("ticket_id",ids).order("created_at",{ascending:true}):{data:[],error:null};
  if(messageRes.error)throw messageRes.error;
