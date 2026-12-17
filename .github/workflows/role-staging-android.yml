@@ -2,6 +2,18 @@ name: TaskBuddy Partner and Admin Staging APKs
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - staging/customer-apk-isolation
+    paths:
+      - '.github/workflows/role-staging-android.yml'
+      - '.github/workflows/android-debug-build.yml'
+      - 'apps/partner/**'
+      - 'apps/founder/**'
+      - 'scripts/prepare-role-staging.mjs'
+      - 'scripts/write-web-version.mjs'
+      - 'scripts/taskbuddy-doctor.mjs'
+      - 'package.json'
   push:
     branches:
       - staging/customer-apk-isolation
@@ -24,6 +36,7 @@ concurrency:
 
 jobs:
   build-role-staging:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     name: Build ${{ matrix.app }} Staging APK
     runs-on: ubuntu-latest
     strategy:
@@ -37,10 +50,11 @@ jobs:
       STAGING_SUPABASE_URL: "https://ikiwbynlobyyquiwwymp.supabase.co"
       STAGING_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_X3jmaH64T43AjZmdA2e5Hg_GJ6tFJWJ"
     steps:
-      - name: Checkout isolated Staging branch
+      - name: Checkout Staging PR head or dispatched branch
         uses: actions/checkout@v4
         with:
-          ref: staging/customer-apk-isolation
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Validate Staging-only build inputs
         run: |
@@ -165,6 +179,7 @@ jobs:
             exit 1
           fi
           grep -R -q "ikiwbynlobyyquiwwymp.supabase.co" "apps/$APP/www"
+          grep -q "$STAGING_SUPABASE_PUBLISHABLE_KEY" "apps/$APP/www/index.html"
           if [ "$APP" = "partner" ]; then APP_ID="com.taskbuddy.partner.staging"; else APP_ID="com.taskbuddy.admin.staging"; fi
           grep -R -q "$APP_ID" "apps/$APP/android/app"
           grep -q "is_prod: false" "apps/$APP/www/index.html"
