@@ -128,3 +128,10 @@ These cross-cutting implementation records do not invent or renumber global Rule
 
 ### TB-BUILD-20261217-001 — source/www drift regression
 - First PR #42 Android CI attempt failed TaskBuddy Doctor because only maintained `www` copies had been edited. Root source and `www` copies are now synchronized; `write-web-version.mjs` copies Maps modules/config; TaskBuddy Doctor now checks these copies. Latest CI is rerunning; APK result remains pending until workflow completion.
+
+
+### TB-BUILD-20261217-002 — Staging APK environment isolation
+- Root cause: the generic Production debug-APK workflow ran for a PR targeting the Staging branch. The Staging-only environment flag was not set in that workflow, so the Customer Capacitor configuration fell back to the Production OTA URL and the HTML contained the Production Supabase URL/publishable key.
+- Impact: a debug Customer APK artifact was produced with Production backend references. It was NOT installed, opened, or used; no Production data was accessed. The artifact is explicitly NOT FOR TESTING and must not be distributed.
+- Fix: the generic Android debug workflow is restricted to `main`. Dedicated Customer and Partner/Admin Staging workflows now run for PRs targeting `staging/customer-apk-isolation`, check out the PR head, set `TASKBUDDY_STAGING_BUILD=1`, inject the approved Staging URL/publishable key, transform app assets and enforce zero Production URL references before compilation. TaskBuddy Doctor now fails closed when Staging build inputs are missing.
+- Release gate: only dedicated Staging artifacts may be tested. Inspect the built APK's Capacitor app ID, OTA URL, Supabase project ref, publishable-key project ref and telemetry flag; require the three `.staging` app IDs, Staging project ref `ikiwbynlobyyquiwwymp`, and zero Production project references. No APK is accepted based on a generic debug build.
