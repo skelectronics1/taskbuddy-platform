@@ -14,7 +14,7 @@
 
 1. Use the existing dedicated Google Cloud project `taskbuddy-maps`; project ownership and API access must be confirmed in the Google Cloud Console.
 2. Do NOT enable paid billing without explicit Founder budget approval. For a controlled Staging prototype, Google documents a no-cost Maps Demo Key with daily limits; use that option if eligible. A normal project key for paid Maps Platform services requires billing to be enabled.
-3. For the current Staging WebView implementation, enable only Maps JavaScript API, Places API (New) and Geocoding API. Do not enable unrelated APIs.
+3. For the current Staging WebView implementation, enable only Maps JavaScript API and Places API (New). Do not enable unrelated APIs.
 4. Create a Staging-only browser key for the current Maps JavaScript API implementation and a separate Production key later. Never reuse an unrestricted key. If a native Android Maps SDK is selected later, create a separate Android-restricted key.
 5. Restrict the browser key by exact HTTPS referrers and restrict its API list to the three APIs above. Capacitor WebViews may omit or reduce the Referer header; verify on a physical device. If WebView referrer restrictions fail, do not weaken them—evaluate the native Android SDK with package name + signing SHA-1 or another approved secure design.
 6. Keep keys in the appropriate local/build secret configuration. Never commit keys, service-role credentials, or unrestricted secrets to Git. Do not send the key in ChatGPT messages.
@@ -31,7 +31,7 @@
 
 ## Implementation sequence
 
-1. Configure a no-cost Maps Demo Key for Staging if eligible, or a Staging browser key restricted to the exact HTTPS origins and only Maps JavaScript API, Places API (New) and Geocoding API.
+1. Configure a no-cost Maps Demo Key for Staging if eligible, or a Staging browser key restricted to the exact HTTPS origins and only Maps JavaScript API and Places API (New).
 2. Put the approved Staging browser key in the three app-local `maps-config.js` placeholders through the approved source workflow. Never paste it into chat or commit an unrestricted key.
 3. Confirm Maps provider and Live Location feature controls remain OFF until the Owner explicitly authorizes a controlled Staging activation.
 4. After approval, test Customer autocomplete, GPS, draggable pin and saved coordinates; Partner navigation; Admin booking address link; and mutual consent/withdraw/stop for Customer and assigned Partner.
@@ -76,7 +76,7 @@ Google currently documents a no-cost Maps Demo Key for prototyping core APIs wit
 
 ### Activation gates
 1. Populate the app-local Staging key placeholders with a restricted browser/demo key through the approved repository workflow.
-2. Confirm Maps JavaScript API, Places API (New) and Geocoding API availability; confirm the expected no-cost/billing mode and quota.
+2. Confirm Maps JavaScript API and Places API (New) availability; confirm the expected no-cost/billing mode and quota.
 3. Obtain separate Founder approval before enabling Staging `maps_provider` and `live_location_tracking` switches. Both remain OFF now.
 4. Test Customer autocomplete, GPS, draggable pin and saved coordinates; test Partner navigation; test mutual consent in both directions, withdraw/stop, booking completion/cancellation cleanup, GPS denial, network loss and WebView key restrictions.
 5. Do not claim route polylines, distance/ETA, terminated-app/background tracking or shareable third-party live links are implemented by this change.
