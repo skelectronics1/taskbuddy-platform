@@ -94,3 +94,27 @@ Every release must pass type/lint/build checks, automated unit/integration tests
 - Every protected resource and action must be authorized server-side. Client-side screen hiding is not an access-control mechanism.
 - Admin staff receive only explicitly granted role/resource permissions; Founder/Super Admin privileges are separately protected and auditable.
 - Admin distribution is restricted. Do not publish the Admin app as a publicly discoverable consumer app; validate private Play distribution and controlled APK release options before release.
+
+
+## 12. 17 December 2026 — SAARTHI and Maps implementation boundary
+
+SAARTHI is a role-separated, read-only TaskBuddy intelligence service. Its authenticated Staging Edge Function supplies curated context from server-side queries. Customer context is filtered to the signed-in Customer's own records; Partner context is filtered to the signed-in Partner and assigned bookings; Founder context requires the existing allowlist. The model receives no service-role credential or mutation tool. It may explain and recommend only; separate authenticated approval/execution workflows are required for any business change. Current data coverage is partial and is not yet a verified A–Z schema inventory.
+
+Support is a first-class operational workflow: Customer/Partner forms create requester-owned tickets, RLS restricts ticket/message access, and the Admin Support Desk prioritizes unresolved urgent/high cases. SAARTHI reads permitted support context but cannot file, reply to or close tickets. Formal SLA remains Pending under Rule 174.
+
+### Maps integration diagram
+
+```text
+Customer Android
+  ├─ booking address ──> Maps JS + Places Autocomplete ──> booking address snapshot/coordinates
+  └─ mutual consent ─┐
+                    ├─> taskbuddy-booking-live-location (JWT, assigned participant, both switches, mutual consent)
+Partner Android     │      └─> booking_location_sessions / booking_live_locations
+  ├─ assigned job ──> Google Maps navigation URL
+  └─ mutual consent ─┘
+Founder/Admin Android ── booking address ──> Google Maps search URL
+
+All Maps keys are app-local restricted browser config; blank in current Staging source.
+```
+
+Maps JavaScript API, Places API (New) and Geocoding API are the current WebView implementation dependencies. WebView referrer behavior must be verified on a physical Android device before key restrictions or architecture are finalized. Staging Maps and Live Location switches remain OFF. No paid billing, Production deployment or real-user location test is authorized by this implementation.
