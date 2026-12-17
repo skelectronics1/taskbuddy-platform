@@ -233,6 +233,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
               
             </div>
             <div id="mapStatus" class="map-status" aria-live="polite">Enter your complete service address.</div>
+            <div id="taskbuddy-map-autocomplete" style="margin-top:10px"></div>
+            <div id="taskbuddy-address-map" hidden aria-label="Choose service location on Google Maps" style="margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid #d4dce6"></div>
             
             <label for="bookingDate">Preferred date</label>
             <input id="bookingDate" type="date" required>
@@ -299,6 +301,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <script type="module">
     import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm";
     import { mountSaarthi } from "./saarthi-widget.js";
+    import { mountTaskBuddyAddressMap } from "./maps.js";
     import { mountCustomerWorkspace } from "./modules/profile/customer-workspace.js";
     import { initTaskBuddyDiagnostics } from "./diagnostics.js";
     import { mountTaskBuddyNotifications } from "./notifications.js";
@@ -529,6 +532,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     });
     // Customer booking intake: validates active service coverage before saving a requested booking.
     let selectedLocation = null;
+    let customerAddressMap = null;
 
     function showPermissionIntroOnce() {
       try {
@@ -547,7 +551,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
     function setSelectedLocation(lat,lng,source) {
       selectedLocation = {lat:Number(lat),lng:Number(lng),source};
-      $("mapStatus").textContent = "GPS coordinates saved (" + selectedLocation.lat.toFixed(6) + ", " + selectedLocation.lng.toFixed(6) + "). Enter or confirm your complete service address above.";
+      $("mapStatus").textContent = "Location selected (" + selectedLocation.lat.toFixed(6) + ", " + selectedLocation.lng.toFixed(6) + "). Confirm the complete service address above.";
+      customerAddressMap?.setPosition(selectedLocation.lat, selectedLocation.lng, source);
     }
         async function refreshCustomerLocationControl(){
       const button=$("useCurrentLocation");
@@ -556,6 +561,21 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         const {data,error}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","maps_provider").maybeSingle();
         const enabled=!error&&data?.enabled===true;
         button.classList.toggle("hidden",!enabled);
+        if(enabled&&!customerAddressMap){
+          try{
+            customerAddressMap=await mountTaskBuddyAddressMap({
+              mapElement:$("taskbuddy-address-map"),
+              autocompleteHost:$("taskbuddy-map-autocomplete"),
+              addressInput:$("bookingAddress"),
+              onLocationChange:({lat,lng,source})=>{
+                selectedLocation={lat:Number(lat),lng:Number(lng),source};
+                $("mapStatus").textContent="Map location selected. Confirm the complete service address before booking.";
+              }
+            });
+          }catch(mapError){
+            $("mapStatus").textContent=mapError.message||"Google Maps is not configured yet. You can still enter the address manually.";
+          }
+        }
         if(!enabled)$("mapStatus").textContent="Enter your complete service address.";
       }catch(_){
         button.classList.add("hidden");
