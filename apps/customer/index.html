@@ -570,8 +570,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
               autocompleteHost:$("taskbuddy-map-autocomplete"),
               addressInput:$("bookingAddress"),
               onLocationChange:({lat,lng,source})=>{
-                selectedLocation={lat:Number(lat),lng:Number(lng),source};
-                $("mapStatus").textContent="Map location selected. Confirm the complete service address before booking.";
+                if(lat!==null&&lng!==null&&Number.isFinite(Number(lat))&&Number.isFinite(Number(lng))){
+                  selectedLocation={lat:Number(lat),lng:Number(lng),source};
+                  $("mapStatus").textContent="Map location selected. Confirm the complete service address before booking.";
+                }else{
+                  selectedLocation=null;
+                  $("mapStatus").textContent="Manual address entered. Choose a map pin or use GPS to attach coordinates.";
+                }
               }
             });
           }catch(mapError){
