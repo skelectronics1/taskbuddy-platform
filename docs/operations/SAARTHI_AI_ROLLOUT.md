@@ -1,22 +1,25 @@
 # TaskBuddy SAARTHI AI Provider and Rollout
 
-**Decision:** OpenAI API, with a cost-tiered model route.
-**Status:** SAARTHI schema and authenticated chat Edge Function are deployed to Supabase. OpenAI API key is still pending, so live model responses are not active. Founder/Admin login bootstrap is deployed; the updated UI is in the review branch pending build and production release.
+**Decision (17 Dec 2026):** Gemini API is the internal model provider; the user-facing product/persona name is SAARTHI. Never disclose the provider name to Customers or Partners.
+**Current Staging status:** `saarthi-chat` Edge Function v8 is ACTIVE with `verify_jwt=true`. It uses the Gemini `gemini-3.8-flash` route and role-scoped curated read-only TaskBuddy context. All four SAARTHI feature switches remain OFF. No live Gemini response has been verified, and the presence of `GEMINI_API_KEY` has not been independently inspected. No Production deployment or paid AI billing was activated by this work.
 
-## Model routing
+> Historical note: the OpenAI provider/model plan below is superseded by the 17 December Gemini decision. Do not configure or use the legacy OpenAI keys/models for the current Staging implementation.
 
-- Customer and Partner assistants: `gpt-6-luna` for routine, bounded, high-volume conversations and text/image-capable document field extraction after privacy controls are approved.
-- Founder/Admin assistant for Rahul Kumar: `gpt-6.2-sol` for operational analysis, multi-step reasoning and management conversations.
-- Escalation is based on role and task class, not on an AI-generated claim of urgency.
-- Official current pricing is published at https://developers.openai.com/api/docs/pricing. Prices change; re-check before launch. Current published standard rates show Luna at USD $0.10 input / $0.50 output per 1M tokens and Sol at USD $2 input / $10 output per 1M tokens.
+## Current model route
+
+- Staging currently routes Customer, Partner and allowlisted Founder/Admin requests to Gemini `gemini-3.8-flash`.
+- Gemini is an internal provider only; every user-facing app and response identifies the assistant as SAARTHI.
+- Model/provider pricing and quotas must be checked before any paid billing activation. No billing or model spend was enabled by the current Staging code change.
 
 ## Secrets (never commit)
 
-Configure in Supabase Edge Function Secrets:
-- `OPENAI_API_KEY`: OpenAI project API key.
-- `TASKBUDDY_ADMIN_USER_ID`: exact Supabase Auth UUID for Rahul Kumar's private Admin account.
+Configure in Supabase Staging Edge Function Secrets:
+- `GEMINI_API_KEY`: Gemini API key. Never commit it or place it in an Android/browser bundle.
+- `TASKBUDDY_ADMIN_USER_ID`: exact allowlisted Supabase Auth UUID for the private Founder/Admin account.
 
-The function also uses Supabase-provided `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Do not put an OpenAI key in an Android app, browser bundle, GitHub file, or chat message.
+The current Staging function sends the Gemini key in the `x-goog-api-key` request header, not the URL. Secret presence/value is not independently verified by this audit.
+
+The function also uses Supabase-provided `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Do not put a Gemini key or any server credential in an Android app, browser bundle, GitHub file, or chat message.
 
 ## Founder/Admin bootstrap (implemented in production)
 
@@ -38,8 +41,8 @@ Users must never be able to set this claim through editable user metadata or sig
 - Production RLS verification: all five SAARTHI/allowlist tables have RLS enabled; anon has no SELECT privilege; the one-time Founder allowlist table has no SELECT privilege for authenticated clients.
 - Production Edge Functions: `bootstrap-founder-admin` and `saarthi-chat` are active with JWT verification enabled.
 - Founder/Admin bootstrap: one account is allowlisted in a private table. The function can promote only the signed-in allowlisted account, preserves existing app metadata, then removes the one-time allowlist entry.
-- Admin Google sign-in and bootstrap UI are implemented in the private Founder/Admin Android app; Android build/release verification remains required.
-- OpenAI API billing/key is not configured. `saarthi-chat` will return a clear provider-not-configured response until the key is added to Supabase Edge Function Secrets.
+- Founder/Admin access uses the approved private User ID/password flow; Google sign-in is disabled. Staging login still requires a provisioned, allowlisted Founder identity and physical-device test.
+- `GEMINI_API_KEY` presence is not independently verified. The function is deployed, but all SAARTHI switches remain OFF, so no live Gemini response has been tested.
 - Alert ingestion and KYC review functions are not yet deployed because their private ingestion secrets and trusted OCR/issuer worker are not configured.
 
 ## What this foundation provides
@@ -70,9 +73,19 @@ Alerts must be evidence-backed and generated from connected authoritative events
 ## Rollout order
 
 1. Finish the queued Android/Admin asset build and resolve any failures.
-2. Add the OpenAI API key through Supabase Edge Function Secrets; never expose it to clients.
-3. Verify Founder Google sign-in and one-time Admin bootstrap from the live app, then confirm the refreshed JWT contains the trusted Admin claim.
+2. Verify `GEMINI_API_KEY` is configured in Staging Edge Function Secrets without revealing its value; do not enable paid billing without approval.
+3. Provision the authorized Founder Staging identity through the secure bootstrap path; test User ID/password login and recovery, then verify the refreshed JWT and allowlist. Google sign-in remains disabled.
 4. Add trusted Customer and Partner role provisioning, then test cross-role RLS isolation.
 5. Connect authoritative business events, alert ingestion, push notifications and the trusted KYC OCR/issuer review pipeline.
 6. Complete the Admin modules, audit logs, app telemetry and approval-gated controls.
 7. Run the owner's app testing plus independent security/privacy review before production activation.
+
+
+## 17 December 2026 — Staging role-context and support update
+
+- `saarthi-chat` v8 reads curated role-scoped records: Customer own profile/bookings/support/wallet/catalog; Partner own profile/assigned bookings/support/ledger/payout/cash/KYC status; allowlisted Founder company counts plus topic-relevant support, bookings, finance, KYC and technical events.
+- Customer/Partner ticket reads and message reads are scoped to the signed-in user and requester role; Partner booking reads are filtered to assigned `partner_user_id`. Founder-wide reads require the existing allowlist.
+- SAARTHI is strictly read-only. It cannot create or update support tickets, send replies, change ticket state, issue refunds, alter settings or perform other business mutations. Existing Customer/Partner support forms and Admin Support Desk remain the official ticket workflow.
+- The Admin Support Desk prioritizes unresolved tickets and urgent/high priority ahead of normal/low. Formal SLA and response-time targets remain Pending under Rule 174.
+- Current retrieval is curated and partial. Complete A–Z table inventory, least-privilege database views/RPCs, data-access audit events, cross-role negative tests and live response testing remain pending.
+- All SAARTHI switches remain OFF. Do not activate until key presence, role tests, privacy checks and separate Founder acceptance are complete.

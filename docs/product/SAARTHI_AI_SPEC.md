@@ -27,7 +27,7 @@ Owner direction: SAARTHI AI is expected to handle the complete AI-operable lifec
 - **Detect:** flag errors, abnormal patterns, stalled workflows, missing events, permission failures, stale location sessions, inconsistent states, suspicious access attempts and service degradation.
 - **Diagnose:** explain likely causes using available evidence; state uncertainty and missing telemetry rather than inventing a cause.
 - **Recommend:** propose corrective actions, safeguards, product improvements, operational capacity changes and additional requirements. Each new rule/feature remains Proposed/Awaiting Owner Approval until explicitly approved.
-- **Execute safely:** automate only pre-authorized, reversible, low-risk actions within documented permissions (for example, retries with idempotency, routine classification, summaries and non-sensitive reminders). Enforce server-side authorization and limits.
+- **Recommend safely:** analyze verified records, identify risks and prepare proposed actions only. SAARTHI does not execute business actions; any mutation is handled by a separate authenticated workflow after explicit authorized Founder/Admin approval.
 - **Escalate:** route safety, privacy, security, financial, dispute, account-access and policy exceptions to an authorized human with evidence and a clear decision request.
 - **Verify:** after an authorized action, check the authoritative resulting state and record success/failure; never claim success from merely issuing a command.
 - **Report:** provide role-specific dashboards, exception summaries, unresolved-work queues, system health and audit trails to authorized users.
@@ -48,7 +48,7 @@ For each identified gap, SAARTHI should create a traceable recommendation contai
 ### Autonomy levels
 1. **Observe and report:** allowed for authorized signals.
 2. **Analyze and recommend:** allowed; recommendations must cite underlying evidence/records.
-3. **Execute pre-approved low-risk actions:** allowed only through bounded, permission-checked server workflows.
+3. **Prepare recommendations only:** SAARTHI remains read-only. Any approved business mutation must be executed by a separate authenticated service after explicit approval for the exact action and scope.
 4. **High-impact decisions/actions:** require explicit authorized human approval, including payments/refunds/payout holds, safety determinations, disputes, account suspension/rejection, policy exceptions and changes to approved prices/scope.
 5. **New rules/features/data collection:** require Owner approval before becoming Final or being activated.
 
@@ -224,9 +224,26 @@ Detection and response requirements:
 - Collect only approved, minimized diagnostic events; redact secrets, tokens, payment credentials, precise coordinates and unnecessary personal data from telemetry.
 - Every report must identify its time window, data coverage and whether a statement is a verified fact, a calculated metric, an inference or a recommendation.
 - If telemetry is missing, stale or incomplete, say so and do not present absence of errors as proof that the app is healthy.
-- The AI Business Manager may automatically perform only pre-approved, reversible, low-risk tasks within server-enforced permissions. It may prepare task assignments, but actual assignment is limited to authorized staff/roles and configured workflow permissions.
+- The AI Business Manager is strictly read-only. It may prepare recommendations and proposed actions only; it cannot perform task assignment, send messages, change records, approve/reject, refund, suspend, alter settings or deploy code. A separate authenticated approval/executor workflow is required for every business mutation.
 - Refunds, payments, payout holds, safety decisions, disputes, suspensions/rejections, policy exceptions, pricing changes and production releases require authorized human approval.
 - New telemetry categories, new personal-data collection, new rules, new features and new autonomous actions require explicit Owner approval before production activation.
 
 ### 9.5 Delivery order and dependency
 The owner-directed experience order remains Customer, then Partner, then Founder/Admin. The Admin Business Manager may be specified now, but useful cross-business reporting depends on the underlying Customer/Partner workflows, reliable event contracts, observability, role-based access, retention rules and operational data actually existing. Do not fabricate reports for modules not yet implemented.
+
+
+## 17 December 2026 — approved read-only and support-first policy override
+
+This dated Owner decision supersedes any earlier wording in this specification that suggests SAARTHI may autonomously execute pre-approved low-risk business actions. SAARTHI is strictly read-only across Customer, Partner and Founder/Admin personas. It may read, explain, calculate, analyze, detect risks, prepare recommendations and draft proposed actions. It must not create, edit, delete, approve, reject, assign, cancel, refund, pay, suspend, activate, send support replies, change settings/policies/permissions or deploy code. Any business mutation requires a separate authenticated workflow and explicit approval from the authorized Founder/Admin for the exact target, values, scope and environment.
+
+### Role-scoped data disclosure
+- Customer: signed-in Customer's own profile-safe information, bookings, support tickets/messages, wallet and approved service/area data only.
+- Partner: signed-in Partner's own profile, assigned bookings, support tickets/messages, ledger, payouts, cash limits/obligations/refills, KYC status and skill-document status. Reveal Customer information only when necessary for that Partner's assigned booking.
+- Founder/Admin: company-wide TaskBuddy data only for the allowlisted Founder and within the trusted Admin scope. Do not answer unrelated general-purpose topics; the product is SAARTHI and Gemini remains an internal provider name.
+- The central intelligence layer may retrieve broader authorized TaskBuddy records for analysis, but role-facing responses must enforce the above boundaries. No model-accessible unrestricted SQL or mutation tool is permitted.
+
+### Support-first behavior
+Customer and Partner problems, complaints, safety concerns, booking failures, payment/refund issues and unresolved tickets receive special attention. SAARTHI should use verified ticket/booking context, ask only for minimum missing details, summarize evidence and recommend the correct escalation. It cannot create/update tickets or send support replies. Never claim a ticket, refund, dispatch or resolution occurred unless an authoritative record confirms it. Formal SLA and priority response-time mapping remain governed by Rule 174 Pending.
+
+### Current Staging implementation boundary
+As of 17 December 2026, Staging `saarthi-chat` v8 is ACTIVE with JWT verification and role-filtered curated data context. This is PARTIAL coverage, not a completed A–Z inventory or live end-to-end test. Customer, Partner and Admin SAARTHI switches remain OFF. The Gemini secret has not been independently verified and no live model response has been demonstrated. The implementation uses server-side Supabase access and curated context; independent least-privilege/RLS/field-mask and access-audit review remains required before Production.

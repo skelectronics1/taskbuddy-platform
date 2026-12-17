@@ -3,6 +3,7 @@ import { readFile, writeFile } from "node:fs/promises";
 const expectedUrl = "https://ikiwbynlobyyquiwwymp.supabase.co";
 const url = (process.env.STAGING_SUPABASE_URL || "").replace(/\/$/, "");
 const key = process.env.STAGING_SUPABASE_PUBLISHABLE_KEY || "";
+if (process.env.TASKBUDDY_STAGING_BUILD !== "1") throw new Error("Staging build flag TASKBUDDY_STAGING_BUILD=1 is required.");
 if (url !== expectedUrl) throw new Error("Staging build blocked: STAGING_SUPABASE_URL must point to the approved Staging Supabase project.");
 if (!key.startsWith("sb_publishable_")) throw new Error("Staging build blocked: a Staging sb_publishable_ key is required.");
 

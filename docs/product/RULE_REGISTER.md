@@ -102,3 +102,36 @@ These entries were recovered from prior conversation summaries, not from a compl
 - Rules 171 and 172 are recorded as previously reported Final in a prior conversation summary, but their verbatim original wording and approval evidence are not archived in this repository. Treat the recovered summary as a bounded record, not permission to invent missing details.
 - Rule 174 remains Pending because only its title was recovered.
 - This recovery update does not change any existing Pending or Future status and does not activate services, offers, payment providers, OTP, Partner onboarding or production features.
+
+
+## 17 December 2026 — append-only SAARTHI, Support and Maps overlays (WR-004)
+
+These cross-cutting implementation records do not invent or renumber global Rule IDs. They preserve Rule 174 as Pending for the full Help Centre/SLA specification and keep Staging implementation separate from Production approval.
+
+### TB-SAARTHI-20261217-002 — role-scoped read-only TaskBuddy context
+- Customer persona: may use only the signed-in Customer's own profile, bookings, support tickets/messages, wallet and approved active service/area context.
+- Partner persona: may use only the signed-in Partner's own profile, assigned bookings, support tickets/messages, finance ledger, payouts, cash limits/obligations/refills, KYC review status and skill-document status. Customer details are limited to the assigned booking and minimum job need.
+- Founder persona: the allowlisted Founder may use company-wide TaskBuddy summaries and topic-relevant support, booking, finance, KYC and system records.
+- Internal read access never grants cross-user disclosure. SAARTHI is read-only: no ticket creation/reply/status changes, refunds, payouts, suspensions, approvals, feature changes, or other business mutations. Chat transcript storage is not business-record authority.
+- Staging `saarthi-chat` Edge Function v8 is ACTIVE with JWT verification. Context retrieval is partial/curated, not yet a verified A–Z table inventory. All SAARTHI feature switches remain OFF; live Gemini response and role-isolation tests remain NOT VERIFIED. Gemini secret presence has not been independently verified.
+
+### TB-SUPPORT-20261217-001 — support-first handling
+- Customer and Partner support are core operational paths. Existing `customer_support` and `partner_support` feature controls are ON in Staging; ticket creation and participant-scoped message RLS are present. Admin Support Desk is connected.
+- Admin queue now sorts unresolved tickets first, then urgent/high/normal/low priority, then newest. This is queue ordering only; it does not define a new SLA.
+- SAARTHI must acknowledge support issues, use verified own-ticket/booking context, identify urgency, and recommend escalation. It must never claim a ticket was filed, replied to, refunded or resolved without verified records. `saarthi_support_drafts` remains OFF.
+- P0/P1/P2/P3 labels are advisory triage guidance only; formal response times, escalation owners and SLA remain Pending under Rule 174.
+
+### TB-MAPS-20261217-001 — Staging Google Maps and mutual live location
+- Customer booking address map picker uses Maps JavaScript API + Places Autocomplete (New), map pin selection and existing GPS selection. Partner assigned bookings expose Google Maps navigation. Admin booking records expose Google Maps location links.
+- Customer and assigned Partner live-location UI requires both participants' explicit consent. Staging `taskbuddy-booking-live-location` Edge Function v5 enforces JWT, Customer/assigned-Partner authorization and both `maps_provider` + `live_location_tracking` server-side switches. Inactive-booking cleanup occurs on the next status check; background/terminated-app guarantees are NOT VERIFIED.
+- Browser key placeholders are present in each app's `maps-config.js` and remain blank. No API key is committed. Maps switches remain OFF; API request, key restrictions, quota/billing, route/ETA and physical-device behavior are NOT VERIFIED. No paid billing was enabled by this work.
+
+### TB-BUILD-20261217-001 — source/www drift regression
+- First PR #42 Android CI attempt failed TaskBuddy Doctor because only maintained `www` copies had been edited. Root source and `www` copies are now synchronized; `write-web-version.mjs` copies Maps modules/config; TaskBuddy Doctor now checks these copies. Latest CI is rerunning; APK result remains pending until workflow completion.
+
+
+### TB-BUILD-20261217-002 — Staging APK environment isolation
+- Root cause: the generic Production debug-APK workflow ran for a PR targeting the Staging branch. The Staging-only environment flag was not set in that workflow, so the Customer Capacitor configuration fell back to the Production OTA URL and the HTML contained the Production Supabase URL/publishable key.
+- Impact: a debug Customer APK artifact was produced with Production backend references. It was NOT installed, opened, or used; no Production data was accessed. The artifact is explicitly NOT FOR TESTING and must not be distributed.
+- Fix: the generic Android debug workflow is restricted to `main`. Dedicated Customer and Partner/Admin Staging workflows now run for PRs targeting `staging/customer-apk-isolation`, check out the PR head, set `TASKBUDDY_STAGING_BUILD=1`, inject the approved Staging URL/publishable key, transform app assets and enforce zero Production URL references before compilation. TaskBuddy Doctor now fails closed when Staging build inputs are missing.
+- Release gate: only dedicated Staging artifacts may be tested. Inspect the built APK's Capacitor app ID, OTA URL, Supabase project ref, publishable-key project ref and telemetry flag; require the three `.staging` app IDs, Staging project ref `ikiwbynlobyyquiwwymp`, and zero Production project references. No APK is accepted based on a generic debug build.

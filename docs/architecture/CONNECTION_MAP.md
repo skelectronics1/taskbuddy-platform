@@ -108,3 +108,72 @@ Never call a connection "working" based only on a URL or a successful build.
 - **Admin:** Founder/Admin navigation includes a private Diagnostics module showing recent events, app/version, severity, error code/message, request ID, screen/feature, route, HTTP status, stack trace and Admin resolution status.
 - **Privacy:** Do not store access tokens, passwords, OTP values, full phone numbers, emails, request/response bodies, query strings or raw identity documents. The server redacts common sensitive patterns before insert.
 - **Verification boundary:** Backend table and Edge Function are deployed. End-to-end event submission and the merged production web/Android rollout remain pending CI and authenticated role tests. Events require a valid signed-in app session; unauthenticated signup errors remain visible in Supabase Edge Function logs until a safe anonymous diagnostic channel is implemented.
+
+
+## 17 December 2026 — SAARTHI, Support and Maps Staging connection update
+
+### SAARTHI read-only data flow
+
+```text
+Customer app JWT ──> saarthi-chat v8 ──> Customer own profile/bookings/support/wallet/catalog context ──> Gemini
+Partner app JWT ───> saarthi-chat v8 ──> Partner own profile/assigned bookings/support/ledger/payout/cash/KYC context ──> Gemini
+Founder JWT + TASKBUDDY_ADMIN_USER_ID allowlist ──> saarthi-chat v8 ──> company summaries + topic-relevant support/booking/finance/KYC/system context ──> Gemini
+
+Model response ──> role-specific SAARTHI UI
+No model mutation tools ──> no ticket edits/refunds/payouts/approvals/settings changes
+```
+
+- Edge Function v8 is ACTIVE with `verify_jwt=true`; Gemini key is sent in `x-goog-api-key` header. The secret presence is not independently verified and no live response has been tested.
+- Reads are performed server-side with explicit user/role filters. The model receives curated context only; it does not receive a service-role credential or unrestricted SQL access.
+- Customer/Partner support-ticket reads and messages are limited to their own ticket IDs and requester role. Partner booking reads are filtered to the assigned `partner_user_id`. Founder company-wide access is limited by the existing allowlist.
+- Coverage remains PARTIAL: the full A–Z schema/source inventory, independent least-privilege database views, access-audit events and cross-role negative tests are outstanding.
+
+### Support connection flow
+
+```text
+Customer / Partner Help & Support form
+  └─> support_tickets + support_ticket_messages (RLS: requester owns ticket/thread)
+       └─> Founder/Admin Support Desk (authorized support.read / admin)
+            └─> priority-sorted unresolved queue (urgent/high before normal/low)
+
+SAARTHI reads permitted ticket context only; it cannot create/update tickets or send replies.
+```
+
+Staging `customer_support` and `partner_support` switches are ON; `saarthi_support_drafts` is OFF. Rule 174 remains Pending for full Help Centre scope/SLA. P0–P3 language is advisory triage only, not a committed SLA.
+
+### Maps and live-location flow
+
+```text
+Customer booking address ──> maps.js + Places Autocomplete ──> selected address/coordinates
+Partner assigned booking ──> Google Maps directions URL
+Customer consent ─┐
+                  ├─> taskbuddy-booking-live-location v5 (JWT + booking participant + both feature switches + mutual consent)
+Partner consent ──┘       └─> booking_location_sessions / booking_live_locations
+                             └─> participant-only read/update/stop
+Admin booking address ──> Google Maps search link (no participant GPS read)
+```
+
+Maps/Live Location switches remain OFF and `maps-config.js` keys remain blank. Live-location table RLS denies direct client access; the Edge Function is the controlled path. Auto-cleanup after an inactive booking depends on the next status check; background/closed-app guarantee is not verified.
+
+### Current release boundary
+
+- PR #42: `feat/staging-saarthi-maps-test-ready-20261217` → `staging/customer-apk-isolation`; OPEN, UNMERGED. Latest CI must be read by exact head SHA before marking build status.
+- No Production changes, DB migrations, RLS policy changes, paid billing, live payments or feature-switch activation were performed.
+
+
+## 17 December 2026 — Staging APK environment-isolation flow
+
+```text
+PR targeting staging/customer-apk-isolation
+  ├─ generic android-debug-build.yml: SKIPPED (Production builds restricted to main)
+  ├─ customer-staging-android.yml
+  │    └─ checkout PR head → TASKBUDDY_STAGING_BUILD=1 → Staging URL + publishable key
+  │       → prepare-customer-staging.mjs → write-web-version → verify no Production URL
+  │       → build com.taskbuddy.customer.staging APK
+  └─ role-staging-android.yml
+       └─ checkout PR head → TASKBUDDY_STAGING_BUILD=1 → Staging URL + publishable key
+          → prepare-role-staging.mjs → write-web-version → verify no Production URL
+          → build com.taskbuddy.partner.staging / com.taskbuddy.admin.staging APKs
+```
+
+A previous generic debug artifact contained the Production Supabase project ref and Production OTA URL because the PR workflow did not set the Staging build flag. It was not installed or used and is not an acceptable test artifact. The generic workflow is now restricted to `main`; dedicated Staging workflows build PR-head code with Staging configuration and fail closed if a Production URL remains. Verify each APK itself before release; no build artifact is accepted without package/backend isolation checks.
