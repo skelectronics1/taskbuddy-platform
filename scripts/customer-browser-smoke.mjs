@@ -36,7 +36,7 @@ const user = {
   created_at: "2026-12-17T00:00:00.000Z"
 };
 const jwtPart = value => Buffer.from(JSON.stringify(value)).toString("base64url");
-const accessToken = [jwtPart({ alg:"HS256", typ:"JWT" }), jwtPart({ sub:user.id, aud:"authenticated", role:"authenticated", exp:Math.floor(Date.now()/1000)+3600 }), "e2e-signature"].join(".");
+const accessToken = [jwtPart({ alg:"HS256", typ:"JWT" }), jwtPart({ sub:user.id, aud:"authenticated", role:"authenticated", exp:Math.floor(Date.now()/1000)+3600 }), "c2lnbmF0dXJl"].join(".");
 const session = {
   access_token: accessToken,
   refresh_token: "e2e-refresh-token",
