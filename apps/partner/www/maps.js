@@ -58,7 +58,10 @@ export async function mountTaskBuddyAddressMap({ mapElement, autocompleteHost, a
     const position = { lat: Number(lat), lng: Number(lng) };
     if (!Number.isFinite(position.lat) || !Number.isFinite(position.lng)) return;
     if (marker) marker.setPosition(position);
-    else marker = new maps.Marker({ map, position, draggable: true });
+    else {
+      marker = new maps.Marker({ map, position, draggable: true });
+      marker.addListener("dragend", event => emit(event.latLng, "google_map_pin"));
+    }
     map.panTo(position);
     if (address) { addressInput.value = address; lastAddress = address; }
     onLocationChange?.({ ...position, source, address: address || lastAddress });
@@ -73,7 +76,6 @@ export async function mountTaskBuddyAddressMap({ mapElement, autocompleteHost, a
       if (address) emit(event.latLng, "google_map_pin", address);
     } catch (_) {}
   });
-  if (marker) marker.addListener("dragend", event => emit(event.latLng, "google_map_pin"));
   if (autocompleteHost) {
     autocompleteHost.replaceChildren();
     const autocomplete = new PlaceAutocompleteElement({ includedRegionCodes: ["in"] });
