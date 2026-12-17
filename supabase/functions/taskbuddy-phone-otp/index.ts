@@ -63,7 +63,6 @@ Deno.serve(async (req: Request) => {
 
   try {
     const providerAuthKey = Deno.env.get("APITXT_AUTH_KEY")?.trim();
-    const providerApiKey = Deno.env.get("APITXT_API_KEY")?.trim();
     const templateId = Deno.env.get("APITXT_SMS_TEMPLATE_ID")?.trim();
     const body = await req.json().catch(() => null);
     if (!body || !["send", "send_login", "verify", "verify_signup", "login", "recover", "send_mobile_change_old", "send_mobile_change_new", "verify_mobile_change"].includes(body.action)) {
@@ -83,7 +82,7 @@ Deno.serve(async (req: Request) => {
       }
       hmacKey = serviceKey ?? "";
     }
-    if (!hmacKey || (!stagingTestMode && !providerApiKey)) return json({ error: stagingTestMode ? "Staging OTP test mode is not configured." : "OTP provider credentials are not configured." }, 503, origin);
+    if (!hmacKey) return json({ error: stagingTestMode ? "Staging OTP test mode is not configured." : "OTP provider credentials are not configured." }, 503, origin);
     const appName = String(body.app ?? "");
     const loginFlow = body.action === "send_login" || body.action === "login" || (body.action === "recover" && body.flow === "login");
     const mobileChangeStage = body.action === "send_mobile_change_old" ? "old"
@@ -215,8 +214,9 @@ Deno.serve(async (req: Request) => {
           request_id: requestId, expires_in_seconds: 300, resend_after_seconds: 0 }, 200, origin);
       }
 
-      // APITxT published /api/sendOTP example: JSON payload + Bearer API key.
-      // Never log OTP, destination phone, or provider credentials.
+      // APITxT's Unified OTP API requires application/x-www-form-urlencoded.
+      // The Dashboard API Keys page provides the single authkey; mobile includes
+      // India's country code (91). Never log OTP, phone, or provider credentials.
       const providerPayload: Record<string, string> = {
         authkey: providerAuthKey ?? "",
         mobile: phone.slice(1),
@@ -229,11 +229,10 @@ Deno.serve(async (req: Request) => {
         providerResponse = await fetch("https://apitxt.com/api/sendOTP", {
           method: "POST",
           headers: {
-            "Authorization": `Bearer ${providerApiKey ?? ""}`,
-            "Content-Type": "application/json",
+            "Content-Type": "application/x-www-form-urlencoded",
             "Accept": "application/json",
           },
-          body: JSON.stringify(providerPayload),
+          body: new URLSearchParams(providerPayload).toString(),
           signal: AbortSignal.timeout(12_000),
         });
       } catch (providerError) {
