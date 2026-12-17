@@ -38,7 +38,7 @@ concurrency:
 jobs:
   customer-parity:
     name: One source → Website + Browser E2E + Android WebView + APK
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
       STAGING_SUPABASE_URL: https://ikiwbynlobyyquiwwymp.supabase.co
