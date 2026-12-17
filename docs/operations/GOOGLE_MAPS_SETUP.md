@@ -1,6 +1,6 @@
 # TaskBuddy Google Maps Integration Readiness
 
-**Status:** Configuration blocked pending Google Cloud project access, billing confirmation, and native Android application identifiers. No API key is stored in this repository.
+**Status (17 Dec 2026):** Staging Maps UI and mutual-consent live-location code are in PR #42. Google Cloud project `taskbuddy-maps` and a Maps Platform API key have been created, but application/API restrictions and billing state are NOT VERIFIED. The three app `maps-config.js` placeholders are intentionally blank. Maps feature switches remain OFF; no live map request or device test has passed. No API key is stored in this repository.
 
 ## What is already decided
 
@@ -46,3 +46,37 @@
 - Once native builds exist: final Customer/Partner application IDs and debug/release SHA-1 fingerprints.
 
 Do not ask the Owner to paste API keys into chat. Configure secrets directly in the approved Google Cloud/build environment.
+
+
+## 17 December 2026 — Staging implementation and safe test path
+
+### Implemented in PR #42 (Staging branch only)
+- Customer booking screen: Google Maps JavaScript map, Places Autocomplete (New), map-pin selection and coordinate handoff into the existing booking location state. Existing one-time GPS capture remains separate.
+- Partner assigned booking: external Google Maps navigation link.
+- Customer and assigned Partner: mutual-consent live-location panel. The client starts GPS updates only after the backend confirms both participants consented; the other participant's recent position is shown on the map.
+- Founder/Admin: booking address opens Google Maps search; no Admin access to private participant GPS coordinates is added.
+- Staging `taskbuddy-booking-live-location` v5 is ACTIVE with JWT verification. It enforces `maps_provider` and `live_location_tracking` server-side, validates Customer/assigned-Partner participation and consent, and deletes location rows when an inactive booking is checked. This cleanup is status-poll driven; a database-trigger/background guarantee for closed apps is NOT VERIFIED.
+
+### Required browser APIs
+Restrict the Staging browser key to only:
+- Maps JavaScript API
+- Places API (New) — required by `PlaceAutocompleteElement`
+- Geocoding API — required by the Maps JavaScript Geocoder used for address resolution
+
+Google's current Place Autocomplete documentation requires Places API (New) and uses the `gmp-select` event plus `place.fetchFields()`. See https://developers.google.com/maps/documentation/javascript/place-autocomplete-new. Google recommends both application and API restrictions on keys; unrestricted keys can incur unauthorized charges. See https://developers.google.com/maps/api-security-best-practices.
+
+### No-cost Staging option
+Google currently documents a no-cost Maps Demo Key for prototyping core APIs with daily limits and no billing account. This can be considered for a controlled Staging smoke test; it is not a production key or a capacity guarantee. See https://developers.google.com/maps/billing-and-pricing/pricing. Do not enable paid billing or raise quotas without explicit Founder approval.
+
+### Key placement and WebView risk
+- The key is placed only in the three app-local `maps-config.js` runtime placeholders; do not paste it into chat or commit an unrestricted key.
+- For web use, restrict by exact HTTPS referrers and restrict the APIs to the three services above. Keep Staging and Production keys separate.
+- Capacitor Android WebViews may omit or reduce the HTTP Referer header. Verify the actual Staging WebView origin/referrer on a physical device. If Google rejects the web-restricted key, do not weaken restrictions; evaluate a native Android Maps SDK key restricted by package name + signing SHA-1, or an approved secure architecture.
+- No key value, API restriction, billing account, quota or Google Maps API request has been verified by this PR.
+
+### Activation gates
+1. Populate the app-local Staging key placeholders with a restricted browser/demo key through the approved repository workflow.
+2. Confirm Maps JavaScript API, Places API (New) and Geocoding API availability; confirm the expected no-cost/billing mode and quota.
+3. Obtain separate Founder approval before enabling Staging `maps_provider` and `live_location_tracking` switches. Both remain OFF now.
+4. Test Customer autocomplete, GPS, draggable pin and saved coordinates; test Partner navigation; test mutual consent in both directions, withdraw/stop, booking completion/cancellation cleanup, GPS denial, network loss and WebView key restrictions.
+5. Do not claim route polylines, distance/ETA, terminated-app/background tracking or shareable third-party live links are implemented by this change.
