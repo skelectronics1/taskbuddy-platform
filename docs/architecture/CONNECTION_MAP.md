@@ -159,3 +159,21 @@ Maps/Live Location switches remain OFF and `maps-config.js` keys remain blank. L
 
 - PR #42: `feat/staging-saarthi-maps-test-ready-20261217` → `staging/customer-apk-isolation`; OPEN, UNMERGED. Latest CI must be read by exact head SHA before marking build status.
 - No Production changes, DB migrations, RLS policy changes, paid billing, live payments or feature-switch activation were performed.
+
+
+## 17 December 2026 — Staging APK environment-isolation flow
+
+```text
+PR targeting staging/customer-apk-isolation
+  ├─ generic android-debug-build.yml: SKIPPED (Production builds restricted to main)
+  ├─ customer-staging-android.yml
+  │    └─ checkout PR head → TASKBUDDY_STAGING_BUILD=1 → Staging URL + publishable key
+  │       → prepare-customer-staging.mjs → write-web-version → verify no Production URL
+  │       → build com.taskbuddy.customer.staging APK
+  └─ role-staging-android.yml
+       └─ checkout PR head → TASKBUDDY_STAGING_BUILD=1 → Staging URL + publishable key
+          → prepare-role-staging.mjs → write-web-version → verify no Production URL
+          → build com.taskbuddy.partner.staging / com.taskbuddy.admin.staging APKs
+```
+
+A previous generic debug artifact contained the Production Supabase project ref and Production OTA URL because the PR workflow did not set the Staging build flag. It was not installed or used and is not an acceptable test artifact. The generic workflow is now restricted to `main`; dedicated Staging workflows build PR-head code with Staging configuration and fail closed if a Production URL remains. Verify each APK itself before release; no build artifact is accepted without package/backend isolation checks.
