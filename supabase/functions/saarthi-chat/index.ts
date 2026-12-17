@@ -104,7 +104,7 @@ async function buildRoleContext(db: ReturnType<typeof createClient>, role: strin
     const [profile, bookings, tickets, wallet, ledger, services, areas] = await Promise.all([
       safeRows(db, "customer_profiles", "first_name,last_name,preferred_language", [["user_id", userId]], 1),
       safeRows(db, "bookings", "id,booking_number,booking_status,payment_status,requested_date,requested_time,task_description,address_snapshot,estimated_subtotal,platform_fee,gst_amount,estimated_total,advance_percent,quote_approved_at,created_at", [["customer_user_id", userId]], 20),
-      safeRows(db, "support_tickets", "id,subject,description,status,priority,booking_id,created_at,updated_at", [["requester_user_id", userId]], 15),
+      safeRows(db, "support_tickets", "id,subject,description,status,priority,booking_id,created_at,updated_at", [["requester_user_id", userId], ["requester_role", "customer"]], 15),
       safeRows(db, "taskbuddy_customer_wallet_accounts", "balance_paise,currency,wallet_status,updated_at", [["customer_user_id", userId]], 1, "updated_at"),
       safeRows(db, "taskbuddy_customer_wallet_ledger", "entry_type,direction,amount_paise,balance_after_paise,status,booking_id,description,created_at", [["customer_user_id", userId]], 15),
       safeRows(db, "service_categories", "name,slug,description,activation_status,pricing_mode", [["activation_status", "active"]], 30),
@@ -120,20 +120,25 @@ async function buildRoleContext(db: ReturnType<typeof createClient>, role: strin
       if (messages.error) warnings.push("support_ticket_messages");
     }
   } else if (role === "partner") {
-    const [profile, bookings, tickets, ledger, payouts, cashLimit, obligations, refills] = await Promise.all([
+    const [profile, bookings, tickets, ledger, payouts, cashLimit, obligations, refills, kycCases, identityChecks, skillDocs] = await Promise.all([
       safeRows(db, "partner_profiles", "display_name,onboarding_status,availability_status,city,state,vehicle_type,pet_care_opt_in", [["user_id", userId]], 1),
       safeRows(db, "bookings", "id,booking_number,booking_status,payment_status,requested_date,requested_time,task_description,address_snapshot,required_skill_name,estimated_total,created_at", [["partner_user_id", userId]], 30),
-      safeRows(db, "support_tickets", "id,subject,description,status,priority,booking_id,created_at,updated_at", [["requester_user_id", userId]], 15),
+      safeRows(db, "support_tickets", "id,subject,description,status,priority,booking_id,created_at,updated_at", [["requester_user_id", userId], ["requester_role", "partner"]], 15),
       safeRows(db, "taskbuddy_finance_ledger", "entry_type,direction,amount,currency,status,description,booking_id,created_at", [["partner_user_id", userId]], 30),
       safeRows(db, "taskbuddy_partner_payouts", "status,amount_paise,currency,payout_method,beneficiary_reference_masked,prepared_at,paid_at,failure_code,created_at", [["partner_user_id", userId]], 20),
       safeRows(db, "taskbuddy_partner_cash_limits", "cash_limit_paise,collected_cash_outstanding_paise,available_cash_limit_paise,limit_status,block_reason,updated_at", [["partner_user_id", userId]], 1, "updated_at"),
       safeRows(db, "taskbuddy_partner_cash_obligations", "booking_id,obligation_type,amount_paise,outstanding_paise,status,due_at,created_at", [["partner_user_id", userId]], 20),
-      safeRows(db, "taskbuddy_partner_cash_refills", "amount_paise,refill_method,reference_masked,status,submitted_at,verified_at,rejection_reason,created_at", [["partner_user_id", userId]], 20)
+      safeRows(db, "taskbuddy_partner_cash_refills", "amount_paise,refill_method,reference_masked,status,submitted_at,verified_at,rejection_reason,created_at", [["partner_user_id", userId]], 20),
+      safeRows(db, "partner_kyc_review_cases", "document_type,review_status,created_at,updated_at", [["partner_user_id", userId]], 20),
+      safeRows(db, "partner_identity_verifications", "identity_type,status,provider,verified_at,expires_at", [["partner_user_id", userId]], 20),
+      safeRows(db, "partner_skill_documents", "service_category_id,skill_name,document_type,status,submitted_at,reviewed_at", [["partner_user_id", userId]], 30)
     ]);
     context.profile = profile.rows; context.assigned_bookings = bookings.rows; context.own_support_tickets = tickets.rows;
     context.own_finance_ledger = ledger.rows; context.own_payouts = payouts.rows; context.own_cash_limit = cashLimit.rows;
     context.own_cash_obligations = obligations.rows; context.own_cash_refills = refills.rows;
-    for (const [name, result] of [["profile",profile],["assigned_bookings",bookings],["support_tickets",tickets],["finance_ledger",ledger],["payouts",payouts],["cash_limit",cashLimit],["cash_obligations",obligations],["cash_refills",refills]] as any) if (result.error) warnings.push(name);
+    context.own_kyc_review_cases = kycCases.rows; context.own_identity_verification_statuses = identityChecks.rows;
+    context.own_skill_document_statuses = skillDocs.rows;
+    for (const [name, result] of [["profile",profile],["assigned_bookings",bookings],["support_tickets",tickets],["finance_ledger",ledger],["payouts",payouts],["cash_limit",cashLimit],["cash_obligations",obligations],["cash_refills",refills],["kyc_review_cases",kycCases],["identity_checks",identityChecks],["skill_documents",skillDocs]] as any) if (result.error) warnings.push(name);
     if (supportIntent) {
       const messages = await safeTicketMessages(db, tickets.rows.map((x: any) => x.id), 100);
       context.support_messages_for_own_tickets = messages.rows;
@@ -178,7 +183,7 @@ async function buildRoleContext(db: ReturnType<typeof createClient>, role: strin
     }
     if (/kyc|identity|verification|document|partner status/i.test(message)) {
       const [cases, identities, skills] = await Promise.all([
-        safeRows(db, "partner_kyc_review_cases", "partner_user_id,status,created_at,updated_at", [], 40),
+        safeRows(db, "partner_kyc_review_cases", "partner_user_id,review_status,created_at,updated_at", [], 40),
         safeRows(db, "partner_identity_verifications", "partner_user_id,status,created_at,updated_at", [], 40),
         safeRows(db, "partner_skill_documents", "partner_user_id,status,created_at,updated_at", [], 40)
       ]);
