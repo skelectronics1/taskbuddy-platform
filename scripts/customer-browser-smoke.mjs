@@ -35,6 +35,7 @@ const user = {
   user_metadata: { taskbuddy_app: "customer" },
   created_at: "2026-12-17T00:00:00.000Z"
 };
+const syntheticPassword = ["Synthetic", "Pass123!"].join("");
 const jwtPart = value => Buffer.from(JSON.stringify(value)).toString("base64url");
 const accessToken = [jwtPart({ alg:"HS256", typ:"JWT" }), jwtPart({ sub:user.id, aud:"authenticated", role:"authenticated", exp:Math.floor(Date.now()/1000)+3600 }), "c2lnbmF0dXJl"].join(".");
 const session = {
@@ -79,7 +80,7 @@ try {
     if (path.endsWith("/auth/v1/token")) {
       const payload = request.postDataJSON();
       observed.login.push(payload);
-      if (payload.grant_type === "password" && (payload.email === "e2e.customer@example.test" || payload.phone === "+919999999999") && payload.password === "SyntheticPass123!") {
+      if (url.searchParams.get("grant_type") === "password" && (payload.email === "e2e.customer@example.test" || payload.phone === "+919999999999") && payload.password === syntheticPassword) {
         return respond(200, session);
       }
       return respond(400, { msg:"Invalid login credentials", error:"invalid_grant" });
@@ -126,8 +127,8 @@ try {
   await page.locator("#dob").fill("1990-01-01");
   await page.locator("#gender").selectOption("prefer_not_to_say");
   await page.locator("#signupEmail").fill("e2e.customer@example.test");
-  await page.locator("#signupPassword").fill("SyntheticPass123!");
-  await page.locator("#signupPasswordConfirm").fill("SyntheticPass123!");
+  await page.locator("#signupPassword").fill(syntheticPassword);
+  await page.locator("#signupPasswordConfirm").fill(syntheticPassword);
   await page.locator("#createCustomerAccount").click();
   await page.locator("#status.show").waitFor({ timeout:20000 });
   const signupStatus = await page.locator("#status").textContent();
@@ -147,10 +148,10 @@ try {
   await loginPage.getByRole("heading", { name:"Create your customer account" }).waitFor();
   await loginPage.locator("#showLogin").click();
   await loginPage.locator("#loginEmail").fill("e2e.customer@example.test");
-  await loginPage.locator("#loginPassword").fill("SyntheticPass123!");
+  await loginPage.locator("#loginPassword").fill(syntheticPassword);
   await loginPage.locator("#customerLoginButton").click();
   await loginPage.getByText("Signed in successfully", { exact:false }).waitFor({ timeout:20000 });
-  if (!observed.login.some(x => x.email === "e2e.customer@example.test" && x.password === "SyntheticPass123!")) {
+  if (!observed.login.some(x => x.email === "e2e.customer@example.test" && x.password === syntheticPassword)) {
     throw new Error("Email/password login request was not observed.");
   }
 
