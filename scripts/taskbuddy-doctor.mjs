@@ -128,19 +128,24 @@ const customerModulePairs = [
   "modules/profile/customer-workspace.js", "modules/services/service-guides.js", "modules/services/catalog.js",
   "modules/dashboard/customer-dashboard.js", "modules/booking/booking-validation.js",
   "modules/booking/booking-start-otp.js", "modules/matching/partner-matching.js",
-  "modules/auth/otp-client.js", "styles/customer-marketplace.css"
+  "modules/auth/otp-client.js", "styles/customer-marketplace.css", "maps.js", "maps-config.js", "booking-live-map.js"
 ];
 for (const file of customerModulePairs) {
   const src="apps/customer/"+file, web="apps/customer/www/"+file;
   if (exists(src) && exists(web) && read(src)===read(web)) ok("Customer module source and web/Android copy match: "+file);
   else fail("Customer module source/www copy missing or out of sync: "+file);
 }
-const partnerModule="modules/booking/booking-start-otp.js";
-if (exists("apps/partner/"+partnerModule) && exists("apps/partner/www/"+partnerModule) && read("apps/partner/"+partnerModule)===read("apps/partner/www/"+partnerModule)) ok("Partner work-start OTP module source and web/Android copy match");
-else fail("Partner work-start OTP module source/www copy missing or out of sync");
+for (const partnerModule of ["modules/booking/booking-start-otp.js","maps.js","maps-config.js","booking-live-map.js"]) {
+  if (exists("apps/partner/"+partnerModule) && exists("apps/partner/www/"+partnerModule) && read("apps/partner/"+partnerModule)===read("apps/partner/www/"+partnerModule)) ok("Partner source and web/Android copy match: "+partnerModule);
+  else fail("Partner source/www copy missing or out of sync: "+partnerModule);
+}
+for (const founderModule of ["maps.js","maps-config.js"]) {
+  if (exists("apps/founder/"+founderModule) && exists("apps/founder/www/"+founderModule) && read("apps/founder/"+founderModule)===read("apps/founder/www/"+founderModule)) ok("Founder source and web/Android copy match: "+founderModule);
+  else fail("Founder source/www copy missing or out of sync: "+founderModule);
+}
 if (exists("apps/founder/admin.js") && exists("apps/founder/www/admin.js") && read("apps/founder/admin.js") === read("apps/founder/www/admin.js")) ok("Founder Admin JS source and web/Android copy match");
 else fail("Founder Admin JS source/www copy missing or out of sync");
-if (read("scripts/write-web-version.mjs").includes('"diagnostics.js"') && read("scripts/write-web-version.mjs").includes('"notifications.js"') && read("scripts/write-web-version.mjs").includes('"onboarding-ui.js"') && read("scripts/write-web-version.mjs").includes('"modules/profile/customer-workspace.js"') && read("scripts/write-web-version.mjs").includes('"modules/services/catalog.js"') && read("scripts/write-web-version.mjs").includes('"styles/customer-marketplace.css"') && read("scripts/write-web-version.mjs").includes('"modules/booking/booking-start-otp.js"')) ok("Pages and Android builds copy shared runtime and Customer/Partner workflow modules");
+if (["\"diagnostics.js\"","\"notifications.js\"","\"onboarding-ui.js\"","\"modules/profile/customer-workspace.js\"","\"modules/services/catalog.js\"","\"styles/customer-marketplace.css\"","\"modules/booking/booking-start-otp.js\"","\"maps.js\"","\"maps-config.js\"","\"booking-live-map.js\""].every(token=>read("scripts/write-web-version.mjs").includes(token))) ok("Pages and Android builds copy shared runtime, Customer/Partner workflow and Maps modules");
 else fail("Pages/Android builds do not copy all shared runtime and Customer marketplace modules");
 for (const app of ["customer","partner"]) {
   const html = read(`apps/${app}/index.html`);
