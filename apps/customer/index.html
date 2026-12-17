@@ -233,6 +233,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
               
             </div>
             <div id="mapStatus" class="map-status" aria-live="polite">Enter your complete service address.</div>
+            <div id="taskbuddy-map-autocomplete" style="margin-top:10px"></div>
+            <div id="taskbuddy-address-map" hidden aria-label="Choose service location on Google Maps" style="margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid #d4dce6"></div>
             
             <label for="bookingDate">Preferred date</label>
             <input id="bookingDate" type="date" required>
@@ -296,9 +298,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <script>
   // Native OAuth returns directly through the taskbuddy://auth/callback deep link.
   </script>
+  <script src="./maps-config.js"></script>
   <script type="module">
     import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm";
     import { mountSaarthi } from "./saarthi-widget.js";
+    import { mountTaskBuddyAddressMap } from "./maps.js";
+    import { mountTaskBuddyLiveMap } from "./booking-live-map.js";
     import { mountCustomerWorkspace } from "./modules/profile/customer-workspace.js";
     import { initTaskBuddyDiagnostics } from "./diagnostics.js";
     import { mountTaskBuddyNotifications } from "./notifications.js";
@@ -529,6 +534,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     });
     // Customer booking intake: validates active service coverage before saving a requested booking.
     let selectedLocation = null;
+    let customerAddressMap = null;
 
     function showPermissionIntroOnce() {
       try {
@@ -547,7 +553,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
     function setSelectedLocation(lat,lng,source) {
       selectedLocation = {lat:Number(lat),lng:Number(lng),source};
-      $("mapStatus").textContent = "GPS coordinates saved (" + selectedLocation.lat.toFixed(6) + ", " + selectedLocation.lng.toFixed(6) + "). Enter or confirm your complete service address above.";
+      $("mapStatus").textContent = "Location selected (" + selectedLocation.lat.toFixed(6) + ", " + selectedLocation.lng.toFixed(6) + "). Confirm the complete service address above.";
+      customerAddressMap?.setPosition(selectedLocation.lat, selectedLocation.lng, source);
     }
         async function refreshCustomerLocationControl(){
       const button=$("useCurrentLocation");
@@ -556,6 +563,21 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         const {data,error}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","maps_provider").maybeSingle();
         const enabled=!error&&data?.enabled===true;
         button.classList.toggle("hidden",!enabled);
+        if(enabled&&!customerAddressMap){
+          try{
+            customerAddressMap=await mountTaskBuddyAddressMap({
+              mapElement:$("taskbuddy-address-map"),
+              autocompleteHost:$("taskbuddy-map-autocomplete"),
+              addressInput:$("bookingAddress"),
+              onLocationChange:({lat,lng,source})=>{
+                selectedLocation={lat:Number(lat),lng:Number(lng),source};
+                $("mapStatus").textContent="Map location selected. Confirm the complete service address before booking.";
+              }
+            });
+          }catch(mapError){
+            $("mapStatus").textContent=mapError.message||"Google Maps is not configured yet. You can still enter the address manually.";
+          }
+        }
         if(!enabled)$("mapStatus").textContent="Enter your complete service address.";
       }catch(_){
         button.classList.add("hidden");
@@ -798,7 +820,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           item.appendChild(progress);
           if(["partner_en_route","in_progress","awaiting_customer_approval"].includes(row.booking_status)){
             const live=document.createElement("div");live.className="tb-live-route";live.innerHTML='<span class="tb-route-node">⌂</span><span class="tb-route-label">You</span><span class="tb-route-node">●</span><span class="tb-route-label">Partner status: '+String(row.booking_status).replaceAll("_"," ")+'</span>';
-            const mapNote=document.createElement("small");mapNote.className="hint";mapNote.textContent="Live booking status is connected. Live map, route and moving Partner marker will activate after Maps API setup.";item.append(live,mapNote);
+            const liveMap=document.createElement("div");liveMap.dataset.bookingLiveMap=row.id;item.append(live,liveMap);
           }
           if(row.booking_status==="awaiting_customer_approval" && slugs.get(row.service_category_id)!=="bike-ride"){
             const deliveryFlow=["pickup-drop","parcel-item-delivery","parcel-delivery","item-delivery"].includes(slugs.get(row.service_category_id));const codeButton=document.createElement("button");codeButton.type="button";codeButton.textContent=deliveryFlow?"Generate delivery confirmation OTP":"Generate completion OTP";codeButton.style.marginTop="8px";
@@ -835,6 +857,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             item.append(paymentButton);
           }
           host.append(item);
+          const liveMapHost=item.querySelector("[data-booking-live-map]");
+          if(liveMapHost) void mountTaskBuddyLiveMap({container:liveMapHost,supabase,bookingId:row.id,role:"customer"});
         }
       }catch(error){host.textContent=error.message||"Bookings could not be loaded.";}
     }
