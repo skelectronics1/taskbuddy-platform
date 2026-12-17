@@ -35,8 +35,10 @@ const user = {
   user_metadata: { taskbuddy_app: "customer" },
   created_at: "2026-12-17T00:00:00.000Z"
 };
+const jwtPart = value => Buffer.from(JSON.stringify(value)).toString("base64url");
+const accessToken = [jwtPart({ alg:"HS256", typ:"JWT" }), jwtPart({ sub:user.id, aud:"authenticated", role:"authenticated", exp:Math.floor(Date.now()/1000)+3600 }), "e2e-signature"].join(".");
 const session = {
-  access_token: "e2e-access-token",
+  access_token: accessToken,
   refresh_token: "e2e-refresh-token",
   token_type: "bearer",
   expires_in: 3600,
@@ -127,7 +129,9 @@ try {
   await page.locator("#signupPassword").fill("SyntheticPass123!");
   await page.locator("#signupPasswordConfirm").fill("SyntheticPass123!");
   await page.locator("#createCustomerAccount").click();
-  await page.getByText("Customer account created successfully", { exact:false }).waitFor({ timeout:20000 });
+  await page.locator("#status.show").waitFor({ timeout:20000 });
+  const signupStatus = await page.locator("#status").textContent();
+  if (!signupStatus?.includes("Customer account created successfully")) throw new Error("Signup flow did not complete: " + signupStatus + "; account requests=" + observed.account.length);
   if (observed.account.length !== 1) throw new Error("Expected exactly one account creation request.");
   const created = observed.account[0];
   for (const key of ["phone","request_id","challenge_id","email","first_name","last_name","date_of_birth","gender"]) {
