@@ -2,6 +2,14 @@ name: TaskBuddy Customer Staging APK
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - staging/customer-apk-isolation
+    paths:
+      - '.github/workflows/customer-staging-android.yml'
+      - '.github/workflows/android-debug-build.yml'
+      - 'apps/customer/**'
+      - 'scripts/prepare-customer-staging.mjs'
   push:
     branches:
       - staging/customer-apk-isolation
@@ -27,10 +35,11 @@ jobs:
       STAGING_SUPABASE_URL: "https://ikiwbynlobyyquiwwymp.supabase.co"
       STAGING_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_X3jmaH64T43AjZmdA2e5Hg_GJ6tFJWJ"
     steps:
-      - name: Checkout isolated Staging branch
+      - name: Checkout Staging PR head or dispatched branch
         uses: actions/checkout@v4
         with:
-          ref: staging/customer-apk-isolation
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Validate Staging-only configuration
         run: |
@@ -97,6 +106,7 @@ jobs:
             exit 1
           fi
           grep -R -q "ikiwbynlobyyquiwwymp.supabase.co" apps/customer/www
+          grep -q "$STAGING_SUPABASE_PUBLISHABLE_KEY" apps/customer/www/index.html
           grep -R -q "com.taskbuddy.customer.staging" apps/customer/android/app
           grep -R -q "is_prod: false" apps/customer/www/index.html
           echo "Staging backend, package ID and telemetry checks passed."
