@@ -96,6 +96,10 @@ try {
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("http://127.0.0.1:4173/index.html", { waitUntil:"networkidle", timeout:60000 });
   await page.getByRole("heading", { name:"Create your customer account" }).waitFor();
+  await page.locator(".tb-language-overlay").waitFor({ timeout:15000 });
+  await page.locator("#tb-language-choice").selectOption("en");
+  await page.locator(".tb-language-card button").click();
+  await page.locator(".tb-language-overlay").waitFor({ state:"detached", timeout:10000 });
   if (await page.locator("#gender").getAttribute("required") === null) throw new Error("Gender field is not required.");
   if (await page.locator("#profileForm").isVisible()) throw new Error("Profile form must remain hidden before mobile OTP verification.");
 
@@ -130,7 +134,7 @@ try {
   if (created.gender !== "prefer_not_to_say") throw new Error("Selected gender was not passed to account creation.");
 
   // Fresh browser context verifies email + password login path and Customer-role gate.
-  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.evaluate(() => { for (const key of Object.keys(localStorage)) if (key.endsWith("-auth-token")) localStorage.removeItem(key); sessionStorage.clear(); });
   const loginPage = await context.newPage();
   loginPage.on("pageerror", error => pageErrors.push(error.message));
   await loginPage.goto("http://127.0.0.1:4173/index.html", { waitUntil:"networkidle", timeout:60000 });
