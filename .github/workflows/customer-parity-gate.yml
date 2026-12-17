@@ -23,6 +23,7 @@ on:
       - 'scripts/write-web-version.mjs'
       - 'scripts/prepare-customer-staging.mjs'
       - 'scripts/taskbuddy-doctor.mjs'
+      - 'scripts/customer-browser-smoke.mjs'
       - 'package.json'
       - 'package-lock.json'
   workflow_dispatch:
@@ -42,6 +43,7 @@ jobs:
     env:
       STAGING_SUPABASE_URL: https://ikiwbynlobyyquiwwymp.supabase.co
       STAGING_SUPABASE_PUBLISHABLE_KEY: sb_publishable_X3jmaH64T43AjZmdA2e5Hg_GJ6tFJWJ
+      TASKBUDDY_STAGING_BUILD: ${{ (github.event.pull_request.base.ref == 'staging/customer-apk-isolation' || github.ref_name == 'staging/customer-apk-isolation') && '1' || '0' }}
     steps:
       - name: Checkout the exact same commit for both targets
         uses: actions/checkout@v4
@@ -135,9 +137,10 @@ jobs:
           profile: pixel_2
           disable-animations: true
           script: |
+            if [ "$TASKBUDDY_STAGING_BUILD" = "1" ]; then APP_ID=com.taskbuddy.customer.staging; else APP_ID=com.taskbuddy.customer; fi
             adb install -r apps/customer/android/app/build/outputs/apk/debug/app-debug.apk
-            adb shell am force-stop com.taskbuddy.customer || true
-            adb shell am start -n com.taskbuddy.customer/.MainActivity
+            adb shell am force-stop "$APP_ID" || true
+            adb shell am start -n "$APP_ID/.MainActivity"
             for attempt in $(seq 1 30); do
               adb shell uiautomator dump /sdcard/taskbuddy-window.xml >/dev/null 2>&1 || true
               adb pull /sdcard/taskbuddy-window.xml /tmp/taskbuddy-window.xml >/dev/null 2>&1 || true
