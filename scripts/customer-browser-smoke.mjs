@@ -92,7 +92,8 @@ try {
   });
 
   const page = await context.newPage();
-  page.on("pageerror", error => { throw error; });
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("http://127.0.0.1:4173/index.html", { waitUntil:"networkidle", timeout:60000 });
   await page.getByRole("heading", { name:"Create your customer account" }).waitFor();
   if (await page.locator("#gender").getAttribute("required") === null) throw new Error("Gender field is not required.");
@@ -129,7 +130,9 @@ try {
   if (created.gender !== "prefer_not_to_say") throw new Error("Selected gender was not passed to account creation.");
 
   // Fresh browser context verifies email + password login path and Customer-role gate.
+  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
   const loginPage = await context.newPage();
+  loginPage.on("pageerror", error => pageErrors.push(error.message));
   await loginPage.goto("http://127.0.0.1:4173/index.html", { waitUntil:"networkidle", timeout:60000 });
   await loginPage.getByRole("heading", { name:"Create your customer account" }).waitFor();
   await loginPage.locator("#showLogin").click();
@@ -141,6 +144,7 @@ try {
     throw new Error("Email/password login request was not observed.");
   }
 
+  if (pageErrors.length) throw new Error("Browser runtime JavaScript errors: " + pageErrors.join(" | "));
   console.log("PASS: Browser signup, required gender, invalid OTP rejection, synthetic OTP verification, profile payload, account session, and email/password login.");
   console.log("PASS: All Supabase calls were mocked; no real SMS, payment, or production database operation occurred.");
 } finally {
