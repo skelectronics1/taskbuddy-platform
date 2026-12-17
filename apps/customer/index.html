@@ -11,34 +11,8 @@ window.taskbuddyConfirmAppReady = async function (appId) {
     throw new Error("CapacitorUpdater bridge is unavailable; refusing to falsely acknowledge app readiness.");
   }
   const ready = await updater.notifyAppReady();
-  try {
-    const [deviceResult, currentResult, pluginResult] = await Promise.all([
-      updater.getDeviceId?.(),
-      updater.current?.(),
-      updater.getPluginVersion?.()
-    ]);
-    const deviceId = typeof deviceResult === "string" ? deviceResult : deviceResult?.deviceId;
-    if (deviceId) {
-      fetch("https://pmfsdxdtaeoahibvcqnx.supabase.co/functions/v1/taskbuddy-ota-update", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "apikey": "sb_publishable_J_99tH-XeedRtichVqQ_hTsi8OgG" },
-        body: JSON.stringify({
-          action: "app_ready",
-          app_id: appId,
-          device_id: deviceId,
-          version_name: ready?.bundle?.version || currentResult?.version || "builtin",
-          version_build: "",
-          platform: "android",
-          plugin_version: pluginResult?.version || "",
-          is_emulator: false,
-          is_prod: true
-        }),
-        keepalive: true
-      }).catch(error => console.warn("[TaskBuddy OTA] Ready telemetry unavailable:", error));
-    }
-  } catch (error) {
-    console.warn("[TaskBuddy OTA] Ready telemetry unavailable:", error);
-  }
+  // Staging builds intentionally do not report app-ready telemetry to Production.
+  // Keep the native updater readiness acknowledgement, but do not contact any backend here.
   return ready;
 };
 </script>

@@ -4,7 +4,7 @@ name: TaskBuddy Android APKs (Customer Partner Founder)
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main]
+    branches: [main, feat/staging-saarthi-maps-test-ready-20261217]
     paths:
       - '.github/workflows/android-debug-build.yml'
       - 'apps/customer/**'
@@ -44,7 +44,7 @@ permissions:
 
 jobs:
   build-debug-apk:
-    if: github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && github.base_ref == 'main')
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && contains(fromJSON('["main","feat/staging-saarthi-maps-test-ready-20261217"]'), github.base_ref))
     name: Build ${{ matrix.app }} debug APK
     runs-on: ubuntu-latest
     strategy:
@@ -85,7 +85,17 @@ jobs:
       - name: Prepare maintained app web assets
         run: node scripts/write-web-version.mjs ${{ matrix.app }}
 
+      - name: Configure Customer Staging backend (Staging PRs only)
+        if: matrix.app == 'customer' && github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'feat/staging-saarthi-maps-test-ready-20261217'
+        env:
+          STAGING_SUPABASE_URL: https://ikiwbynlobyyquiwwymp.supabase.co
+          STAGING_SUPABASE_PUBLISHABLE_KEY: sb_publishable_X3jmaH64T43AjZmdA2e5Hg_GJ6tFJWJ
+        run: node scripts/configure-customer-staging-build.mjs
+
       - name: Generate Android project
+        env:
+          TASKBUDDY_STAGING_BUILD: ${{ matrix.app == 'customer' && github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'feat/staging-saarthi-maps-test-ready-20261217' && '1' || '0' }}
+          STAGING_SUPABASE_URL: ${{ matrix.app == 'customer' && github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'feat/staging-saarthi-maps-test-ready-20261217' && 'https://ikiwbynlobyyquiwwymp.supabase.co' || '' }}
         run: npm run android:add:${{ matrix.app }}
 
       - name: Cache Gradle dependencies
@@ -94,6 +104,9 @@ jobs:
           cache-read-only: false
 
       - name: Sync web assets and Capacitor plugins
+        env:
+          TASKBUDDY_STAGING_BUILD: ${{ matrix.app == 'customer' && github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'feat/staging-saarthi-maps-test-ready-20261217' && '1' || '0' }}
+          STAGING_SUPABASE_URL: ${{ matrix.app == 'customer' && github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'feat/staging-saarthi-maps-test-ready-20261217' && 'https://ikiwbynlobyyquiwwymp.supabase.co' || '' }}
         run: npm run android:sync:${{ matrix.app }}
 
       - name: Register Customer email verification return link
