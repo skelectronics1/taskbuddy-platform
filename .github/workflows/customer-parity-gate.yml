@@ -9,6 +9,7 @@ on:
       - 'scripts/write-web-version.mjs'
       - 'scripts/prepare-customer-staging.mjs'
       - 'scripts/taskbuddy-doctor.mjs'
+      - 'scripts/customer-browser-smoke.mjs'
       - 'package.json'
       - 'package-lock.json'
   push:
@@ -35,8 +36,9 @@ concurrency:
 
 jobs:
   customer-parity:
-    name: One source → Website build + Android APK
+    name: One source → Website + Browser E2E + Android WebView + APK
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     env:
       STAGING_SUPABASE_URL: https://ikiwbynlobyyquiwwymp.supabase.co
       STAGING_SUPABASE_PUBLISHABLE_KEY: sb_publishable_X3jmaH64T43AjZmdA2e5Hg_GJ6tFJWJ
@@ -65,6 +67,11 @@ jobs:
 
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+
+      - name: Install Playwright browser test runner
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.57.0
+          npx playwright install --with-deps chromium
 
       - name: Run shared repository diagnostics
         run: npm run doctor
@@ -104,6 +111,9 @@ jobs:
           console.log('PASS: Website output is generated from the canonical Customer source.');
           NODE
 
+      - name: Run real Chromium signup and login flows with isolated synthetic OTP
+        run: node scripts/customer-browser-smoke.mjs
+
       - name: Preserve one built web asset set for Android packaging
         run: |
           npm run android:add:customer
@@ -115,6 +125,29 @@ jobs:
       - name: Build Android APK from the exact Website asset set
         working-directory: apps/customer/android
         run: ./gradlew assembleDebug --no-daemon --max-workers=1
+
+      - name: Run Android WebView startup smoke test on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            adb install -r apps/customer/android/app/build/outputs/apk/debug/app-debug.apk
+            adb shell am force-stop com.taskbuddy.customer || true
+            adb shell am start -n com.taskbuddy.customer/.MainActivity
+            for attempt in $(seq 1 30); do
+              adb shell uiautomator dump /sdcard/taskbuddy-window.xml >/dev/null 2>&1 || true
+              adb pull /sdcard/taskbuddy-window.xml /tmp/taskbuddy-window.xml >/dev/null 2>&1 || true
+              if grep -q 'Mobile number' /tmp/taskbuddy-window.xml && grep -q 'Send OTP' /tmp/taskbuddy-window.xml; then break; fi
+              sleep 2
+            done
+            grep -q 'TaskBuddy' /tmp/taskbuddy-window.xml
+            grep -q 'Mobile number' /tmp/taskbuddy-window.xml
+            grep -q 'Send OTP' /tmp/taskbuddy-window.xml
+            echo 'PASS: Customer Android APK launched and rendered the shared signup UI in Android WebView.'
 
       - name: Verify both outputs exist
         run: |
