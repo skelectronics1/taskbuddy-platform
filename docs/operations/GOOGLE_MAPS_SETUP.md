@@ -12,38 +12,38 @@
 
 ## Required Google Cloud setup
 
-1. Owner creates or selects a dedicated Google Cloud project for TaskBuddy.
-2. Enable billing on that project (Google Maps Platform APIs are generally billing-enabled services; verify current pricing/quotas before activation).
-3. Enable only the APIs needed by the selected implementation. Likely candidates are Maps SDK for Android for native Android map rendering and Places API/Geocoding API only if the chosen address search/reverse-geocoding flow requires them. Do not enable APIs speculatively.
-4. Create separate API keys for Android and any web-based development/testing surface if one is genuinely required. Never reuse an unrestricted key.
-5. Restrict the Android key by the final Android application ID/package name and signing certificate SHA-1 fingerprint (debug and release identities may differ). Restrict the API list to only the APIs that key needs.
+1. Use the existing dedicated Google Cloud project `taskbuddy-maps`; project ownership and API access must be confirmed in the Google Cloud Console.
+2. Do NOT enable paid billing without explicit Founder budget approval. For a controlled Staging prototype, Google documents a no-cost Maps Demo Key with daily limits; use that option if eligible. A normal project key for paid Maps Platform services requires billing to be enabled.
+3. For the current Staging WebView implementation, enable only Maps JavaScript API, Places API (New) and Geocoding API. Do not enable unrelated APIs.
+4. Create a Staging-only browser key for the current Maps JavaScript API implementation and a separate Production key later. Never reuse an unrestricted key. If a native Android Maps SDK is selected later, create a separate Android-restricted key.
+5. Restrict the browser key by exact HTTPS referrers and restrict its API list to the three APIs above. Capacitor WebViews may omit or reduce the Referer header; verify on a physical device. If WebView referrer restrictions fail, do not weaken them—evaluate the native Android SDK with package name + signing SHA-1 or another approved secure design.
 6. Keep keys in the appropriate local/build secret configuration. Never commit keys, service-role credentials, or unrestricted secrets to Git. Do not send the key in ChatGPT messages.
 7. Set quotas, budget alerts and usage monitoring before enabling production traffic.
 8. Test map rendering, pin selection, permission denial, address editing, geocoding failures, network loss and key-restriction failures on real Android devices.
 
 ## Current blockers
 
-- The repository's product specification records the Google Maps API key as blank and Maps/reverse geocoding as not operational.
-- The repository documentation says native Android projects have not yet been generated. Therefore the final package/application ID and release signing SHA-1 are not yet available for a secure Android key restriction.
+- PR #42 adds a Google Maps JavaScript + Places Autocomplete address picker, Partner directions link, mutual-consent live-location UI and Admin booking-location link. The app-local key placeholders are blank, and Maps/Live Location switches remain OFF.
+- The current Android app IDs in the build configuration are `com.taskbuddy.customer`, `com.taskbuddy.partner` and `com.taskbuddy.admin`. These are relevant only if a native Android Maps SDK key is used; the current WebView Maps JavaScript key needs website/referrer restriction and physical-device verification.
 - The Customer map/address UI described in the specification is not evidence that a production Maps SDK integration is complete.
-- Partner and Founder/Admin apps are placeholders, not finished authenticated apps. Do not claim end-to-end live tracking is deployed.
-- No Google Cloud project, billing status, API enablement, key, quota, or device test has been verified in this change.
+- Partner and Founder/Admin map UI additions are Staging code only. Do not claim end-to-end live tracking is deployed or physically tested.
+- The Google Cloud project and key were created, but API enablement, key restrictions, billing/quota state and physical-device map behavior have not been verified.
 
 ## Implementation sequence
 
-1. Generate and build the approved Customer and Partner native Android projects; record their application IDs and signing fingerprints securely.
-2. Confirm the exact map UX and choose the minimum API set (native Maps SDK vs. a web map embedded in a WebView must be an explicit technical decision).
-3. Owner creates the restricted key in Google Cloud Console and configures it through protected build secrets.
-4. Implement and test Customer one-time location/pin/address resolution.
-5. Separately implement Rule 198 mutual live location using authenticated, consent-aware backend updates; stop updates at booking completion/cancellation and enforce role-scoped visibility.
-6. Implement the approved app-open permission check in both apps.
-7. Complete real-device, security, quota and failure-mode tests before any production release.
+1. Configure a no-cost Maps Demo Key for Staging if eligible, or a Staging browser key restricted to the exact HTTPS origins and only Maps JavaScript API, Places API (New) and Geocoding API.
+2. Put the approved Staging browser key in the three app-local `maps-config.js` placeholders through the approved source workflow. Never paste it into chat or commit an unrestricted key.
+3. Confirm Maps provider and Live Location feature controls remain OFF until the Owner explicitly authorizes a controlled Staging activation.
+4. After approval, test Customer autocomplete, GPS, draggable pin and saved coordinates; Partner navigation; Admin booking address link; and mutual consent/withdraw/stop for Customer and assigned Partner.
+5. Verify Android WebView Referer behavior on a physical device. If website restriction fails, keep the key restricted and evaluate a native Android Maps SDK key restricted by package + signing SHA-1.
+6. Test booking completion/cancellation cleanup, denied GPS permission, offline/retry behavior, app background/termination and quota limits. Current backend cleanup is status-poll driven; closed-app guarantees remain NOT VERIFIED.
+7. Do not claim route polylines, distance/ETA, native background tracking or third-party shareable live links are complete until separately implemented and tested.
 
 ## Owner inputs needed to unblock
 
-- Access to the TaskBuddy Google Cloud project (or confirmation that a dedicated project should be created).
-- Confirmation that billing can be enabled and budget limits set.
-- Once native builds exist: final Customer/Partner application IDs and debug/release SHA-1 fingerprints.
+- Add a no-cost Maps Demo Key or a restricted Staging browser key to the three app-local configuration files using the approved source workflow.
+- Confirm the Staging usage mode and daily quota; do not enable paid billing unless a budget and spend limit are explicitly approved.
+- Provide explicit approval before the Staging `maps_provider` and `live_location_tracking` switches are turned ON.
 
 Do not ask the Owner to paste API keys into chat. Configure secrets directly in the approved Google Cloud/build environment.
 
