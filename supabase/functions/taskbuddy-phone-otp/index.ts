@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const allowedOrigins = new Set([
   "https://taskbuddy-customer.pages.dev",
+  "https://taskbuddy-partner.pages.dev",
   "https://taskbuddy-platform.pages.dev",
   "https://feature-saarthi-chat-ui-2026.taskbuddy-platform.pages.dev",
   "capacitor://localhost",
@@ -63,17 +64,37 @@ Deno.serve(async (req: Request) => {
   try {
     const providerKey = Deno.env.get("APITXT_AUTH_KEY")?.trim();
     const templateId = Deno.env.get("APITXT_SMS_TEMPLATE_ID")?.trim();
-    if (!providerKey) return json({ error: "OTP provider is not configured." }, 503, origin);
-
     const body = await req.json().catch(() => null);
-    if (!body || !["send", "verify", "verify_signup", "verify_password_change", "recover"].includes(body.action)) {
-      return json({ error: "Use action 'send' or 'verify'." }, 400, origin);
+    if (!body || !["send", "send_login", "verify", "verify_signup", "login", "recover", "send_mobile_change_old", "send_mobile_change_new", "verify_mobile_change"].includes(body.action)) {
+      return json({ error: "Unsupported OTP action. Use the approved signup or login OTP flow." }, 400, origin);
     }
 
     const phone = normalizePhone(body.phone);
+    const stagingProject = (Deno.env.get("SUPABASE_URL") ?? "").includes("ikiwbynlobyyquiwwymp");
+    const stagingTestPhones = new Set(["+919999999999", "+918888888888"]);
+    const stagingTestMode = stagingProject && String(body.app ?? "") === "customer" && !!phone && stagingTestPhones.has(phone);
+    let hmacKey = providerKey ?? "";
+    if (stagingTestMode) {
+      let serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")?.trim();
+      const secretsRaw = Deno.env.get("SUPABASE_SECRET_KEYS");
+      if (!serviceKey && secretsRaw) {
+        try { serviceKey = JSON.parse(secretsRaw).default; } catch { /* fail closed */ }
+      }
+      hmacKey = serviceKey ?? "";
+    }
+    if (!hmacKey) return json({ error: stagingTestMode ? "Staging OTP test mode is not configured." : "OTP provider is not configured." }, 503, origin);
     const appName = String(body.app ?? "");
-    const purpose = appName === "customer" ? "customer_signup"
-      : appName === "partner" ? "partner_signup" : "";
+    const loginFlow = body.action === "send_login" || body.action === "login" || (body.action === "recover" && body.flow === "login");
+    const mobileChangeStage = body.action === "send_mobile_change_old" ? "old"
+      : body.action === "send_mobile_change_new" ? "new"
+      : body.action === "verify_mobile_change" ? String(body.stage ?? "") : "";
+    const mobileChangeFlow = !!mobileChangeStage;
+    if (body.action === "verify_mobile_change" && !["old", "new"].includes(mobileChangeStage)) {
+      return json({ error: "Select the old-number or new-number verification stage." }, 400, origin);
+    }
+    const purpose = appName === "customer" && mobileChangeFlow ? "customer_mobile_change_" + mobileChangeStage
+      : appName === "customer" ? (loginFlow ? "customer_login" : "customer_signup")
+      : appName === "partner" ? (loginFlow ? "partner_login" : "partner_signup") : "";
     const requestId = String(body.request_id ?? "");
     if (!phone || !purpose ||
         !/^TB-(CUST|PART)-[a-zA-Z0-9-]{8,80}$/.test(requestId) ||
@@ -83,6 +104,36 @@ Deno.serve(async (req: Request) => {
     }
 
     const supabase = adminClient();
+    if (mobileChangeFlow) {
+      if (appName !== "customer" || !["old", "new"].includes(mobileChangeStage)) {
+        return json({ error: "Invalid Customer mobile-change stage." }, 400, origin);
+      }
+      const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+      const url = Deno.env.get("SUPABASE_URL");
+      const bearer = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+      if (!anonKey || !url || !bearer) return json({ error: "Sign in again before changing your mobile number." }, 401, origin);
+      const authClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { data: authData, error: authError } = await authClient.auth.getUser(bearer);
+      const signedInUser = authData?.user;
+      const roles = Array.isArray(signedInUser?.app_metadata?.taskbuddy_roles)
+        ? signedInUser.app_metadata.taskbuddy_roles
+        : [signedInUser?.app_metadata?.taskbuddy_role];
+      if (authError || !signedInUser || !roles.includes("customer")) {
+        return json({ error: "A valid signed-in Customer session is required." }, 401, origin);
+      }
+      const currentPhone = normalizePhone(signedInUser.phone);
+      if (!currentPhone) return json({ error: "Your current verified mobile number could not be read." }, 409, origin);
+      if (mobileChangeStage === "old" && phone !== currentPhone) {
+        return json({ error: "The old-number OTP must be sent to your currently registered mobile number." }, 400, origin);
+      }
+      if (mobileChangeStage === "new") {
+        if (phone === currentPhone) return json({ error: "Enter a new mobile number different from your current number." }, 400, origin);
+        const { data: existingRows, error: lookupError } = await supabase.rpc("taskbuddy_lookup_auth_user_by_phone", { p_phone: phone });
+        if (lookupError) return json({ error: "Could not safely check the new mobile number." }, 503, origin);
+        const existing = Array.isArray(existingRows) ? existingRows[0] : null;
+        if (existing && existing.user_id !== signedInUser.id) return json({ error: "This mobile number is already registered." }, 409, origin);
+      }
+    }
     const featureKeys = appName === "partner" ? ["partner_app", "partner_profile_setup"] : ["customer_app"];
     const { data: appFeatures, error: appFeatureError } = await supabase.from("taskbuddy_feature_controls").select("feature_key,enabled").in("feature_key",featureKeys);
     const appFeatureMap = Object.fromEntries((appFeatures || []).map((row:any) => [row.feature_key, row.enabled]));
@@ -91,7 +142,7 @@ Deno.serve(async (req: Request) => {
     const ip = req.headers.get("cf-connecting-ip") ??
       req.headers.get("x-real-ip") ??
       req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-    const ipKey = await sha256(ip + ":" + providerKey);
+    const ipKey = await sha256(ip + ":" + hmacKey);
 
     if (body.action === "recover") {
       // Recover the exact active OTP challenge when SMS delivery succeeded but
@@ -121,7 +172,7 @@ Deno.serve(async (req: Request) => {
       }, 200, origin);
     }
 
-    if (body.action === "send") {
+    if (body.action === "send" || body.action === "send_login" || body.action === "send_mobile_change_old" || body.action === "send_mobile_change_new") {
       // APITxT provides a no-DLT OTP route for eligible accounts.
       // Use an account template only when configured; otherwise omit it and
       // let APITxT apply its approved default no-DLT OTP route.
@@ -146,42 +197,86 @@ Deno.serve(async (req: Request) => {
       if (recentError) return json({ error: "OTP service temporarily unavailable." }, 503, origin);
       if (recent?.length) return json({ error: "Please wait 30 seconds before requesting another OTP." }, 429, origin);
 
-      const otp = randomOtp();
-      const otpHash = await hmac(providerKey, phone + ":" + purpose + ":" + requestId + ":" + otp);
+      const otp = stagingTestMode ? "246810" : randomOtp();
+      const otpHash = await hmac(hmacKey, phone + ":" + purpose + ":" + requestId + ":" + otp);
       const { data: challengeId, error: createError } = await supabase.rpc("create_taskbuddy_phone_otp_challenge", {
         p_phone: phone, p_purpose: purpose, p_request_id: requestId, p_app_name: appName,
         p_otp_hash: otpHash, p_expires_at: new Date(Date.now() + 5 * 60_000).toISOString(),
       });
       if (createError || !challengeId) return json({ error: "Could not safely create OTP challenge." }, 503, origin);
 
-      const params = new URLSearchParams({
-        authkey: providerKey, mobile: phone.slice(3), country: "91", otp, channel: "sms",
-      });
-      if (templateId) params.set("template_id", templateId);
+      if (stagingTestMode) {
+        const { data: activated, error: deliveryError } = await supabase.rpc("set_taskbuddy_phone_otp_delivery", {
+          p_challenge_id: challengeId, p_delivered: true, p_provider_request_id: "staging-test",
+        });
+        if (deliveryError || activated !== true) return json({ error: "Could not activate the staging OTP test challenge." }, 503, origin);
+        return json({ success: true, test_mode: true, debug_otp: otp, challenge_id: challengeId,
+          request_id: requestId, expires_in_seconds: 300, resend_after_seconds: 0 }, 200, origin);
+      }
+
+      // APITxT published /api/sendOTP example: JSON payload + Bearer API key.
+      // Never log OTP, destination phone, or provider credentials.
+      const providerPayload: Record<string, string> = {
+        authkey: providerKey ?? "",
+        mobile: phone.slice(1),
+        otp,
+        channel: "sms",
+      };
+      if (templateId) providerPayload.template_id = templateId;
       let providerResponse: Response;
       try {
         providerResponse = await fetch("https://apitxt.com/api/sendOTP", {
           method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: params.toString(),
+          headers: {
+            "Authorization": `Bearer ${providerKey ?? ""}`,
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+          },
+          body: JSON.stringify(providerPayload),
           signal: AbortSignal.timeout(12_000),
         });
-      } catch {
+      } catch (providerError) {
+        console.error("APITxT OTP transport failure", {
+          error_name: providerError instanceof Error ? providerError.name : "unknown_error",
+        });
         await supabase.rpc("set_taskbuddy_phone_otp_delivery", {
           p_challenge_id: challengeId, p_delivered: false, p_provider_request_id: null,
         });
         return json({ error: "OTP provider could not be reached. Request a new code later." }, 502, origin);
       }
-      const providerBody = await providerResponse.json().catch(() => ({}));
-      const providerStatus = String(providerBody?.status ?? "").trim().toLowerCase();
-      const accepted = providerResponse.ok && providerStatus === "success" && !providerBody?.error;
+
+      const responseText = await providerResponse.text();
+      let providerBody: Record<string, unknown> = {};
+      try {
+        const parsedBody = JSON.parse(responseText);
+        if (parsedBody && typeof parsedBody === "object" && !Array.isArray(parsedBody)) {
+          providerBody = parsedBody as Record<string, unknown>;
+        }
+      } catch {
+        // Do not log response text; it may contain personal data.
+      }
+      const providerStatus = String(providerBody.status ?? "").trim().toLowerCase();
+      const accepted = providerResponse.ok && providerStatus === "success" && !providerBody.error;
+      const data = providerBody.data && typeof providerBody.data === "object"
+        ? providerBody.data as Record<string, unknown> : {};
       const providerRequestId = String(
-        providerBody?.data?.request_id ?? providerBody?.request_id ?? providerBody?.requestId ?? ""
+        data.request_id ?? providerBody.request_id ?? providerBody.requestId ?? ""
       ).slice(0, 120);
+      if (!accepted) {
+        console.error("APITxT OTP rejected", {
+          http_status: providerResponse.status,
+          provider_status: providerStatus || "missing",
+          has_request_id: Boolean(providerRequestId),
+          response_content_type: providerResponse.headers.get("content-type") ?? "unknown",
+        });
+      }
       const { data: activated, error: deliveryError } = await supabase.rpc("set_taskbuddy_phone_otp_delivery", {
         p_challenge_id: challengeId, p_delivered: accepted, p_provider_request_id: providerRequestId || null,
       });
       if (deliveryError || activated !== true || !accepted) {
+        if (deliveryError) console.error("OTP challenge delivery-state update failed", {
+          code: deliveryError.code ?? "unknown",
+        });
         return json({ error: "OTP provider did not confirm delivery. Request a new code." }, 502, origin);
       }
       return json({ success: true, challenge_id: challengeId, request_id: requestId,
@@ -199,7 +294,7 @@ Deno.serve(async (req: Request) => {
     if (!/^[0-9a-f-]{36}$/i.test(challengeId) || !/^\d{6}$/.test(otp)) {
       return json({ error: "Enter the 6-digit OTP for this request." }, 400, origin);
     }
-    const candidateHash = await hmac(providerKey, phone + ":" + purpose + ":" + requestId + ":" + otp);
+    const candidateHash = await hmac(hmacKey, phone + ":" + purpose + ":" + requestId + ":" + otp);
     const { data: result, error: verifyError } = await supabase.rpc("verify_taskbuddy_phone_otp_challenge", {
       p_challenge_id: challengeId, p_phone: phone, p_purpose: purpose,
       p_request_id: requestId, p_app_name: appName, p_candidate_hash: candidateHash,
@@ -223,9 +318,9 @@ Deno.serve(async (req: Request) => {
           return json({ error: "OTP verification could not be confirmed. Request a new OTP and try again." }, 400, origin);
         }
       }
-      if (body.action === "verify_signup" || body.action === "verify") {
-        // Signup OTP proves phone ownership only. Do not create or modify auth.users
-        // until the user submits every required profile field and password.
+      if (body.action === "verify_signup" || body.action === "verify" || body.action === "verify_mobile_change") {
+        // Signup/mobile-change OTP proves phone ownership only. Account/profile mutation
+        // is performed by the separate authenticated completion endpoint.
         return json({ success: true, verified: true, app: appName, challenge_id: challengeId, request_id: requestId }, 200, origin);
       }
       const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
@@ -233,6 +328,52 @@ Deno.serve(async (req: Request) => {
       const { data: existingRows, error: lookupError } = await supabase.rpc("taskbuddy_lookup_auth_user_by_phone", { p_phone: phone });
       if (lookupError) return json({ error: "Account verification is temporarily unavailable." }, 503, origin);
       const existing = Array.isArray(existingRows) ? existingRows[0] : null;
+      if (body.action === "login") {
+        if (!existing) return json({ error: "No TaskBuddy account exists for this mobile number. Please sign up first." }, 404, origin);
+        const existingRole = String(existing.app_metadata?.taskbuddy_role ?? "");
+        const priorRoles = Array.isArray(existing.app_metadata?.taskbuddy_roles)
+          ? existing.app_metadata.taskbuddy_roles.filter((value: unknown): value is string => typeof value === "string")
+          : (existingRole ? [existingRole] : []);
+        if (existingRole !== appName && !priorRoles.includes(appName)) {
+          return json({ error: "This mobile number is not registered for the requested TaskBuddy app." }, 403, origin);
+        }
+        const { data: existingAuth, error: existingAuthError } = await supabase.auth.admin.getUserById(existing.user_id);
+        if (existingAuthError || !existingAuth.user || normalizePhone(existingAuth.user.phone) !== phone) {
+          return json({ error: "Your registered account could not be verified. Contact TaskBuddy support." }, 403, origin);
+        }
+        const profileTable = appName === "customer" ? "customer_profiles" : "partner_profiles";
+        const { data: profile, error: profileError } = await supabase.from(profileTable)
+          .select("user_id").eq("user_id", existing.user_id).maybeSingle();
+        if (profileError) return json({ error: "Your account profile could not be verified. Please retry." }, 503, origin);
+        if (!profile) return json({ error: "Your TaskBuddy profile is incomplete. Contact support to restore it." }, 409, origin);
+
+        const passwordBytes = new Uint8Array(24);
+        crypto.getRandomValues(passwordBytes);
+        const temporaryPassword = "TbOtp-" + [...passwordBytes].map((b) => b.toString(16).padStart(2, "0")).join("") + "!a9";
+        const { error: updateError } = await supabase.auth.admin.updateUserById(existing.user_id, {
+          password: temporaryPassword,
+          phone_confirm: true,
+          user_metadata: { ...(existingAuth.user.user_metadata || {}), taskbuddy_app: appName, taskbuddy_otp_request_id: requestId },
+        });
+        if (updateError) {
+          console.error("OTP login session preparation failed", updateError.message);
+          return json({ error: "Mobile verified, but secure sign-in could not finish. Please retry." }, 503, origin);
+        }
+        const loginClient = createClient(Deno.env.get("SUPABASE_URL")!, anonKey, {
+          auth: { persistSession: false, autoRefreshToken: false },
+        });
+        const { data: login, error: loginError } = await loginClient.auth.signInWithPassword({ phone, password: temporaryPassword });
+        if (loginError || !login.session || login.user?.id !== existing.user_id) {
+          console.error("OTP login session issue", loginError?.message ?? "session_missing");
+          return json({ error: "Mobile verified, but secure sign-in could not finish. Please retry." }, 503, origin);
+        }
+        return json({ success: true, verified: true, app: appName, session: {
+          access_token: login.session.access_token,
+          refresh_token: login.session.refresh_token,
+          expires_in: login.session.expires_in,
+          token_type: login.session.token_type,
+        } }, 200, origin);
+      }
       const role = appName;
       const passwordBytes = new Uint8Array(24);
       crypto.getRandomValues(passwordBytes);
@@ -271,7 +412,7 @@ Deno.serve(async (req: Request) => {
         });
         if (createUserError || !created.user) {
           console.error("OTP account creation failed", createUserError?.message ?? "unknown");
-          return json({ error: "This mobile number could not be registered. Sign in with your email and password or contact support." }, 409, origin);
+          return json({ error: "This mobile number could not be registered. Sign in using your registered mobile number and OTP, or contact support." }, 409, origin);
         }
         userId = created.user.id;
       }
