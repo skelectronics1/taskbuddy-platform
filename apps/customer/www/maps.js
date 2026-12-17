@@ -66,15 +66,9 @@ export async function mountTaskBuddyAddressMap({ mapElement, autocompleteHost, a
     if (address) { addressInput.value = address; lastAddress = address; }
     onLocationChange?.({ ...position, source, address: address || lastAddress });
   };
-  const geocoder = new maps.Geocoder();
-  map.addListener("click", async event => {
+  map.addListener("click", event => {
     if (!event.latLng) return;
     emit(event.latLng, "google_map_pin");
-    try {
-      const result = await geocoder.geocode({ location: event.latLng });
-      const address = result.results?.[0]?.formatted_address || "";
-      if (address) emit(event.latLng, "google_map_pin", address);
-    } catch (_) {}
   });
   if (autocompleteHost) {
     autocompleteHost.replaceChildren();
@@ -94,14 +88,11 @@ export async function mountTaskBuddyAddressMap({ mapElement, autocompleteHost, a
       }
     });
   }
-  addressInput.addEventListener("change", async () => {
+  addressInput.addEventListener("change", () => {
     const address = addressInput.value.trim();
-    if (!address || address === lastAddress) return;
-    try {
-      const result = await geocoder.geocode({ address, componentRestrictions: { country: "IN" } });
-      const location = result.results?.[0]?.geometry?.location;
-      if (location) emit(location, "address_geocode", result.results[0].formatted_address || address);
-    } catch (_) {}
+    if (address === lastAddress) return;
+    lastAddress = address;
+    onLocationChange?.({ lat: null, lng: null, source: "manual_address", address });
   });
   return {
     setPosition(lat, lng, source = "gps") { emit({ lat: Number(lat), lng: Number(lng) }, source); map.setZoom(16); },
