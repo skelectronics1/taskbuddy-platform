@@ -230,3 +230,20 @@ Detection and response requirements:
 
 ### 9.5 Delivery order and dependency
 The owner-directed experience order remains Customer, then Partner, then Founder/Admin. The Admin Business Manager may be specified now, but useful cross-business reporting depends on the underlying Customer/Partner workflows, reliable event contracts, observability, role-based access, retention rules and operational data actually existing. Do not fabricate reports for modules not yet implemented.
+
+
+## 17 December 2026 — approved read-only and support-first policy override
+
+This dated Owner decision supersedes any earlier wording in this specification that suggests SAARTHI may autonomously execute pre-approved low-risk business actions. SAARTHI is strictly read-only across Customer, Partner and Founder/Admin personas. It may read, explain, calculate, analyze, detect risks, prepare recommendations and draft proposed actions. It must not create, edit, delete, approve, reject, assign, cancel, refund, pay, suspend, activate, send support replies, change settings/policies/permissions or deploy code. Any business mutation requires a separate authenticated workflow and explicit approval from the authorized Founder/Admin for the exact target, values, scope and environment.
+
+### Role-scoped data disclosure
+- Customer: signed-in Customer's own profile-safe information, bookings, support tickets/messages, wallet and approved service/area data only.
+- Partner: signed-in Partner's own profile, assigned bookings, support tickets/messages, ledger, payouts, cash limits/obligations/refills, KYC status and skill-document status. Reveal Customer information only when necessary for that Partner's assigned booking.
+- Founder/Admin: company-wide TaskBuddy data only for the allowlisted Founder and within the trusted Admin scope. Do not answer unrelated general-purpose topics; the product is SAARTHI and Gemini remains an internal provider name.
+- The central intelligence layer may retrieve broader authorized TaskBuddy records for analysis, but role-facing responses must enforce the above boundaries. No model-accessible unrestricted SQL or mutation tool is permitted.
+
+### Support-first behavior
+Customer and Partner problems, complaints, safety concerns, booking failures, payment/refund issues and unresolved tickets receive special attention. SAARTHI should use verified ticket/booking context, ask only for minimum missing details, summarize evidence and recommend the correct escalation. It cannot create/update tickets or send support replies. Never claim a ticket, refund, dispatch or resolution occurred unless an authoritative record confirms it. Formal SLA and priority response-time mapping remain governed by Rule 174 Pending.
+
+### Current Staging implementation boundary
+As of 17 December 2026, Staging `saarthi-chat` v8 is ACTIVE with JWT verification and role-filtered curated data context. This is PARTIAL coverage, not a completed A–Z inventory or live end-to-end test. Customer, Partner and Admin SAARTHI switches remain OFF. The Gemini secret has not been independently verified and no live model response has been demonstrated. The implementation uses server-side Supabase access and curated context; independent least-privilege/RLS/field-mask and access-audit review remains required before Production.
