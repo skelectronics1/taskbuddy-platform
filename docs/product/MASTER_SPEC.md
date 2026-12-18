@@ -213,3 +213,8 @@ The Owner confirmed that TaskBuddy must deliver a polished, modern mobile-app ex
 - The generated Android web entry points are synced from the canonical role source after these changes.
 - Browser smoke coverage now checks role navigation destinations/module presence and horizontal overflow at 320, 360, 390 and 430 CSS-pixel viewport widths.
 - These changes do not establish final UI acceptance. Real Android device checks, authenticated end-to-end flows, external Maps configuration/features, Rule 198 integration, and the complete APK CI matrix remain separate acceptance gates.
+
+
+## Customer readability acceptance rule (2026-12-18)
+
+All app screens must maintain clear foreground/background contrast, readable labels/placeholders/typed text, complete visible button labels, and no unintended clipping or horizontal overflow at narrow Android widths. Light cards within dark-themed surfaces must explicitly set their own dark text and light form-control palette rather than inherit global dark-theme colors. Customer Support contrast regression is covered by browser smoke assertions; extend equivalent visual/contrast checks to every role and screen before final UI acceptance.
