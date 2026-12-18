@@ -51,6 +51,24 @@ try {
     for (const selector of ["#customerLocationText", "#customerHomeAddress", "#customerSetHomeAddress", "#customerUseHomeLocation", "#customerOpenHomeMap", "#bookingReview", ".tb-market-hero", ".tb-booking-flow"]) {
       if (await page.locator(selector).count() !== 1) throw new Error("Customer marketplace/location/booking control must exist exactly once: " + selector);
     }
+    await page.locator("#dashboard").evaluate(element => element.classList.remove("hidden"));
+    await page.locator("#customerHomeAddress").fill("House 12, Boring Road, Patna, Bihar 800001");
+    await page.locator("#customerSetHomeAddress").click();
+    const selectedAddress = await page.locator("#bookingAddress").inputValue();
+    if (selectedAddress !== "House 12, Boring Road, Patna, Bihar 800001") {
+      throw new Error("Customer manual location selection did not populate the booking address.");
+    }
+    if (!(await page.locator("#customerOpenHomeMap").getAttribute("href")).includes("Boring")) {
+      throw new Error("Customer selected location did not update the map handoff.");
+    }
+    await page.locator('[data-customer-nav="bookings"]').click();
+    if (!(await page.locator("#myBookingsPanel").isVisible())) throw new Error("Customer Bookings tab did not open the bookings section.");
+    await page.locator('[data-customer-nav="support"]').click();
+    if (!(await page.locator("#customerSupportPanel").isVisible())) throw new Error("Customer Support tab did not open the support section.");
+    await page.locator('[data-customer-nav="profile"]').click();
+    if (!(await page.locator('[data-customer-nav="profile"]').evaluate(element => element.classList.contains("active")))) {
+      throw new Error("Customer Profile tab did not update its active state.");
+    }
     const gender = page.locator("#gender");
     if ((await gender.getAttribute("required")) === null) throw new Error("Customer signup gender must be required.");
     const values = await gender.locator("option").evaluateAll(options => options.map(option => option.value).filter(Boolean));
