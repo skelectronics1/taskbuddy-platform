@@ -102,3 +102,16 @@ These entries were recovered from prior conversation summaries, not from a compl
 - Rules 171 and 172 are recorded as previously reported Final in a prior conversation summary, but their verbatim original wording and approval evidence are not archived in this repository. Treat the recovered summary as a bounded record, not permission to invent missing details.
 - Rule 174 remains Pending because only its title was recovered.
 - This recovery update does not change any existing Pending or Future status and does not activate services, offers, payment providers, OTP, Partner onboarding or production features.
+
+
+## Confirmed UI/UX and location implementation direction (2026-12-18)
+
+The Owner confirmed a premium Android experience inspired by the interaction quality and section/booking patterns of Rapido, Zomato and Swiggy, but with TaskBuddy's own branding, modules, wording and service model. This is a product-design direction, not permission to copy third-party assets or business models.
+
+- Customer, Partner and Founder/Admin must have genuinely distinct role-specific design systems, information architecture, screen layout, navigation and language.
+- Use modern visual hierarchy, polished cards/sections, smooth transitions, tasteful 3D/depth effects, purposeful animation, responsive layouts and fully functional controls. Maintain readability, accessibility, performance and reduced-motion support.
+- Customer home must visibly offer current location, manual area/address selection and clear location status before booking. GPS coordinates do not replace a complete, Customer-confirmed service address.
+- Customer and Partner apps check location-permission status when opened without automatically triggering the Android permission prompt. Request permission only when the user initiates a location action. Manual address entry remains available.
+- GPS permission alone does not authorize background tracking or sharing. Rule 198's mutual active-booking tracking remains separately consent-based and booking-scoped.
+- Implementation status on branch feat/premium-ui-location-experience-20261218: Customer location-first home and visible GPS/manual location controls added; Partner permission-status/GPS check added without transmitting coordinates; role-specific premium styling and animation layers added. Physical-device and full feature acceptance remain pending.
+- This note does not create or renumber a product Rule and does not change any existing Final/Pending/Future status.
