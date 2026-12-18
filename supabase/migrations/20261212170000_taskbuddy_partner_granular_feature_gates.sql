@@ -130,21 +130,20 @@ with check(partner_user_id=(select auth.uid()) and (select public.taskbuddy_app_
 -- The finance-ledger table is not part of the currently tracked migration set.
 -- Apply the Partner earnings policy only when the canonical table exists; do not
 -- invent a ledger schema or let a missing optional module block unrelated migrations.
-do $
+do $$
 begin
  if to_regclass('public.taskbuddy_finance_ledger') is not null then
-  execute $policy$
-   drop policy if exists "Partners read own recorded earnings" on public.taskbuddy_finance_ledger;
-   create policy "Partners read own recorded earnings" on public.taskbuddy_finance_ledger for select to authenticated
-   using(partner_user_id=(select auth.uid()) and (select public.taskbuddy_app_role())='partner'
-    and exists(select 1 from public.taskbuddy_feature_controls where feature_key='partner_app' and enabled)
-    and exists(select 1 from public.taskbuddy_feature_controls where feature_key='partner_earnings_view' and enabled))
-  $policy$;
+  execute 'drop policy if exists "Partners read own recorded earnings" on public.taskbuddy_finance_ledger';
+  execute 'create policy "Partners read own recorded earnings" on public.taskbuddy_finance_ledger for select to authenticated
+   using(partner_user_id=(select auth.uid()) and (select public.taskbuddy_app_role())=''partner''
+    and exists(select 1 from public.taskbuddy_feature_controls where feature_key=''partner_app'' and enabled)
+    and exists(select 1 from public.taskbuddy_feature_controls where feature_key=''partner_earnings_view'' and enabled))';
  else
   raise notice 'Skipping Partner earnings policy: public.taskbuddy_finance_ledger is not defined by tracked migrations.';
  end if;
 end;
-$;
+$$;
+
 create or replace function private.enforce_partner_offer_feature_switches()
 returns trigger language plpgsql security definer set search_path=''
 as $$
