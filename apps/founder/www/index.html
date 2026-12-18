@@ -64,7 +64,28 @@ button:active{transform:scale(.975)}
 @media(prefers-reduced-motion:reduce){#tb-admin-splash,.panel,.workspace,.admin-kpi,button{transition:none!important;animation:none!important}}
 
 </style>
-<link rel="icon" type="image/svg+xml" href="./taskbuddy-icon.svg"><link rel="manifest" href="./manifest.webmanifest"></head>
+<link rel="icon" type="image/svg+xml" href="./taskbuddy-icon.svg"><link rel="manifest" href="./manifest.webmanifest">
+<style id="tb-admin-screen-polish">
+/* Completion pass: private control-center navigation and dense data surfaces. */
+#admin-nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:start;gap:10px}
+#admin-nav>button,#admin-nav>.admin-folder{min-width:0;width:100%}
+.admin-folder-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:7px}
+.admin-folder-items button{min-width:0;min-height:46px;text-align:left;line-height:1.35}
+.admin-nav-tools{position:sticky;top:0;z-index:20;padding:6px 0;background:linear-gradient(180deg,#102b46,#102b46ee)}
+.admin-nav-tools input{min-height:46px;border-radius:13px!important}
+#admin-module-status{padding:10px 12px;margin:10px 0;border:1px solid #31516b;border-radius:12px;background:#0b2135}
+#admin-content{min-width:0;overflow-x:auto;overscroll-behavior-x:contain}
+#admin-content button{min-height:42px;max-width:100%;overflow-wrap:anywhere}
+#admin-content input,#admin-content select,#admin-content textarea{min-width:0;max-width:100%;border-radius:11px}
+.admin-kpi{min-width:0;overflow-wrap:anywhere}
+.admin-table{min-width:620px}
+.admin-mobile-actions{position:sticky;bottom:0;z-index:15;padding:8px;border:1px solid #31516b;border-radius:14px;background:#0a2035ee;backdrop-filter:blur(14px)}
+@media(max-width:520px){#admin-nav{grid-template-columns:1fr 1fr;gap:7px}.admin-folder-items{grid-template-columns:1fr}.admin-folder{min-width:0}.admin-mobile-actions{bottom:env(safe-area-inset-bottom)}}
+@media(max-width:360px){#admin-nav{grid-template-columns:1fr}.workspace h2{font-size:19px}.admin-content{padding:9px}}
+@media(prefers-reduced-motion:reduce){#admin-workspace *{scroll-behavior:auto}}
+</style>
+
+</head>
 <body><div id="tb-admin-splash" role="status" aria-label="TaskBuddy Admin loading"><div class="tb-admin-orbit"><span></span><span></span><span></span><b>TB</b></div><strong>TaskBuddy</strong><small>Founder Control Center</small></div><main class="shell"><div class="brand"><img class="brand-logo" src="./taskbuddy-icon.svg" alt="TaskBuddy logo"><div><strong>TaskBuddy</strong><small>Everyday help. Trusted local partners.</small></div></div><section class="panel" id="admin-login-panel">
  <div id="admin-login-screen">
   <div class="tag">Private Admin Website</div><h1>Unified Admin Workspace</h1>
