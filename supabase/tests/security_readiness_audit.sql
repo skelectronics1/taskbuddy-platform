@@ -27,11 +27,22 @@ WHERE n.nspname = 'public'
 ORDER BY c.relname;
 
 -- 3) RLS-enabled public tables without any applicable policy.
-SELECT n.nspname AS schema_name, c.relname AS table_name
+-- Effective client grants are shown to distinguish server-only tables from exposed ones.
+SELECT
+  n.nspname AS schema_name,
+  c.relname AS table_name,
+  has_table_privilege('anon', c.oid, 'SELECT') AS anon_select,
+  has_table_privilege('authenticated', c.oid, 'SELECT') AS authenticated_select,
+  has_table_privilege('anon', c.oid, 'INSERT') AS anon_insert,
+  has_table_privilege('authenticated', c.oid, 'INSERT') AS authenticated_insert,
+  has_table_privilege('anon', c.oid, 'UPDATE') AS anon_update,
+  has_table_privilege('authenticated', c.oid, 'UPDATE') AS authenticated_update,
+  has_table_privilege('anon', c.oid, 'DELETE') AS anon_delete,
+  has_table_privilege('authenticated', c.oid, 'DELETE') AS authenticated_delete
 FROM pg_class c
 JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE n.nspname = 'public'
-  AND c.relkind = 'r'
+  AND c.relkind IN ('r', 'p')
   AND c.relrowsecurity
   AND NOT EXISTS (
     SELECT 1
@@ -89,7 +100,10 @@ SELECT
   p.oid::regprocedure AS function_signature,
   pg_get_userbyid(p.proowner) AS owner,
   p.prosecdef AS security_definer,
-  p.proconfig AS function_settings
+  p.proconfig AS function_settings,
+  has_function_privilege('anon', p.oid, 'EXECUTE') AS anon_execute,
+  has_function_privilege('authenticated', p.oid, 'EXECUTE') AS authenticated_execute,
+  has_function_privilege('service_role', p.oid, 'EXECUTE') AS service_role_execute
 FROM pg_proc p
 JOIN pg_namespace n ON n.oid = p.pronamespace
 WHERE n.nspname = 'public'
@@ -118,6 +132,20 @@ BEGIN
       AND has_table_privilege(r.rolname, c.oid, p.privilege_type)
   ) THEN
     RAISE EXCEPTION 'Client roles retain TRUNCATE or TRIGGER on public tables';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.prosecdef
+      AND (
+        has_function_privilege('anon', p.oid, 'EXECUTE')
+        OR has_function_privilege('authenticated', p.oid, 'EXECUTE')
+      )
+  ) THEN
+    RAISE EXCEPTION 'Client roles can execute a public SECURITY DEFINER function';
   END IF;
 
   IF EXISTS (
