@@ -68,3 +68,5 @@ All apps use the same release number unless a platform-specific release is recor
 - Rule 198 mutual live-location integration on this branch, complete booking-flow navigation, all role screens and end-to-end UI acceptance.
 - CI, APK artifacts, emulator launch and physical-device acceptance for this branch.
 - No merge, production deployment, production database change or APK distribution is included.
+
+- Added a real two-stage Customer booking interaction: review service/work/address/location/date/time/skill/instructions, then explicitly confirm before the booking is inserted. Existing server-side checks remain in place.
