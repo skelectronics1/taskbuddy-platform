@@ -243,3 +243,12 @@ The Owner supplied a 62-second portrait mobile-app screen recording as the inter
 - Recent Apps return must resume the same screen when Android retains the process. If Android kills the process, restore the last safe route/scroll state only; never persist passwords, OTPs, payment secrets or uploaded file contents for convenience.
 - Use smooth, restrained screen transitions, thumb-friendly bottom navigation, safe-area and keyboard handling, responsive widths, readable contrast, reduced-motion support and no horizontal overflow.
 - The shared lifecycle bridge is implemented in a canonical shared module and copied into each generated Android web root. Native Back/foreground-resume behaviour still requires emulator and physical-device verification before release acceptance.
+
+
+## 14.4 Android build pipeline reliability and native acceptance (2026-12-18)
+
+- Android APK compilation, artifact naming and artifact upload must be independent of optional emulator availability. A hosted runner without KVM must not prevent a successfully compiled APK from being delivered as a clearly labelled debug/test artifact.
+- Default Android CI runs repository Doctor, role-specific browser smoke, Capacitor asset/plugin sync and Gradle APK compilation for Customer, Partner and Founder/Admin, then uploads each APK artifact.
+- Native emulator install/launch/UI snapshot validation is opt-in through repository variable `TASKBUDDY_ANDROID_EMULATOR_CI=true` and may be enabled only on a runner where `/dev/kvm` exists and the runner user has permission to access it.
+- A skipped emulator stage is NOT a successful native runtime test. Production/Play Store release remains blocked until native install/launch, crash, navigation, permissions, keyboard/safe-area and physical-device acceptance are evidenced on a KVM-capable emulator or real Android devices.
+- Verified failure cause on 2026-12-18: GitHub-hosted runner did not grant KVM access; x86_64 emulator exited with “x86_64 emulation currently requires hardware acceleration”, so ADB could not find emulator-5554. APK Gradle compilation and browser smoke had passed.
