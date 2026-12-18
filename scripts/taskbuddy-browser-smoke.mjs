@@ -109,6 +109,10 @@ try {
       throw new Error("Customer Support labels and fields must use the approved dark-on-light palette: " + JSON.stringify(supportContrast));
     }
     await page.locator('[data-customer-nav="profile"]').click();
+    if (!(await page.locator("#customerScreenBack").isVisible())) throw new Error("Customer nested screen is missing its visible Back control.");
+    await page.locator("#customerScreenBack").click();
+    if (!(await page.locator('[data-customer-nav="support"]').evaluate(element => element.classList.contains("active")))) throw new Error("Customer in-app Back button did not return to the previous screen.");
+    await page.locator('[data-customer-nav="profile"]').click();
     if (!(await page.locator('[data-customer-nav="profile"]').evaluate(element => element.classList.contains("active")))  || !(await page.locator("#customerHomeScreen").isHidden())) {
       throw new Error("Customer Profile tab did not open its own screen and active state.");
     }
@@ -150,6 +154,10 @@ try {
     }));
     await page.locator("#partnerUseCurrentLocation").click();
     await page.waitForFunction(() => document.querySelector("#partnerLocationStatus")?.textContent.includes("25.59410"));
+    await page.locator('[data-partner-nav="jobs"]').click();
+    if (!(await page.locator("#partnerScreenBack").isVisible())) throw new Error("Partner nested screen is missing its visible Back control.");
+    await page.locator("#partnerScreenBack").click();
+    if (!(await page.locator('[data-partner-nav="home"]').evaluate(element => element.classList.contains("active")))) throw new Error("Partner in-app Back button did not return to Home.");
     await page.locator('[data-partner-nav="jobs"]').click();
     if (!(await page.locator('[data-partner-nav="jobs"]').evaluate(element => element.classList.contains("active")))) {
       throw new Error("Partner Jobs tab did not update its active state after selection.");
