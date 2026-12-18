@@ -72,3 +72,5 @@ All apps use the same release number unless a platform-specific release is recor
 - Added a real two-stage Customer booking interaction: review service/work/address/location/date/time/skill/instructions, then explicitly confirm before the booking is inserted. Existing server-side checks remain in place.
 
 - Wired Customer Home / Bookings / Support / Profile bottom tabs to their corresponding sections. Selecting a fresh GPS point clears an older address to prevent location/address mismatch.
+
+- Synced generated Android web entry-point copies from the canonical role-app sources and updated TaskBuddy Doctor to validate native, user-initiated location permission rather than incorrectly requiring GPS to be hidden behind the embedded Maps provider switch.
