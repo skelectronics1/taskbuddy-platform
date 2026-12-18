@@ -142,6 +142,17 @@ try {
     if (!(await page.locator('[data-partner-nav="jobs"]').evaluate(element => element.classList.contains("active")))) {
       throw new Error("Partner Jobs tab did not update its active state after selection.");
     }
+    if (!(await page.locator("#partner-offers-list").isVisible()) || await page.locator("#partner-profile-card").isVisible()) {
+      throw new Error("Partner Jobs must open its own screen and hide the Profile screen.");
+    }
+    await page.locator('[data-partner-nav="profile"]').click();
+    if (!(await page.locator("#partner-profile-card").isVisible()) || await page.locator("#partner-offers-list").isVisible()) {
+      throw new Error("Partner Profile must open its own screen and hide the Jobs screen.");
+    }
+    await page.locator('[data-partner-nav="earnings"]').click();
+    if (!(await page.locator("#partner-earnings-card").isVisible())) {
+      throw new Error("Partner Earnings screen did not open.");
+    }
   }
   if (app === "founder") {
     const modules = await page.locator("#admin-nav [data-module]").evaluateAll(nodes => nodes.map(node => node.dataset.module));
