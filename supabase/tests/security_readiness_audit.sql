@@ -91,7 +91,7 @@ FROM pg_proc p
 JOIN pg_namespace n ON n.oid = p.pronamespace
 WHERE n.nspname = 'public'
   AND p.prosecdef
-ORDER BY function_signature::text;
+ORDER BY p.oid::regprocedure::text;
 
 -- Interpretation:
 -- * Any row in section 1 is a release blocker until privileges are justified/revoked.
