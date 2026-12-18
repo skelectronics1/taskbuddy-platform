@@ -283,7 +283,12 @@ jobs:
           done
           exit 1
 
+      # GitHub-hosted Linux runners do not expose /dev/kvm to this workflow.
+      # Keep APK build + artifact delivery independent from optional native emulator validation.
+      # Enable only on a runner with verified KVM access by setting repository variable
+      # TASKBUDDY_ANDROID_EMULATOR_CI=true. Physical-device acceptance remains a release gate.
       - name: Install and launch APK on Android emulator
+        if: vars.TASKBUDDY_ANDROID_EMULATOR_CI == 'true'
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
@@ -323,6 +328,7 @@ jobs:
             adb pull /sdcard/taskbuddy-window.xml "taskbuddy-${{ matrix.app }}-window.xml"
             test -s "taskbuddy-${{ matrix.app }}-window.xml"
       - name: Upload emulator UI snapshot
+        if: vars.TASKBUDDY_ANDROID_EMULATOR_CI == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: taskbuddy-${{ matrix.app }}-emulator-ui-snapshot
