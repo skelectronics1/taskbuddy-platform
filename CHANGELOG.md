@@ -103,3 +103,5 @@ All apps use the same release number unless a platform-specific release is recor
 - This is not final app UX acceptance: file-like screen routing, Partner navigation screen switching, Google Maps, Rule 198 live tracking, device testing, and successful APK build matrix remain outstanding.
 
 - Follow-up: Partner bottom navigation now switches distinct content panels rather than scrolling to anchors; Customer Support has a final cascade guard to keep its form text readable. Native app-shell mode is applied after the Capacitor bridge is available. Generated Android assets remain synced from canonical sources.
+
+- Fixed the WCAG contrast smoke-test RGB parser: an over-escaped digit matcher caused false failures (ratio 1) even when the computed UI colors were dark-on-white. The corrected parser must be verified by the next CI run.
