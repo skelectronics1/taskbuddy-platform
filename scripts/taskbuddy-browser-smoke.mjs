@@ -58,6 +58,10 @@ try {
     if (JSON.stringify(values) !== JSON.stringify(expected)) {
       throw new Error("Customer signup gender options do not match the approved database enum.");
     }
+    const customerUiSource = await readFile("apps/customer/index.html", "utf8");
+    for (const token of ['customerBottomNav.querySelectorAll', 'await loadMyBookings()', 'await loadMySupportTickets()', 'profile.scrollIntoView']) {
+      if (!customerUiSource.includes(token)) throw new Error("Customer bottom-navigation action is not wired: " + token);
+    }
     const profileSource = await readFile("apps/customer/modules/profile/customer-workspace.js", "utf8");
     for (const token of ['name="gender"', 'date_of_birth,gender', 'date_of_birth:dob,gender']) {
       if (!profileSource.includes(token)) throw new Error("Customer Profile gender load/edit/save contract missing: " + token);
@@ -68,6 +72,8 @@ try {
     }
   }
   if (app === "partner") {
+    const partnerUiSource = await readFile("apps/partner/index.html", "utf8");
+    if (!partnerUiSource.includes('partnerBottomNav?.querySelectorAll')) throw new Error("Partner bottom navigation actions are not wired.");
     for (const selector of ["#partnerLocationCard", "#partnerLocationStatus", "#partnerUseCurrentLocation"]) {
       if (await page.locator(selector).count() !== 1) throw new Error("Partner location control must exist exactly once: " + selector);
     }
