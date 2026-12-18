@@ -86,9 +86,9 @@ try {
     await page.locator("#customerSetHomeAddress").click();
     if (await page.locator("#bookingAddress").inputValue() !== "House 12, Boring Road, Patna, Bihar 800001") throw new Error("Manual address fallback stopped working after GPS selection.");
     await page.locator('[data-customer-nav="bookings"]').click();
-    if (!(await page.locator("#myBookingsPanel").isVisible())) throw new Error("Customer Bookings tab did not open the bookings section.");
+    if (!(await page.locator("#myBookingsPanel").isVisible()) || !(await page.locator("#customerHomeScreen").isHidden())) throw new Error("Customer Bookings tab did not open its separate screen.");
     await page.locator('[data-customer-nav="support"]').click();
-    if (!(await page.locator("#customerSupportPanel").isVisible())) throw new Error("Customer Support tab did not open the support section.");
+    if (!(await page.locator("#customerSupportPanel").isVisible()) || !(await page.locator("#customerHomeScreen").isHidden())) throw new Error("Customer Support tab did not open its separate screen.");
     const supportContrast = await page.locator("#customerSupportPanel").evaluate(panel => {
       const color = node => getComputedStyle(node).color;
       const bg = node => getComputedStyle(node).backgroundColor;
@@ -107,9 +107,12 @@ try {
       throw new Error("Customer Support labels and fields must use the approved dark-on-light palette: " + JSON.stringify(supportContrast));
     }
     await page.locator('[data-customer-nav="profile"]').click();
-    if (!(await page.locator('[data-customer-nav="profile"]').evaluate(element => element.classList.contains("active")))) {
-      throw new Error("Customer Profile tab did not update its active state.");
+    if (!(await page.locator('[data-customer-nav="profile"]').evaluate(element => element.classList.contains("active"))) || !(await page.locator("#customerWorkspace").isVisible()) || !(await page.locator("#customerHomeScreen").isHidden())) {
+      throw new Error("Customer Profile tab did not open its own screen and active state.");
     }
+    await page.goBack({waitUntil:"domcontentloaded"}).catch(()=>{});
+    await page.waitForTimeout(50);
+    if (!(await page.locator('[data-customer-nav="support"]').evaluate(element => element.classList.contains("active")))) throw new Error("Customer Back navigation did not restore the previous Support screen.");
     const gender = page.locator("#gender");
     if ((await gender.getAttribute("required")) === null) throw new Error("Customer signup gender must be required.");
     const values = await gender.locator("option").evaluateAll(options => options.map(option => option.value).filter(Boolean));
@@ -118,7 +121,7 @@ try {
       throw new Error("Customer signup gender options do not match the approved database enum.");
     }
     const customerUiSource = await readFile("apps/customer/index.html", "utf8");
-    for (const token of ['customerBottomNav.querySelectorAll', 'await loadMyBookings()', 'await loadMySupportTickets()', 'profile.scrollIntoView']) {
+    for (const token of ['customerBottomNav.querySelectorAll', 'activateCustomerScreen', 'window.taskbuddyHandleBack', 'window.taskbuddyGetScreen']) {
       if (!customerUiSource.includes(token)) throw new Error("Customer bottom-navigation action is not wired: " + token);
     }
     const profileSource = await readFile("apps/customer/modules/profile/customer-workspace.js", "utf8");
@@ -132,7 +135,7 @@ try {
   }
   if (app === "partner") {
     const partnerUiSource = await readFile("apps/partner/index.html", "utf8");
-    if (!partnerUiSource.includes('partnerBottomNav?.querySelectorAll')) throw new Error("Partner bottom navigation actions are not wired.");
+    if (!partnerUiSource.includes('partnerBottomNav?.querySelectorAll') || !partnerUiSource.includes("window.taskbuddyHandleBack")) throw new Error("Partner bottom navigation and Back actions are not wired.");
     for (const selector of ["#partnerLocationCard", "#partnerLocationStatus", "#partnerUseCurrentLocation"]) {
       if (await page.locator(selector).count() !== 1) throw new Error("Partner location control must exist exactly once: " + selector);
     }
@@ -160,6 +163,9 @@ try {
     if (!(await page.locator("#partner-earnings-card").isVisible())) {
       throw new Error("Partner Earnings screen did not open.");
     }
+    await page.goBack({waitUntil:"domcontentloaded"}).catch(()=>{});
+    await page.waitForTimeout(50);
+    if (!(await page.locator('[data-partner-nav="profile"]').evaluate(element => element.classList.contains("active")))) throw new Error("Partner Back navigation did not restore the previous Profile screen.");
   }
   if (app === "founder") {
     const modules = await page.locator("#admin-nav [data-module]").evaluateAll(nodes => nodes.map(node => node.dataset.module));
