@@ -115,3 +115,11 @@ All apps use the same release number unless a platform-specific release is recor
 - Customer bottom navigation now switches distinct Home, Bookings, Support and Profile screens with history-aware Back navigation. Customer Centre nested sections return to Profile first.
 - Added a shared lifecycle bridge for Customer, Partner and Founder/Admin to preserve safe route/scroll state on background/resume, listen for native Android Back when the Capacitor App bridge is present, and trigger foreground refresh without resetting the screen. Android Home/minimize remains an OS action.
 - Added the lifecycle module to generated Android assets and repository Doctor checks. Automated and physical-device acceptance is still pending; this is not a release/deployment claim.
+
+
+## 2026-12-18 — Android CI KVM/emulator reliability correction
+
+- Root cause verified from all three role-job logs: hosted GitHub runner user lacked `/dev/kvm` permission; x86_64 emulator terminated before ADB registration. Gradle APK compilation and browser smoke had succeeded.
+- Decoupled debug APK artifact delivery from emulator availability. Native emulator validation is opt-in via `TASKBUDDY_ANDROID_EMULATOR_CI=true` and requires a runner with verified KVM access.
+- Default CI continues to run Doctor, browser smoke, Capacitor sync and all three Gradle APK builds, then uploads clearly labelled debug APK artifacts.
+- This does not certify native runtime or production readiness; KVM emulator/physical-device acceptance remains a mandatory production release gate.
