@@ -39,6 +39,7 @@ const required = [
   "apps/founder/www/admin.js", "apps/founder/www/booking-controls.js",
   "apps/customer/notifications.js", "apps/partner/notifications.js", "apps/founder/notifications.js",
   "apps/customer/onboarding-ui.js", "apps/partner/onboarding-ui.js", "apps/founder/onboarding-ui.js",
+  "packages/platform-permissions/startup-permissions.js",
   "apps/customer/www/onboarding-ui.js", "apps/partner/www/onboarding-ui.js", "apps/founder/www/onboarding-ui.js",
   "apps/customer/www/notifications.js", "apps/partner/www/notifications.js", "apps/founder/www/notifications.js",
   "apps/customer/www/saarthi-widget.js", "apps/partner/www/saarthi-widget.js", "apps/founder/www/saarthi-widget.js"
@@ -120,6 +121,10 @@ for (const app of ["customer","partner","founder"]) {
   const hasHindiSaarthi = [...saarthi].some(ch => { const cp = ch.codePointAt(0); return cp >= 0x0900 && cp <= 0x097f; });
   if (!hasHindiSaarthi) ok(app + " SAARTHI interface is English");
   else fail(app + " SAARTHI interface contains Hindi text");
+  const sharedPermissionSource = "packages/platform-permissions/startup-permissions.js";
+  const sharedPermissionWeb = "apps/" + app + "/www/packages/platform-permissions/startup-permissions.js";
+  if (exists(sharedPermissionSource) && exists(sharedPermissionWeb) && read(sharedPermissionSource) === read(sharedPermissionWeb)) ok(app + " shared startup permission module is copied into web/Android assets");
+  else fail(app + " shared startup permission module is missing or out of sync in web/Android assets");
   const os = "apps/" + app + "/onboarding-ui.js", ow = "apps/" + app + "/www/onboarding-ui.js";
   if (exists(os) && exists(ow) && read(os) === read(ow)) ok(app + " onboarding source and web/Android copy match");
   else fail(app + " onboarding source/www copy missing or out of sync");
