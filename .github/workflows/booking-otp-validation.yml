@@ -8,6 +8,7 @@ on:
       - 'supabase/functions/taskbuddy-booking-completion-v2/**'
       - 'supabase/migrations/**'
       - 'supabase/tests/booking_otp_security.test.sql'
+      - 'supabase/tests/customer_gender_profile.test.sql'
       - 'supabase/tests/security_readiness_audit.sql'
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
@@ -55,6 +56,11 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/booking_otp_security.test.sql
+      - name: Execute Customer Gender schema regression assertions
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/customer_gender_profile.test.sql
       - name: Execute read-only security catalog audit
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
