@@ -189,6 +189,24 @@ button:active{transform:scale(.975)}
 #dashboard>.tb-home-location,#dashboard>.dash-head,#dashboard>.service-grid,#dashboard>.dash-note{animation:tbCustomerEnter .45s ease both}
 #dashboard>.tb-home-location{animation-delay:.04s}#dashboard>.dash-head{animation-delay:.08s}#dashboard>.service-grid{animation-delay:.12s}
 .tb-inline-map-link{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:9px 12px;border-radius:10px;color:#145a91!important}
+
+/* Native Google Maps picker: WebView transparency is scoped to this full-screen screen. */
+.tb-map-picker{position:fixed;inset:0;z-index:99990;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:transparent;color:#f4faff}
+.tb-map-picker.hidden{display:none!important}
+.tb-map-picker-head,.tb-map-picker-foot{position:relative;z-index:2;background:rgba(7,25,45,.96);border:1px solid rgba(125,190,235,.28);padding:12px 14px;box-shadow:0 8px 24px #00132655}
+.tb-map-picker-head{display:flex;align-items:center;gap:12px;padding-top:calc(12px + env(safe-area-inset-top))}
+.tb-map-picker-head strong{font-size:15px;line-height:1.3}
+.tb-map-picker-head button{width:auto;min-width:76px;margin:0;padding:9px 12px}
+.tb-map-picker-foot{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.tb-map-picker-foot p{font-size:12px;line-height:1.45;color:#d4e7f7;margin:0 0 10px}
+.tb-map-picker-foot button{margin:0}
+#customerGoogleMap{display:block;width:100%;height:100%;min-height:220px;background:transparent}
+html.tb-map-open,body.tb-map-open{background:transparent!important;background-color:transparent!important}
+body.tb-map-open{padding:0!important;display:block!important}
+body.tb-map-open:before,body.tb-map-open:after{display:none!important}
+body.tb-map-open>:not(#customerMapPicker){visibility:hidden!important}
+@media(max-width:420px){.tb-map-picker-head strong{font-size:14px}.tb-map-picker-head button{min-width:68px}}
+
 @media(max-width:420px){.tb-location-manual{grid-template-columns:1fr}.tb-location-actions{flex-wrap:wrap}.tb-location-actions button{flex:1}.dash-head h2{font-size:23px!important}}
 @media(prefers-reduced-motion:reduce){#dashboard>*{animation:none!important}.service-card,.tb-home-location,button{transition:none!important}}
 
@@ -367,7 +385,7 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
         </div>
         <section class="tb-home-location" aria-label="Your service location">
           <div class="tb-location-heading"><span class="tb-location-pin">⌖</span><div><span class="tb-location-kicker">YOUR SERVICE LOCATION</span><strong id="customerLocationText">Choose where you need help</strong><small id="customerLocationHint">Use GPS or enter your area / full address.</small></div></div>
-          <div class="tb-location-actions"><button type="button" id="customerUseHomeLocation">◎ Use current location</button><a id="customerOpenHomeMap" class="tb-map-link" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">View map ↗</a></div>
+          <div class="tb-location-actions"><button type="button" id="customerUseHomeLocation">◎ Use current location</button><button type="button" id="customerPickMap" class="secondary">Choose on map</button><a id="customerOpenHomeMap" class="tb-map-link" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">View map ↗</a></div>
           <div class="tb-location-manual"><input id="customerHomeAddress" type="text" maxlength="300" autocomplete="street-address" placeholder="Enter area, street or complete address"><button type="button" id="customerSetHomeAddress">Set location</button></div>
           <div id="customerLocationPermission" class="tb-location-permission" role="status">Location permission is checked when the app opens. GPS is used only when you request it.</div>
         </section>
@@ -396,6 +414,7 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
             <input id="bookingAddress" maxlength="300" required autocomplete="street-address" placeholder="House / building, street, area, city, PIN code">
             <div class="location-actions">
               <button type="button" class="secondary" id="useCurrentLocation">Use my current location</button>
+              <button type="button" class="secondary" id="bookingPickMap">Choose pin on map</button>
               <a id="openCustomerLocationMap" class="secondary tb-inline-map-link" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">View selected location on map</a>
             </div>
             <div id="mapStatus" class="map-status" aria-live="polite">Enter your complete service address.</div>
@@ -717,15 +736,78 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
     function setSelectedLocation(lat,lng,source) {
       selectedLocation = {lat:Number(lat),lng:Number(lng),source};
       const coords=selectedLocation.lat.toFixed(6)+", "+selectedLocation.lng.toFixed(6);
+      const sourceLabel=source==="map-pin"?"Map pin":"GPS point";
       $("bookingAddress").value="";
       $("customerHomeAddress").value="";
-      $("mapStatus").textContent = "GPS point saved ("+coords+"). Enter the matching complete service address before booking.";
-      $("customerLocationText").textContent = "Current location detected";
-      $("customerLocationHint").textContent = "GPS point: "+coords+" · Confirm your exact service address before booking.";
+      $("mapStatus").textContent = sourceLabel+" saved ("+coords+"). Enter the matching complete service address before booking.";
+      $("customerLocationText").textContent = source==="map-pin"?"Map location selected":"Current location detected";
+      $("customerLocationHint").textContent = sourceLabel+": "+coords+" · Confirm your exact service address before booking.";
       const mapUrl="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(coords);
       $("customerOpenHomeMap").href=mapUrl;
       $("openCustomerLocationMap").href=mapUrl;
-      $("customerLocationPermission").textContent="Location detected. Your GPS point is not shared with a Partner until an eligible booking flow and required consent are active.";
+      $("customerLocationPermission").textContent="Location selected. Coordinates are not shared with a Partner until an eligible booking flow and required consent are active.";
+    }
+    let customerNativeMap=null;
+    let customerMapMarkerId=null;
+    let customerMapSelection=null;
+    function updateCustomerMapSelection(lat,lng){
+      const latitude=Number(lat),longitude=Number(lng);
+      if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||latitude < -90||latitude > 90||longitude < -180||longitude > 180)return;
+      customerMapSelection={lat:latitude,lng:longitude};
+      $("customerMapPickerStatus").textContent="Selected pin: "+latitude.toFixed(6)+", "+longitude.toFixed(6)+". Confirm to use this service location.";
+      $("customerConfirmMapPin").disabled=false;
+      void (async()=>{
+        try{
+          if(customerNativeMap&&customerMapMarkerId)await customerNativeMap.removeMarker(customerMapMarkerId);
+          customerMapMarkerId=await customerNativeMap.addMarker({coordinate:{lat:latitude,lng:longitude},title:"TaskBuddy service location",snippet:"Customer-selected pin",draggable:true});
+        }catch(error){console.warn("[TaskBuddy Maps] Marker update failed:",error);}
+      })();
+    }
+    async function closeCustomerMapPicker(){
+      try{if(customerNativeMap)await customerNativeMap.destroy();}catch(error){console.warn("[TaskBuddy Maps] Map cleanup failed:",error);}
+      customerNativeMap=null;customerMapMarkerId=null;customerMapSelection=null;
+      $("customerMapPicker").classList.add("hidden");
+      document.documentElement.classList.remove("tb-map-open");
+      document.body.classList.remove("tb-map-open");
+    }
+    async function openCustomerMapPicker(){
+      if(!window.Capacitor?.isNativePlatform?.())throw new Error("Interactive map pin selection is available in the TaskBuddy Android app. You can still enter your address manually.");
+      const apiKey=window.TASKBUDDY_MAPS_API_KEY||"";
+      if(!apiKey)throw new Error("Google Maps key is not configured in this Android build. Use GPS or enter your address manually.");
+      $("customerMapPicker").classList.remove("hidden");
+      document.documentElement.classList.add("tb-map-open");
+      document.body.classList.add("tb-map-open");
+      $("customerConfirmMapPin").disabled=true;
+      $("customerMapPickerStatus").textContent="Loading Google Maps…";
+      try{
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        const {GoogleMap}=await import("https://cdn.jsdelivr.net/npm/@capacitor/google-maps@9.0.1/+esm");
+        const center=selectedLocation||{lat:20.5937,lng:78.9629};
+        customerNativeMap=await GoogleMap.create({
+          id:"taskbuddy-customer-service-location",
+          element:$("customerGoogleMap"),
+          apiKey,
+          config:{center:{lat:center.lat,lng:center.lng},zoom:selectedLocation?16:5}
+        });
+        await customerNativeMap.setOnMapClickListener(event=>updateCustomerMapSelection(event.latitude,event.longitude));
+        await customerNativeMap.setOnMarkerDragEndListener(event=>updateCustomerMapSelection(event.latitude,event.longitude));
+        if(selectedLocation)updateCustomerMapSelection(selectedLocation.lat,selectedLocation.lng);
+        else $("customerMapPickerStatus").textContent="Move the map and tap the exact service location to place a pin.";
+      }catch(error){
+        await closeCustomerMapPicker();
+        throw new Error(error?.message||"Google Maps could not be opened. Check the restricted Maps key and Android network access.");
+      }
+    }
+    $("customerMapClose").addEventListener("click",()=>void closeCustomerMapPicker());
+    $("customerConfirmMapPin").addEventListener("click",()=>{
+      if(!customerMapSelection)return;
+      const point=customerMapSelection;
+      setSelectedLocation(point.lat,point.lng,"map-pin");
+      void closeCustomerMapPicker();
+    });
+    async function launchCustomerMapPicker(){
+      try{await openCustomerMapPicker();}
+      catch(error){$("mapStatus").textContent=error.message||"Map picker unavailable."; $("customerLocationPermission").textContent=error.message||"Map picker unavailable.";}
     }
     async function readCustomerLocationPermission(){
       try{
@@ -782,6 +864,9 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
     }
     $("customerUseHomeLocation").addEventListener("click",captureCustomerLocation);
     $("useCurrentLocation").addEventListener("click",captureCustomerLocation);
+    $("customerPickMap").addEventListener("click",launchCustomerMapPicker);
+    $("bookingPickMap").addEventListener("click",launchCustomerMapPicker);
+    if(!window.Capacitor?.isNativePlatform?.()||!window.TASKBUDDY_MAPS_API_KEY){$("customerPickMap").classList.add("hidden");$("bookingPickMap").classList.add("hidden");}
     $("customerSetHomeAddress").addEventListener("click",()=>{
       const address=$("customerHomeAddress").value.trim();
       if(!address){$("customerLocationPermission").textContent="Enter an area or complete address first.";return;}
@@ -1519,5 +1604,10 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
   <details><summary>Privacy Policy</summary><p>Read how TaskBuddy handles account, booking, location, verification and technical information.</p><a href="https://github.com/skelectronics1/taskbuddy-platform/blob/main/legal/PRIVACY_POLICY.md" target="_blank" rel="noopener noreferrer">Open Privacy Policy</a></details>
  </div>
  <div class="foot">TaskBuddy · Everyday help. Trusted local partners.</div>
+<section id="customerMapPicker" class="tb-map-picker hidden" role="dialog" aria-modal="true" aria-labelledby="customerMapTitle">
+  <div class="tb-map-picker-head"><button type="button" id="customerMapClose" class="secondary">Close</button><strong id="customerMapTitle">Choose your service location</strong></div>
+  <capacitor-google-map id="customerGoogleMap" aria-label="Google map. Tap to place your service location pin."></capacitor-google-map>
+  <div class="tb-map-picker-foot"><p id="customerMapPickerStatus" aria-live="polite">Move the map and tap the exact service location to place a pin.</p><button type="button" id="customerConfirmMapPin" disabled>Use this location</button></div>
+</section>
 </footer></body>
 </html>
