@@ -1,6 +1,7 @@
 name: TaskBuddy Android APKs (Customer Partner Founder)
 # Keep Customer and Partner token-hash email callback changes covered by all-app APK builds.
 # First-launch Android notification and foreground-location permissions are part of all role APK acceptance.
+# Keep this workflow check enabled after permission assets, mirrors and registered app versions are synchronized.
 
 on:
   workflow_dispatch:
