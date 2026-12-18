@@ -7,22 +7,22 @@
   },
   "apps": {
     "customer": {
-      "version": "0.1.24",
-      "versionCode": 25,
-      "platform": "Android",
-      "releaseNotes": "Customer v0.1.24: OTA auto-apply disabled to prevent stale bundle rollback; native APK is authoritative."
-    },
-    "partner": {
-      "version": "0.1.27",
-      "versionCode": 28,
-      "platform": "Android",
-      "releaseNotes": "Partner v0.1.27: OTA auto-apply disabled to prevent stale bundle rollback; native APK is authoritative."
-    },
-    "founderAdmin": {
-      "version": "0.2.25",
+      "version": "0.1.25",
       "versionCode": 26,
       "platform": "Android",
-      "releaseNotes": "Founder/Admin v0.2.25: OTA auto-apply disabled to prevent stale bundle rollback; native APK is authoritative."
+      "releaseNotes": "Customer v0.1.25: first-launch notification and location permission prompts; no background tracking."
+    },
+    "partner": {
+      "version": "0.1.28",
+      "versionCode": 29,
+      "platform": "Android",
+      "releaseNotes": "Partner v0.1.28: first-launch notification and location permission prompts; no background tracking."
+    },
+    "founderAdmin": {
+      "version": "0.2.26",
+      "versionCode": 27,
+      "platform": "Android",
+      "releaseNotes": "Founder/Admin v0.2.26: first-launch notification permission prompt; location not requested."
     },
     "adminWebsite": {
       "version": "0.1.0",
