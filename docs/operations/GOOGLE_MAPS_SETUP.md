@@ -46,3 +46,12 @@
 - Once native builds exist: final Customer/Partner application IDs and debug/release SHA-1 fingerprints.
 
 Do not ask the Owner to paste API keys into chat. Configure secrets directly in the approved Google Cloud/build environment.
+
+
+## Branch update — 2026-12-18
+
+The current UI branch feat/premium-ui-location-experience-20261218 makes one-time Customer GPS capture visible and independent of the maps_provider feature switch. This is intentional: GPS permission/current-position capture does not require a Google Maps API key. Customer can also enter an area/address manually. The full service address remains required and must be confirmed before a booking is submitted.
+
+The Customer and Partner app-open checks inspect permission status without triggering an OS prompt. The user initiates GPS capture explicitly. The Partner's GPS readiness check only reads the device position for the visible confirmation; it does not transmit or persist the coordinates.
+
+**Still blocked on Google Cloud configuration and device verification:** embedded native map rendering, interactive pin selection on this branch, Places autocomplete, reverse geocoding and Routes/ETA. Do not set the production maps_provider switch to enabled until the restricted Android key, enabled APIs, billing/quota controls and physical-device tile tests are confirmed. A Google Maps URL handoff is not an embedded map or address autocomplete.
