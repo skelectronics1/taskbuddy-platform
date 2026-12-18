@@ -330,6 +330,11 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
 @keyframes tbCustomerScreenIn{from{opacity:.75;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.tb-customer-route{animation:none}}
 </style>
+<style>
+.tb-mobile-route-head{display:flex;align-items:center;gap:12px;min-height:42px;margin:4px 0 12px;color:#173653}
+.tb-mobile-route-head button{width:auto;min-height:38px;margin:0;padding:7px 13px;border-radius:12px}
+.tb-mobile-route-head strong{font-size:14px;font-weight:800}
+</style>
 </head>
 <body><div id="taskbuddy-splash" aria-label="TaskBuddy loading" role="status"><div class="tb-splash-logo"><img src="./taskbuddy-icon.svg" alt=""></div><div class="tb-splash-name">TaskBuddy</div><div class="tb-splash-tag">Everyday help. Trusted local partners.</div></div>
   <main class="shell">
@@ -1221,6 +1226,7 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
       if(!["home","bookings","support","profile"].includes(tab))tab="home";
       activeCustomerScreen=tab;
       $("customerRouteTitle").textContent=({home:"Home",bookings:"My Bookings",support:"Help & Support",profile:"My Profile"})[tab];
+      $("customerRouteHeader").hidden=tab==="home";
       $("customerScreenBack").hidden=tab==="home";
       customerHomeScreen.hidden=tab!=="home";
       customerSecondaryScreens.hidden=tab!=="bookings"&&tab!=="support";
