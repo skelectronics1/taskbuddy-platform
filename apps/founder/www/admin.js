@@ -799,5 +799,6 @@ try { await window.taskbuddyConfirmAppReady?.("com.taskbuddy.admin"); } catch (e
 const {data:{session}}=await supabase.auth.getSession();await verifyAdmin(session);
 window.taskbuddyGetScreen=()=>activeModule;
 window.taskbuddyRestoreScreen=name=>{if(name&&name!==activeModule){adminModuleStack=[name];loadModule(name);}};
+window.dispatchEvent(new Event("taskbuddy:router-ready"));
 window.taskbuddyHandleBack=()=>{if(adminModuleStack.length>1||activeModule!=="overview"){if(history.state?.taskbuddyAdminModule===activeModule)history.back();else handleAdminBack();return true;}return false;};
 window.addEventListener("taskbuddy:resume",async()=>{const {data:{session}}=await supabase.auth.getSession();await verifyAdmin(session);});
