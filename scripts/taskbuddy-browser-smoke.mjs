@@ -96,6 +96,13 @@ try {
       if (await page.locator(selector).count() !== 1) throw new Error("Partner location control must exist exactly once: " + selector);
     }
   }
+  if (app === "partner") {
+    await page.locator("#home").evaluate(element => element.classList.remove("hidden"));
+    await page.locator('[data-partner-nav="jobs"]').click();
+    if (!(await page.locator('[data-partner-nav="jobs"]').evaluate(element => element.classList.contains("active")))) {
+      throw new Error("Partner Jobs tab did not update its active state.");
+    }
+  }
   const layout = await page.evaluate(() => ({
     viewportWidth: document.documentElement.clientWidth,
     documentWidth: document.documentElement.scrollWidth,
