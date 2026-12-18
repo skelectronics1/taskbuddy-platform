@@ -198,3 +198,5 @@ The Owner confirmed that TaskBuddy must deliver a polished, modern mobile-app ex
 - Not yet verified: native Android permission behavior on physical devices, map SDK tile rendering, interactive pin selection on the current security branch, address autocomplete/reverse geocoding, route/ETA, mutual Rule 198 tracking integration on this branch, end-to-end booking navigation and full role-specific UI acceptance.
 - No Google Maps API key, unrestricted key or billing setup may be committed to source. Maps SDK work remains gated on owner-controlled Google Cloud setup, restricted secrets, quotas/budget and real-device verification.
 - Do not describe the UI or location work as complete/release-ready until the shared regression workflow, APK builds, physical-device checks and feature-level acceptance pass.
+
+- Customer booking now includes an explicit pre-insert review/confirmation step: service, work details, full address, optional GPS point, date/time, skill and instructions are displayed; the booking row is created only after the Customer presses Confirm & submit. Server-side area, service, capacity and role validation still runs on final submission.
