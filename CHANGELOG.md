@@ -87,4 +87,10 @@ All apps use the same release number unless a platform-specific release is recor
 - This is a UI consistency and automated responsive-smoke improvement, not final release acceptance.
 - Google Maps SDK/pin picker/Places/reverse-geocoding/Routes, Rule 198 mutual tracking, complete authenticated booking E2E and physical-device visual/permission tests remain pending.
 - CI/APK matrix results must be checked on the new commit. No merge, production deployment, production database change or APK distribution is included.
+## 2026-12-18 — Customer Support contrast correction
+
+- Fixed low-contrast Customer Support headings, labels, history text and form fields observed in the supplied Android screenshot.
+- Added narrow-screen support-form sizing and visible focus treatment.
+- Added a browser regression assertion for Customer Support foreground/background contrast at WCAG AA text contrast threshold.
+- The screenshot exposed a broader acceptance requirement: every screen must be readable and unclipped, not just free of horizontal page overflow.
 
