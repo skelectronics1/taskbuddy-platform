@@ -713,6 +713,7 @@ button:active{transform:scale(.975)}
       selection: $("serviceSelection"),
       onSelect: () => {
         selectedBookingCategory = null;
+        customerBookingReviewConfirmed=false;
         bookingDraft.classList.add("hidden");
         bookingReview.classList.add("hidden");
         $("bookingServiceSpecificDetails").value = "";
@@ -889,6 +890,12 @@ button:active{transform:scale(.975)}
         const serviceDetailsField=document.getElementById("tbServiceSpecificDetails");
         if(serviceDetailsField)serviceDetailsField.value="";
         selectedLocation=null;
+        $("customerLocationText").textContent="Choose where you need help";
+        $("customerLocationHint").textContent="Select your location again when you start your next booking.";
+        $("customerHomeAddress").value="";
+        $("customerLocationPermission").textContent="Your previous booking request was saved. GPS is not shared in the background.";
+        $("customerOpenHomeMap").href="https://www.google.com/maps";
+        $("openCustomerLocationMap").href="https://www.google.com/maps";
         status("Your service request is saved in TaskBuddy. "+dispatchMessage, "ok");
         await syncCustomerNow();
       } catch(error) {
