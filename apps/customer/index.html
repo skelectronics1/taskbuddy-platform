@@ -395,6 +395,7 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
           <div class="tb-location-manual"><input id="customerHomeAddress" type="text" maxlength="300" autocomplete="street-address" placeholder="Enter area, street or complete address"><button type="button" id="customerSetHomeAddress">Set location</button></div>
           <div id="customerLocationPermission" class="tb-location-permission" role="status">Location permission is checked when the app opens. GPS is used only when you request it.</div>
         </section>
+        <div class="tb-mobile-route-head" id="customerRouteHeader"><button type="button" id="customerScreenBack" class="secondary" hidden aria-label="Back to previous screen">← Back</button><strong id="customerRouteTitle">Home</strong></div>
         <div id="customerHomeScreen" class="tb-customer-route"><div class="dash-head"><div><div class="eyebrow">Customer home</div><h2 id="dashGreeting">Welcome to TaskBuddy</h2><p>What do you need help with today?</p></div></div>
         <section class="tb-market-hero" aria-label="TaskBuddy service discovery">
           <div class="tb-hero-copy"><span class="tb-hero-kicker">EVERYDAY HELP · TRUSTED LOCAL PARTNERS</span><h3>Get the right help, without the hassle.</h3><p>Choose a service, tell us what you need and review the booking before it is sent.</p><button type="button" id="tbExploreServices">Explore services <span aria-hidden="true">→</span></button></div>
@@ -1219,6 +1220,8 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
     function activateCustomerScreen(tab,{pushHistory=false,scroll=true}={}){
       if(!["home","bookings","support","profile"].includes(tab))tab="home";
       activeCustomerScreen=tab;
+      $("customerRouteTitle").textContent=({home:"Home",bookings:"My Bookings",support:"Help & Support",profile:"My Profile"})[tab];
+      $("customerScreenBack").hidden=tab==="home";
       customerHomeScreen.hidden=tab!=="home";
       customerSecondaryScreens.hidden=tab!=="bookings"&&tab!=="support";
       customerProfileScreen.hidden=tab!=="profile";
@@ -1240,6 +1243,7 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
       if(tab==="support")loadMySupportTickets().catch(error=>status(error.message||"Support history could not be loaded."));
       if(tab==="profile"&&customerProfileScreen.childElementCount===0)status("Your profile section is loading. Please wait a moment.");
     }
+    $("customerScreenBack").addEventListener("click",()=>window.taskbuddyHandleBack?.());
     customerBottomNav.querySelectorAll("[data-customer-nav]").forEach(button=>button.addEventListener("click",()=>activateCustomerScreen(button.dataset.customerNav,{pushHistory:true})));
     window.addEventListener("popstate",event=>activateCustomerScreen(event.state?.taskbuddyCustomerScreen||"home",{scroll:false}));
     window.taskbuddyGetScreen=()=>activeCustomerScreen;
