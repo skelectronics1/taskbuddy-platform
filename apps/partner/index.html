@@ -201,6 +201,11 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
 .tb-bottom-nav button:active{transform:scale(.96)}
 @media(prefers-reduced-motion:reduce){.tb-bottom-nav button{transition:none}}
 </style>
+<style>
+.tb-mobile-route-head{display:flex;align-items:center;gap:10px;margin:0 0 10px;color:#eaf2fa}
+.tb-mobile-route-head button{width:auto;min-height:38px;margin:0;padding:7px 13px;font-size:12px}
+.tb-mobile-route-head strong{font-size:14px;font-weight:800}
+</style>
 </head>
 <body><div id="taskbuddy-splash" aria-label="TaskBuddy loading" role="status"><div class="tb-splash-logo"><img src="./taskbuddy-icon.svg" alt=""></div><div class="tb-splash-name">TaskBuddy Partner</div><div class="tb-splash-tag">Everyday help. Trusted local partners.</div></div>
 <main class="shell">
@@ -1293,6 +1298,7 @@ function activatePartnerScreen(tab,{pushHistory=false}={}){
  partnerWorkspace.dataset.activeScreen=tab;
  const routeTitle=document.getElementById("partnerRouteTitle"),routeBack=document.getElementById("partnerScreenBack");
  if(routeTitle)routeTitle.textContent=({home:"Home",jobs:"Job Requests",bookings:"My Bookings",earnings:"My Earnings",profile:"My Profile",support:"Help & Support"})[tab]||"Home";
+ const routeHeader=document.getElementById("partnerRouteHeader");if(routeHeader)routeHeader.hidden=tab==="home";
  if(routeBack)routeBack.hidden=tab==="home";
  partnerBottomNav.querySelectorAll("[data-partner-nav]").forEach(button=>{
   const active=button.dataset.partnerNav===tab;
