@@ -389,7 +389,7 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
           <div class="tb-location-manual"><input id="customerHomeAddress" type="text" maxlength="300" autocomplete="street-address" placeholder="Enter area, street or complete address"><button type="button" id="customerSetHomeAddress">Set location</button></div>
           <div id="customerLocationPermission" class="tb-location-permission" role="status">Location permission is checked when the app opens. GPS is used only when you request it.</div>
         </section>
-        <div class="dash-head"><div><div class="eyebrow">Customer home</div><h2 id="dashGreeting">Welcome to TaskBuddy</h2><p>What do you need help with today?</p></div></div>
+        <div id="customerHomeScreen" class="tb-customer-route"><div class="dash-head"><div><div class="eyebrow">Customer home</div><h2 id="dashGreeting">Welcome to TaskBuddy</h2><p>What do you need help with today?</p></div></div>
         <section class="tb-market-hero" aria-label="TaskBuddy service discovery">
           <div class="tb-hero-copy"><span class="tb-hero-kicker">EVERYDAY HELP · TRUSTED LOCAL PARTNERS</span><h3>Get the right help, without the hassle.</h3><p>Choose a service, tell us what you need and review the booking before it is sent.</p><button type="button" id="tbExploreServices">Explore services <span aria-hidden="true">→</span></button></div>
           <div class="tb-hero-art" aria-hidden="true"><span class="tb-hero-orbit tb-orbit-one"></span><span class="tb-hero-orbit tb-orbit-two"></span><b>TB</b><i>✦</i></div>
@@ -431,7 +431,8 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
           <div id="bookingReview" class="booking-review hidden" aria-live="polite"></div>
           <div class="notice">Your request is submitted securely to TaskBuddy only when you press Submit Booking Request. A booking is accepted only after service coverage and availability checks.</div>
         </section>
-        <section class="customer-tools">
+        </div>
+        <section class="customer-tools" id="customerSecondaryScreens" hidden>
           <div class="demo-actions">
             <button type="button" id="myBookingsButton">My Bookings</button>
             <button type="button" class="secondary" id="customerSupportButton">Help &amp; Support</button>
@@ -455,7 +456,7 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
             <div id="mySupportTickets" aria-live="polite"><p>Submit a request or refresh to see your support history.</p></div>
           </section>
         </section>
-        <div id="customerWorkspace"></div>
+        <div id="customerWorkspace" hidden></div>
         <nav id="customer-bottom-nav" class="tb-bottom-nav" aria-label="Customer main navigation"><button type="button" class="active" data-customer-nav="home"><span class="tb-nav-icon">⌂</span>Home</button><button type="button" data-customer-nav="bookings"><span class="tb-nav-icon">▣</span>Bookings</button><button type="button" data-customer-nav="support"><span class="tb-nav-icon">♡</span>Support</button><button type="button" data-customer-nav="profile"><span class="tb-nav-icon">●</span>Profile</button></nav>
       </section>
       <div id="status" class="status" role="status"></div>
@@ -1205,29 +1206,47 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
     $("refreshBookings").addEventListener("click",loadMyBookings);
     $("customerSupportButton").addEventListener("click",async()=>{customerSupportPanel.classList.toggle("hidden");myBookingsPanel.classList.add("hidden");if(!customerSupportPanel.classList.contains("hidden"))await loadMySupportTickets();});
     const customerBottomNav=$("customer-bottom-nav");
-    customerBottomNav.querySelectorAll("[data-customer-nav]").forEach(button=>button.addEventListener("click",async()=>{
-      const tab=button.dataset.customerNav;
-      customerBottomNav.querySelectorAll("[data-customer-nav]").forEach(item=>item.classList.toggle("active",item===button));
-      if(tab==="home"){
-        myBookingsPanel.classList.add("hidden");customerSupportPanel.classList.add("hidden");
-        $("customerLocationText").closest(".tb-home-location").scrollIntoView({behavior:"smooth",block:"start"});
-        return;
+    const customerHomeScreen=$("customerHomeScreen");
+    const customerSecondaryScreens=$("customerSecondaryScreens");
+    const customerProfileScreen=$("customerWorkspace");
+    let activeCustomerScreen="home";
+    function activateCustomerScreen(tab,{pushHistory=false,scroll=true}={}){
+      if(!["home","bookings","support","profile"].includes(tab))tab="home";
+      activeCustomerScreen=tab;
+      customerHomeScreen.hidden=tab!=="home";
+      customerSecondaryScreens.hidden=tab!=="bookings"&&tab!=="support";
+      customerProfileScreen.hidden=tab!=="profile";
+      myBookingsPanel.classList.toggle("hidden",tab!=="bookings");
+      customerSupportPanel.classList.toggle("hidden",tab!=="support");
+      customerBottomNav.querySelectorAll("[data-customer-nav]").forEach(item=>{
+        const active=item.dataset.customerNav===tab;
+        item.classList.toggle("active",active);item.setAttribute("aria-current",active?"page":"false");
+      });
+      if(pushHistory)history.pushState({taskbuddyCustomerScreen:tab}, "", location.pathname+location.search+"#"+tab);
+      if(scroll){
+        const target=tab==="bookings"?myBookingsPanel:tab==="support"?customerSupportPanel:tab==="profile"?customerProfileScreen:customerHomeScreen;
+        const scroller=document.querySelector("#dashboard")?.closest(".panel")||document.querySelector("#dashboard");
+        if(scroller?.scrollTo)scroller.scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+        target?.scrollIntoView?.({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
       }
-      if(tab==="bookings"){
-        customerSupportPanel.classList.add("hidden");myBookingsPanel.classList.remove("hidden");
-        await loadMyBookings();myBookingsPanel.scrollIntoView({behavior:"smooth",block:"start"});return;
-      }
-      if(tab==="support"){
-        myBookingsPanel.classList.add("hidden");customerSupportPanel.classList.remove("hidden");
-        await loadMySupportTickets();customerSupportPanel.scrollIntoView({behavior:"smooth",block:"start"});return;
-      }
-      if(tab==="profile"){
-        myBookingsPanel.classList.add("hidden");customerSupportPanel.classList.add("hidden");
-        const profile=$("customerWorkspace");
-        if(profile.childElementCount===0)status("Your profile section is loading. Please wait a moment.");
-        profile.scrollIntoView({behavior:"smooth",block:"start"});
-      }
-    }));
+      window.dispatchEvent(new Event("taskbuddy:screen-change"));
+      if(tab==="bookings")loadMyBookings().catch(error=>status(error.message||"Bookings could not be loaded."));
+      if(tab==="support")loadMySupportTickets().catch(error=>status(error.message||"Support history could not be loaded."));
+      if(tab==="profile"&&customerProfileScreen.childElementCount===0)status("Your profile section is loading. Please wait a moment.");
+    }
+    customerBottomNav.querySelectorAll("[data-customer-nav]").forEach(button=>button.addEventListener("click",()=>activateCustomerScreen(button.dataset.customerNav,{pushHistory:true})));
+    window.addEventListener("popstate",event=>activateCustomerScreen(event.state?.taskbuddyCustomerScreen||"home",{scroll:false}));
+    window.taskbuddyGetScreen=()=>activeCustomerScreen;
+    window.taskbuddyRestoreScreen=tab=>activateCustomerScreen(tab,{scroll:false});
+    window.taskbuddyHandleBack=()=>{
+      if(activeCustomerScreen==="profile"&&window.taskbuddyCustomerCentreBack?.())return true;
+      if(activeCustomerScreen!=="home"){history.back();return true;}
+      const draft=$("bookingDraft");
+      if(draft&&!draft.classList.contains("hidden")){draft.classList.add("hidden");return true;}
+      return false;
+    };
+    history.replaceState({...(history.state||{}),taskbuddyCustomerScreen:"home"},document.title,location.pathname+location.search+location.hash);
+    activateCustomerScreen("home",{scroll:false});
     $("customerSupportForm").addEventListener("submit",async event=>{
       event.preventDefault();const button=$("submitSupportTicket");busy(button,true,"Submitting…");
       try{
@@ -1585,6 +1604,7 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
     });
     window.addEventListener("focus", syncCustomerNow);
     window.addEventListener("online", syncCustomerNow);
+    window.addEventListener("taskbuddy:resume", syncCustomerNow);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) syncCustomerNow(); });
     setInterval(syncCustomerNow, 30000);
     supabase.auth.getSession().then(({ data }) => startCustomerLiveSync(data.session?.user || null));
@@ -1609,5 +1629,6 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
   <capacitor-google-map id="customerGoogleMap" aria-label="Google map. Tap to place your service location pin."></capacitor-google-map>
   <div class="tb-map-picker-foot"><p id="customerMapPickerStatus" aria-live="polite">Move the map and tap the exact service location to place a pin.</p><button type="button" id="customerConfirmMapPin" disabled>Use this location</button></div>
 </section>
-</footer></body>
+</footer><script src="./packages/app-lifecycle/app-lifecycle.js" defer></script>
+</body>
 </html>
