@@ -126,16 +126,36 @@ try {
       throw new Error("Partner Jobs tab did not update its active state after selection.");
     }
   }
-  const layout = await page.evaluate(() => ({
-    viewportWidth: document.documentElement.clientWidth,
-    documentWidth: document.documentElement.scrollWidth,
-    bodyHeight: document.body.scrollHeight
-  }));
-  if (layout.documentWidth > layout.viewportWidth + 2) {
-    throw new Error(`Horizontal overflow: ${JSON.stringify(layout)}`);
+  if (app === "founder") {
+    const modules = await page.locator("#admin-nav [data-module]").evaluateAll(nodes => nodes.map(node => node.dataset.module));
+    for (const required of ["overview", "diagnostics", "customers", "partners", "bookings", "services", "areas", "feature-controls", "booking-controls", "ota-control", "support", "feedback", "alerts", "kyc", "approvals", "audit", "finance", "profit-loss", "reports"]) {
+      if (!modules.includes(required)) throw new Error("Founder/Admin navigation is missing module: " + required);
+    }
+    if (await page.locator("#admin-back-button").count() !== 1 || await page.locator("#admin-home-button").count() !== 1) {
+      throw new Error("Founder/Admin mobile Back and Home controls must both be present.");
+    }
   }
+  if (app === "partner") {
+    const destinations = ["partner-workspace", "partner-offers-list", "partner-job-history-card", "partner-earnings-card", "partner-profile-card", "partner-support-card"];
+    for (const id of destinations) if (await page.locator("#" + id).count() !== 1) throw new Error("Partner navigation destination is missing: #" + id);
+  }
+  const responsiveLayouts = [];
+  for (const width of [320, 360, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.waitForTimeout(40);
+    const layout = await page.evaluate(() => ({
+      viewportWidth: document.documentElement.clientWidth,
+      documentWidth: document.documentElement.scrollWidth,
+      bodyHeight: document.body.scrollHeight
+    }));
+    if (layout.documentWidth > layout.viewportWidth + 2) {
+      throw new Error(`Horizontal overflow at ${width}px: ${JSON.stringify(layout)}`);
+    }
+    responsiveLayouts.push(layout);
+  }
+  const layout = responsiveLayouts.find(item => item.viewportWidth === 390) || responsiveLayouts[2];
   if (pageErrors.length) throw new Error(`Uncaught browser errors: ${pageErrors.join(" | ")}`);
-  console.log(JSON.stringify({ app, result: "PASS", title: contract.title, controls: [...contract.visible, ...contract.present], layout }));
+  console.log(JSON.stringify({ app, result: "PASS", title: contract.title, controls: [...contract.visible, ...contract.present], responsiveLayouts }));
 } finally {
   await browser.close();
 }
