@@ -1,0 +1,61 @@
+import { chromium } from "playwright";
+
+const app = process.argv[2];
+const baseUrl = process.argv[3] || "http://127.0.0.1:4173";
+const contracts = {
+  customer: {
+    title: "TaskBuddy",
+    visible: ["#phone"],
+    present: ["#otp", "#loginEmail"]
+  },
+  partner: {
+    title: "TaskBuddy Partner",
+    visible: ["#phone"],
+    present: ["#otp"]
+  },
+  founder: {
+    title: "Unified Admin Workspace | TaskBuddy",
+    visible: ["#admin-login-id", "#admin-password"],
+    present: ["#admin-nav-search"]
+  }
+};
+const contract = contracts[app];
+if (!contract) throw new Error("Usage: node scripts/taskbuddy-browser-smoke.mjs <customer|partner|founder> [url]");
+
+const browser = await chromium.launch({ headless: true });
+try {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  // Keep the smoke test offline from production services: no auth, OTP, payment or database calls.
+  await page.route("**/*", route => {
+    const url = new URL(route.request().url());
+    if (url.hostname === "127.0.0.1" || url.hostname === "localhost") return route.continue();
+    if (url.hostname.endsWith("supabase.co")) return route.abort();
+    return route.continue();
+  });
+  const response = await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 30000 });
+  if (!response?.ok()) throw new Error(`Web entrypoint returned HTTP ${response?.status() ?? "no response"}`);
+  await page.waitForFunction(() => document.readyState === "complete", null, { timeout: 15000 });
+  if ((await page.title()).trim() !== contract.title) {
+    throw new Error(`Unexpected page title: ${await page.title()}`);
+  }
+  for (const selector of contract.present) {
+    if (await page.locator(selector).count() < 1) throw new Error(`Missing required UI control: ${selector}`);
+  }
+  for (const selector of contract.visible) {
+    await page.locator(selector).first().waitFor({ state: "visible", timeout: 10000 });
+  }
+  const layout = await page.evaluate(() => ({
+    viewportWidth: document.documentElement.clientWidth,
+    documentWidth: document.documentElement.scrollWidth,
+    bodyHeight: document.body.scrollHeight
+  }));
+  if (layout.documentWidth > layout.viewportWidth + 2) {
+    throw new Error(`Horizontal overflow: ${JSON.stringify(layout)}`);
+  }
+  if (pageErrors.length) throw new Error(`Uncaught browser errors: ${pageErrors.join(" | ")}`);
+  console.log(JSON.stringify({ app, result: "PASS", title: contract.title, controls: [...contract.visible, ...contract.present], layout }));
+} finally {
+  await browser.close();
+}
