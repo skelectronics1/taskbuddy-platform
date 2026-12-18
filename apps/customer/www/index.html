@@ -782,6 +782,14 @@ button:active{transform:scale(.975)}
     });
     $("bookingDate").min = new Date().toISOString().slice(0,10);
     let customerBookingReviewConfirmed=false;
+    $("bookingRequestForm").addEventListener("input",()=>{
+      if(!bookingReview.classList.contains("hidden")){
+        bookingReview.classList.add("hidden");
+        customerBookingReviewConfirmed=false;
+        setCustomerBookingStep(2);
+        status("Your details changed. Review the updated request before submitting.");
+      }
+    });
     function setCustomerBookingStep(step){
       const items=$("bookingDraft").querySelectorAll(".tb-booking-flow>div");
       items.forEach((item,index)=>{
