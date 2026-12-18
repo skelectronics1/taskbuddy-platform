@@ -20,8 +20,20 @@ if (app.sourceFiles) {
     await copyFile(resolve(sourceRoot,file),destination);
   }
 }
+// Shared runtime permission code is copied into each generated app web root.
+// The canonical implementation remains in packages/platform-permissions.
+const sharedPermissionSource = resolve("packages/platform-permissions/startup-permissions.js");
+const sharedLifecycleSource = resolve("packages/app-lifecycle/app-lifecycle.js");
+const sharedPermissionTarget = resolve(root, "packages/platform-permissions/startup-permissions.js");
+await mkdir(dirname(sharedPermissionTarget), { recursive: true });
+await copyFile(sharedPermissionSource, sharedPermissionTarget);
+const sharedLifecycleTarget = resolve(root, "packages/app-lifecycle/app-lifecycle.js");
+await mkdir(dirname(sharedLifecycleTarget), { recursive: true });
+await copyFile(sharedLifecycleSource, sharedLifecycleTarget);
 const indexPath = resolve(root, "index.html");
 let html = await readFile(indexPath, "utf8");
+const packageInfo = JSON.parse(await readFile(resolve("apps", name, "package.json"), "utf8"));
+html = html.replace(/Version\s+[0-9.]+/g, "Version " + packageInfo.version);
 const marker = '<meta name="taskbuddy-build" content="source">';
 if (html.includes(marker)) html = html.replace(marker, '<meta name="taskbuddy-build" content="' + commitSha + '">');
 else if (!html.includes('name="taskbuddy-build"')) html = html.replace("</head>", '  <meta name="taskbuddy-build" content="' + commitSha + '">\n</head>');

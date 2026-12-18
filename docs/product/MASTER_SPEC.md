@@ -162,3 +162,93 @@ A feature is not complete merely because a screen exists. Completion requires:
 - Admin app must not be publicly discoverable; evaluate a suitable private Play distribution mechanism and controlled APK distribution before release.
 - No website or browser-based Admin interface is permitted.
 - Existing Customer PWA/web shell is a legacy starting point only. Preserve it during migration until replacement is verified; do not claim Android app delivery until packaged and tested on Android devices.
+
+
+## 14. Customer / Partner / Founder UI experience baseline (2026-12-18)
+
+The Owner confirmed that TaskBuddy must deliver a polished, modern mobile-app experience using the interaction quality and visual hierarchy commonly seen in leading mobility and delivery apps (reference examples: Rapido, Zomato and Swiggy), while retaining TaskBuddy's own branding, service model, content and business rules. This is design inspiration only; do not copy another company's brand assets, wording, proprietary screens or business model.
+
+### Shared quality bar
+- Design for Android phones first: responsive layouts, readable type, safe-area awareness, thumb-friendly controls, clear hierarchy and no clipped/overlapping content.
+- Use purposeful transitions, animated state changes, layered depth, subtle 3D perspective, polished cards, section groupings, drawers/sheets where useful, and clear loading/success/error/empty states.
+- Motion must remain performant and support Android reduced-motion preferences. Do not use animation to disguise loading, missing data or failed actions.
+- Every visible control must perform its stated action and report truthful success/failure. Do not introduce demo-only or fake-success interactions.
+- Preserve authentication, business rules, data contracts, booking validation, permissions, accessibility and role-based access while improving presentation.
+- Customer and Partner remain Android apps; no public Customer or Partner website is introduced. Founder/Admin remains a private Android app; do not create a public Admin website.
+- Keep shared business logic, validation, API clients, contracts and reusable modules canonical across app targets where applicable. Use thin platform-specific adapters only where required.
+
+### Role-specific visual identities
+- Customer: welcoming marketplace, clean light surfaces, TaskBuddy Navy/Blue/Gold identity, location-first discovery, prominent service search/categories, useful nearby/availability sections, booking progress and simple persistent bottom navigation.
+- Partner: professional field-operations workspace, dark Navy/Blue with Gold accents, clear availability and activation state, prominent new job offers, job details, booking-stage/OTP actions, navigation, earnings and support.
+- Founder/Admin: private enterprise control center, deep Navy/Gold identity, dense but readable operational modules, KPI/data surfaces, grouped navigation, clear approvals and audit outcomes.
+- Each role must have distinct information architecture, copy, visual treatment and navigation; changing only the logo or accent color is insufficient.
+
+### Customer location-first experience
+- Customer home must visibly expose service-location selection before booking: one-time current GPS capture, manual area/full-address entry, clear selected-location status and a map handoff where available.
+- A GPS point is not a postal address. Never fabricate a street/house address from coordinates. Require the complete service address and Customer confirmation before booking.
+- Check current location permission status on app open without automatically prompting the OS. Request permission only when the Customer taps a location action. Manual address entry and unrelated app functions remain available if permission is denied.
+- A captured GPS point is used only for the explicitly selected service/booking context. Do not start background tracking or disclose it to a Partner merely because permission was granted.
+- Partner app checks permission status on app open without prompting. GPS capture must be user-initiated; it is not a substitute for Rule 198 mutual active-booking tracking and must not silently share location with Admin or Customer.
+- Rule 198 tracking requires its own approved notice, explicit mutual consent, booking-scoped authorization, lifecycle stop on completion/cancellation, security and device testing.
+
+### Implementation and acceptance status — 2026-12-18
+- Implemented in the current UI branch: Customer home location card with GPS action, manual address entry and map handoff; GPS capture no longer depends on the Admin-controlled maps-provider feature switch. Complete address remains required for booking.
+- Implemented in the current UI branch: Customer and Partner app-open permission-status checks without an automatic OS prompt; Partner GPS check is user initiated and does not transmit coordinates.
+- Implemented in the current UI branch: initial role-specific premium visual treatment, animated Customer/Partner screen entry, depth/card styling, Customer bottom-navigation treatment and Founder/Admin splash/depth treatment.
+- Added in the current branch: Customer Android native Google Maps tap/drag pin picker using the official Capacitor 9 plugin. The selected point flows into the existing booking address snapshot; selecting a new point clears the previous address and the Customer must enter/confirm the complete postal address. Browser builds do not receive the Android key.
+- No Google Maps API key, unrestricted key or billing setup may be committed to source. The Customer Android key is expected in the GitHub Actions secret `TASKBUDDY_MAPS_ANDROID_CUSTOMER`, restricted to the Customer package + approved signing fingerprints and Maps SDK for Android only. Keep quotas/budget controls and physical-device verification as release gates.
+- Do not describe the UI or location work as complete/release-ready until the shared regression workflow, APK builds, physical-device checks and feature-level acceptance pass.
+
+- Customer booking now includes an explicit pre-insert review/confirmation step: service, work details, full address, optional GPS point, date/time, skill and instructions are displayed; the booking row is created only after the Customer presses Confirm & submit. Server-side area, service, capacity and role validation still runs on final submission.
+
+- Customer bottom navigation actions must be wired to real Home, Bookings, Support and Profile destinations; a visible tab without a working action is not acceptable.
+- When a new GPS point is selected, clear any previously entered service address and require the Customer to enter/confirm the matching complete address. Never silently combine a stale address with new coordinates.
+
+- Canonical-source rule: maintain one authoritative Customer/Partner/Founder source. The corresponding apps/*/www/index.html files are generated packaging mirrors only, not separate feature implementations; regenerate them from the canonical source and verify byte-for-byte consistency in CI.
+
+
+## 14.1 Role-screen polish and responsive smoke coverage (2026-12-18)
+
+- A second visual consistency pass has been added for Customer authentication, booking, booking history, support and profile surfaces; Partner onboarding/KYC, job/booking, earnings and support surfaces; and Founder/Admin navigation, search, mobile controls and data surfaces.
+- The generated Android web entry points are synced from the canonical role source after these changes.
+- Browser smoke coverage now checks role navigation destinations/module presence and horizontal overflow at 320, 360, 390 and 430 CSS-pixel viewport widths.
+- These changes do not establish final UI acceptance. Real Android device checks, authenticated end-to-end flows, external Maps configuration/features, Rule 198 integration, and the complete APK CI matrix remain separate acceptance gates.
+
+
+## Customer readability acceptance rule (2026-12-18)
+
+All app screens must maintain clear foreground/background contrast, readable labels/placeholders/typed text, complete visible button labels, and no unintended clipping or horizontal overflow at narrow Android widths. Light cards within dark-themed surfaces must explicitly set their own dark text and light form-control palette rather than inherit global dark-theme colors. Customer Support contrast regression is covered by browser smoke assertions; extend equivalent visual/contrast checks to every role and screen before final UI acceptance.
+
+
+## 14.2 Installed-app shell and file-style navigation acceptance (2026-12-18)
+
+- Customer, Partner and private Founder/Admin must behave as installed apps, not as long browser pages: the brand/header and primary navigation remain persistent, the active content surface scrolls independently, safe-area insets are respected, and page-level horizontal overflow is prevented.
+- Android/standalone mode now receives a dedicated app-shell viewport class: fixed bottom navigation, fixed app viewport, independently scrollable content panel/workspace, persistent admin module tools, and reduced-motion support.
+- Customer Centre must expose Profile, Addresses, Payments, Updates, Support, Feedback, Rules, About and Account as separate file-like screens; Customer primary navigation remains Home, Bookings, Support and Profile.
+- Partner primary navigation must open distinct Home, Jobs, Bookings, Earnings, Profile and Support screens. Navigation must not merely scroll a single long document to an anchor.
+- Founder/Admin remains a private enterprise workspace with folder/module navigation, persistent module search and Back/Home controls.
+- This app-shell CSS change is implemented in canonical Customer/Partner/Founder sources and synced Android web entry points. Screen-by-screen routing for all Partner and Customer modules remains a separate implementation and acceptance item; do not mark complete until browser smoke and Android device testing confirm it.
+- No browser address bar/chrome is part of the native Capacitor APK. The WebView content itself must still use native app navigation patterns and must not expose a website-like long-scroll experience.
+
+
+## 14.3 Video-referenced Android interaction and lifecycle acceptance (2026-12-18)
+
+The Owner supplied a 62-second portrait mobile-app screen recording as the interaction reference. Apply its app-like navigation patterns to TaskBuddy's own approved modules; do not copy third-party branding, names, artwork, pricing, or unrelated ride/parcel/travel business flows.
+
+- Customer home is a service-discovery screen with prominent search, location context, service-category cards, discovery sections and a clear booking path.
+- Customer primary navigation opens distinct Home, Bookings, Support and Profile destinations. These are real screen states, not anchor-scroll shortcuts. Customer Centre retains its separate Profile, Addresses, Payments, Updates, Support, Feedback, Rules, About and Account sections.
+- Partner primary navigation opens distinct Home, Jobs, Bookings, Earnings, Profile and Support destinations. Founder/Admin retains secure module navigation, search, Back and Overview/Home.
+- Native Android system Back must unwind the in-app screen stack; the app's own Back controls must behave consistently. At the root screen, exit behaviour must be explicit and must not discard active form state without warning.
+- Android Home/minimize is an OS action and must not be intercepted. On ordinary background/resume, retain the current screen, scroll position and in-memory form state; resume the relevant live-data refresh without navigating backwards or resetting the screen.
+- Recent Apps return must resume the same screen when Android retains the process. If Android kills the process, restore the last safe route/scroll state only; never persist passwords, OTPs, payment secrets or uploaded file contents for convenience.
+- Use smooth, restrained screen transitions, thumb-friendly bottom navigation, safe-area and keyboard handling, responsive widths, readable contrast, reduced-motion support and no horizontal overflow.
+- The shared lifecycle bridge is implemented in a canonical shared module and copied into each generated Android web root. Native Back/foreground-resume behaviour still requires emulator and physical-device verification before release acceptance.
+
+
+## 14.4 Android build pipeline reliability and native acceptance (2026-12-18)
+
+- Android APK compilation, artifact naming and artifact upload must be independent of optional emulator availability. A hosted runner without KVM must not prevent a successfully compiled APK from being delivered as a clearly labelled debug/test artifact.
+- Default Android CI runs repository Doctor, role-specific browser smoke, Capacitor asset/plugin sync and Gradle APK compilation for Customer, Partner and Founder/Admin, then uploads each APK artifact.
+- Native emulator install/launch/UI snapshot validation is opt-in through repository variable `TASKBUDDY_ANDROID_EMULATOR_CI=true` and may be enabled only on a runner where `/dev/kvm` exists and the runner user has permission to access it.
+- A skipped emulator stage is NOT a successful native runtime test. Production/Play Store release remains blocked until native install/launch, crash, navigation, permissions, keyboard/safe-area and physical-device acceptance are evidenced on a KVM-capable emulator or real Android devices.
+- Verified failure cause on 2026-12-18: GitHub-hosted runner did not grant KVM access; x86_64 emulator exited with “x86_64 emulation currently requires hardware acceleration”, so ADB could not find emulator-5554. APK Gradle compilation and browser smoke had passed.

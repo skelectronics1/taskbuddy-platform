@@ -2,15 +2,16 @@
 
 ## Target layout
 
-Create three separate Cloudflare Pages projects from the GitHub repository `skelectronics1/taskbuddy-platform`, branch `main`.
+TaskBuddy's approved product direction is Android-app-first: **do not publish public Customer or Partner websites**. Customer and Partner HTML/JavaScript bundles are private app resources packaged inside their respective Capacitor APKs; they are not separate public Pages sites.
+
+Only the Founder/Admin website is in scope for Cloudflare Pages, and it must remain private behind Cloudflare Access.
 
 | Project name | Build command | Build output directory | Visibility |
 |---|---|---|---|
-| `taskbuddy-customer` | leave blank (static HTML) | `apps/customer/www` | Public |
-| `taskbuddy-partner` | leave blank (static HTML) | `apps/partner/www` | Public |
-| `taskbuddy-founder-private` | leave blank (static HTML) | `apps/founder/www` | Private |
+| `taskbuddy-founder-private` | leave blank (static HTML) | `apps/founder/www` | Private — Cloudflare Access default-deny |
 
-Keep the repository root as the project root unless Cloudflare Pages requires a different monorepo setting. The output directories contain the respective `index.html` and local JavaScript assets. No npm build is currently defined for these static roots.
+Keep the repository root as the project root so the Pages Functions directory is discovered. The Admin output directory contains the private Admin `index.html` and local JavaScript assets. No npm build is currently defined for this static root.
+
 
 ## Founder-controlled Customer / Partner website availability
 
@@ -41,13 +42,13 @@ Cloudflare Access is an additional perimeter control, not a replacement for Supa
 
 ## Supabase browser-origin allowlists — pending exact Pages hostnames
 
-The current `bootstrap-founder-admin`, `taskbuddy-provision-app-role`, `saarthi-chat`, and `taskbuddy-phone-otp` Edge Function sources contain the legacy `taskbuddy-platform.pages.dev` origin allowlist. Before switching browser traffic to the three new Pages projects, update the appropriate function CORS allowlists with the exact Customer, Partner, and Admin production origins. Permit only Customer/Partner preview origins if required; do not broadly allow arbitrary `*.pages.dev` origins and do not allow public Admin preview hosts. Deploy the updated functions and verify OPTIONS preflight plus authenticated calls from each final origin. The exact Pages hostnames are intentionally not guessed before the projects are created.
+The current `bootstrap-founder-admin`, `taskbuddy-provision-app-role`, `saarthi-chat`, and `taskbuddy-phone-otp` Edge Function sources contain the legacy `taskbuddy-platform.pages.dev` origin allowlist. Before deploying the private Admin Pages site, update only the required function CORS allowlists with the exact Admin production origin. Android Customer/Partner apps use their native app origins and must not depend on public Customer/Partner Pages hostnames. Never broadly allow arbitrary `*.pages.dev` origins or public Admin previews.
 
 ## Deployment verification checklist
 
-- Each Pages project is connected to the intended GitHub repository and `main` branch.
+- Only the private Founder/Admin Pages project is connected to the intended GitHub repository and approved branch.
 - The output directory matches the table above.
-- Customer and Partner pages load their local JavaScript assets and connect only to the TaskBuddy Supabase project.
+- Customer and Partner APKs load their local packaged assets and connect only to the TaskBuddy Supabase project; no public Customer/Partner website is exposed.
 - Admin Access blocks anonymous visitors before the Admin application is served.
 - Supabase role checks and RLS block cross-role data access.
 - Login, logout, session refresh, redirect handling, and error states are tested on the real deployed hostnames.
@@ -58,5 +59,5 @@ The current `bootstrap-founder-admin`, `taskbuddy-provision-app-role`, `saarthi-
 
 - The existing `taskbuddy-platform` Cloudflare Worker showed a failed build and no enabled public URL in the Cloudflare dashboard. It is not the same thing as the three Pages projects described here.
 - The repository has no root Wrangler deployment configuration or web deployment script.
-- No Cloudflare Pages deployment for all output directories has yet been verified; verify the Customer and Partner projects and set their `TASKBUDDY_SITE_KEY` environment variables before relying on the website switches.
+- No private Admin Pages deployment or Cloudflare Access policy has yet been verified. Do not create public Customer/Partner Pages projects.
 - Cloudflare account settings, Pages project creation, Access policies, and production hostnames must be configured in the Cloudflare dashboard; they cannot be asserted from a GitHub commit alone.

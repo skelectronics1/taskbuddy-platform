@@ -102,3 +102,38 @@ These entries were recovered from prior conversation summaries, not from a compl
 - Rules 171 and 172 are recorded as previously reported Final in a prior conversation summary, but their verbatim original wording and approval evidence are not archived in this repository. Treat the recovered summary as a bounded record, not permission to invent missing details.
 - Rule 174 remains Pending because only its title was recovered.
 - This recovery update does not change any existing Pending or Future status and does not activate services, offers, payment providers, OTP, Partner onboarding or production features.
+
+
+## Confirmed UI/UX and location implementation direction (2026-12-18)
+
+The Owner confirmed a premium Android experience inspired by the interaction quality and section/booking patterns of Rapido, Zomato and Swiggy, but with TaskBuddy's own branding, modules, wording and service model. This is a product-design direction, not permission to copy third-party assets or business models.
+
+- Customer, Partner and Founder/Admin must have genuinely distinct role-specific design systems, information architecture, screen layout, navigation and language.
+- Use modern visual hierarchy, polished cards/sections, smooth transitions, tasteful 3D/depth effects, purposeful animation, responsive layouts and fully functional controls. Maintain readability, accessibility, performance and reduced-motion support.
+- Customer home must visibly offer current location, manual area/address selection and clear location status before booking. GPS coordinates do not replace a complete, Customer-confirmed service address.
+- Customer and Partner apps check location-permission status when opened without automatically triggering the Android permission prompt. Request permission only when the user initiates a location action. Manual address entry remains available.
+- GPS permission alone does not authorize background tracking or sharing. Rule 198's mutual active-booking tracking remains separately consent-based and booking-scoped.
+- Implementation status on branch feat/premium-ui-location-experience-20261218: Customer location-first home and visible GPS/manual location controls added; Partner permission-status/GPS check added without transmitting coordinates; role-specific premium styling and animation layers added. Physical-device and full feature acceptance remain pending.
+- This note does not create or renumber a product Rule and does not change any existing Final/Pending/Future status.
+
+- Customer booking interaction refinement on the UI branch: show a truthful request summary and require a separate explicit Customer confirmation before creating the booking. Existing server-side service-area, eligibility, daily-limit and role validation remains authoritative.
+
+- Acceptance clarification: Customer bottom-navigation tabs must open their real destinations. Selecting a new GPS point clears a previously entered address so the booking cannot silently pair stale address text with new coordinates.
+
+- Canonical-source acceptance: generated apps/*/www/index.html entry points must match their authoritative apps/*/index.html source exactly. Do not maintain separate role-app feature implementations in generated copies.
+
+
+- Installed-app viewport refinement (2026-12-18): native/standalone Customer, Partner and Founder/Admin surfaces must use a full-height safe-area-aware app shell, persistent brand/header and fixed bottom navigation, with the active content region scrolling independently. The Customer Centre's Profile, Addresses, Payments, Updates, Support, Feedback, Rules, About and Account remain separate file-like sections. Partner bottom navigation is being converted from anchor scrolling to distinct Home, Jobs, Bookings, Earnings, Profile and Support screens. This is an implementation requirement, not a new business Rule.
+- Implementation update: native app-shell CSS and safe-area handling are present in all three canonical role entry points and generated Android web assets. Partner navigation now switches separate content panels and updates browser/native history state. Customer Support contrast has a final explicit light-background/dark-text cascade guard. Latest automated verification is pending; do not mark final acceptance until all CI and physical-device checks pass.
+- Deployment remains blocked pending successful APK/browser CI, real-device tests, Google Cloud Maps project/billing/restricted keys and API enablement, Rule 198 booking-scoped mutual live-location implementation, and Cloudflare Pages/Admin Access/CORS configuration. No production deployment or APK distribution has been performed by this branch update.
+
+- CI root-cause correction (2026-12-18): the Customer Support contrast assertion was parsing computed RGB colors with an over-escaped digit regex, producing an empty RGB vector and a false contrast ratio of 1. The UI computed foreground/background values were dark-on-white; the smoke-test parser is corrected to match numeric RGB components. Re-run the full browser/APK workflow before acceptance.
+
+
+- Google Maps native address selection implementation update (2026-12-18): Customer Android uses the official Capacitor 9 Google Maps plugin with a tap/drag pin picker. The Customer must still enter and confirm the complete service address; selecting a new pin clears stale address text. The restricted Android key is injected from GitHub Actions secret `TASKBUDDY_MAPS_ANDROID_CUSTOMER` into generated Android assets only and is never committed. Missing secret keeps map controls disabled while GPS/manual address entry remains available. This one-time location selection does not enable Rule 198 live tracking, background location or Customer–Partner sharing. Release acceptance requires CI and physical-device verification.
+
+
+- Video-reference clarification (2026-12-18): the Owner supplied a portrait mobile-app screen recording. Its interaction pattern is the design reference for TaskBuddy's Customer service-discovery home, distinct bottom-tab destinations, profile/account sections, nested screens and Back flow. Only TaskBuddy-approved services/modules and TaskBuddy branding may be used; do not reproduce third-party ride/parcel/travel services, names, logos or artwork.
+- Navigation/lifecycle implementation update: Customer tabs now switch separate Home, Bookings, Support and Profile screens and push history state; Partner tabs retain distinct content screens and gain a Back handler; Founder/Admin exposes its module stack to the shared lifecycle bridge. Customer Centre sub-sections unwind to Profile before leaving the Profile screen.
+- Shared Android lifecycle bridge records the current safe route and scroll position on background/pagehide, restores them on resume, emits a resume event for live refresh, listens for native Back when the Capacitor App bridge is available, and leaves Android Home/minimize to the operating system. It deliberately does not persist credentials, OTPs or file contents.
+- Status: source and generated Android asset changes are committed to the open Draft PR. Browser smoke/Doctor/CI and Android emulator/physical-device checks are pending; do not describe the video implementation as fully accepted or distribute APKs until they pass.
