@@ -27,7 +27,7 @@ const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
   const pageErrors = [];
-  page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
   // Keep the smoke test offline from production services: no auth, OTP, payment or database calls.
   await page.route("**/*", route => {
     const url = new URL(route.request().url());
