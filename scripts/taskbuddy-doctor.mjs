@@ -125,6 +125,9 @@ for (const app of ["customer","partner","founder"]) {
   const sharedPermissionWeb = "apps/" + app + "/www/packages/platform-permissions/startup-permissions.js";
   if (exists(sharedPermissionSource) && exists(sharedPermissionWeb) && read(sharedPermissionSource) === read(sharedPermissionWeb)) ok(app + " shared startup permission module is copied into web/Android assets");
   else fail(app + " shared startup permission module is missing or out of sync in web/Android assets");
+  const roleHtml = read("apps/" + app + "/index.html");
+  if (roleHtml.includes("packages/app-lifecycle/app-lifecycle.js")) ok(app + " app shell loads the shared lifecycle bridge");
+  else fail(app + " app shell does not load the shared lifecycle bridge");
   const sharedLifecycleSource = "packages/app-lifecycle/app-lifecycle.js";
   const sharedLifecycleWeb = "apps/" + app + "/www/packages/app-lifecycle/app-lifecycle.js";
   if (exists(sharedLifecycleSource) && exists(sharedLifecycleWeb) && read(sharedLifecycleSource) === read(sharedLifecycleWeb)) ok(app + " shared lifecycle module is copied into web/Android assets");
