@@ -217,9 +217,9 @@ jobs:
           if marker not in text:
               raise SystemExit("Android application manifest section not found")
           if permission not in text:
-              text = text.replace(marker, f"    {permission}\\n{marker}", 1)
+              text = text.replace(marker, f"    {permission}\n{marker}", 1)
           if notification_permission not in text:
-              text = text.replace(marker, f"    {notification_permission}\\n{marker}", 1)
+              text = text.replace(marker, f"    {notification_permission}\n{marker}", 1)
           manifest.write_text(text)
           PY
 
