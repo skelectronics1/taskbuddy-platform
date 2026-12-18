@@ -170,6 +170,31 @@ button:active{transform:scale(.97)}
 @media(prefers-reduced-motion:reduce){#partner-workspace *{scroll-behavior:auto}}
 </style>
 
+<style id="tb-native-app-shell">
+/* Installed-app viewport: keep the brand/header and primary navigation fixed; scroll only the active content surface. */
+html.tb-app-shell,html.tb-app-shell body{height:100%;min-height:100%;overscroll-behavior:none}
+html.tb-app-shell body{height:100dvh;min-height:100dvh;max-height:100dvh;overflow:hidden;display:flex;align-items:stretch;justify-content:center;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);margin:0}
+html.tb-app-shell .shell{width:min(100%,1240px);height:100%;min-height:0;max-height:100%;margin:0 auto;display:flex;flex-direction:column;overflow:hidden}
+html.tb-app-shell .brand{flex:0 0 auto;margin-top:4px;margin-bottom:10px;padding:0 10px}
+html.tb-app-shell .panel{flex:1 1 auto;min-height:0;max-height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+html.tb-app-shell .panel::-webkit-scrollbar{display:none}
+html.tb-app-shell .workspace{flex:1 1 auto;min-height:0;max-height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+html.tb-app-shell .tb-bottom-nav{position:fixed;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:100}
+html.tb-app-shell .admin-nav-tools{position:sticky;top:0;z-index:30}
+html.tb-app-shell .admin-mobile-actions{position:sticky;bottom:0;z-index:25}
+html.tb-app-shell .foot{display:none}
+html.tb-app-shell input,html.tb-app-shell textarea,html.tb-app-shell select{scroll-margin-bottom:120px}
+html.tb-app-shell :focus-visible{scroll-margin-top:16px}
+@media(prefers-reduced-motion:reduce){html.tb-app-shell *{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+<script>
+(function(){
+ const standalone=window.matchMedia?.("(display-mode: standalone)")?.matches===true;
+ const native=window.Capacitor?.isNativePlatform?.()===true;
+ if(native||standalone)document.documentElement.classList.add("tb-app-shell");
+})();
+</script>
+
 </head>
 <body><div id="taskbuddy-splash" aria-label="TaskBuddy loading" role="status"><div class="tb-splash-logo"><img src="./taskbuddy-icon.svg" alt=""></div><div class="tb-splash-name">TaskBuddy Partner</div><div class="tb-splash-tag">Everyday help. Trusted local partners.</div></div>
 <main class="shell">
