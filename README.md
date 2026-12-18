@@ -51,3 +51,16 @@ Temporary `pages.dev` hostnames can be used for early testing. An owned domain a
 - Cloudflare Worker deployment was observed in a failed state with no enabled public URL. Three Pages projects have not yet been confirmed as created or deployed.
 - Google OAuth production branding/domain verification remains pending until an owned domain is available and verified.
 - Do not claim a release or deployment until build, authentication, role-isolation, RLS, workflow, and rollback checks pass.
+
+## Security remediation test gate
+
+The isolated development branch `security-remediation/2026-12-18` is used for security and regression preparation. Do not apply remediation migrations to the production Supabase project as part of this work.
+
+- Read-only database catalog audit: `supabase/tests/security_readiness_audit.sql`
+- Run this audit against an isolated test database first. It reports client-role `TRUNCATE`/`TRIGGER` grants, RLS gaps, permissive-policy overlaps, foreign-key index candidates, and SECURITY DEFINER function inventory.
+- Audit output is diagnostic: each finding requires table/function-specific review. Do not automatically revoke grants, add indexes, or change RLS based only on aggregate findings.
+- Test payment flows with provider sandbox/test credentials only; never replay production webhooks or initiate real payments/refunds/payouts.
+- Do not inspect or export KYC documents, personal records, authentication secrets, or payment payloads during security readiness checks.
+- Production deployment, production migrations, live payment activation, and Auth configuration changes remain separately approval-gated.
+- Update the existing Master Control Blueprint registers and version history with every approved rule, finding, root cause, fix, and regression result before release.
+
