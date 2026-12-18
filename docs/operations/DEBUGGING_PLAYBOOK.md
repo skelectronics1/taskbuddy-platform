@@ -148,3 +148,25 @@ Client telemetry is session-authenticated. Errors before login/signup completion
 **Fix:** Added scoped dark foreground colors for support headings/labels/history, white input surfaces with dark text, readable placeholder colors, visible focus rings and narrow-screen control sizing. Added an automated browser regression check for computed foreground/background contrast (WCAG AA 4.5:1) on support labels, heading and input text.
 
 **Acceptance:** Re-test the Customer Support view on Android at narrow widths; verify the entire label, placeholder, typed text, request history, submit button and bottom navigation remain readable and are not clipped. This screenshot-specific fix does not certify every screen; apply the same contrast and clipping audit across Customer, Partner and Founder/Admin.
+
+
+## Video-referenced mobile navigation and lifecycle checks — 2026-12-18
+
+**Expected interaction:** the supplied portrait recording demonstrates a service-discovery home, persistent bottom navigation, profile/account sections, nested detail screens and predictable Back behaviour. TaskBuddy must use its own approved service categories, content, identity and role-specific workflows.
+
+**Automated checks:**
+- Customer: Home, Bookings, Support and Profile each switch to their own screen; active tab state updates; browser/native history returns to the previous screen; Customer Centre nested Back returns to Profile.
+- Partner: Home, Jobs, Bookings, Earnings, Profile and Support each show their own content panel; Back returns to the prior screen.
+- Founder/Admin: authorized module navigation retains its stack; Back returns to the previous module and Home returns to Overview.
+- Shared lifecycle bridge loads for each role, route/scroll snapshots are safe, and no password/OTP/file values are written to storage.
+- Run TaskBuddy Doctor, browser smoke at 320/360/390/430 CSS-pixel widths, and the complete Customer/Partner/Founder Android CI matrix.
+
+**Manual Android test matrix:**
+1. Open a nested screen, press Android Back once, and confirm the previous in-app screen appears without a reload.
+2. Open a form, enter non-secret draft details, press Android Home, wait, then return from Recent Apps; confirm the same screen, scroll position and in-memory form values remain.
+3. Repeat with network disconnected/reconnected; background refresh must not navigate backwards, erase the draft or duplicate a request.
+4. Open/close the keyboard on a narrow device; focused fields and submit controls remain visible above bottom navigation and system insets.
+5. Repeat with reduced-motion enabled and verify no critical information depends on animation.
+6. Force-stop/relaunch only as a separate process-death case: safe route/scroll may restore, but credentials, OTPs and uploaded files must not be restored from convenience storage.
+
+**Status:** source-level implementation is in the open Draft PR. Latest CI and native emulator/physical-device results are not yet verified; do not claim release acceptance.
