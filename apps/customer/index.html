@@ -324,6 +324,12 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
 #customerSupportForm input::placeholder,#customerSupportForm textarea::placeholder{color:#61778b!important;opacity:1}
 </style>
 
+<style>
+#customerHomeScreen[hidden],#customerSecondaryScreens[hidden],#customerWorkspace[hidden]{display:none!important}
+.tb-customer-route{animation:tbCustomerScreenIn .22s ease-out both}
+@keyframes tbCustomerScreenIn{from{opacity:.75;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.tb-customer-route{animation:none}}
+</style>
 </head>
 <body><div id="taskbuddy-splash" aria-label="TaskBuddy loading" role="status"><div class="tb-splash-logo"><img src="./taskbuddy-icon.svg" alt=""></div><div class="tb-splash-name">TaskBuddy</div><div class="tb-splash-tag">Everyday help. Trusted local partners.</div></div>
   <main class="shell">
@@ -1240,7 +1246,7 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
     window.taskbuddyRestoreScreen=tab=>activateCustomerScreen(tab,{scroll:false});
     window.taskbuddyHandleBack=()=>{
       if(activeCustomerScreen==="profile"&&window.taskbuddyCustomerCentreBack?.())return true;
-      if(activeCustomerScreen!=="home"){history.back();return true;}
+      if(activeCustomerScreen!=="home"){if(history.state?.taskbuddyCustomerScreen===activeCustomerScreen)history.back();else activateCustomerScreen("home",{scroll:false});return true;}
       const draft=$("bookingDraft");
       if(draft&&!draft.classList.contains("hidden")){draft.classList.add("hidden");return true;}
       return false;
