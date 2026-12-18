@@ -170,3 +170,16 @@ Client telemetry is session-authenticated. Errors before login/signup completion
 6. Force-stop/relaunch only as a separate process-death case: safe route/scroll may restore, but credentials, OTPs and uploaded files must not be restored from convenience storage.
 
 **Status:** source-level implementation is in the open Draft PR. Latest CI and native emulator/physical-device results are not yet verified; do not claim release acceptance.
+
+
+## Android CI emulator/KVM failure — 2026-12-18
+
+**Observed:** Customer, Partner and Founder/Admin Gradle APK compilation completed successfully, and the mobile browser smoke passed. All three matrix jobs then failed at emulator boot with `adb: device 'emulator-5554' not found` and `Timeout waiting for emulator to boot`.
+
+**Verified root cause:** GitHub-hosted runner logs report `/dev/kvm` is unavailable to the runner user, followed by `x86_64 emulation currently requires hardware acceleration!`. The workflow had explicitly set `disable-linux-hw-accel: false`, forcing an x86_64 emulator that cannot start without KVM. This is runner capability/configuration, not an app or Gradle compile defect.
+
+**Permanent CI isolation:** APK compilation and APK artifact upload must not depend on a GitHub-hosted emulator. The emulator install/launch/snapshot steps are now opt-in via repository variable `TASKBUDDY_ANDROID_EMULATOR_CI=true`; enable it only on a runner whose `/dev/kvm` availability and permissions have been verified. Default CI still runs Doctor, browser smoke, Capacitor sync and Gradle build, then uploads the debug APKs.
+
+**Release boundary:** A skipped emulator check is not a passed native runtime test. Before production/Play Store release, run the install/launch/crash/UI acceptance suite on a KVM-enabled emulator runner or real Android devices and record the evidence. Do not convert the optional emulator check into an unconditional success or claim native acceptance from a successful APK compilation.
+
+**Regression checks:** Verify all three role APK artifacts upload even when emulator validation is disabled; verify setting the opt-in variable on a KVM-capable runner executes install/launch/snapshot; verify a real emulator failure remains visible as a failed native validation.
