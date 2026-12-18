@@ -140,6 +140,36 @@ button:active{transform:scale(.97)}
 @media(prefers-reduced-motion:reduce){#home>*{animation:none!important}.home-card,.tb-partner-location-card,button{transition:none!important}}
 
 </style>
+
+<style id="tb-partner-screen-polish">
+/* Completion pass: field workflow, onboarding, earnings and support surfaces. */
+#profileForm,#personalKycForm,#basicSkillsForm,#skillDocumentForm,#rcVerifyForm,
+#partner-profile-edit-form,#partner-support-form,#partner-feedback-form{display:grid;gap:10px}
+#homeNotice,#registrationStatus,#partnerLocationCard,#personalKycCard,#essentialSkillsSection,
+#vehicleRcCard,#partner-offers-list,#partner-job-history-card,#partner-profile-card,
+#partner-earnings-card,#partner-preferences-card,#partner-rules-card,#partner-support-card{
+ scroll-margin-top:18px;
+}
+#partner-offers-list [data-offer],#partner-job-history-card [data-assigned-booking],
+#partner-job-history-card [data-booking-card],#partner-earnings>*,
+#partner-support-history>*{
+ border:1px solid #365875;border-radius:15px;background:linear-gradient(145deg,#173d5b,#0b2944);
+ box-shadow:0 10px 24px #0003;padding:13px;margin:10px 0;
+}
+#partner-workspace input,#partner-workspace select,#partner-workspace textarea,
+#profileForm input,#profileForm select,#personalKycForm input,#basicSkillsForm input,
+#skillDocumentForm input,#rcVerifyForm input{
+ width:100%;min-width:0;border-radius:12px!important;border:1px solid #41627e!important;
+ background:#081e33!important;color:#f2f7fb!important;padding:12px!important;
+}
+#partner-bottom-nav{padding-bottom:max(7px,env(safe-area-inset-bottom))}
+#partner-bottom-nav button{font-size:11px;letter-spacing:-.1px}
+#partner-workspace{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+#status{position:sticky;bottom:calc(78px + env(safe-area-inset-bottom));z-index:70;border-radius:12px}
+@media(max-width:380px){#partner-bottom-nav{width:calc(100% - 12px);gap:2px;padding:6px}#partner-bottom-nav button{font-size:10px;padding-inline:1px}}
+@media(prefers-reduced-motion:reduce){#partner-workspace *{scroll-behavior:auto}}
+</style>
+
 </head>
 <body><div id="taskbuddy-splash" aria-label="TaskBuddy loading" role="status"><div class="tb-splash-logo"><img src="./taskbuddy-icon.svg" alt=""></div><div class="tb-splash-name">TaskBuddy Partner</div><div class="tb-splash-tag">Everyday help. Trusted local partners.</div></div>
 <main class="shell">
