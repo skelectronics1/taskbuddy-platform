@@ -1,5 +1,6 @@
 -- Client API roles must never truncate application tables or create/drop triggers.
--- Preserve postgres/service_role permissions; revoke only PUBLIC, anon and authenticated.
+-- Preserve PUBLIC, postgres and service_role privileges; revoke only anon and authenticated.
+-- Default-privilege changes are scoped to postgres, the migration owner; Supabase-managed role defaults are not changed.
 revoke truncate, trigger on all tables in schema public from anon, authenticated;
 
 -- Prevent the same privileges from being reintroduced on future public tables
