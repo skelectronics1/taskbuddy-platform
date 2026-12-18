@@ -219,6 +219,29 @@ button:active{transform:scale(.975)}
 .tb-review-actions .tb-confirm-booking{background:linear-gradient(135deg,#176fba,#0d4a7b);color:#fff;border:0;box-shadow:0 9px 20px #176fba33}
 
 </style>
+
+<style id="tb-customer-screen-polish">
+/* Completion pass: consistent auth, booking, history, support and profile surfaces. */
+#phoneForm,#otpForm,#profileForm,#loginStep,#resetPasswordForm{display:grid;gap:11px}
+#phoneForm input,#otpForm input,#profileForm input,#profileForm select,#loginStep input,#resetPasswordForm input,
+#bookingRequestForm input,#bookingRequestForm select,#bookingRequestForm textarea,
+#customerSupportForm input,#customerSupportForm textarea,#customerSupportForm select{
+ width:100%;min-width:0;border-radius:13px!important;border:1px solid #d7e3ee!important;
+ background:linear-gradient(180deg,#fff,#f8fbfe)!important;color:#17344d!important;
+ padding:12px 13px!important;box-shadow:inset 0 1px 2px #102b4608;
+}
+#bookingDraft,#bookingReview,#myBookingsPanel,#customerSupportPanel,#customerWorkspace{
+ scroll-margin-top:18px;border-radius:20px;
+}
+#myBookingsPanel,#customerSupportPanel{background:linear-gradient(145deg,#fff,#f6f9fc);border:1px solid #dce6ef;box-shadow:0 12px 28px #17375210;padding:16px}
+#myBookingsList>*,#mySupportTickets>*{border:1px solid #e1e9f0;border-radius:14px;padding:12px;margin:9px 0;background:#fff}
+#customerWorkspace:empty{display:none}
+#customer-bottom-nav{padding-bottom:max(7px,env(safe-area-inset-bottom))}
+#status{position:sticky;bottom:calc(78px + env(safe-area-inset-bottom));z-index:70;border-radius:12px}
+@media(max-width:380px){#myBookingsPanel,#customerSupportPanel{padding:12px}.tb-bottom-nav{width:calc(100% - 16px)}}
+@media(prefers-reduced-motion:reduce){#myBookingsPanel,#customerSupportPanel{scroll-behavior:auto}}
+</style>
+
 </head>
 <body><div id="taskbuddy-splash" aria-label="TaskBuddy loading" role="status"><div class="tb-splash-logo"><img src="./taskbuddy-icon.svg" alt=""></div><div class="tb-splash-name">TaskBuddy</div><div class="tb-splash-tag">Everyday help. Trusted local partners.</div></div>
   <main class="shell">
