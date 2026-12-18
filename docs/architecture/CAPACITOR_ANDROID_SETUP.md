@@ -35,3 +35,13 @@ Official references: https://capacitorjs.com/docs/getting-started, https://capac
 - Customer and Partner primary navigation must switch distinct content screens, not only call scrollIntoView() on a long page. Founder/Admin modules use their existing folder/module navigation with persistent search and Back/Home actions.
 - Verify login and dashboard states, keyboard open/close, Android system Back, rotation/resizing, 320–430 CSS-pixel widths, screen reader labels, reduced motion, and no clipped text/buttons on physical devices.
 - Do not ship the app-shell CSS alone as proof of native UX completion; navigation state, deep links, Android Back behavior and physical-device checks are release gates.
+
+
+## Native Google Maps plugin and key handling (Customer Android)
+
+- Customer Android includes `@capacitor/google-maps` 9.0.1, aligned with Capacitor 9.
+- The Android Maps SDK key is read from GitHub Actions secret `TASKBUDDY_MAPS_ANDROID_CUSTOMER` during the generated Android build. CI injects it into the generated `AndroidManifest.xml` and generated `apps/customer/www/index.html`; it must never be committed in canonical source or a checked-in native project.
+- Restrict this key in Google Cloud to `com.taskbuddy.customer`, the approved CI debug signing SHA-1 for debug builds, the release/Play App Signing SHA-1 for release builds, and only the Maps SDK for Android API.
+- The key is a public-in-app Android credential, not a server key. Never reuse it for browser JavaScript, Geocoding, Routes or backend calls.
+- The native map picker is available only when the Android build has the key. Browser builds and APK builds without the key retain GPS/manual address entry.
+- Keep canonical `apps/customer/index.html` and generated `apps/customer/www/index.html` byte-identical before CI-only key injection; CI injects only into the generated build artifact after the canonical mirror step.
