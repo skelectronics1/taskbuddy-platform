@@ -297,6 +297,15 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
 })();
 </script>
 
+<style id="tb-customer-support-final-contrast">
+/* Final cascade guard: keep Support form contrast stable after the shared dark input theme. */
+#customerSupportPanel{background-color:#fff!important;color:#18324a!important}
+#customerSupportPanel h3,#customerSupportPanel h4,#customerSupportPanel label{color:#173653!important;text-shadow:none!important}
+#customerSupportPanel p,#customerSupportPanel #mySupportTickets{color:#52697f!important}
+#customerSupportForm input,#customerSupportForm textarea,#customerSupportForm select{background-color:#fff!important;color:#173653!important;border-color:#b8c9d8!important}
+#customerSupportForm input::placeholder,#customerSupportForm textarea::placeholder{color:#61778b!important;opacity:1}
+</style>
+
 </head>
 <body><div id="taskbuddy-splash" aria-label="TaskBuddy loading" role="status"><div class="tb-splash-logo"><img src="./taskbuddy-icon.svg" alt=""></div><div class="tb-splash-name">TaskBuddy</div><div class="tb-splash-tag">Everyday help. Trusted local partners.</div></div>
   <main class="shell">
