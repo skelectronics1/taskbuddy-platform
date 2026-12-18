@@ -1138,12 +1138,12 @@ supabase.auth.getSession().then(({data})=>startPartnerLiveSync(data.session?.use
 </script>
 
 <script>(function(){const s=document.getElementById('taskbuddy-splash');if(!s)return;const hide=()=>setTimeout(()=>s.classList.add('tb-hidden'),650);if(document.readyState==='complete')hide();else window.addEventListener('load',hide,{once:true});setTimeout(hide,2800);})();
-const partnerBottomNav=$("partner-bottom-nav");
+const partnerBottomNav=document.getElementById("partner-bottom-nav");
 partnerBottomNav?.querySelectorAll("[data-partner-nav]").forEach(button=>button.addEventListener("click",()=>{
  const tab=button.dataset.partnerNav;
  partnerBottomNav.querySelectorAll("[data-partner-nav]").forEach(x=>x.classList.toggle("active",x===button));
  const targets={home:"partner-workspace",jobs:"partner-offers-list",bookings:"partner-job-history-card",earnings:"partner-earnings-card",profile:"partner-profile-card",support:"partner-support-card"};
- const target=$(targets[tab]);target?.scrollIntoView({behavior:"smooth",block:"start"});
+ const target=document.getElementById(targets[tab]);target?.scrollIntoView({behavior:"smooth",block:"start"});
 }));
 </script><footer class="taskbuddy-info-footer partner-info-footer" aria-label="TaskBuddy information" style="margin:18px 0 12px;padding:14px 12px;border-top:1px solid rgba(130,170,205,.25);font-size:13px;display:grid;gap:9px">
  <div style="display:flex;gap:10px 16px;flex-wrap:wrap">

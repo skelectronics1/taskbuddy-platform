@@ -83,11 +83,15 @@ Deno.serve(async (req: Request) => {
     if (app === "customer") {
       const first = String(body.first_name ?? "").trim();
       const last = String(body.last_name ?? "").trim();
+      const gender = String(body.gender ?? "");
       if (!first || !last || first.length > 80 || last.length > 80) {
         return json({ error: "Enter your first name and last name." }, 400, origin);
       }
-      profile = { first_name: first, last_name: last, date_of_birth: dob };
-      metadata = { first_name: first, last_name: last, date_of_birth: dob, taskbuddy_app: app };
+      if (!["male", "female", "other", "prefer_not_to_say"].includes(gender)) {
+        return json({ error: "Select a valid gender." }, 400, origin);
+      }
+      profile = { first_name: first, last_name: last, date_of_birth: dob, gender };
+      metadata = { first_name: first, last_name: last, date_of_birth: dob, gender, taskbuddy_app: app };
     } else {
       const name = String(body.display_name ?? "").trim();
       const city = String(body.city ?? "").trim();
