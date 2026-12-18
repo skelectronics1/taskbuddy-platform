@@ -1,0 +1,101 @@
+-- TaskBuddy security readiness audit (READ-ONLY).
+-- Run against an isolated test database first. This script performs catalog SELECTs only.
+-- It does not read application rows, KYC documents, secrets, or payment payloads.
+
+-- 1) Client roles must not hold table-level TRUNCATE or TRIGGER on public tables.
+SELECT
+  grantee,
+  table_schema,
+  table_name,
+  privilege_type
+FROM information_schema.role_table_grants
+WHERE table_schema = 'public'
+  AND grantee IN ('anon', 'authenticated')
+  AND privilege_type IN ('TRUNCATE', 'TRIGGER')
+ORDER BY grantee, table_name, privilege_type;
+
+-- 2) Public tables with RLS disabled.
+SELECT n.nspname AS schema_name, c.relname AS table_name
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public'
+  AND c.relkind = 'r'
+  AND NOT c.relrowsecurity
+ORDER BY c.relname;
+
+-- 3) RLS-enabled public tables without any applicable policy.
+SELECT n.nspname AS schema_name, c.relname AS table_name
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public'
+  AND c.relkind = 'r'
+  AND c.relrowsecurity
+  AND NOT EXISTS (
+    SELECT 1
+    FROM pg_policies p
+    WHERE p.schemaname = n.nspname
+      AND p.tablename = c.relname
+  )
+ORDER BY c.relname;
+
+-- 4) Multiple permissive policies per table/command/role tuple.
+SELECT schemaname, tablename, cmd, roles, count(*) AS permissive_policy_count
+FROM pg_policies
+WHERE schemaname = 'public'
+  AND permissive = 'PERMISSIVE'
+GROUP BY schemaname, tablename, cmd, roles
+HAVING count(*) > 1
+ORDER BY tablename, cmd, roles;
+
+-- 5) Foreign-key constraints whose referencing columns are not the leading
+-- columns of any valid, non-partial index. These can increase lock duration
+-- and referential-check cost; review before adding indexes.
+WITH fk AS (
+  SELECT
+    con.oid,
+    con.conrelid,
+    con.conname,
+    con.conkey
+  FROM pg_constraint con
+  JOIN pg_class rel ON rel.oid = con.conrelid
+  JOIN pg_namespace ns ON ns.oid = rel.relnamespace
+  WHERE con.contype = 'f'
+    AND ns.nspname = 'public'
+)
+SELECT
+  ns.nspname AS schema_name,
+  rel.relname AS table_name,
+  fk.conname AS foreign_key_name,
+  fk.conkey AS referencing_attnums
+FROM fk
+JOIN pg_class rel ON rel.oid = fk.conrelid
+JOIN pg_namespace ns ON ns.oid = rel.relnamespace
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM pg_index i
+  WHERE i.indrelid = fk.conrelid
+    AND i.indisvalid
+    AND i.indpred IS NULL
+    AND i.indkey::smallint[] [0:cardinality(fk.conkey)-1] = fk.conkey
+)
+ORDER BY rel.relname, fk.conname;
+
+-- 6) Security-definer functions in public schema; review owner, search_path,
+-- EXECUTE grants, and caller authorization individually before changing them.
+SELECT
+  p.oid::regprocedure AS function_signature,
+  pg_get_userbyid(p.proowner) AS owner,
+  p.prosecdef AS security_definer,
+  p.proconfig AS function_settings
+FROM pg_proc p
+JOIN pg_namespace n ON n.oid = p.pronamespace
+WHERE n.nspname = 'public'
+  AND p.prosecdef
+ORDER BY function_signature::text;
+
+-- Interpretation:
+-- * Any row in section 1 is a release blocker until privileges are justified/revoked.
+-- * Sections 2-4 require table-by-table RLS and policy review; zero policies may be
+--   intentional for server-only tables, but client roles must not access them.
+-- * Section 5 is an optimization candidate list, not an automatic index migration.
+-- * Section 6 is an inventory, not proof of a vulnerability.
