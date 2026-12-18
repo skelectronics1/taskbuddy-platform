@@ -207,6 +207,17 @@ button:active{transform:scale(.975)}
 @media(max-width:390px){.tb-market-hero{min-height:178px;padding:16px}.tb-hero-copy{max-width:76%}.tb-hero-copy h3{font-size:19px}.tb-hero-art{right:-16px;opacity:.82}.tb-section-mark{display:none}}
 @media(prefers-reduced-motion:reduce){.tb-hero-art i{animation:none}}
 
+
+.tb-booking-flow span.tb-step-done{background:linear-gradient(145deg,#1b9b73,#087450);color:#fff;box-shadow:0 5px 12px #08745033}
+.tb-booking-review-list{display:grid;gap:0;margin:12px 0;border:1px solid #dce7f0;border-radius:14px;overflow:hidden;background:#fbfdff}
+.tb-booking-review-list>div{display:grid;gap:4px;padding:10px 12px;border-bottom:1px solid #e5edf4}
+.tb-booking-review-list>div:last-child{border-bottom:0}
+.tb-booking-review-list small{font-size:10px;color:#6e8295;font-weight:800;text-transform:uppercase;letter-spacing:.6px}
+.tb-booking-review-list span{font-size:13px;line-height:1.45;color:#18344c;overflow-wrap:anywhere}
+.tb-review-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.tb-review-actions button{flex:1;min-width:140px;width:auto;margin:0;border-radius:12px;padding:11px 12px;font-weight:850}
+.tb-review-actions .tb-confirm-booking{background:linear-gradient(135deg,#176fba,#0d4a7b);color:#fff;border:0;box-shadow:0 9px 20px #176fba33}
+
 </style>
 </head>
 <body><div id="taskbuddy-splash" aria-label="TaskBuddy loading" role="status"><div class="tb-splash-logo"><img src="./taskbuddy-icon.svg" alt=""></div><div class="tb-splash-name">TaskBuddy</div><div class="tb-splash-tag">Everyday help. Trusted local partners.</div></div>
@@ -284,7 +295,7 @@ button:active{transform:scale(.975)}
         <div class="service-grid" id="serviceGrid" aria-live="polite" aria-label="Available TaskBuddy services"></div>
         <div class="dash-note" id="serviceSelection" aria-live="polite"><strong>Choose a service</strong>TaskBuddy checks service availability and Partner eligibility automatically. Select a service to begin.</div>
         <section id="bookingDraft" class="booking-draft hidden">
-          <div class="tb-booking-flow" aria-label="Booking steps"><div><span class="tb-step-active">01</span><small>Service</small></div><i></i><div><span>02</span><small>Details &amp; location</small></div><i></i><div><span>03</span><small>Review</small></div></div>
+          <div class="tb-booking-flow" aria-label="Booking steps"><div><span class="tb-step-active">01</span><small>Service</small></div><i></i><div><span>02</span><small>Details &amp; location</small></div><i></i><div><span>03</span><small>Confirm &amp; submit</small></div></div>
           <h3>Tell TaskBuddy about your task</h3>
           <p>Selected service: <strong id="bookingCategory">—</strong></p>
           <form id="bookingRequestForm">
@@ -712,6 +723,7 @@ button:active{transform:scale(.975)}
         $("bookingCategory").textContent = category.name || "Selected service";
         bookingDraft.classList.remove("hidden");
         bookingReview.classList.add("hidden");
+        setCustomerBookingStep(2);
         $("bookingTask").focus({ preventScroll: true });
       }
     });
@@ -764,6 +776,16 @@ button:active{transform:scale(.975)}
       });
     });
     $("bookingDate").min = new Date().toISOString().slice(0,10);
+    let customerBookingReviewConfirmed=false;
+    function setCustomerBookingStep(step){
+      const items=$("bookingDraft").querySelectorAll(".tb-booking-flow>div");
+      items.forEach((item,index)=>{
+        const number=item.querySelector("span");
+        number.classList.toggle("tb-step-active",index+1===step);
+        number.classList.toggle("tb-step-done",index+1<step);
+        number.textContent=index+1<step?"✓":String(index+1).padStart(2,"0");
+      });
+    }
     $("bookingRequestForm").addEventListener("submit", async event => {
       event.preventDefault();
       const task = $("bookingTask").value.trim();
@@ -772,6 +794,33 @@ button:active{transform:scale(.975)}
       const time = $("bookingTime").value;
       const needs = [$("bookingNeeds").value.trim(), $("bookingServiceSpecificDetails").value.trim() ? "Service-specific details: " + $("bookingServiceSpecificDetails").value.trim() : ""].filter(Boolean).join("\n");
       const button = event.submitter || $("bookingRequestForm").querySelector('button[type="submit"]');
+      if(!customerBookingReviewConfirmed){
+        if(!bookingGlobalEnabled)return status("TaskBuddy has temporarily paused all new bookings. Your existing bookings are not affected.");
+        const reviewError=validateCustomerBooking({selectedCategory:selectedBookingCategory,task,address,date,time});
+        if(reviewError)return status(reviewError);
+        const pinCheck=address.match(/(?:^|\\D)([1-9][0-9]{5})(?:\\D|$)/);
+        if(!pinCheck)return status("Enter a valid 6-digit PIN code in the complete service address before continuing.");
+        bookingReview.replaceChildren();
+        const title=document.createElement("strong");title.textContent="Review your booking request";
+        const list=document.createElement("div");list.className="tb-booking-review-list";
+        const rows=[
+          ["Service",selectedBookingCategory?.name||"—"],
+          ["Work details",task],
+          ["Service address",address],
+          ["Location point",selectedLocation?selectedLocation.lat.toFixed(6)+", "+selectedLocation.lng.toFixed(6):"Manual address only"],
+          ["Date & time",date+" · "+time],
+          ["Specialist skill",$("bookingRequiredSkill").value.trim()||"No specialist skill requested"],
+          ["Additional instructions",needs||"None"]
+        ];
+        for(const [label,value] of rows){const row=document.createElement("div");const key=document.createElement("small");key.textContent=label;const val=document.createElement("span");val.textContent=value;row.append(key,val);list.appendChild(row);}
+        const actions=document.createElement("div");actions.className="tb-review-actions";
+        const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="Edit details";edit.addEventListener("click",()=>{bookingReview.classList.add("hidden");setCustomerBookingStep(2);$("bookingTask").focus({preventScroll:true});});
+        const confirm=document.createElement("button");confirm.type="button";confirm.className="tb-confirm-booking";confirm.textContent="Confirm & submit request";confirm.addEventListener("click",()=>{customerBookingReviewConfirmed=true;$("bookingRequestForm").requestSubmit();});
+        actions.append(edit,confirm);bookingReview.append(title,list,actions);bookingReview.classList.remove("hidden");
+        setCustomerBookingStep(3);
+        return status("Review the service, address and timing. Your request is created only after you confirm.");
+      }
+      customerBookingReviewConfirmed=false;
       if (!bookingGlobalEnabled) return status("TaskBuddy has temporarily paused all new bookings. Your existing bookings are not affected.");
       const validationError = validateCustomerBooking({ selectedCategory: selectedBookingCategory, task, address, date, time });
       if (validationError) return status(validationError);
