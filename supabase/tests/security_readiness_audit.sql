@@ -4,14 +4,17 @@
 
 -- 1) Client roles must not hold table-level TRUNCATE or TRIGGER on public tables.
 SELECT
-  grantee,
-  table_schema,
-  table_name,
-  privilege_type
-FROM information_schema.role_table_grants
-WHERE table_schema = 'public'
-  AND grantee IN ('anon', 'authenticated')
-  AND privilege_type IN ('TRUNCATE', 'TRIGGER')
+  r.rolname AS grantee,
+  n.nspname AS table_schema,
+  c.relname AS table_name,
+  p.privilege_type
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+CROSS JOIN (VALUES ('anon'::name), ('authenticated'::name)) AS r(rolname)
+CROSS JOIN (VALUES ('TRUNCATE'), ('TRIGGER')) AS p(privilege_type)
+WHERE n.nspname = 'public'
+  AND c.relkind IN ('r', 'p')
+  AND has_table_privilege(r.rolname, c.oid, p.privilege_type)
 ORDER BY grantee, table_name, privilege_type;
 
 -- 2) Public tables with RLS disabled.
@@ -106,10 +109,13 @@ DO $$
 BEGIN
   IF EXISTS (
     SELECT 1
-    FROM information_schema.role_table_grants
-    WHERE table_schema = 'public'
-      AND grantee IN ('anon', 'authenticated')
-      AND privilege_type IN ('TRUNCATE', 'TRIGGER')
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    CROSS JOIN (VALUES ('anon'::name), ('authenticated'::name)) AS r(rolname)
+    CROSS JOIN (VALUES ('TRUNCATE'), ('TRIGGER')) AS p(privilege_type)
+    WHERE n.nspname = 'public'
+      AND c.relkind IN ('r', 'p')
+      AND has_table_privilege(r.rolname, c.oid, p.privilege_type)
   ) THEN
     RAISE EXCEPTION 'Client roles retain TRUNCATE or TRIGGER on public tables';
   END IF;
