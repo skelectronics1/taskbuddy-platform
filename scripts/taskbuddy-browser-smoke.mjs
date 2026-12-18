@@ -1,4 +1,5 @@
 import { chromium } from "playwright";
+import { readFile } from "node:fs/promises";
 
 const app = process.argv[2];
 const baseUrl = process.argv[3] || "http://127.0.0.1:4173";
@@ -6,7 +7,7 @@ const contracts = {
   customer: {
     title: "TaskBuddy",
     visible: ["#phone"],
-    present: ["#otp", "#loginEmail"]
+    present: ["#otp", "#loginEmail", "#gender"]
   },
   partner: {
     title: "TaskBuddy Partner",
@@ -45,6 +46,23 @@ try {
   }
   for (const selector of contract.visible) {
     await page.locator(selector).first().waitFor({ state: "visible", timeout: 10000 });
+  }
+  if (app === "customer") {
+    const gender = page.locator("#gender");
+    if (!(await gender.isRequired())) throw new Error("Customer signup gender must be required.");
+    const values = await gender.locator("option").evaluateAll(options => options.map(option => option.value).filter(Boolean));
+    const expected = ["male", "female", "other", "prefer_not_to_say"];
+    if (JSON.stringify(values) !== JSON.stringify(expected)) {
+      throw new Error("Customer signup gender options do not match the approved database enum.");
+    }
+    const profileSource = await readFile("apps/customer/modules/profile/customer-workspace.js", "utf8");
+    for (const token of ['name="gender"', 'date_of_birth,gender', 'date_of_birth:dob,gender']) {
+      if (!profileSource.includes(token)) throw new Error("Customer Profile gender load/edit/save contract missing: " + token);
+    }
+    const signupApi = await readFile("supabase/functions/taskbuddy-create-app-account/index.ts", "utf8");
+    if (!signupApi.includes('body.gender') || !signupApi.includes('date_of_birth: dob, gender')) {
+      throw new Error("Customer account-creation API does not validate and persist gender.");
+    }
   }
   const layout = await page.evaluate(() => ({
     viewportWidth: document.documentElement.clientWidth,
