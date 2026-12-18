@@ -1263,12 +1263,42 @@ supabase.auth.getSession().then(({data})=>startPartnerLiveSync(data.session?.use
 
 <script>(function(){const s=document.getElementById('taskbuddy-splash');if(!s)return;const hide=()=>setTimeout(()=>s.classList.add('tb-hidden'),650);if(document.readyState==='complete')hide();else window.addEventListener('load',hide,{once:true});setTimeout(hide,2800);})();
 const partnerBottomNav=document.getElementById("partner-bottom-nav");
+const partnerWorkspace=document.getElementById("partner-workspace");
+function activatePartnerScreen(tab,{pushHistory=false}={}){
+ if(!partnerBottomNav||!partnerWorkspace)return;
+ const cards=[...partnerWorkspace.querySelectorAll(":scope > .home-card")];
+ const cardFor=id=>document.getElementById(id)?.closest(".home-card");
+ const screens={
+  home:[cardFor("partner-availability-label"),cardFor("partner-preferences-card"),cardFor("partner-rules-card")],
+  jobs:[cardFor("partner-offers-list")],
+  bookings:[cardFor("partner-job-history-card")],
+  earnings:[cardFor("partner-earnings-card")],
+  profile:[cardFor("partner-profile-card")],
+  support:[cardFor("partner-support-card")]
+ };
+ if(!screens[tab])tab="home";
+ const visible=new Set(screens[tab].filter(Boolean));
+ cards.forEach(card=>{card.hidden=!visible.has(card);});
+ const workStatus=document.getElementById("partner-work-status");
+ if(workStatus)workStatus.hidden=tab!=="home";
+ partnerWorkspace.dataset.activeScreen=tab;
+ partnerBottomNav.querySelectorAll("[data-partner-nav]").forEach(button=>{
+  const active=button.dataset.partnerNav===tab;
+  button.classList.toggle("active",active);
+  button.setAttribute("aria-current",active?"page":"false");
+ });
+ const scroller=partnerWorkspace.closest(".panel")||partnerWorkspace;
+ scroller.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+ if(pushHistory)history.pushState({taskbuddyPartnerScreen:tab},"","#"+tab);
+}
 partnerBottomNav?.querySelectorAll("[data-partner-nav]").forEach(button=>button.addEventListener("click",()=>{
- const tab=button.dataset.partnerNav;
- partnerBottomNav.querySelectorAll("[data-partner-nav]").forEach(x=>x.classList.toggle("active",x===button));
- const targets={home:"partner-workspace",jobs:"partner-offers-list",bookings:"partner-job-history-card",earnings:"partner-earnings-card",profile:"partner-profile-card",support:"partner-support-card"};
- const target=document.getElementById(targets[tab]);target?.scrollIntoView({behavior:"smooth",block:"start"});
+ activatePartnerScreen(button.dataset.partnerNav,{pushHistory:true});
 }));
+window.addEventListener("popstate",event=>{
+ const tab=event.state?.taskbuddyPartnerScreen||"home";
+ activatePartnerScreen(tab);
+});
+activatePartnerScreen("home");
 </script><footer class="taskbuddy-info-footer partner-info-footer" aria-label="TaskBuddy information" style="margin:18px 0 12px;padding:14px 12px;border-top:1px solid rgba(130,170,205,.25);font-size:13px;display:grid;gap:9px">
  <div style="display:flex;gap:10px 16px;flex-wrap:wrap">
   <details><summary>About Us</summary><p>TaskBuddy is a services-focused managed-service platform that helps customers discover and request everyday local assistance and home services from trusted Partners. Service availability depends on the active service area, eligibility and booking confirmation.</p></details>
