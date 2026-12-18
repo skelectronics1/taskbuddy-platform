@@ -75,6 +75,7 @@
     if (document.hidden) snapshot();
     else onResume();
   });
+  window.addEventListener("taskbuddy:router-ready", restore);
   window.addEventListener("taskbuddy:screen-change", snapshot);
   window.addEventListener("taskbuddy:resume", snapshot);
   async function connectNativeLifecycle() {
