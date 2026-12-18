@@ -51,3 +51,20 @@ All apps use the same release number unless a platform-specific release is recor
 - **PATCH**: bug fixes and security corrections.
 - Android Play Store releases must increment `versionCode`; debug preview builds keep the current internal code.
 - Every release must include date, app, version, changes, fixes and pending limitations here.
+
+
+## 2026-12-18 — Premium app experience and location-first UI (work in progress)
+
+### Added
+- Customer home location card with current GPS capture, manual area/full-address entry, selected-location status and Google Maps handoff.
+- Customer GPS capture is no longer hidden behind the maps_provider feature switch; the switch may still govern embedded Maps SDK features.
+- Customer and Partner app-open permission status checks do not automatically prompt the Android OS.
+- Partner has a user-initiated GPS readiness check that does not share or transmit the coordinates.
+- Added role-specific visual layers: Customer marketplace surfaces, Partner field-operations styling and Founder/Admin enterprise splash/depth treatment; includes reduced-motion fallbacks.
+
+### Not yet verified / remaining
+- Physical Android permission testing and device-specific location behavior.
+- Google Maps SDK key restriction, tile rendering, interactive pin picker, Places autocomplete, reverse geocoding and Routes/ETA.
+- Rule 198 mutual live-location integration on this branch, complete booking-flow navigation, all role screens and end-to-end UI acceptance.
+- CI, APK artifacts, emulator launch and physical-device acceptance for this branch.
+- No merge, production deployment, production database change or APK distribution is included.
