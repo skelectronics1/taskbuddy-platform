@@ -74,3 +74,17 @@ All apps use the same release number unless a platform-specific release is recor
 - Wired Customer Home / Bookings / Support / Profile bottom tabs to their corresponding sections. Selecting a fresh GPS point clears an older address to prevent location/address mismatch.
 
 - Synced generated Android web entry-point copies from the canonical role-app sources and updated TaskBuddy Doctor to validate native, user-initiated location permission rather than incorrectly requiring GPS to be hidden behind the embedded Maps provider switch.
+## 2026-12-18 — Role screen polish and responsive UI acceptance
+
+### Added
+- Completed a focused visual consistency pass across Customer authentication, booking, booking history, support and profile surfaces.
+- Refined Partner onboarding/KYC, job/booking, earnings and support surfaces using the existing dark field-operations design system.
+- Refined Founder/Admin module navigation, search, mobile action controls and dense data surfaces for narrow Android screens.
+- Synced all three generated Android web entry points from their canonical source files.
+- Expanded browser smoke coverage to validate Founder/Admin module/navigation presence, Partner navigation destinations and responsive horizontal-overflow behavior at 320, 360, 390 and 430 CSS-pixel widths.
+
+### Acceptance boundary
+- This is a UI consistency and automated responsive-smoke improvement, not final release acceptance.
+- Google Maps SDK/pin picker/Places/reverse-geocoding/Routes, Rule 198 mutual tracking, complete authenticated booking E2E and physical-device visual/permission tests remain pending.
+- CI/APK matrix results must be checked on the new commit. No merge, production deployment, production database change or APK distribution is included.
+
