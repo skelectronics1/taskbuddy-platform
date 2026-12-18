@@ -115,3 +115,5 @@ The Owner confirmed a premium Android experience inspired by the interaction qua
 - GPS permission alone does not authorize background tracking or sharing. Rule 198's mutual active-booking tracking remains separately consent-based and booking-scoped.
 - Implementation status on branch feat/premium-ui-location-experience-20261218: Customer location-first home and visible GPS/manual location controls added; Partner permission-status/GPS check added without transmitting coordinates; role-specific premium styling and animation layers added. Physical-device and full feature acceptance remain pending.
 - This note does not create or renumber a product Rule and does not change any existing Final/Pending/Future status.
+
+- Customer booking interaction refinement on the UI branch: show a truthful request summary and require a separate explicit Customer confirmation before creating the booking. Existing server-side service-area, eligibility, daily-limit and role validation remains authoritative.
