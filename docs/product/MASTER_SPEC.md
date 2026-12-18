@@ -203,3 +203,5 @@ The Owner confirmed that TaskBuddy must deliver a polished, modern mobile-app ex
 
 - Customer bottom navigation actions must be wired to real Home, Bookings, Support and Profile destinations; a visible tab without a working action is not acceptable.
 - When a new GPS point is selected, clear any previously entered service address and require the Customer to enter/confirm the matching complete address. Never silently combine a stale address with new coordinates.
+
+- Canonical-source rule: maintain one authoritative Customer/Partner/Founder source. The corresponding apps/*/www/index.html files are generated packaging mirrors only, not separate feature implementations; regenerate them from the canonical source and verify byte-for-byte consistency in CI.
