@@ -20,6 +20,12 @@ if (app.sourceFiles) {
     await copyFile(resolve(sourceRoot,file),destination);
   }
 }
+// Shared runtime permission code is copied into each generated app web root.
+// The canonical implementation remains in packages/platform-permissions.
+const sharedPermissionSource = resolve("packages/platform-permissions/startup-permissions.js");
+const sharedPermissionTarget = resolve(root, "packages/platform-permissions/startup-permissions.js");
+await mkdir(dirname(sharedPermissionTarget), { recursive: true });
+await copyFile(sharedPermissionSource, sharedPermissionTarget);
 const indexPath = resolve(root, "index.html");
 let html = await readFile(indexPath, "utf8");
 const marker = '<meta name="taskbuddy-build" content="source">';
