@@ -200,3 +200,6 @@ The Owner confirmed that TaskBuddy must deliver a polished, modern mobile-app ex
 - Do not describe the UI or location work as complete/release-ready until the shared regression workflow, APK builds, physical-device checks and feature-level acceptance pass.
 
 - Customer booking now includes an explicit pre-insert review/confirmation step: service, work details, full address, optional GPS point, date/time, skill and instructions are displayed; the booking row is created only after the Customer presses Confirm & submit. Server-side area, service, capacity and role validation still runs on final submission.
+
+- Customer bottom navigation actions must be wired to real Home, Bookings, Support and Profile destinations; a visible tab without a working action is not acceptable.
+- When a new GPS point is selected, clear any previously entered service address and require the Customer to enter/confirm the matching complete address. Never silently combine a stale address with new coordinates.
