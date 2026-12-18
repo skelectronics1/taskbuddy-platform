@@ -94,3 +94,10 @@ All apps use the same release number unless a platform-specific release is recor
 - Added a browser regression assertion for Customer Support foreground/background contrast at WCAG AA text contrast threshold.
 - The screenshot exposed a broader acceptance requirement: every screen must be readable and unclipped, not just free of horizontal page overflow.
 
+## 2026-12-18 — Native app-shell viewport and contrast CI repair
+
+- Added a dedicated installed-app/standalone viewport class to Customer, Partner and Founder/Admin: safe-area-aware full-height layout, persistent brand/header and bottom navigation, independent content scrolling, persistent Admin module tools, and reduced-motion handling.
+- Customer Support now sets explicit light background colors for the white support card and form controls, avoiding inherited dark-theme colors and supporting deterministic contrast checks.
+- Generated Android web entry points synced from the canonical role source files.
+- Latest CI exposed a Support contrast test failure because the gradient-only CSS returned transparent computed background-color. Explicit background-color is now set; re-run CI is required to verify.
+- This is not final app UX acceptance: file-like screen routing, Partner navigation screen switching, Google Maps, Rule 198 live tracking, device testing, and successful APK build matrix remain outstanding.
