@@ -58,12 +58,12 @@ All apps use the same release number unless a platform-specific release is recor
 ### Added
 - Customer home location card with current GPS capture, manual area/full-address entry, selected-location status and Google Maps handoff.
 - Customer GPS capture is no longer hidden behind the maps_provider feature switch; the switch may still govern embedded Maps SDK features.
-- Customer and Partner app-open permission status checks do not automatically prompt the Android OS.
+- Customer, Partner and private Founder/Admin now show a first-launch permission explanation followed by Android's real notification prompt; Customer and Partner then request foreground location permission sequentially. Already-granted permissions are not prompted again, and Admin does not request location.
 - Partner has a user-initiated GPS readiness check that does not share or transmit the coordinates.
 - Added role-specific visual layers: Customer marketplace surfaces, Partner field-operations styling and Founder/Admin enterprise splash/depth treatment; includes reduced-motion fallbacks.
 
 ### Not yet verified / remaining
-- Physical Android permission testing and device-specific location behavior.
+- Physical Android permission testing (notification prompt, location prompt, deny/retry/settings behavior) and device-specific location behavior.
 - Google Maps SDK key restriction, tile rendering, interactive pin picker, Places autocomplete, reverse geocoding and Routes/ETA.
 - Rule 198 mutual live-location integration on this branch, complete booking-flow navigation, all role screens and end-to-end UI acceptance.
 - CI, APK artifacts, emulator launch and physical-device acceptance for this branch.
