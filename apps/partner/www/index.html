@@ -195,6 +195,12 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
 })();
 </script>
 
+<style>
+.home-card[hidden]{display:none!important}
+.tb-bottom-nav button{transition:transform .18s ease,background .18s ease,border-color .18s ease}
+.tb-bottom-nav button:active{transform:scale(.96)}
+@media(prefers-reduced-motion:reduce){.tb-bottom-nav button{transition:none}}
+</style>
 </head>
 <body><div id="taskbuddy-splash" aria-label="TaskBuddy loading" role="status"><div class="tb-splash-logo"><img src="./taskbuddy-icon.svg" alt=""></div><div class="tb-splash-name">TaskBuddy Partner</div><div class="tb-splash-tag">Everyday help. Trusted local partners.</div></div>
 <main class="shell">
@@ -1303,7 +1309,7 @@ window.addEventListener("popstate",event=>{
 window.taskbuddyGetScreen=()=>partnerWorkspace.dataset.activeScreen||"home";
 window.taskbuddyRestoreScreen=tab=>activatePartnerScreen(tab);
 window.taskbuddyHandleBack=()=>{
- if((partnerWorkspace.dataset.activeScreen||"home")!=="home"){history.back();return true;}
+ if((partnerWorkspace.dataset.activeScreen||"home")!=="home"){if(history.state?.taskbuddyPartnerScreen===partnerWorkspace.dataset.activeScreen)history.back();else activatePartnerScreen("home");return true;}
  return false;
 };
 history.replaceState({...(history.state||{}),taskbuddyPartnerScreen:"home"},document.title,location.pathname+location.search+location.hash);
