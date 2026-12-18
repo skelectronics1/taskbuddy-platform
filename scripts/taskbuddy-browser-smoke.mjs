@@ -7,7 +7,7 @@ const contracts = {
   customer: {
     title: "TaskBuddy",
     visible: ["#phone"],
-    present: ["#otp", "#loginEmail", "#gender", "#customerLocationText", "#customerHomeAddress", "#customerSetHomeAddress", "#customerUseHomeLocation", "#customerOpenHomeMap", "#bookingReview", ".tb-market-hero", ".tb-booking-flow"]
+    present: ["#otp", "#loginEmail", "#gender", "#customerLocationText", "#customerHomeAddress", "#customerSetHomeAddress", "#customerUseHomeLocation", "#customerPickMap", "#bookingPickMap", "#customerMapPicker", "#customerGoogleMap", "#customerOpenHomeMap", "#bookingReview", ".tb-market-hero", ".tb-booking-flow"]
   },
   partner: {
     title: "TaskBuddy Partner",
@@ -54,8 +54,15 @@ try {
     await page.locator(selector).first().waitFor({ state: "visible", timeout: 10000 });
   }
   if (app === "customer") {
-    for (const selector of ["#customerLocationText", "#customerHomeAddress", "#customerSetHomeAddress", "#customerUseHomeLocation", "#customerOpenHomeMap", "#bookingReview", ".tb-market-hero", ".tb-booking-flow"]) {
+    for (const selector of ["#customerLocationText", "#customerHomeAddress", "#customerSetHomeAddress", "#customerUseHomeLocation", "#customerPickMap", "#bookingPickMap", "#customerMapPicker", "#customerGoogleMap", "#customerOpenHomeMap", "#bookingReview", ".tb-market-hero", ".tb-booking-flow"]) {
       if (await page.locator(selector).count() !== 1) throw new Error("Customer marketplace/location/booking control must exist exactly once: " + selector);
+    }
+    if (!(await page.locator("#customerPickMap").isHidden()) || !(await page.locator("#bookingPickMap").isHidden()) || await page.locator("#customerMapPicker").isVisible()) {
+      throw new Error("Android-restricted native map controls must remain hidden in browser builds.");
+    }
+    const mapsSource = await readFile("apps/customer/index.html", "utf8");
+    for (const token of ["taskbuddy-customer-service-location", "setOnMapClickListener", "setOnMarkerDragEndListener", 'source==="map-pin"']) {
+      if (!mapsSource.includes(token)) throw new Error("Customer native map pin-picker contract missing: " + token);
     }
     await page.locator("#dashboard").evaluate(element => element.classList.remove("hidden"));
     await page.locator("#customerHomeAddress").fill("House 12, Boring Road, Patna, Bihar 800001");
