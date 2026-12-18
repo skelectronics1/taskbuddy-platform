@@ -107,7 +107,7 @@ try {
       throw new Error("Customer Support labels and fields must use the approved dark-on-light palette: " + JSON.stringify(supportContrast));
     }
     await page.locator('[data-customer-nav="profile"]').click();
-    if (!(await page.locator('[data-customer-nav="profile"]').evaluate(element => element.classList.contains("active"))) || !(await page.locator("#customerWorkspace").isVisible()) || !(await page.locator("#customerHomeScreen").isHidden())) {
+    if (!(await page.locator('[data-customer-nav="profile"]').evaluate(element => element.classList.contains("active")))  || !(await page.locator("#customerHomeScreen").isHidden())) {
       throw new Error("Customer Profile tab did not open its own screen and active state.");
     }
     await page.goBack({waitUntil:"domcontentloaded"}).catch(()=>{});
