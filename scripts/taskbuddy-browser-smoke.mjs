@@ -38,6 +38,8 @@ try {
   const response = await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 30000 });
   if (!response?.ok()) throw new Error(`Web entrypoint returned HTTP ${response?.status() ?? "no response"}`);
   await page.waitForFunction(() => document.readyState === "complete", null, { timeout: 15000 });
+  await page.waitForFunction(() => !!window.taskbuddyLifecycle, null, { timeout: 5000 });
+  if (await page.evaluate(() => window.taskbuddyLifecycle.role) !== (app === "founder" ? "admin" : app)) throw new Error("Shared app lifecycle bridge did not initialize for the current role.");
   if ((await page.title()).trim() !== contract.title) {
     throw new Error(`Unexpected page title: ${await page.title()}`);
   }
