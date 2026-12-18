@@ -188,8 +188,18 @@ const livePhotoEnd = partnerHtml.indexOf('<div class="home-card hidden" id="esse
 const livePhotoSection = partnerHtml.slice(livePhotoStart, livePhotoEnd);
 if (partnerPackage.dependencies?.["@capacitor/camera"] && partnerHtml.includes("CameraSource.Camera") && partnerHtml.includes("capture_method:\"in_app_camera\"") && !/type=["']file/i.test(livePhotoSection)) ok("Partner KYC uses native camera-only capture; gallery upload is absent");
 else fail("Partner KYC camera-only capture or native camera dependency is missing");
-if (customerPackage.dependencies?.["@capacitor/geolocation"] && partnerPackage.dependencies?.["@capacitor/geolocation"] && customerHtml.includes('feature_key","maps_provider"') && !androidWorkflow.includes("Keep disabled location and notification permissions out")) ok("Location permission is available only through feature-gated, user-initiated native access");
-else fail("Location permission is missing native support or is not feature-gated");
+const customerLocationSafe = customerPackage.dependencies?.["@capacitor/geolocation"]
+  && customerHtml.includes("Geolocation.checkPermissions()")
+  && customerHtml.includes("Geolocation.requestPermissions()")
+  && customerHtml.includes('addEventListener("click",captureCustomerLocation)')
+  && customerHtml.includes("await readCustomerLocationPermission()");
+const partnerLocationSafe = partnerPackage.dependencies?.["@capacitor/geolocation"]
+  && partnerHtml.includes("Geolocation.checkPermissions()")
+  && partnerHtml.includes("Geolocation.requestPermissions()")
+  && partnerHtml.includes('partnerUseCurrentLocation')
+  && partnerHtml.includes("void refreshPartnerLocationPermission()");
+if (customerLocationSafe && partnerLocationSafe) ok("Customer and Partner location use native geolocation, app-open permission checks and explicit user-initiated capture; GPS is not auto-shared");
+else fail("Customer/Partner location permission is missing native support, app-open status checks or explicit user-initiated capture");
 const saarthiSource = read("supabase/functions/saarthi-chat/index.ts");
 if (saarthiSource.includes("taskbuddy_user_preferences") && saarthiSource.includes("languageInstruction")) ok("SAARTHI reads the Customer language preference from the shared backend");
 else fail("SAARTHI does not use the saved Customer language preference");
