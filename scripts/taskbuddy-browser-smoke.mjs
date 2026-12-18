@@ -121,8 +121,9 @@ try {
     }));
     await page.locator("#partnerUseCurrentLocation").click();
     await page.waitForFunction(() => document.querySelector("#partnerLocationStatus")?.textContent.includes("25.59410"));
+    await page.locator('[data-partner-nav="jobs"]').click();
     if (!(await page.locator('[data-partner-nav="jobs"]').evaluate(element => element.classList.contains("active")))) {
-      throw new Error("Partner Jobs tab did not update its active state.");
+      throw new Error("Partner Jobs tab did not update its active state after selection.");
     }
   }
   const layout = await page.evaluate(() => ({
