@@ -138,3 +138,27 @@ flowchart TD
 - The external Google Maps URL is a handoff only. It is not embedded map rendering, pin selection, Places autocomplete, reverse geocoding or Routes/ETA.
 - Partner GPS readiness is not Rule 198 mutual active-booking tracking. Rule 198 remains a separate booking-scoped, explicitly consented flow.
 - The generated apps/*/www/index.html entry points are packaging mirrors of the canonical apps/*/index.html source and must remain byte-for-byte synchronized.
+
+
+## Shared app navigation and lifecycle bridge (2026-12-18)
+
+```mermaid
+flowchart TD
+  NAV[Role bottom navigation or module selection] --> ROUTE[Role-specific screen router]
+  ROUTE --> HIST[History state / active screen]
+  BACK[Android system Back] --> APP[Capacitor App bridge]
+  APP --> HANDLER[Role-specific Back handler]
+  HANDLER -->|Nested route exists| PREV[Return to previous screen]
+  HANDLER -->|Root screen| EXIT[Explicit root exit policy]
+  HOME[Android Home / minimize] --> OS[Android backgrounds app]
+  OS --> SNAP[Save safe route and scroll offsets]
+  SNAP --> RESUME[Recent Apps / app resume]
+  RESUME --> RESTORE[Restore route and scroll; keep in-memory form state]
+  RESTORE --> REFRESH[Dispatch taskbuddy:resume]
+  REFRESH --> DATA[Refresh authorized live data without screen reset]
+```
+
+- Shared runtime source: `packages/app-lifecycle/app-lifecycle.js`; generated copies live under each role's `www/packages/app-lifecycle/` directory and are copied by `scripts/write-web-version.mjs`.
+- Role-specific routing remains in the Customer, Partner and Founder/Admin app sources. The shared bridge must not bypass role authorization or change business workflows.
+- The bridge stores only the active safe route and scroll offsets in session-scoped storage. It does not persist credentials, OTPs, payment secrets or file contents.
+- Android Home/minimize is an OS action. App-state resume must not trigger logout, route rollback, screen recreation or background location tracking.
