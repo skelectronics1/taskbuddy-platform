@@ -7,22 +7,22 @@
   },
   "apps": {
     "customer": {
-      "version": "0.1.25",
-      "versionCode": 26,
-      "platform": "Android",
-      "releaseNotes": "Customer v0.1.25: first-launch notification and location permission prompts; no background tracking."
-    },
-    "partner": {
-      "version": "0.1.28",
-      "versionCode": 29,
-      "platform": "Android",
-      "releaseNotes": "Partner v0.1.28: first-launch notification and location permission prompts; no background tracking."
-    },
-    "founderAdmin": {
-      "version": "0.2.26",
+      "version": "0.1.26",
       "versionCode": 27,
       "platform": "Android",
-      "releaseNotes": "Founder/Admin v0.2.26: first-launch notification permission prompt; location not requested."
+      "releaseNotes": "Customer v0.1.26: video-referenced separate Home/Bookings/Support/Profile screens, history-aware Back and resume-state preservation."
+    },
+    "partner": {
+      "version": "0.1.29",
+      "versionCode": 30,
+      "platform": "Android",
+      "releaseNotes": "Partner v0.1.29: video-referenced mobile navigation, native Back and foreground resume-state preservation."
+    },
+    "founderAdmin": {
+      "version": "0.2.27",
+      "versionCode": 28,
+      "platform": "Android",
+      "releaseNotes": "Founder/Admin v0.2.27: shared Android Back and resume-state bridge for private workspace navigation."
     },
     "adminWebsite": {
       "version": "0.1.0",
