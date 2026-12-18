@@ -47,6 +47,7 @@ async function savePreference(supabase,userId,code,name){
  try{await supabase.from("taskbuddy_user_preferences").upsert({user_id:userId,preferred_language:code,language_name:name,updated_at:new Date().toISOString()},{onConflict:"user_id"});}catch(_){}
 }
 function permissionIntro(role){
+ if(role==="customer")localStorage.setItem("taskbuddy_permission_intro_seen_v1","yes");
  if(localStorage.getItem("tb-permission-intro-seen-v2")==="yes")return;
  addStyles();const overlay=document.createElement("div");overlay.className="tb-permission-overlay";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
  const card=document.createElement("div");card.className="tb-permission-card";
@@ -69,6 +70,8 @@ export function initTaskBuddyOnboarding({supabase,role}){
  if(!supabase||!role)return;
  if(role==="customer"){
   languagePicker(supabase);
+  if(localStorage.getItem("tb-language-selected")==="yes")permissionIntro(role);
+  else window.addEventListener("taskbuddy:language-selected",()=>permissionIntro(role),{once:true});
   const brand=document.querySelector(".brand");
   if(brand&&!$("tb-language-switch")){const b=document.createElement("button");b.id="tb-language-switch";b.type="button";b.textContent="Language";b.style.cssText="width:auto;min-height:34px;margin:0 0 0 auto;padding:6px 10px;font-size:11px;border-radius:10px;background:linear-gradient(110deg,#f6dc91,#c18a2c) !important;color:#2d200c !important;border:1px solid #ffe5a0 !important;font-weight:800";b.addEventListener("click",()=>languagePicker(supabase,true));brand.appendChild(b);}
  }
