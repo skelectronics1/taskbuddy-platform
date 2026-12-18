@@ -628,7 +628,9 @@ button:active{transform:scale(.975)}
     function setSelectedLocation(lat,lng,source) {
       selectedLocation = {lat:Number(lat),lng:Number(lng),source};
       const coords=selectedLocation.lat.toFixed(6)+", "+selectedLocation.lng.toFixed(6);
-      $("mapStatus").textContent = "GPS coordinates saved ("+coords+"). Confirm your complete service address above.";
+      $("bookingAddress").value="";
+      $("customerHomeAddress").value="";
+      $("mapStatus").textContent = "GPS point saved ("+coords+"). Enter the matching complete service address before booking.";
       $("customerLocationText").textContent = "Current location detected";
       $("customerLocationHint").textContent = "GPS point: "+coords+" · Confirm your exact service address before booking.";
       const mapUrl="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(coords);
