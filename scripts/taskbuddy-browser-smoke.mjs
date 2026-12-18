@@ -61,6 +61,17 @@ try {
     if (!(await page.locator("#customerOpenHomeMap").getAttribute("href")).includes("Boring")) {
       throw new Error("Customer selected location did not update the map handoff.");
     }
+    await page.evaluate(() => Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: { getCurrentPosition(success) { success({ coords: { latitude: 25.5941, longitude: 85.1376 } }); } }
+    }));
+    await page.locator("#customerUseHomeLocation").click();
+    await page.waitForFunction(() => document.querySelector("#customerLocationText")?.textContent === "Current location detected");
+    if (await page.locator("#bookingAddress").inputValue() !== "") throw new Error("A fresh GPS point did not clear the previous address.");
+    if (!(await page.locator("#customerOpenHomeMap").getAttribute("href")).includes("25.5941")) throw new Error("Customer GPS selection did not update the map handoff.");
+    await page.locator("#customerHomeAddress").fill("House 12, Boring Road, Patna, Bihar 800001");
+    await page.locator("#customerSetHomeAddress").click();
+    if (await page.locator("#bookingAddress").inputValue() !== "House 12, Boring Road, Patna, Bihar 800001") throw new Error("Manual address fallback stopped working after GPS selection.");
     await page.locator('[data-customer-nav="bookings"]').click();
     if (!(await page.locator("#myBookingsPanel").isVisible())) throw new Error("Customer Bookings tab did not open the bookings section.");
     await page.locator('[data-customer-nav="support"]').click();
@@ -98,7 +109,12 @@ try {
   }
   if (app === "partner") {
     await page.locator("#home").evaluate(element => element.classList.remove("hidden"));
-    await page.locator('[data-partner-nav="jobs"]').click();
+    await page.evaluate(() => Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: { getCurrentPosition(success) { success({ coords: { latitude: 25.5941, longitude: 85.1376 } }); } }
+    }));
+    await page.locator("#partnerUseCurrentLocation").click();
+    await page.waitForFunction(() => document.querySelector("#partnerLocationStatus")?.textContent.includes("25.59410"));
     if (!(await page.locator('[data-partner-nav="jobs"]').evaluate(element => element.classList.contains("active")))) {
       throw new Error("Partner Jobs tab did not update its active state.");
     }
