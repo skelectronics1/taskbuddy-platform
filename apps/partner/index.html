@@ -1255,6 +1255,7 @@ async function startPartnerLiveSync(user){
 supabase.auth.onAuthStateChange((_event,session)=>queueMicrotask(()=>startPartnerLiveSync(session?.user||null)));
 window.addEventListener("focus",syncPartnerNow);
 window.addEventListener("online",syncPartnerNow);
+window.addEventListener("taskbuddy:resume",syncPartnerNow);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncPartnerNow();});
 setInterval(syncPartnerNow,30000);
 supabase.auth.getSession().then(({data})=>startPartnerLiveSync(data.session?.user||null));
@@ -1299,6 +1300,13 @@ window.addEventListener("popstate",event=>{
  const tab=event.state?.taskbuddyPartnerScreen||"home";
  activatePartnerScreen(tab);
 });
+window.taskbuddyGetScreen=()=>partnerWorkspace.dataset.activeScreen||"home";
+window.taskbuddyRestoreScreen=tab=>activatePartnerScreen(tab);
+window.taskbuddyHandleBack=()=>{
+ if((partnerWorkspace.dataset.activeScreen||"home")!=="home"){history.back();return true;}
+ return false;
+};
+history.replaceState({...(history.state||{}),taskbuddyPartnerScreen:"home"},document.title,location.pathname+location.search+location.hash);
 activatePartnerScreen("home");
 </script><footer class="taskbuddy-info-footer partner-info-footer" aria-label="TaskBuddy information" style="margin:18px 0 12px;padding:14px 12px;border-top:1px solid rgba(130,170,205,.25);font-size:13px;display:grid;gap:9px">
  <div style="display:flex;gap:10px 16px;flex-wrap:wrap">
@@ -1308,5 +1316,6 @@ activatePartnerScreen("home");
   <details><summary>Privacy Policy</summary><p>Read how TaskBuddy handles account, booking, location, verification and technical information.</p><a href="https://github.com/skelectronics1/taskbuddy-platform/blob/main/legal/PRIVACY_POLICY.md" target="_blank" rel="noopener noreferrer">Open Privacy Policy</a></details>
  </div>
  <div class="foot">TaskBuddy · Everyday help. Trusted local partners.</div>
-</footer></body>
+</footer><script src="./packages/app-lifecycle/app-lifecycle.js" defer></script>
+</body>
 </html>
