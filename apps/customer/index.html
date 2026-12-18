@@ -467,6 +467,8 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
     import { createOtpRequestId, createPhoneOtpClient } from "./modules/auth/otp-client.js";
     import { getCustomerBookingStartOtp } from "./modules/booking/booking-start-otp.js";
 
+    document.documentElement.classList.toggle("tb-app-shell", !!window.Capacitor?.isNativePlatform?.() || window.matchMedia?.("(display-mode: standalone)")?.matches === true);
+
     const SUPABASE_URL = "https://pmfsdxdtaeoahibvcqnx.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG";
     const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
