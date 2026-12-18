@@ -213,6 +213,20 @@ jobs:
           test -s "$HOME/.android/debug.keystore"
           keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | grep -E "SHA1:|SHA256:"
 
+      - name: Configure resilient Maven Central mirror
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/taskbuddy-maven-mirror.gradle" <<'GRADLE'
+          allprojects {
+              repositories {
+                  maven {
+                      name = "GoogleCloudMavenCentralMirror"
+                      url = uri("https://maven-central.storage-download.googleapis.com/maven2")
+                  }
+              }
+          }
+          GRADLE
+
       - name: Build installable debug APK
         working-directory: apps/${{ matrix.app }}/android
         run: |
@@ -236,7 +250,7 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 900
           script: |
-            set -euo pipefail
+            set -eu
             case "${{ matrix.app }}" in
               customer) PACKAGE="com.taskbuddy.customer" ;;
               partner) PACKAGE="com.taskbuddy.partner" ;;
