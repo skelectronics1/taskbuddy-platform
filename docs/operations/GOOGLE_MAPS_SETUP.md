@@ -55,3 +55,41 @@ The current UI branch feat/premium-ui-location-experience-20261218 makes one-tim
 The Customer and Partner app-open checks inspect permission status without triggering an OS prompt. The user initiates GPS capture explicitly. The Partner's GPS readiness check only reads the device position for the visible confirmation; it does not transmit or persist the coordinates.
 
 **Still blocked on Google Cloud configuration and device verification:** embedded native map rendering, interactive pin selection on this branch, Places autocomplete, reverse geocoding and Routes/ETA. Do not set the production maps_provider switch to enabled until the restricted Android key, enabled APIs, billing/quota controls and physical-device tile tests are confirmed. A Google Maps URL handoff is not an embedded map or address autocomplete.
+
+## Verified Android identifiers — 2026-12-18
+
+The Capacitor app configurations declare these Android application IDs:
+
+| App | Application ID |
+|---|---|
+| Customer | `com.taskbuddy.customer` |
+| Partner | `com.taskbuddy.partner` |
+| Founder/Admin | `com.taskbuddy.admin` |
+
+The Android CI workflow restores a stable repository debug keystore and prints its certificate fingerprint during the build. The verified debug SHA-1 fingerprint is:
+
+`4C:3B:27:76:B4:06:37:79:60:4D:FB:8A:74:CA:E3:A5:9D:A4:15:7D`
+
+This fingerprint is for the CI debug signing identity only. It is not a release/Play App Signing fingerprint. Before release, obtain the Play App Signing certificate SHA-1 (or the actual release keystore SHA-1) and add that identity to the relevant Android key restrictions. Do not assume debug and release fingerprints are interchangeable.
+
+## Restricted key layout to create in the owner's Google Cloud project
+
+Create separate Android keys (do not reuse a browser/server key):
+
+- `TASKBUDDY_MAPS_ANDROID_CUSTOMER`: application restriction `com.taskbuddy.customer`; allow only Maps SDK for Android and, if the selected native Places SDK integration is used, Places API (New).
+- `TASKBUDDY_MAPS_ANDROID_PARTNER`: application restriction `com.taskbuddy.partner`; allow only the Android map/Places APIs actually used by Partner.
+- `TASKBUDDY_MAPS_ANDROID_ADMIN`: application restriction `com.taskbuddy.admin`; enable only if the private Admin app actually renders maps or uses Places.
+- A separate website key is required only if the private Admin website actually embeds Maps JavaScript API. Restrict it to exact approved Admin hostnames and Maps JavaScript API; never use an Android-restricted key in a browser.
+
+For server-side Geocoding API or Routes API web-service calls, use a separate server key restricted by the fixed egress IP where available and by the exact APIs required. Prefer calling these services from a protected backend, not exposing a server key in app bundles. Do not mix website, Android and server keys because application restriction types are not interchangeable.
+
+Do not enable or select APIs speculatively. First confirm whether the implementation uses native Places SDK or Places API web service, and whether geocoding/routes are called from the backend. Set quotas and budget alerts before enabling production traffic.
+
+## Remaining owner-provided setup values
+
+- Google Cloud project ID (not the API key).
+- Billing enabled/confirmed and budget alert amount.
+- Confirmation that the owner can create API keys and enable APIs in that project.
+- After release signing is established: release/Play App Signing SHA-1 fingerprints.
+
+No Google Cloud project ID, billing state, API enablement, or key has been verified by repository access in this change. No production Maps feature switch has been enabled.
