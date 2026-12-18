@@ -96,7 +96,7 @@ const jsFiles = [
   "apps/customer/modules/booking/booking-start-otp.js", "apps/customer/modules/matching/partner-matching.js",
   "apps/customer/modules/auth/otp-client.js",
   "apps/partner/modules/booking/booking-start-otp.js",
-  "apps/founder/admin.js", "packages/platform-permissions/startup-permissions.js"
+  "apps/founder/admin.js", "packages/platform-permissions/startup-permissions.js", "packages/app-lifecycle/app-lifecycle.js"
 ].filter(exists);
 for (const file of jsFiles) {
   const r = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
