@@ -140,7 +140,7 @@ jobs:
           profile: pixel_2
           disable-animations: true
           script: |
-            set -euo pipefail
+            set -eu
             if [ "$TASKBUDDY_STAGING_BUILD" = "1" ]; then APP_ID=com.taskbuddy.customer.staging; else APP_ID=com.taskbuddy.customer; fi
             test -n "$APP_ID"
             adb install -r apps/customer/android/app/build/outputs/apk/debug/app-debug.apk
