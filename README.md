@@ -58,7 +58,7 @@ The isolated development branch `security-remediation/2026-12-18` is used for se
 
 - Read-only database catalog audit: `supabase/tests/security_readiness_audit.sql`
 - Run this audit against an isolated test database first. It reports client-role `TRUNCATE`/`TRIGGER` grants, RLS gaps, permissive-policy overlaps, foreign-key index candidates, and SECURITY DEFINER function inventory.
-- Audit output is diagnostic: each finding requires table/function-specific review. Do not automatically revoke grants, add indexes, or change RLS based only on aggregate findings.
+- Audit output is diagnostic: each finding requires table/function-specific review. The versioned migration `supabase/migrations/20261218120000_revoke_client_truncate_trigger_privileges.sql` narrowly revokes `TRUNCATE`/`TRIGGER` from `anon` and `authenticated` on existing public tables and future tables created by the migration owner; it does not revoke these privileges from `PUBLIC` or `service_role`. Do not automatically add indexes or change RLS based only on aggregate findings.
 - Test payment flows with provider sandbox/test credentials only; never replay production webhooks or initiate real payments/refunds/payouts.
 - Do not inspect or export KYC documents, personal records, authentication secrets, or payment payloads during security readiness checks.
 - Production deployment, production migrations, live payment activation, and Auth configuration changes remain separately approval-gated.
