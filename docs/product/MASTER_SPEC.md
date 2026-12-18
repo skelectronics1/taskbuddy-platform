@@ -229,3 +229,17 @@ All app screens must maintain clear foreground/background contrast, readable lab
 - Founder/Admin remains a private enterprise workspace with folder/module navigation, persistent module search and Back/Home controls.
 - This app-shell CSS change is implemented in canonical Customer/Partner/Founder sources and synced Android web entry points. Screen-by-screen routing for all Partner and Customer modules remains a separate implementation and acceptance item; do not mark complete until browser smoke and Android device testing confirm it.
 - No browser address bar/chrome is part of the native Capacitor APK. The WebView content itself must still use native app navigation patterns and must not expose a website-like long-scroll experience.
+
+
+## 14.3 Video-referenced Android interaction and lifecycle acceptance (2026-12-18)
+
+The Owner supplied a 62-second portrait mobile-app screen recording as the interaction reference. Apply its app-like navigation patterns to TaskBuddy's own approved modules; do not copy third-party branding, names, artwork, pricing, or unrelated ride/parcel/travel business flows.
+
+- Customer home is a service-discovery screen with prominent search, location context, service-category cards, discovery sections and a clear booking path.
+- Customer primary navigation opens distinct Home, Bookings, Support and Profile destinations. These are real screen states, not anchor-scroll shortcuts. Customer Centre retains its separate Profile, Addresses, Payments, Updates, Support, Feedback, Rules, About and Account sections.
+- Partner primary navigation opens distinct Home, Jobs, Bookings, Earnings, Profile and Support destinations. Founder/Admin retains secure module navigation, search, Back and Overview/Home.
+- Native Android system Back must unwind the in-app screen stack; the app's own Back controls must behave consistently. At the root screen, exit behaviour must be explicit and must not discard active form state without warning.
+- Android Home/minimize is an OS action and must not be intercepted. On ordinary background/resume, retain the current screen, scroll position and in-memory form state; resume the relevant live-data refresh without navigating backwards or resetting the screen.
+- Recent Apps return must resume the same screen when Android retains the process. If Android kills the process, restore the last safe route/scroll state only; never persist passwords, OTPs, payment secrets or uploaded file contents for convenience.
+- Use smooth, restrained screen transitions, thumb-friendly bottom navigation, safe-area and keyboard handling, responsive widths, readable contrast, reduced-motion support and no horizontal overflow.
+- The shared lifecycle bridge is implemented in a canonical shared module and copied into each generated Android web root. Native Back/foreground-resume behaviour still requires emulator and physical-device verification before release acceptance.
