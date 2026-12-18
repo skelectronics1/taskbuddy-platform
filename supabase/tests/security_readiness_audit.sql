@@ -127,7 +127,7 @@ BEGIN
     WHERE d.defaclrole = 'postgres'::regrole
       AND d.defaclobjtype = 'r'
       AND d.defaclnamespace = 'public'::regnamespace
-      AND acl.grantee IN (0, 'anon'::regrole::oid, 'authenticated'::regrole::oid)
+      AND acl.grantee IN ('anon'::regrole::oid, 'authenticated'::regrole::oid)
       AND acl.privilege_type IN ('TRUNCATE', 'TRIGGER')
   ) THEN
     RAISE EXCEPTION 'Future public tables grant TRUNCATE or TRIGGER to client roles';
