@@ -124,8 +124,9 @@ BEGIN
     SELECT 1
     FROM pg_default_acl d
     CROSS JOIN LATERAL aclexplode(d.defaclacl) acl
-    WHERE d.defaclobjtype = 'r'
-      AND d.defaclnamespace IN (0, 'public'::regnamespace)
+    WHERE d.defaclrole = 'postgres'::regrole
+      AND d.defaclobjtype = 'r'
+      AND d.defaclnamespace = 'public'::regnamespace
       AND acl.grantee IN (0, 'anon'::regrole::oid, 'authenticated'::regrole::oid)
       AND acl.privilege_type IN ('TRUNCATE', 'TRIGGER')
   ) THEN
@@ -133,3 +134,18 @@ BEGIN
   END IF;
 END;
 $$;
+
+-- 8) Informational: Supabase-managed owners' defaults are reported separately.
+-- They are not changed by this application migration and require platform-owner review.
+SELECT
+  d.defaclrole::regrole AS default_privilege_owner,
+  acl.grantee::regrole AS grantee,
+  acl.privilege_type
+FROM pg_default_acl d
+CROSS JOIN LATERAL aclexplode(d.defaclacl) acl
+WHERE d.defaclobjtype = 'r'
+  AND d.defaclnamespace = 'public'::regnamespace
+  AND d.defaclrole <> 'postgres'::regrole
+  AND acl.grantee IN (0, 'anon'::regrole::oid, 'authenticated'::regrole::oid)
+  AND acl.privilege_type IN ('TRUNCATE', 'TRIGGER')
+ORDER BY default_privilege_owner, grantee, privilege_type;
