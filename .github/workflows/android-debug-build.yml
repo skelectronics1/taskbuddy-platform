@@ -137,15 +137,21 @@ jobs:
           else:
               print("::warning::TASKBUDDY_MAPS_ANDROID_CUSTOMER is not configured; native map picker remains disabled in this APK.")
           manifest_path.write_text(manifest)
-          web_path = Path("apps/customer/www/index.html")
-          web = web_path.read_text()
-          web = re.sub(r'<script id="taskbuddy-maps-runtime-config">.*?</script>', "", web, flags=re.S)
           config = '<script id="taskbuddy-maps-runtime-config">window.TASKBUDDY_MAPS_API_KEY = ' + json.dumps(key) + ';</script>'
-          head = re.search(r'<head[^>]*>', web, flags=re.I)
-          if not head:
-              raise SystemExit("Customer web asset head element not found")
-          web = web[:head.end()] + "\n" + config + web[head.end():]
-          web_path.write_text(web)
+          web_paths = [
+              Path("apps/customer/www/index.html"),
+              Path("apps/customer/android/app/src/main/assets/public/index.html")
+          ]
+          for web_path in web_paths:
+              if not web_path.is_file():
+                  raise SystemExit(f"Customer generated web asset not found: {web_path}")
+              web = web_path.read_text()
+              web = re.sub(r'<script id="taskbuddy-maps-runtime-config">.*?</script>', "", web, flags=re.S)
+              head = re.search(r'<head[^>]*>', web, flags=re.I)
+              if not head:
+                  raise SystemExit(f"Customer web asset head element not found: {web_path}")
+              web = web[:head.end()] + "\n" + config + web[head.end():]
+              web_path.write_text(web)
           PY
 
       - name: Register Customer email verification return link
