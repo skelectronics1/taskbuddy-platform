@@ -76,7 +76,7 @@ WHERE NOT EXISTS (
   WHERE i.indrelid = fk.conrelid
     AND i.indisvalid
     AND i.indpred IS NULL
-    AND i.indkey::smallint[] [0:cardinality(fk.conkey)-1] = fk.conkey
+    AND (i.indkey::smallint[])[0:cardinality(fk.conkey)-1] = fk.conkey
 )
 ORDER BY rel.relname, fk.conname;
 
