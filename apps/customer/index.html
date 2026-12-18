@@ -1244,6 +1244,7 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
     window.addEventListener("popstate",event=>activateCustomerScreen(event.state?.taskbuddyCustomerScreen||"home",{scroll:false}));
     window.taskbuddyGetScreen=()=>activeCustomerScreen;
     window.taskbuddyRestoreScreen=tab=>activateCustomerScreen(tab,{scroll:false});
+    window.dispatchEvent(new Event("taskbuddy:router-ready"));
     window.taskbuddyHandleBack=()=>{
       if(activeCustomerScreen==="profile"&&window.taskbuddyCustomerCentreBack?.())return true;
       if(activeCustomerScreen!=="home"){if(history.state?.taskbuddyCustomerScreen===activeCustomerScreen)history.back();else activateCustomerScreen("home",{scroll:false});return true;}
