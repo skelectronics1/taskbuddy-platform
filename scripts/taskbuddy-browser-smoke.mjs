@@ -49,7 +49,7 @@ try {
   }
   if (app === "customer") {
     const gender = page.locator("#gender");
-    if (!(await gender.isRequired())) throw new Error("Customer signup gender must be required.");
+    if ((await gender.getAttribute("required")) === null) throw new Error("Customer signup gender must be required.");
     const values = await gender.locator("option").evaluateAll(options => options.map(option => option.value).filter(Boolean));
     const expected = ["male", "female", "other", "prefer_not_to_say"];
     if (JSON.stringify(values) !== JSON.stringify(expected)) {
