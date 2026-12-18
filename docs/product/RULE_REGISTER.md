@@ -119,3 +119,5 @@ The Owner confirmed a premium Android experience inspired by the interaction qua
 - Customer booking interaction refinement on the UI branch: show a truthful request summary and require a separate explicit Customer confirmation before creating the booking. Existing server-side service-area, eligibility, daily-limit and role validation remains authoritative.
 
 - Acceptance clarification: Customer bottom-navigation tabs must open their real destinations. Selecting a new GPS point clears a previously entered address so the booking cannot silently pair stale address text with new coordinates.
+
+- Canonical-source acceptance: generated apps/*/www/index.html entry points must match their authoritative apps/*/index.html source exactly. Do not maintain separate role-app feature implementations in generated copies.
