@@ -218,3 +218,14 @@ The Owner confirmed that TaskBuddy must deliver a polished, modern mobile-app ex
 ## Customer readability acceptance rule (2026-12-18)
 
 All app screens must maintain clear foreground/background contrast, readable labels/placeholders/typed text, complete visible button labels, and no unintended clipping or horizontal overflow at narrow Android widths. Light cards within dark-themed surfaces must explicitly set their own dark text and light form-control palette rather than inherit global dark-theme colors. Customer Support contrast regression is covered by browser smoke assertions; extend equivalent visual/contrast checks to every role and screen before final UI acceptance.
+
+
+## 14.2 Installed-app shell and file-style navigation acceptance (2026-12-18)
+
+- Customer, Partner and private Founder/Admin must behave as installed apps, not as long browser pages: the brand/header and primary navigation remain persistent, the active content surface scrolls independently, safe-area insets are respected, and page-level horizontal overflow is prevented.
+- Android/standalone mode now receives a dedicated app-shell viewport class: fixed bottom navigation, fixed app viewport, independently scrollable content panel/workspace, persistent admin module tools, and reduced-motion support.
+- Customer Centre must expose Profile, Addresses, Payments, Updates, Support, Feedback, Rules, About and Account as separate file-like screens; Customer primary navigation remains Home, Bookings, Support and Profile.
+- Partner primary navigation must open distinct Home, Jobs, Bookings, Earnings, Profile and Support screens. Navigation must not merely scroll a single long document to an anchor.
+- Founder/Admin remains a private enterprise workspace with folder/module navigation, persistent module search and Back/Home controls.
+- This app-shell CSS change is implemented in canonical Customer/Partner/Founder sources and synced Android web entry points. Screen-by-screen routing for all Partner and Customer modules remains a separate implementation and acceptance item; do not mark complete until browser smoke and Android device testing confirm it.
+- No browser address bar/chrome is part of the native Capacitor APK. The WebView content itself must still use native app navigation patterns and must not expose a website-like long-scroll experience.
