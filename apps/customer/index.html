@@ -1020,6 +1020,31 @@ button:active{transform:scale(.975)}
     $("myBookingsButton").addEventListener("click",async()=>{myBookingsPanel.classList.toggle("hidden");customerSupportPanel.classList.add("hidden");if(!myBookingsPanel.classList.contains("hidden"))await loadMyBookings();});
     $("refreshBookings").addEventListener("click",loadMyBookings);
     $("customerSupportButton").addEventListener("click",async()=>{customerSupportPanel.classList.toggle("hidden");myBookingsPanel.classList.add("hidden");if(!customerSupportPanel.classList.contains("hidden"))await loadMySupportTickets();});
+    const customerBottomNav=$("customer-bottom-nav");
+    customerBottomNav.querySelectorAll("[data-customer-nav]").forEach(button=>button.addEventListener("click",async()=>{
+      const tab=button.dataset.customerNav;
+      customerBottomNav.querySelectorAll("[data-customer-nav]").forEach(item=>item.classList.toggle("active",item===button));
+      if(tab==="home"){
+        myBookingsPanel.classList.add("hidden");customerSupportPanel.classList.add("hidden");
+        $("customerLocationText").scrollIntoView({behavior:"smooth",block:"start"});
+        window.scrollTo({top:0,behavior:"smooth"});
+        return;
+      }
+      if(tab==="bookings"){
+        customerSupportPanel.classList.add("hidden");myBookingsPanel.classList.remove("hidden");
+        await loadMyBookings();myBookingsPanel.scrollIntoView({behavior:"smooth",block:"start"});return;
+      }
+      if(tab==="support"){
+        myBookingsPanel.classList.add("hidden");customerSupportPanel.classList.remove("hidden");
+        await loadMySupportTickets();customerSupportPanel.scrollIntoView({behavior:"smooth",block:"start"});return;
+      }
+      if(tab==="profile"){
+        myBookingsPanel.classList.add("hidden");customerSupportPanel.classList.add("hidden");
+        const profile=$("customerWorkspace");
+        if(profile.childElementCount===0)status("Your profile section is loading. Please wait a moment.");
+        profile.scrollIntoView({behavior:"smooth",block:"start"});
+      }
+    }));
     $("customerSupportForm").addEventListener("submit",async event=>{
       event.preventDefault();const button=$("submitSupportTicket");busy(button,true,"Submitting…");
       try{
