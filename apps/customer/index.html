@@ -220,6 +220,35 @@ button:active{transform:scale(.975)}
 
 </style>
 
+<style id="tb-customer-contrast-fix">
+/* Customer support and other light demo panels: enforce readable foreground/background pairs. */
+.demo-view{color:#18324a!important;background:linear-gradient(145deg,#fff,#f7faff)!important}
+.demo-view h3,.demo-view h4,.demo-view label{color:#173653!important;text-shadow:none!important}
+.demo-view p,.demo-view .empty-state{color:#52697f!important}
+.demo-view input,.demo-view select,.demo-view textarea{
+ background:#fff!important;color:#173653!important;border:1px solid #b8c9d8!important;
+ box-shadow:inset 0 1px 2px #102b460a!important;
+}
+.demo-view input::placeholder,.demo-view textarea::placeholder{color:#61778b!important;opacity:1}
+.demo-view input:focus,.demo-view select:focus,.demo-view textarea:focus{outline:3px solid #176fba55!important;outline-offset:1px}
+#customerSupportPanel h3,#customerSupportPanel h4,#customerSupportPanel label{color:#173653!important}
+#customerSupportPanel #mySupportTickets{color:#52697f!important}
+#customerSupportPanel #mySupportTickets>p{color:#52697f!important}
+#customerSupportPanel .demo-item{background:linear-gradient(145deg,#123b5d,#0b2944)!important}
+#customerSupportPanel .demo-item strong{color:#f5faff!important}
+#customerSupportPanel .demo-item small{color:#c2d7e9!important}
+#customerSupportPanel .demo-item p{color:#e2edf7!important}
+#myBookingsPanel h3,#myBookingsPanel h4,#myBookingsPanel label{color:#173653!important}
+#myBookingsPanel #myBookingsList>p{color:#52697f!important}
+.demo-view button{color:#fff!important}
+@media(max-width:360px){
+ #customerSupportPanel{padding:13px!important}
+ #customerSupportForm label{margin:12px 0 6px;line-height:1.4}
+ #customerSupportForm input,#customerSupportForm select{min-height:46px}
+ #customerSupportForm textarea{min-height:104px;line-height:1.45}
+ #customerSupportForm button{min-height:50px;font-size:15px;line-height:1.3}
+}
+</style>
 <style id="tb-customer-screen-polish">
 /* Completion pass: consistent auth, booking, history, support and profile surfaces. */
 #phoneForm,#otpForm,#profileForm,#loginStep,#resetPasswordForm{display:grid;gap:11px}
