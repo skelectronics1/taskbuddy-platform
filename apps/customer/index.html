@@ -772,6 +772,8 @@ button:active{transform:scale(.975)}
         $("bookingCategory").textContent = selectedServiceName;
         bookingDraft.classList.remove("hidden");
         bookingReview.classList.add("hidden");
+        customerBookingReviewConfirmed=false;
+        setCustomerBookingStep(2);
         $("bookingReview").textContent = "";
       });
     });
