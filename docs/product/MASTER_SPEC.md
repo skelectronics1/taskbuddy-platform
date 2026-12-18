@@ -162,3 +162,39 @@ A feature is not complete merely because a screen exists. Completion requires:
 - Admin app must not be publicly discoverable; evaluate a suitable private Play distribution mechanism and controlled APK distribution before release.
 - No website or browser-based Admin interface is permitted.
 - Existing Customer PWA/web shell is a legacy starting point only. Preserve it during migration until replacement is verified; do not claim Android app delivery until packaged and tested on Android devices.
+
+
+## 14. Customer / Partner / Founder UI experience baseline (2026-12-18)
+
+The Owner confirmed that TaskBuddy must deliver a polished, modern mobile-app experience using the interaction quality and visual hierarchy commonly seen in leading mobility and delivery apps (reference examples: Rapido, Zomato and Swiggy), while retaining TaskBuddy's own branding, service model, content and business rules. This is design inspiration only; do not copy another company's brand assets, wording, proprietary screens or business model.
+
+### Shared quality bar
+- Design for Android phones first: responsive layouts, readable type, safe-area awareness, thumb-friendly controls, clear hierarchy and no clipped/overlapping content.
+- Use purposeful transitions, animated state changes, layered depth, subtle 3D perspective, polished cards, section groupings, drawers/sheets where useful, and clear loading/success/error/empty states.
+- Motion must remain performant and support Android reduced-motion preferences. Do not use animation to disguise loading, missing data or failed actions.
+- Every visible control must perform its stated action and report truthful success/failure. Do not introduce demo-only or fake-success interactions.
+- Preserve authentication, business rules, data contracts, booking validation, permissions, accessibility and role-based access while improving presentation.
+- Customer and Partner remain Android apps; no public Customer or Partner website is introduced. Founder/Admin remains a private Android app; do not create a public Admin website.
+- Keep shared business logic, validation, API clients, contracts and reusable modules canonical across app targets where applicable. Use thin platform-specific adapters only where required.
+
+### Role-specific visual identities
+- Customer: welcoming marketplace, clean light surfaces, TaskBuddy Navy/Blue/Gold identity, location-first discovery, prominent service search/categories, useful nearby/availability sections, booking progress and simple persistent bottom navigation.
+- Partner: professional field-operations workspace, dark Navy/Blue with Gold accents, clear availability and activation state, prominent new job offers, job details, booking-stage/OTP actions, navigation, earnings and support.
+- Founder/Admin: private enterprise control center, deep Navy/Gold identity, dense but readable operational modules, KPI/data surfaces, grouped navigation, clear approvals and audit outcomes.
+- Each role must have distinct information architecture, copy, visual treatment and navigation; changing only the logo or accent color is insufficient.
+
+### Customer location-first experience
+- Customer home must visibly expose service-location selection before booking: one-time current GPS capture, manual area/full-address entry, clear selected-location status and a map handoff where available.
+- A GPS point is not a postal address. Never fabricate a street/house address from coordinates. Require the complete service address and Customer confirmation before booking.
+- Check current location permission status on app open without automatically prompting the OS. Request permission only when the Customer taps a location action. Manual address entry and unrelated app functions remain available if permission is denied.
+- A captured GPS point is used only for the explicitly selected service/booking context. Do not start background tracking or disclose it to a Partner merely because permission was granted.
+- Partner app checks permission status on app open without prompting. GPS capture must be user-initiated; it is not a substitute for Rule 198 mutual active-booking tracking and must not silently share location with Admin or Customer.
+- Rule 198 tracking requires its own approved notice, explicit mutual consent, booking-scoped authorization, lifecycle stop on completion/cancellation, security and device testing.
+
+### Implementation and acceptance status — 2026-12-18
+- Implemented in the current UI branch: Customer home location card with GPS action, manual address entry and map handoff; GPS capture no longer depends on the Admin-controlled maps-provider feature switch. Complete address remains required for booking.
+- Implemented in the current UI branch: Customer and Partner app-open permission-status checks without an automatic OS prompt; Partner GPS check is user initiated and does not transmit coordinates.
+- Implemented in the current UI branch: initial role-specific premium visual treatment, animated Customer/Partner screen entry, depth/card styling, Customer bottom-navigation treatment and Founder/Admin splash/depth treatment.
+- Not yet verified: native Android permission behavior on physical devices, map SDK tile rendering, interactive pin selection on the current security branch, address autocomplete/reverse geocoding, route/ETA, mutual Rule 198 tracking integration on this branch, end-to-end booking navigation and full role-specific UI acceptance.
+- No Google Maps API key, unrestricted key or billing setup may be committed to source. Maps SDK work remains gated on owner-controlled Google Cloud setup, restricted secrets, quotas/budget and real-device verification.
+- Do not describe the UI or location work as complete/release-ready until the shared regression workflow, APK builds, physical-device checks and feature-level acceptance pass.
