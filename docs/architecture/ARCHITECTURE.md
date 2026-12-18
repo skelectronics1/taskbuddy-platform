@@ -94,3 +94,10 @@ Every release must pass type/lint/build checks, automated unit/integration tests
 - Every protected resource and action must be authorized server-side. Client-side screen hiding is not an access-control mechanism.
 - Admin staff receive only explicitly granted role/resource permissions; Founder/Super Admin privileges are separately protected and auditable.
 - Admin distribution is restricted. Do not publish the Admin app as a publicly discoverable consumer app; validate private Play distribution and controlled APK release options before release.
+
+
+## 12. Shared Android navigation and app lifecycle
+
+All three installed Android roles use the canonical `packages/app-lifecycle/app-lifecycle.js` bridge. Role-specific screen routers remain the source of truth for Customer Home/Bookings/Support/Profile, Partner Home/Jobs/Bookings/Earnings/Profile/Support, and authorized Founder/Admin modules. The shared bridge connects native Back and app-state events to those routers, snapshots the safe current route and scroll offsets on background/pagehide, restores them on resume, and emits a foreground-resume event so each role can refresh authorized live data without replacing the current screen.
+
+Android Home/minimize is intentionally left to the operating system. When Android retains the process, in-memory forms and drafts remain intact. A process-restart restoration may recover only the safe route and scroll position; passwords, OTPs, payment secrets and file contents must never be persisted by this convenience layer. Native Back, Home/minimize, Recent Apps resume, keyboard/safe-area handling and form retention remain release acceptance tests on emulator and physical devices.
