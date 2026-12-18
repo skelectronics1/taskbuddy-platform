@@ -110,6 +110,35 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   p,small,label,button,th,td,.notice,.status,.admin-content,.home-card,.demo-view{overflow-wrap:anywhere}
   .admin-table{font-size:12px!important}
   @media(max-width:380px){body{padding:10px}.panel,.workspace{padding:14px}.admin-content{overflow-x:auto}}
+
+/* TaskBuddy Partner — field-operations identity, dark navy / electric blue / gold */
+:root{color-scheme:dark;--tb-partner-bg:#07182b;--tb-partner-panel:#102b46;--tb-partner-blue:#2386d1;--tb-partner-gold:#e7bd68;--tb-partner-line:#294b68}
+body{background:radial-gradient(ellipse at 12% 0%,rgba(29,111,173,.28),transparent 42%),radial-gradient(ellipse at 95% 90%,rgba(231,189,104,.10),transparent 35%),linear-gradient(180deg,#07182b,#0a2138)!important;color:#eaf2fa!important;padding:12px!important;display:block!important}
+.shell{width:min(100%,560px)!important;margin:0 auto!important}
+.brand{margin:4px 0 12px 4px!important}.brand strong{font-weight:900;letter-spacing:-.4px}.brand-logo{filter:drop-shadow(0 5px 12px #4ca9e955)!important}
+.panel:has(#home:not(.hidden)){background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important;overflow:visible!important}
+#home{padding-bottom:105px}
+#home h2{font-size:25px;letter-spacing:-.7px;color:#fff}
+.home-card,.tb-partner-location-card{position:relative;background:linear-gradient(145deg,rgba(20,54,82,.96),rgba(8,29,49,.98))!important;border:1px solid rgba(116,176,220,.22)!important;border-radius:20px!important;box-shadow:0 16px 36px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.07)!important;overflow:hidden}
+.home-card{padding:17px!important;margin:12px 0!important;transform:perspective(900px) rotateX(.25deg)}
+.home-card>strong{color:#f3cc7d;font-size:14px;letter-spacing:.1px}
+.home-card p{color:#c0d0de!important;line-height:1.55}
+.tb-partner-location-card{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:11px;align-items:center;padding:14px;margin:14px 0}
+.tb-partner-location-icon{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#d6ad5c,#f3d58e);color:#142e47;font-size:23px;box-shadow:0 8px 20px #0004}
+.tb-partner-location-copy{min-width:0;display:grid;gap:3px}.tb-partner-location-copy span{font-size:9px;font-weight:900;letter-spacing:1.3px;color:#e7bd68}.tb-partner-location-copy strong{font-size:13px;color:#fff}.tb-partner-location-copy small{font-size:11px;color:#a9bfd1;line-height:1.4}
+.tb-partner-location-card button{width:auto;margin:0;padding:9px 11px;border:1px solid #d7b86e;border-radius:11px;background:linear-gradient(135deg,#d6ad5c,#f1d28c);color:#102b46;font-size:11px;font-weight:900;box-shadow:0 7px 16px #0003}
+button{transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
+button:active{transform:scale(.97)}
+.tb-bottom-nav{background:rgba(5,20,36,.96)!important;border:1px solid #315575!important;box-shadow:0 18px 42px #0007!important;backdrop-filter:blur(22px)!important}
+.tb-bottom-nav button{color:#afc4d6!important}.tb-bottom-nav button.active{background:linear-gradient(135deg,#1c6ca9,#10436e)!important;color:#fff!important;border-color:#e7bd68!important}
+#partner-workspace{padding-bottom:24px}
+@media(hover:hover) and (pointer:fine){.home-card:hover,.tb-partner-location-card:hover{transform:perspective(900px) translateY(-4px) rotateX(1deg);box-shadow:0 22px 42px #0006,inset 0 1px #fff2!important}}
+@keyframes tbPartnerRise{from{opacity:0;transform:translateY(13px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+#home>.home-card,#home>.tb-partner-location-card{animation:tbPartnerRise .4s ease both}
+#home>.tb-partner-location-card{animation-delay:.05s}
+@media(max-width:440px){.tb-partner-location-card{grid-template-columns:40px minmax(0,1fr)}.tb-partner-location-card button{grid-column:2;justify-self:start}}
+@media(prefers-reduced-motion:reduce){#home>*{animation:none!important}.home-card,.tb-partner-location-card,button{transition:none!important}}
+
 </style>
 </head>
 <body><div id="taskbuddy-splash" aria-label="TaskBuddy loading" role="status"><div class="tb-splash-logo"><img src="./taskbuddy-icon.svg" alt=""></div><div class="tb-splash-name">TaskBuddy Partner</div><div class="tb-splash-tag">Everyday help. Trusted local partners.</div></div>
@@ -168,6 +197,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 <div id="home" class="hidden home">
 <div class="notice" id="homeNotice">Partner account authenticated.</div>
+<div class="tb-partner-location-card" id="partnerLocationCard">
+ <div class="tb-partner-location-icon">⌖</div>
+ <div class="tb-partner-location-copy"><span>LOCATION PERMISSION</span><strong>Keep job navigation ready</strong><small id="partnerLocationStatus">Checking device permission…</small></div>
+ <button type="button" id="partnerUseCurrentLocation">Check GPS</button>
+</div>
 <button id="partnerVerifyEmailButton" type="button" class="secondary hidden">Resend email verification</button>
 <h2 id="welcome">Partner Dashboard</h2>
 <div class="home-card"><strong>Account & activation</strong><p id="registrationStatus">Complete your profile and skills. Live jobs become available after verification and activation.</p></div>
@@ -298,6 +332,41 @@ import { verifyPartnerBookingStartOtp, getPartnerBookingOtpStatus } from "./modu
 const supabase = createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG",{
   auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
 });
+async function refreshPartnerLocationPermission(){
+ const status=document.getElementById("partnerLocationStatus");
+ if(!status)return;
+ try{
+  if(window.Capacitor?.isNativePlatform?.()){
+   const {Geolocation}=await import("https://cdn.jsdelivr.net/npm/@capacitor/geolocation@9.0.0/+esm");
+   const p=await Geolocation.checkPermissions();
+   status.textContent=(p.location==="granted"||p.coarseLocation==="granted")?"Permission enabled. GPS is available when a booking needs it.":"Permission not enabled. Tap Check GPS when you need location access.";
+  }else if(navigator.permissions?.query){
+   const p=await navigator.permissions.query({name:"geolocation"});
+   status.textContent=p.state==="granted"?"Permission enabled. Location is available when needed.":p.state==="denied"?"Permission blocked. Allow it in device settings or browser app permissions.":"Not requested yet. Tap Check GPS when needed.";
+  }else status.textContent="Permission will be requested only when you tap Check GPS.";
+ }catch(_){status.textContent="Permission status unavailable. Job details and manual navigation remain available.";}
+}
+document.getElementById("partnerUseCurrentLocation")?.addEventListener("click",async()=>{
+ const status=document.getElementById("partnerLocationStatus"),button=document.getElementById("partnerUseCurrentLocation");
+ button.disabled=true;status.textContent="Checking current location…";
+ try{
+  let p;
+  if(window.Capacitor?.isNativePlatform?.()){
+   const {Geolocation}=await import("https://cdn.jsdelivr.net/npm/@capacitor/geolocation@9.0.0/+esm");
+   let permission=await Geolocation.checkPermissions();
+   if(permission.location!=="granted"&&permission.coarseLocation!=="granted")permission=await Geolocation.requestPermissions();
+   if(permission.location!=="granted"&&permission.coarseLocation!=="granted")throw new Error("Location permission denied. Enable it in Android settings.");
+   p=await Geolocation.getCurrentPosition({enableHighAccuracy:true,timeout:20000,maximumAge:15000});
+  }else{
+   if(!navigator.geolocation)throw new Error("This device does not support GPS location.");
+   p=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:20000,maximumAge:15000}));
+  }
+  status.textContent="GPS ready · "+p.coords.latitude.toFixed(5)+", "+p.coords.longitude.toFixed(5)+". This check does not share your location.";
+ }catch(error){status.textContent=error.code===1?"Permission denied. Allow location in app settings.":error.message||"Could not read current location.";}
+ finally{button.disabled=false;}
+});
+void refreshPartnerLocationPermission();
+
 initTaskBuddyDiagnostics({ supabase, appId: "partner", appVersion: document.querySelector(".foot")?.textContent.match(/Version\s+([0-9.]+)/)?.[1] || "0.1.23" });
 initTaskBuddyOnboarding({ supabase, role: "partner" });
 function hasTaskBuddyRole(user,role){
