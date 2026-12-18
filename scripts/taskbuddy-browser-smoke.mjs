@@ -88,7 +88,7 @@ try {
       const label = panel.querySelector("label");
       const heading = panel.querySelector("h3");
       const input = panel.querySelector("input");
-      const rgb = value => (value.match(/[\\d.]+/g)||[]).slice(0,3).map(Number);
+      const rgb = value => (value.match(/[\d.]+/g)||[]).slice(0,3).map(Number);
       const lum = value => rgb(value).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((a,v,i)=>a+[.2126,.7152,.0722][i]*v,0);
       const ratio = (a,b) => {const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
       return {label:color(label),heading:color(heading),input:color(input),labelBg:bg(panel),inputBg:bg(input),labelRatio:ratio(color(label),bg(panel)),headingRatio:ratio(color(heading),bg(panel)),inputRatio:ratio(color(input),bg(input))};
