@@ -107,3 +107,11 @@ All apps use the same release number unless a platform-specific release is recor
 - Fixed the WCAG contrast smoke-test RGB parser: an over-escaped digit matcher caused false failures (ratio 1) even when the computed UI colors were dark-on-white. The corrected parser must be verified by the next CI run.
 
 - Deployment scope reaffirmed: Customer and Partner remain Android apps only; their web bundles are packaged APK resources and must not be published as public Pages sites. Only the Founder/Admin website may be deployed, and only behind verified Cloudflare Access default-deny protection.
+
+
+## 2026-12-18 — Video-referenced mobile navigation and lifecycle
+
+- Inspected the Owner-supplied portrait screen recording and translated its service-discovery, bottom navigation, profile-section and nested Back patterns into TaskBuddy-specific destinations and branding.
+- Customer bottom navigation now switches distinct Home, Bookings, Support and Profile screens with history-aware Back navigation. Customer Centre nested sections return to Profile first.
+- Added a shared lifecycle bridge for Customer, Partner and Founder/Admin to preserve safe route/scroll state on background/resume, listen for native Android Back when the Capacitor App bridge is present, and trigger foreground refresh without resetting the screen. Android Home/minimize remains an OS action.
+- Added the lifecycle module to generated Android assets and repository Doctor checks. Automated and physical-device acceptance is still pending; this is not a release/deployment claim.
