@@ -82,6 +82,25 @@ jobs:
       - name: Prepare maintained app web assets
         run: node scripts/write-web-version.mjs ${{ matrix.app }}
 
+      - name: Install Playwright Chromium for browser smoke
+        run: |
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.57.0
+          npx playwright install --with-deps chromium
+
+      - name: Run mobile browser smoke against generated web target
+        env:
+          APP: ${{ matrix.app }}
+        run: |
+          python3 -m http.server 4173 --directory "apps/$APP/www" >/tmp/taskbuddy-web.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:4173/ >/dev/null
+          node scripts/taskbuddy-browser-smoke.mjs "$APP" http://127.0.0.1:4173
+
       - name: Generate Android project
         run: npm run android:add:${{ matrix.app }}
 
