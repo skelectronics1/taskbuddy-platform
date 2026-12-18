@@ -7,17 +7,17 @@ const contracts = {
   customer: {
     title: "TaskBuddy",
     visible: ["#phone"],
-    present: ["#otp", "#loginEmail", "#gender"]
+    present: ["#otp", "#loginEmail", "#gender", "#customerLocationText", "#customerHomeAddress", "#customerSetHomeAddress", "#customerUseHomeLocation", "#customerOpenHomeMap", "#bookingReview", ".tb-market-hero", ".tb-booking-flow"]
   },
   partner: {
     title: "TaskBuddy Partner",
     visible: ["#phone"],
-    present: ["#otp"]
+    present: ["#otp", "#partnerLocationCard", "#partnerLocationStatus", "#partnerUseCurrentLocation"]
   },
   founder: {
     title: "Unified Admin Workspace | TaskBuddy",
     visible: ["#admin-login-id", "#admin-password"],
-    present: ["#admin-nav-search"]
+    present: ["#admin-nav-search", "#tb-admin-splash"]
   }
 };
 const contract = contracts[app];
@@ -48,6 +48,9 @@ try {
     await page.locator(selector).first().waitFor({ state: "visible", timeout: 10000 });
   }
   if (app === "customer") {
+    for (const selector of ["#customerLocationText", "#customerHomeAddress", "#customerSetHomeAddress", "#customerUseHomeLocation", "#customerOpenHomeMap", "#bookingReview", ".tb-market-hero", ".tb-booking-flow"]) {
+      if (await page.locator(selector).count() !== 1) throw new Error("Customer marketplace/location/booking control must exist exactly once: " + selector);
+    }
     const gender = page.locator("#gender");
     if ((await gender.getAttribute("required")) === null) throw new Error("Customer signup gender must be required.");
     const values = await gender.locator("option").evaluateAll(options => options.map(option => option.value).filter(Boolean));
@@ -62,6 +65,11 @@ try {
     const signupApi = await readFile("supabase/functions/taskbuddy-create-app-account/index.ts", "utf8");
     if (!signupApi.includes('body.gender') || !signupApi.includes('date_of_birth: dob, gender')) {
       throw new Error("Customer account-creation API does not validate and persist gender.");
+    }
+  }
+  if (app === "partner") {
+    for (const selector of ["#partnerLocationCard", "#partnerLocationStatus", "#partnerUseCurrentLocation"]) {
+      if (await page.locator(selector).count() !== 1) throw new Error("Partner location control must exist exactly once: " + selector);
     }
   }
   const layout = await page.evaluate(() => ({
