@@ -115,3 +115,25 @@ Use the event ID to find the diagnostics row. Correlate the original request wit
 Client telemetry is session-authenticated. Errors before login/signup completion may not be written to the central table; inspect the relevant Supabase function logs for those events. A missing event is not proof that no error occurred.
 
 **Current rollout:** The Supabase diagnostics table and authenticated ingestion function are deployed. App capture and Admin UI are on PR #10 and are not production-live until CI passes and the PR is merged.
+
+
+## 2026-12-18 — Customer location control hidden on home screen
+
+**Symptom:** Customer opened the app and could not see a current-location action on the home/booking experience.
+
+**Root cause:** The Customer GPS button was hidden whenever the Admin-controlled maps_provider feature switch was OFF. This incorrectly coupled native one-time GPS permission/current-position capture to embedded Maps provider availability. The switch is for map-provider-dependent features; it must not hide the independent user-initiated GPS action.
+
+**Fix on branch feat/premium-ui-location-experience-20261218:**
+- Added a visible Customer home location card with current GPS action, manual area/address entry, selected-location state and external Google Maps handoff.
+- Customer GPS action uses the installed Capacitor Geolocation plugin on Android and browser geolocation on supported web previews. It checks current permission state and requests permission only after a user taps the location action.
+- App-open permission checks do not trigger an OS prompt. Manual address entry remains available if permission is denied or GPS is unavailable.
+- A new GPS point clears previously entered address text so stale address data cannot be silently paired with new coordinates. A complete, matching service address and six-digit PIN remain required before booking.
+- Partner app checks permission state on app open and exposes a user-initiated GPS readiness action. This action does not transmit or persist coordinates and is not a replacement for Rule 198 mutual booking tracking.
+- Customer bottom navigation now opens Home, Bookings, Support and Profile. Customer booking creation now shows a review summary and requires a separate explicit confirmation before inserting the booking.
+
+**Regression coverage added:**
+- TaskBuddy Doctor verifies native geolocation dependencies, app-open permission checks and explicit user-initiated GPS actions in Customer and Partner.
+- Shared browser smoke checks Customer location controls, manual address-to-booking synchronization, map handoff, Customer navigation and Partner navigation.
+- Generated apps/*/www/index.html entry points must be byte-for-byte synchronized from the canonical app source.
+
+**Remaining acceptance gates:** physical Android permission/GPS testing; Google Maps SDK key restrictions and tile rendering; interactive pin picker; Places autocomplete/reverse geocoding; Routes/ETA; Rule 198 consent/lifecycle E2E; full role-screen visual acceptance. Do not claim those items complete based on this fix.
