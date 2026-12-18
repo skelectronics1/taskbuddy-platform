@@ -46,9 +46,10 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
       - name: Set up Supabase CLI
+        id: supabase-cli
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.7.0
       - name: Start isolated local Supabase stack
         run: supabase start
       - name: Apply repository migrations to local database
@@ -68,5 +69,5 @@ jobs:
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/security_readiness_audit.sql
       - name: Stop isolated local Supabase stack
-        if: always()
+        if: always() && steps.supabase-cli.outcome == 'success'
         run: supabase stop --no-backup
