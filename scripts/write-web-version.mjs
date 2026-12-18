@@ -28,6 +28,8 @@ await mkdir(dirname(sharedPermissionTarget), { recursive: true });
 await copyFile(sharedPermissionSource, sharedPermissionTarget);
 const indexPath = resolve(root, "index.html");
 let html = await readFile(indexPath, "utf8");
+const packageInfo = JSON.parse(await readFile(resolve("apps", name, "package.json"), "utf8"));
+html = html.replace(/Version\\s+[0-9.]+/g, "Version " + packageInfo.version);
 const marker = '<meta name="taskbuddy-build" content="source">';
 if (html.includes(marker)) html = html.replace(marker, '<meta name="taskbuddy-build" content="' + commitSha + '">');
 else if (!html.includes('name="taskbuddy-build"')) html = html.replace("</head>", '  <meta name="taskbuddy-build" content="' + commitSha + '">\n</head>');
