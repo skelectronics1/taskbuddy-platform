@@ -25,3 +25,13 @@ Capacitor 9 is the initial pinned major line. Current official setup requires No
 5. Build and test each on a physical Android device before signing or release.
 
 Official references: https://capacitorjs.com/docs/getting-started, https://capacitorjs.com/docs/android, https://capacitorjs.com/docs/getting-started/environment-setup.
+
+
+## Installed-app viewport contract (2026-12-18)
+
+- Native/standalone mode uses a full-height app viewport (100dvh) with safe-area top/bottom insets.
+- Brand/header remains persistent. The main panel/workspace is the independently scrollable region; bottom navigation is fixed above the Android gesture/navigation area.
+- Avoid document-level scroll in installed mode. Keep focus targets visible above the fixed navigation when the keyboard opens.
+- Customer and Partner primary navigation must switch distinct content screens, not only call scrollIntoView() on a long page. Founder/Admin modules use their existing folder/module navigation with persistent search and Back/Home actions.
+- Verify login and dashboard states, keyboard open/close, Android system Back, rotation/resizing, 320–430 CSS-pixel widths, screen reader labels, reduced motion, and no clipped text/buttons on physical devices.
+- Do not ship the app-shell CSS alone as proof of native UX completion; navigation state, deep links, Android Back behavior and physical-device checks are release gates.
