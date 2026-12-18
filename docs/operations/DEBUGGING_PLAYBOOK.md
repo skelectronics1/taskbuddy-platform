@@ -137,3 +137,14 @@ Client telemetry is session-authenticated. Errors before login/signup completion
 - Generated apps/*/www/index.html entry points must be byte-for-byte synchronized from the canonical app source.
 
 **Remaining acceptance gates:** physical Android permission/GPS testing; Google Maps SDK key restrictions and tile rendering; interactive pin picker; Places autocomplete/reverse geocoding; Routes/ETA; Rule 198 consent/lifecycle E2E; full role-screen visual acceptance. Do not claim those items complete based on this fix.
+
+
+## Customer Support text contrast regression — 2026-12-18
+
+**Observed:** On a real Android screenshot, the Customer Support panel rendered a light surface while its heading, field labels and empty-history text inherited near-white foreground colors. Inputs also inherited the global dark-surface treatment. This made labels and form content difficult to read despite the panel itself rendering.
+
+**Root cause:** The Customer dashboard uses a light `.demo-view` surface inside a dark global theme. Global `h1/h2/h3`, body text and input rules were applied after the legacy light-panel rules and were not overridden with component-scoped foreground/background tokens.
+
+**Fix:** Added scoped dark foreground colors for support headings/labels/history, white input surfaces with dark text, readable placeholder colors, visible focus rings and narrow-screen control sizing. Added an automated browser regression check for computed foreground/background contrast (WCAG AA 4.5:1) on support labels, heading and input text.
+
+**Acceptance:** Re-test the Customer Support view on Android at narrow widths; verify the entire label, placeholder, typed text, request history, submit button and bottom navigation remain readable and are not clipped. This screenshot-specific fix does not certify every screen; apply the same contrast and clipping audit across Customer, Partner and Founder/Admin.
