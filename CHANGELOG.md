@@ -105,3 +105,5 @@ All apps use the same release number unless a platform-specific release is recor
 - Follow-up: Partner bottom navigation now switches distinct content panels rather than scrolling to anchors; Customer Support has a final cascade guard to keep its form text readable. Native app-shell mode is applied after the Capacitor bridge is available. Generated Android assets remain synced from canonical sources.
 
 - Fixed the WCAG contrast smoke-test RGB parser: an over-escaped digit matcher caused false failures (ratio 1) even when the computed UI colors were dark-on-white. The corrected parser must be verified by the next CI run.
+
+- Deployment scope reaffirmed: Customer and Partner remain Android apps only; their web bundles are packaged APK resources and must not be published as public Pages sites. Only the Founder/Admin website may be deployed, and only behind verified Cloudflare Access default-deny protection.
