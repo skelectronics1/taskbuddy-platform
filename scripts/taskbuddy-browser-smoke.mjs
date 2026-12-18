@@ -41,6 +41,12 @@ try {
   if ((await page.title()).trim() !== contract.title) {
     throw new Error(`Unexpected page title: ${await page.title()}`);
   }
+  // First-launch onboarding overlays are tested separately; remove them here so role UI controls can be exercised offline.
+  await page.evaluate(() => {
+    document.querySelectorAll(".tb-language-overlay,.tb-permission-overlay,.tb-gold-overlay").forEach(element => element.remove());
+    localStorage.setItem("tb-language-selected", "yes");
+    localStorage.setItem("tb-permission-intro-seen", "yes");
+  });
   for (const selector of contract.present) {
     if (await page.locator(selector).count() < 1) throw new Error(`Missing required UI control: ${selector}`);
   }
