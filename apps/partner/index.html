@@ -1308,6 +1308,7 @@ window.addEventListener("popstate",event=>{
 });
 window.taskbuddyGetScreen=()=>partnerWorkspace.dataset.activeScreen||"home";
 window.taskbuddyRestoreScreen=tab=>activatePartnerScreen(tab);
+ window.dispatchEvent(new Event("taskbuddy:router-ready"));
 window.taskbuddyHandleBack=()=>{
  if((partnerWorkspace.dataset.activeScreen||"home")!=="home"){if(history.state?.taskbuddyPartnerScreen===partnerWorkspace.dataset.activeScreen)history.back();else activatePartnerScreen("home");return true;}
  return false;
