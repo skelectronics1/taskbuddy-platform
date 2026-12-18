@@ -11,7 +11,7 @@
   const scrollIds = role === "customer" ? ["dashboard", "customerHomeScreen", "myBookingsPanel", "customerSupportPanel", "customerWorkspace"]
     : role === "partner" ? ["partner-workspace"]
     : ["admin-content", "admin-workspace"];
-  const appPlugin = window.Capacitor?.Plugins?.App || null;
+  let appPlugin = window.Capacitor?.Plugins?.App || null;
   let restoring = false;
   let lastBackAt = 0;
 
@@ -77,13 +77,23 @@
   });
   window.addEventListener("taskbuddy:screen-change", snapshot);
   window.addEventListener("taskbuddy:resume", snapshot);
-  if (appPlugin?.addListener) {
-    appPlugin.addListener("backButton", handleBack).catch(error => console.warn("[TaskBuddy navigation] Native Back listener unavailable", error));
-    appPlugin.addListener("appStateChange", state => {
-      if (!state?.isActive) snapshot();
-      else onResume();
-    }).catch(error => console.warn("[TaskBuddy lifecycle] Resume listener unavailable", error));
+  async function connectNativeLifecycle() {
+    if (!window.Capacitor?.isNativePlatform?.()) return;
+    if (!appPlugin?.addListener) {
+      try { appPlugin = (await import("https://cdn.jsdelivr.net/npm/@capacitor/app@9.0.0/+esm")).App; }
+      catch (error) { console.warn("[TaskBuddy lifecycle] Capacitor App bridge could not be loaded", error); return; }
+    }
+    if (!appPlugin?.addListener) return;
+    try { await appPlugin.addListener("backButton", handleBack); }
+    catch (error) { console.warn("[TaskBuddy navigation] Native Back listener unavailable", error); }
+    try {
+      await appPlugin.addListener("appStateChange", state => {
+        if (!state?.isActive) snapshot();
+        else onResume();
+      });
+    } catch (error) { console.warn("[TaskBuddy lifecycle] Resume listener unavailable", error); }
   }
+  connectNativeLifecycle();
   window.taskbuddyLifecycle = { snapshot, restore, onResume, role };
   queueMicrotask(restore);
 })();
