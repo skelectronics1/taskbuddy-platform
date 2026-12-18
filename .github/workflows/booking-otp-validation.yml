@@ -6,7 +6,7 @@ on:
       - '.github/workflows/booking-otp-validation.yml'
       - 'supabase/functions/taskbuddy-booking-start-v2/**'
       - 'supabase/functions/taskbuddy-booking-completion-v2/**'
-      - 'supabase/migrations/*booking_otp*.sql'
+      - 'supabase/migrations/**'
       - 'supabase/tests/booking_otp_security.test.sql'
       - 'supabase/tests/security_readiness_audit.sql'
   push:
@@ -14,7 +14,7 @@ on:
       - '.github/workflows/booking-otp-validation.yml'
       - 'supabase/functions/taskbuddy-booking-start-v2/**'
       - 'supabase/functions/taskbuddy-booking-completion-v2/**'
-      - 'supabase/migrations/*booking_otp*.sql'
+      - 'supabase/migrations/**'
       - 'supabase/tests/booking_otp_security.test.sql'
       - 'supabase/tests/security_readiness_audit.sql'
 
