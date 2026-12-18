@@ -99,3 +99,31 @@ ORDER BY p.oid::regprocedure::text;
 --   intentional for server-only tables, but client roles must not access them.
 -- * Section 5 is an optimization candidate list, not an automatic index migration.
 -- * Section 6 is an inventory, not proof of a vulnerability.
+
+
+-- 7) Fail the audit if client roles can TRUNCATE/TRIGGER current or future tables.
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.role_table_grants
+    WHERE table_schema = 'public'
+      AND grantee IN ('anon', 'authenticated')
+      AND privilege_type IN ('TRUNCATE', 'TRIGGER')
+  ) THEN
+    RAISE EXCEPTION 'Client roles retain TRUNCATE or TRIGGER on public tables';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_default_acl d
+    CROSS JOIN LATERAL aclexplode(d.defaclacl) acl
+    WHERE d.defaclobjtype = 'r'
+      AND d.defaclnamespace IN (0, 'public'::regnamespace)
+      AND acl.grantee IN (0, 'anon'::regrole::oid, 'authenticated'::regrole::oid)
+      AND acl.privilege_type IN ('TRUNCATE', 'TRIGGER')
+  ) THEN
+    RAISE EXCEPTION 'Future public tables grant TRUNCATE or TRIGGER to client roles';
+  END IF;
+END;
+$$;
