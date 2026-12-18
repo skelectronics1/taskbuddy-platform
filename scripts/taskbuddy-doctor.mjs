@@ -203,7 +203,7 @@ const partnerLocationSafe = partnerPackage.dependencies?.["@capacitor/geolocatio
   && partnerHtml.includes("Geolocation.requestPermissions()")
   && partnerHtml.includes('partnerUseCurrentLocation')
   && partnerHtml.includes("void refreshPartnerLocationPermission()");
-if (customerLocationSafe && partnerLocationSafe) ok("Customer and Partner location use native geolocation, app-open permission checks and explicit user-initiated capture; GPS is not auto-shared");
+if (customerLocationSafe && partnerLocationSafe) ok("Customer and Partner request notification and foreground location permissions during first-launch onboarding; GPS is not auto-shared and live sharing remains consent-gated");
 else fail("Customer/Partner location permission is missing native support, app-open status checks or explicit user-initiated capture");
 const saarthiSource = read("supabase/functions/saarthi-chat/index.ts");
 if (saarthiSource.includes("taskbuddy_user_preferences") && saarthiSource.includes("languageInstruction")) ok("SAARTHI reads the Customer language preference from the shared backend");
