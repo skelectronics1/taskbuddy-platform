@@ -192,6 +192,21 @@ button:active{transform:scale(.975)}
 @media(max-width:420px){.tb-location-manual{grid-template-columns:1fr}.tb-location-actions{flex-wrap:wrap}.tb-location-actions button{flex:1}.dash-head h2{font-size:23px!important}}
 @media(prefers-reduced-motion:reduce){#dashboard>*{animation:none!important}.service-card,.tb-home-location,button{transition:none!important}}
 
+
+.tb-market-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:190px;margin:14px 0 22px;padding:20px 18px;overflow:hidden;border-radius:24px;background:radial-gradient(circle at 90% 20%,#2e8bc5 0,transparent 40%),linear-gradient(125deg,#102b46,#174d76 70%,#0c3152);box-shadow:0 20px 38px #0d2c4930,inset 0 1px #ffffff2b;transform:perspective(1100px) rotateX(.6deg)}
+.tb-hero-copy{position:relative;z-index:2;max-width:72%}.tb-hero-kicker{font-size:9px;font-weight:900;letter-spacing:1.2px;color:#f2cf7c}.tb-hero-copy h3{margin:9px 0 7px;font-size:22px;line-height:1.12;letter-spacing:-.6px;color:#fff}.tb-hero-copy p{margin:0 0 13px;font-size:11px;line-height:1.5;color:#d4e2ed}.tb-hero-copy button{width:auto;margin:0;padding:10px 13px;border:1px solid #f1d38b;border-radius:12px;background:linear-gradient(135deg,#e4b958,#f4d992);color:#102b46;font-size:12px;font-weight:900;box-shadow:0 8px 18px #071a2d55}
+.tb-hero-art{position:absolute;right:12px;top:50%;width:126px;height:126px;transform:translateY(-50%) perspective(600px) rotateY(-18deg) rotateX(8deg);display:grid;place-items:center;border-radius:36px;background:linear-gradient(145deg,#ffffff20,#ffffff05);border:1px solid #ffffff30;box-shadow:0 20px 38px #06182d55,inset 0 1px #ffffff40}
+.tb-hero-art b{display:grid;place-items:center;width:64px;height:64px;border-radius:22px;background:linear-gradient(145deg,#f3d88e,#d6aa4f);color:#102b46;font-size:24px;box-shadow:0 10px 24px #06182d66;transform:translateZ(18px)}
+.tb-hero-art i{position:absolute;right:13px;top:10px;color:#ffe8a9;font-size:22px;font-style:normal;animation:tbSparkle 2.4s ease-in-out infinite}
+.tb-hero-orbit{position:absolute;border:1px solid #a6dfff66;border-radius:50%;width:88px;height:88px;transform:rotateX(68deg) rotateZ(24deg)}
+.tb-orbit-two{width:110px;height:110px;transform:rotateX(68deg) rotateZ(-34deg);border-color:#f2d18a66}
+.tb-section-heading{display:flex;align-items:end;justify-content:space-between;gap:10px;margin:18px 2px 8px}.tb-section-heading h3{margin:0;color:#102b46;font-size:18px;letter-spacing:-.4px}.tb-section-heading small{color:#6e8295;font-size:11px}.tb-section-mark{font-size:9px;font-weight:900;letter-spacing:1px;color:#8b9cad;white-space:nowrap}
+.tb-booking-flow{display:flex;align-items:center;gap:7px;margin:0 0 18px;padding:12px 10px;border-radius:15px;background:linear-gradient(135deg,#edf5fc,#fff);border:1px solid #e0eaf3}
+.tb-booking-flow>div{display:grid;justify-items:center;gap:4px;min-width:0}.tb-booking-flow span{width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:#dce7f0;color:#58718a;font-size:10px;font-weight:900}.tb-booking-flow span.tb-step-active{background:linear-gradient(145deg,#176fba,#0d4b7d);color:#fff;box-shadow:0 5px 12px #176fba44}.tb-booking-flow small{font-size:9px;color:#627b91;text-align:center}.tb-booking-flow>i{height:2px;flex:1;background:#d9e4ed;border-radius:4px}
+@keyframes tbSparkle{50%{transform:scale(1.22) rotate(16deg);opacity:.72}}
+@media(max-width:390px){.tb-market-hero{min-height:178px;padding:16px}.tb-hero-copy{max-width:76%}.tb-hero-copy h3{font-size:19px}.tb-hero-art{right:-16px;opacity:.82}.tb-section-mark{display:none}}
+@media(prefers-reduced-motion:reduce){.tb-hero-art i{animation:none}}
+
 </style>
 </head>
 <body><div id="taskbuddy-splash" aria-label="TaskBuddy loading" role="status"><div class="tb-splash-logo"><img src="./taskbuddy-icon.svg" alt=""></div><div class="tb-splash-name">TaskBuddy</div><div class="tb-splash-tag">Everyday help. Trusted local partners.</div></div>
@@ -259,11 +274,17 @@ button:active{transform:scale(.975)}
           <div id="customerLocationPermission" class="tb-location-permission" role="status">Location permission is checked when the app opens. GPS is used only when you request it.</div>
         </section>
         <div class="dash-head"><div><div class="eyebrow">Customer home</div><h2 id="dashGreeting">Welcome to TaskBuddy</h2><p>What do you need help with today?</p></div></div>
+        <section class="tb-market-hero" aria-label="TaskBuddy service discovery">
+          <div class="tb-hero-copy"><span class="tb-hero-kicker">EVERYDAY HELP · TRUSTED LOCAL PARTNERS</span><h3>Get the right help, without the hassle.</h3><p>Choose a service, tell us what you need and review the booking before it is sent.</p><button type="button" id="tbExploreServices">Explore services <span aria-hidden="true">→</span></button></div>
+          <div class="tb-hero-art" aria-hidden="true"><span class="tb-hero-orbit tb-orbit-one"></span><span class="tb-hero-orbit tb-orbit-two"></span><b>TB</b><i>✦</i></div>
+        </section>
+        <div class="tb-section-heading"><div><h3>Explore services</h3><small>Available services depend on your selected area</small></div><span class="tb-section-mark">01 / DISCOVER</span></div>
         <label for="serviceSearch">Find a service</label>
         <input id="serviceSearch" class="dash-search" type="search" placeholder="Search available services">
         <div class="service-grid" id="serviceGrid" aria-live="polite" aria-label="Available TaskBuddy services"></div>
         <div class="dash-note" id="serviceSelection" aria-live="polite"><strong>Choose a service</strong>TaskBuddy checks service availability and Partner eligibility automatically. Select a service to begin.</div>
         <section id="bookingDraft" class="booking-draft hidden">
+          <div class="tb-booking-flow" aria-label="Booking steps"><div><span class="tb-step-active">01</span><small>Service</small></div><i></i><div><span>02</span><small>Details &amp; location</small></div><i></i><div><span>03</span><small>Review</small></div></div>
           <h3>Tell TaskBuddy about your task</h3>
           <p>Selected service: <strong id="bookingCategory">—</strong></p>
           <form id="bookingRequestForm">
@@ -429,6 +450,7 @@ button:active{transform:scale(.975)}
       clearStatus();
       if (step === "dashboard") {
         void refreshCustomerLocationControl();
+    $("tbExploreServices").addEventListener("click",()=>$("serviceGrid").scrollIntoView({behavior:"smooth",block:"start"}));
         void loadCustomerCatalog().catch(error => {
           const panel=$("serviceSelection");
           if(panel) panel.textContent="Services could not be refreshed right now. Your account is still signed in; please retry shortly.";
