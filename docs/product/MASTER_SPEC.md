@@ -205,3 +205,11 @@ The Owner confirmed that TaskBuddy must deliver a polished, modern mobile-app ex
 - When a new GPS point is selected, clear any previously entered service address and require the Customer to enter/confirm the matching complete address. Never silently combine a stale address with new coordinates.
 
 - Canonical-source rule: maintain one authoritative Customer/Partner/Founder source. The corresponding apps/*/www/index.html files are generated packaging mirrors only, not separate feature implementations; regenerate them from the canonical source and verify byte-for-byte consistency in CI.
+
+
+## 14.1 Role-screen polish and responsive smoke coverage (2026-12-18)
+
+- A second visual consistency pass has been added for Customer authentication, booking, booking history, support and profile surfaces; Partner onboarding/KYC, job/booking, earnings and support surfaces; and Founder/Admin navigation, search, mobile controls and data surfaces.
+- The generated Android web entry points are synced from the canonical role source after these changes.
+- Browser smoke coverage now checks role navigation destinations/module presence and horizontal overflow at 320, 360, 390 and 430 CSS-pixel viewport widths.
+- These changes do not establish final UI acceptance. Real Android device checks, authenticated end-to-end flows, external Maps configuration/features, Rule 198 integration, and the complete APK CI matrix remain separate acceptance gates.
