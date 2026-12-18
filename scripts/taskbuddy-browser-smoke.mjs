@@ -82,6 +82,23 @@ try {
     if (!(await page.locator("#myBookingsPanel").isVisible())) throw new Error("Customer Bookings tab did not open the bookings section.");
     await page.locator('[data-customer-nav="support"]').click();
     if (!(await page.locator("#customerSupportPanel").isVisible())) throw new Error("Customer Support tab did not open the support section.");
+    const supportContrast = await page.locator("#customerSupportPanel").evaluate(panel => {
+      const color = node => getComputedStyle(node).color;
+      const bg = node => getComputedStyle(node).backgroundColor;
+      const label = panel.querySelector("label");
+      const heading = panel.querySelector("h3");
+      const input = panel.querySelector("input");
+      const rgb = value => (value.match(/[\\d.]+/g)||[]).slice(0,3).map(Number);
+      const lum = value => rgb(value).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((a,v,i)=>a+[.2126,.7152,.0722][i]*v,0);
+      const ratio = (a,b) => {const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
+      return {label:color(label),heading:color(heading),input:color(input),labelBg:bg(panel),inputBg:bg(input),labelRatio:ratio(color(label),bg(panel)),headingRatio:ratio(color(heading),bg(panel)),inputRatio:ratio(color(input),bg(input))};
+    });
+    if (supportContrast.labelRatio < 4.5 || supportContrast.headingRatio < 4.5 || supportContrast.inputRatio < 4.5) {
+      throw new Error("Customer Support text contrast is below WCAG AA: " + JSON.stringify(supportContrast));
+    }
+    if (!supportContrast.label.includes("23, 54, 83") || !supportContrast.input.includes("23, 54, 83")) {
+      throw new Error("Customer Support labels and fields must use the approved dark-on-light palette: " + JSON.stringify(supportContrast));
+    }
     await page.locator('[data-customer-nav="profile"]').click();
     if (!(await page.locator('[data-customer-nav="profile"]').evaluate(element => element.classList.contains("active")))) {
       throw new Error("Customer Profile tab did not update its active state.");
