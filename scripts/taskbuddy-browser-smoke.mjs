@@ -171,6 +171,23 @@ try {
     responsiveLayouts.push(layout);
   }
   const layout = responsiveLayouts.find(item => item.viewportWidth === 390) || responsiveLayouts[2];
+  if (app === "customer") {
+    await page.locator('[data-customer-nav="support"]').click();
+    await page.setViewportSize({ width: 320, height: 844 });
+    const supportFit = await page.locator("#customerSupportPanel").evaluate(panel => {
+      const button=panel.querySelector("#submitSupportTicket");
+      const labels=[...panel.querySelectorAll("label")];
+      return {
+        panelClientWidth:panel.clientWidth,panelScrollWidth:panel.scrollWidth,
+        buttonClientWidth:button.clientWidth,buttonScrollWidth:button.scrollWidth,
+        buttonClientHeight:button.clientHeight,buttonScrollHeight:button.scrollHeight,
+        labelsInside:labels.every(label=>{const a=label.getBoundingClientRect(),b=panel.getBoundingClientRect();return a.left>=b.left-1&&a.right<=b.right+1;})
+      };
+    });
+    if (supportFit.panelScrollWidth>supportFit.panelClientWidth+1 || supportFit.buttonScrollWidth>supportFit.buttonClientWidth+1 || supportFit.buttonScrollHeight>supportFit.buttonClientHeight+4 || !supportFit.labelsInside) {
+      throw new Error("Customer Support form is clipped at 320px: " + JSON.stringify(supportFit));
+    }
+  }
   if (pageErrors.length) throw new Error(`Uncaught browser errors: ${pageErrors.join(" | ")}`);
   console.log(JSON.stringify({ app, result: "PASS", title: contract.title, controls: [...contract.visible, ...contract.present], responsiveLayouts }));
 } finally {
