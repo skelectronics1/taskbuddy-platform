@@ -18,6 +18,10 @@ on:
       - 'supabase/tests/booking_otp_security.test.sql'
       - 'supabase/tests/security_readiness_audit.sql'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
