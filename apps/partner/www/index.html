@@ -320,6 +320,7 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
 </div>
 
 <div class="home-card" id="partner-workspace" style="border-color:rgba(85,199,255,.34);box-shadow:0 16px 38px #0004,inset 0 1px #ffffff12">
+ <div class="tb-mobile-route-head" id="partnerRouteHeader"><button type="button" id="partnerScreenBack" class="secondary" hidden aria-label="Back to previous screen">← Back</button><strong id="partnerRouteTitle">Home</strong></div>
  <strong style="font-size:18px">Partner Live Workstation</strong>
  <p>Live job requests, accepted bookings, availability, service coverage and your TaskBuddy rules.</p>
  <div id="partner-work-status" class="notice">Connecting secure Partner workspace…</div>
@@ -1290,6 +1291,9 @@ function activatePartnerScreen(tab,{pushHistory=false}={}){
  const workStatus=document.getElementById("partner-work-status");
  if(workStatus)workStatus.hidden=tab!=="home";
  partnerWorkspace.dataset.activeScreen=tab;
+ const routeTitle=document.getElementById("partnerRouteTitle"),routeBack=document.getElementById("partnerScreenBack");
+ if(routeTitle)routeTitle.textContent=({home:"Home",jobs:"Job Requests",bookings:"My Bookings",earnings:"My Earnings",profile:"My Profile",support:"Help & Support"})[tab]||"Home";
+ if(routeBack)routeBack.hidden=tab==="home";
  partnerBottomNav.querySelectorAll("[data-partner-nav]").forEach(button=>{
   const active=button.dataset.partnerNav===tab;
   button.classList.toggle("active",active);
@@ -1306,6 +1310,7 @@ window.addEventListener("popstate",event=>{
  const tab=event.state?.taskbuddyPartnerScreen||"home";
  activatePartnerScreen(tab);
 });
+document.getElementById("partnerScreenBack")?.addEventListener("click",()=>window.taskbuddyHandleBack?.());
 window.taskbuddyGetScreen=()=>partnerWorkspace.dataset.activeScreen||"home";
 window.taskbuddyRestoreScreen=tab=>activatePartnerScreen(tab);
  window.dispatchEvent(new Event("taskbuddy:router-ready"));
