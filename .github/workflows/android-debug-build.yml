@@ -212,12 +212,15 @@ jobs:
           manifest = Path(f"apps/{os.environ['APP']}/android/app/src/main/AndroidManifest.xml")
           text = manifest.read_text()
           permission = '<uses-permission android:name="android.permission.RECORD_AUDIO" />'
+          notification_permission = '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />'
+          marker = "    <application"
+          if marker not in text:
+              raise SystemExit("Android application manifest section not found")
           if permission not in text:
-              marker = "    <application"
-              if marker not in text:
-                  raise SystemExit("Android application manifest section not found")
-              text = text.replace(marker, f"    {permission}\n{marker}", 1)
-              manifest.write_text(text)
+              text = text.replace(marker, f"    {permission}\\n{marker}", 1)
+          if notification_permission not in text:
+              text = text.replace(marker, f"    {notification_permission}\\n{marker}", 1)
+          manifest.write_text(text)
           PY
 
       - name: Set up Python for Android icon generation
