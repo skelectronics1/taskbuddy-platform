@@ -16,9 +16,9 @@
 - [ ] Select and pin frontend framework/toolchain.
 - [ ] Configure monorepo workspace, formatting, linting, type checking and CI.
 - [x] Confirm Customer and Partner distribution: Google Play Store + direct APK.
-- [x] Confirm all three roles are Android apps only; no websites or browser dashboards.
+- [x] Confirm delivery surfaces: Customer Android + public Customer Website; Partner Android only; private Founder/Admin Android + private Admin Website.
 - [ ] Select and validate private/restricted Admin app distribution route; never publicly discoverable.
-- [ ] Complete separate Customer, Partner, and private Founder/Admin Android apps.
+- [ ] Complete Customer Android + public Website from one canonical source, Partner Android only, and private Founder/Admin Android + private Admin Website.
 - [ ] Complete authorized Founder/Admin modules, reports, controls and SAARTHI Business Manager in the private Android app.
 - [ ] Add safe environment configuration and secret scanning.
 - [ ] Add automated build/test pipeline.
@@ -49,9 +49,9 @@
 **Exit:** End-to-end workflows pass automated tests and manual acceptance tests.
 
 ## Phase 4 — Three application experiences
-- [ ] Customer App: discovery, booking, tracking, communication, history, billing and support.
+- [ ] Customer Android + public Website: shared discovery, booking, tracking, communication, history, billing and support.
 - [ ] Partner App: onboarding, verification, availability, eligible requests, active work, earnings and support.
-- [ ] Founder/Admin App: verification queues, operations, pricing governance, bookings, support, safety, finance, reports and audit.
+- [ ] Founder/Admin Android + private Website: same authorized verification queues, operations, pricing governance, bookings, support, safety, finance, reports and audit.
 - [ ] Separate design systems and navigation.
 - [ ] Android-first, accessible and low-bandwidth app UX for the selected app packaging target.
 - [ ] Implement app crash/error/performance telemetry and release regression checks with privacy-safe data minimization.
@@ -108,7 +108,7 @@
 
 ## Confirmed platform delivery constraint
 
-See [Platform Delivery Decision](product/PLATFORM_DELIVERY_DECISION.md). Customer, Partner, and private Founder/Admin are Android apps only. No website or browser dashboard is to be built or deployed. All apps share one backend with role-based access. Do not mark app delivery complete until Android builds and real-device checks pass.
+See [Platform Delivery Decision](product/PLATFORM_DELIVERY_DECISION.md). Customer Android + public Customer Website share one canonical source; Partner is Android-only; Founder/Admin has a private Android app + private Website behind Cloudflare Access. There is no public Partner Website. All surfaces share one backend with role-based access. Do not mark app delivery complete until Android builds and real-device checks pass.
 
 
 ## First implementation sequence (approved direction; no production data changes)
