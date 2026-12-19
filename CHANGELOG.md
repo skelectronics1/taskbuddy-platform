@@ -1,6 +1,7 @@
 # TaskBuddy Changelog
 
-## 0.2.20 — Customer Website maps and permission flow (2026-12-19, in progress)
+## 0.2.20 — Customer Website marketplace, maps and permissions (2026-12-19, in progress)
+- Clarified delivery boundary: public Customer Website plus Customer Android app; Partner remains Android-only; Admin Website remains private.
 - Added a Customer-only Website Maps/Places integration using a build-time injected, referrer-restricted Website key; the key value is not stored in source control.
 - Added user-initiated map pin selection and address suggestions with manual address fallback; retained the existing Founder-controlled maps feature gate.
 - Kept GPS permission user-initiated and separate from map/address selection. No startup location prompt or microphone/photos permission request added.
