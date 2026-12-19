@@ -20,4 +20,13 @@ if (html.includes(prodUrl) || /sb_publishable_[A-Za-z0-9_-]+/.test(html) && html
   throw new Error("Production backend reference remains after Staging transformation.");
 }
 await writeFile(path, html, "utf8");
-console.log("Staging source isolated: approved project URL, Staging publishable key, production telemetry disabled.");
+
+const configPath = "apps/customer/capacitor.config.ts";
+let config = await readFile(configPath, "utf8");
+if (!config.includes("appId: 'com.taskbuddy.customer'")) throw new Error("Expected Customer production appId marker not found; refusing an unreviewed build.");
+if (!config.includes(prodUrl)) throw new Error("Expected Production OTA endpoint marker not found in Capacitor config.");
+config = config.replaceAll(prodUrl, url);
+config = config.replace("appId: 'com.taskbuddy.customer'", "appId: 'com.taskbuddy.customer.staging'");
+if (config.includes(prodUrl) || !config.includes("com.taskbuddy.customer.staging")) throw new Error("Customer Capacitor config is not isolated to Staging.");
+await writeFile(configPath, config, "utf8");
+console.log("Staging source isolated: Customer Supabase and OTA endpoints, separate Android appId, Staging publishable key, production telemetry disabled.");
