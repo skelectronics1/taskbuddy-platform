@@ -378,6 +378,21 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
 <div id="status" class="status" role="status" aria-live="polite"></div>
 </section>
 <div class="foot">TaskBuddy Partner · Version 0.1.27</div>
+<section id="partnerPermissionIntro" class="tb-permission-intro hidden" role="dialog" aria-modal="true" aria-labelledby="partnerPermissionTitle">
+ <div class="tb-permission-card">
+  <div class="tag">Your privacy matters</div>
+  <h2 id="partnerPermissionTitle">Allow TaskBuddy location access</h2>
+  <p>Location helps TaskBuddy show relevant job location and support approved booking workflows. It is not background tracking and does not by itself share your live location with a Customer or Admin.</p>
+  <p>Live location sharing remains subject to the approved booking notice and explicit consent under Rule 198. You can deny now and enable access later in Android settings; unrelated app functions remain available.</p>
+  <div id="partnerLocationPermissionStatus" class="notice" role="status" aria-live="polite">Checking current permission…</div>
+  <button type="button" id="partnerPermissionAllow">Allow location</button>
+  <button type="button" id="partnerPermissionSkip" class="secondary">Not now</button>
+ </div>
+</section>
+<style>
+.tb-permission-intro{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:18px;background:rgba(2,12,23,.82);backdrop-filter:blur(12px)}
+.tb-permission-intro.hidden{display:none!important}.tb-permission-card{width:min(100%,440px);max-height:90dvh;overflow:auto;padding:22px;border:1px solid rgba(125,190,235,.3);border-radius:22px;background:linear-gradient(145deg,#153b5d,#07172b);box-shadow:0 28px 90px #0009}.tb-permission-card h2{margin:10px 0;color:#fff}.tb-permission-card p{line-height:1.55}.tb-permission-card button{width:100%}
+</style>
 </main>
 
 <script>
@@ -1327,7 +1342,51 @@ window.taskbuddyHandleBack=()=>{
 };
 history.replaceState({...(history.state||{}),taskbuddyPartnerScreen:"home"},document.title,location.pathname+location.search+location.hash);
 activatePartnerScreen("home");
-</script><footer class="taskbuddy-info-footer partner-info-footer" aria-label="TaskBuddy information" style="margin:18px 0 12px;padding:14px 12px;border-top:1px solid rgba(130,170,205,.25);font-size:13px;display:grid;gap:9px">
+</script><script type="module">
+const partnerPermissionIntro=document.getElementById("partnerPermissionIntro");
+const partnerPermissionStatus=document.getElementById("partnerLocationPermissionStatus");
+const partnerPermissionAllow=document.getElementById("partnerPermissionAllow");
+const partnerPermissionSkip=document.getElementById("partnerPermissionSkip");
+async function refreshPartnerLocationPermission(){
+ try{
+  if(window.Capacitor?.isNativePlatform?.()){
+   const {Geolocation}=await import("https://cdn.jsdelivr.net/npm/@capacitor/geolocation@9.0.0/+esm");
+   const p=await Geolocation.checkPermissions();
+   const granted=p.location==="granted"||p.coarseLocation==="granted";
+   partnerPermissionStatus.textContent=granted?"Location access is already allowed. TaskBuddy will not ask again.":"Location access is not allowed yet. You can allow it now or continue without it.";
+   return granted;
+  }
+  if(navigator.permissions?.query){
+   const p=await navigator.permissions.query({name:"geolocation"});
+   partnerPermissionStatus.textContent=p.state==="granted"?"Location access is already allowed.":"Location access is "+p.state+". You can enable it in site settings.";
+   return p.state==="granted";
+  }
+  partnerPermissionStatus.textContent="Location permission status is unavailable. You can continue and allow it when a location feature is used.";
+  return false;
+ }catch(_){partnerPermissionStatus.textContent="Could not check location permission. You can continue and review Android app settings later.";return false;}
+}
+async function requestPartnerLocationPermission(){
+ partnerPermissionAllow.disabled=true;partnerPermissionAllow.textContent="Requesting permission…";
+ try{
+  if(window.Capacitor?.isNativePlatform?.()){
+   const {Geolocation}=await import("https://cdn.jsdelivr.net/npm/@capacitor/geolocation@9.0.0/+esm");
+   let p=await Geolocation.checkPermissions();
+   if(p.location!=="granted"&&p.coarseLocation!=="granted")p=await Geolocation.requestPermissions();
+   const granted=p.location==="granted"||p.coarseLocation==="granted";
+   partnerPermissionStatus.textContent=granted?"Location access allowed.":"Permission not granted. You can enable it later in Android settings.";
+  }else if(navigator.geolocation){
+   await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:false,timeout:12000,maximumAge:60000}));
+   partnerPermissionStatus.textContent="Location access allowed. Coordinates are not stored or shared by this setup step.";
+  }else partnerPermissionStatus.textContent="Location is unavailable on this device. You can continue using the app.";
+ }catch(error){partnerPermissionStatus.textContent=error?.code===1?"Permission denied. You can enable it later in Android settings.":"Permission could not be confirmed. You can continue and review settings later.";
+ }finally{partnerPermissionAllow.disabled=false;partnerPermissionAllow.textContent="Allow location";partnerPermissionIntro.classList.add("hidden");try{localStorage.setItem("taskbuddy_partner_permission_intro_seen_v1","yes");}catch{}}
+}
+partnerPermissionAllow?.addEventListener("click",requestPartnerLocationPermission);
+partnerPermissionSkip?.addEventListener("click",()=>{partnerPermissionIntro.classList.add("hidden");try{localStorage.setItem("taskbuddy_partner_permission_intro_seen_v1","yes");}catch{}});
+(async()=>{await refreshPartnerLocationPermission();try{if(!localStorage.getItem("taskbuddy_partner_permission_intro_seen_v1"))partnerPermissionIntro.classList.remove("hidden");}catch{partnerPermissionIntro.classList.remove("hidden");}})();
+window.addEventListener("taskbuddy:resume",()=>void refreshPartnerLocationPermission());
+</script>
+<footer class="taskbuddy-info-footer partner-info-footer" aria-label="TaskBuddy information" style="margin:18px 0 12px;padding:14px 12px;border-top:1px solid rgba(130,170,205,.25);font-size:13px;display:grid;gap:9px">
  <div style="display:flex;gap:10px 16px;flex-wrap:wrap">
   <details><summary>About Us</summary><p>TaskBuddy is a services-focused managed-service platform that helps customers discover and request everyday local assistance and home services from trusted Partners. Service availability depends on the active service area, eligibility and booking confirmation.</p></details>
   <details><summary>Company Details / Business Information</summary><dl style="display:grid;grid-template-columns:minmax(125px,.85fr) 1.4fr;gap:6px 10px;margin:10px 0"><dt>Business / Trade Name</dt><dd>TASK BUDDY</dd><dt>Legal Name</dt><dd>Rahul Kumar</dd><dt>Business Type</dt><dd>Sole Proprietorship</dd><dt>Major Activity</dt><dd>Services</dd><dt>Udyam Registration No.</dt><dd>UDYAM-BR-26-0108832</dd><dt>Enterprise Classification</dt><dd>Micro (2026–27)</dd><dt>Nature of Business</dt><dd>Managed-service platform connecting customers with local service providers for everyday assistance and home services.</dd></dl><p>TaskBuddy is operated and managed by Rahul Kumar, Sole Proprietor. The registration details above reflect the current Udyam Registration Certificate.</p></details>
