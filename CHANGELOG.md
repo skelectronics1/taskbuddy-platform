@@ -7,6 +7,8 @@
 - No Supabase schema/data/policy, Partner/Admin, APK release, payment/booking activation or production deployment changes.
 - Release remains pending CI build, browser acceptance, feature-gate verification and deployment approval.
 
+- Added the premium TaskBuddy Customer marketplace home, location card, booking steps, responsive bottom navigation and app Back/lifecycle handling using Customer-only source files.
+- Retained permission checks without startup OS prompts; GPS remains explicit-action only. Push notification permission is not requested while push delivery is disabled.
 ## 0.2.19 — Customer Website deployment pipeline (2026-12-19)
 - Recorded the Owner-approved public Customer Website distribution exception at `https://taskbuddy-customer.pages.dev/`; Partner and Admin remain Android-only/private as previously defined.
 - Added a Customer-only Cloudflare Pages workflow proposal using the maintained Customer source-to-web build script. Production deployment is restricted to `main` pushes or an explicitly dispatched workflow on `main`; pull requests run build validation only.
