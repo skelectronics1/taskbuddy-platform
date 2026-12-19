@@ -7,7 +7,7 @@ const contracts = {
   customer: {
     title: "TaskBuddy",
     visible: ["#phone"],
-    present: ["#otp", "#loginEmail", "#gender", "#customerLocationText", "#customerHomeAddress", "#customerSetHomeAddress", "#customerUseHomeLocation", "#customerPickMap", "#bookingPickMap", "#customerMapPicker", "#customerGoogleMap", "#customerOpenHomeMap", "#bookingReview", ".tb-market-hero", ".tb-booking-flow"]
+    present: ["#otp", "#loginEmail", "#gender", "#customerLocationText", "#customerHomeAddress", "#customerSetHomeAddress", "#customerUseHomeLocation", "#customerPickMap", "#bookingPickMap", "#customerMapPicker", "#customerGoogleMap", "#customerGoogleMapWeb", "#customerMapSearch", "#customerOpenHomeMap", "#bookingReview", ".tb-market-hero", ".tb-booking-flow"]
   },
   partner: {
     title: "TaskBuddy Partner",
@@ -32,7 +32,12 @@ try {
   await page.route("**/*", route => {
     const url = new URL(route.request().url());
     if (url.hostname === "127.0.0.1" || url.hostname === "localhost") return route.continue();
-    if (url.hostname.endsWith("supabase.co")) return route.abort();
+    if (url.hostname.endsWith("supabase.co")) {
+      if (url.pathname.endsWith("/rest/v1/taskbuddy_feature_controls") && url.searchParams.get("feature_key") === "eq.maps_provider") {
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ enabled: true }) });
+      }
+      return route.abort();
+    }
     return route.continue();
   });
   const response = await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 30000 });
@@ -73,8 +78,8 @@ try {
     if (selectedAddress !== "House 12, Boring Road, Patna, Bihar 800001") {
       throw new Error("Customer manual location selection did not populate the booking address.");
     }
-    if (!(await page.locator("#customerOpenHomeMap").getAttribute("href")).includes("Boring")) {
-      throw new Error("Customer selected location did not update the map handoff.");
+    if (await page.locator("#customerOpenHomeMap").evaluate(element => element.tagName) !== "BUTTON" || await page.locator("#customerOpenHomeMap").getAttribute("href")) {
+      throw new Error("Customer location action must remain an in-app button, not an external map handoff.");
     }
     await page.evaluate(() => Object.defineProperty(navigator, "geolocation", {
       configurable: true,
@@ -83,7 +88,7 @@ try {
     await page.locator("#customerUseHomeLocation").click();
     await page.waitForFunction(() => document.querySelector("#customerLocationText")?.textContent === "Current location detected");
     if (await page.locator("#bookingAddress").inputValue() !== "") throw new Error("A fresh GPS point did not clear the previous address.");
-    if (!(await page.locator("#customerOpenHomeMap").getAttribute("href")).includes("25.5941")) throw new Error("Customer GPS selection did not update the map handoff.");
+    if (!(await page.locator("#customerLocationHint").textContent()).includes("25.594100") || await page.locator("#customerOpenHomeMap").getAttribute("href")) throw new Error("Customer GPS selection did not update the in-app location state or exposed an external map link.");
     await page.locator("#customerHomeAddress").fill("House 12, Boring Road, Patna, Bihar 800001");
     await page.locator("#customerSetHomeAddress").click();
     if (await page.locator("#bookingAddress").inputValue() !== "House 12, Boring Road, Patna, Bihar 800001") throw new Error("Manual address fallback stopped working after GPS selection.");
