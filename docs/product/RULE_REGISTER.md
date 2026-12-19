@@ -123,3 +123,13 @@ These entries were recovered from prior conversation summaries, not from a compl
 
 - Recheck the existing Founder-controlled `maps_provider` flag at the moment of each GPS/map action, not only when rendering controls. A disabled or unreadable flag must fail closed and retain manual address entry.
 - A Places suggestion is not committed until the Customer confirms it. A raw map pin is not a complete service address and must not bypass the required address field.
+
+
+## Customer map pin reverse-geocoding implementation record (2026-12-19)
+
+- Customer Website map clicks and draggable-pin changes now invoke Google Maps JavaScript Geocoder to resolve the selected coordinates to a formatted address.
+- The resolved address is populated into the address field for Customer review before confirmation. If lookup fails or returns no result, the map coordinates remain selectable and the Customer is instructed to enter the complete address manually.
+- A request sequence guard prevents a slower response for an older pin position from overwriting the latest selection.
+- The implementation is synchronized byte-for-byte between `apps/customer/modules/location/customer-maps-web.js` and `apps/customer/www/modules/location/customer-maps-web.js`; the latter is the generated web/Android asset copy.
+- This does not enable the Founder-controlled maps feature gate, request GPS permission, activate bookings, or authorize live tracking. It does not implement route polylines, distance/ETA, native Android geocoding or Rule 198 live tracking.
+- Validation remains pending: latest-head CI, real browser/API-key test, feature-gate test and Android device test. Do not mark this integration production-ready until those checks pass.
