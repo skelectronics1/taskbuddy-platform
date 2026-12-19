@@ -90,7 +90,7 @@ A Partner booking/request notification must prominently show the exact service c
 
 - Customer booking address selection supports one-time current-device location or a Google Maps pin selection. The selected coordinates and resolved address are shown for review; the address remains editable.
 - **Rule 198 — Final:** during an active booking, Customer and Partner can use mutual live location tracking across applicable services, with the Founder/Admin alert capability defined by the approved rule. Stop booking-based mutual tracking when the booking is completed or cancelled. Require clear notice, explicit consent and role-based access. The original complete Rule 198 wording must be recovered before adding untranscribed alert types or technical behavior.
-- **App-open Location Permission Check — Final:** whenever the Customer or Partner app is opened, check the current device/browser location-permission status. If already granted, do not show another OS permission prompt. If denied or revoked, explain the purpose and guide the user to grant permission through the platform's supported prompt or app/site settings. The app cannot silently grant OS permission.
+- **App-open Location Permission Check — Final (clarified 2026-12-19):** whenever the Customer or Partner app is opened, check current device/browser permission status. On first app/site open, show a TaskBuddy permission explainer; only after the user taps Allow/Continue may the app invoke the real Android/browser location permission prompt. If already granted, do not show another OS prompt. If denied/revoked/permanently denied, explain the state and offer Settings guidance plus manual address entry. The app cannot silently grant OS permission. Website geolocation must be called directly from the user's gesture.
 - Request only permissions needed by the feature being used. Photos/Camera permission is requested when the Customer invokes an attachment/capture feature; notifications only when the user enables booking alerts. Do not request Contacts or Microphone for the current booking flow.
 - A denied location permission must not block unrelated app functions or manual address entry, except where a location-dependent action genuinely requires location.
 - A one-time booking-address location capture is distinct from active-booking mutual live tracking.
@@ -168,7 +168,7 @@ A feature is not complete merely because a screen exists. Completion requires:
 ## Customer Website maps and permission implementation boundary (2026-12-19)
 
 - The public Customer Website uses the separately restricted Website Google Maps key, injected only during the Customer build from GitHub Actions secret `TASKBUDDY_MAPS_WEB_CUSTOMER`. Never commit the key value or print it in build logs.
-- Website address suggestions and map pin selection are user-initiated. GPS permission is requested only after the Customer taps the current-location action; do not request location at page load.
+- Website address suggestions and map pin selection are user-initiated. The first-open explainer appears before permission request; browser geolocation permission is requested only after the Customer taps Allow/Continue on that explainer, using the same user-gesture call stack. Do not bypass browser controls.
 - Keep complete manual address entry available when Maps, Places, GPS, permissions or network access are unavailable.
 - Selecting a map pin or address is not permission to share live location with a Partner. Booking-time sharing remains subject to approved booking flow, notice and consent; Rule 198 live tracking is separate.
 - The Website key is not an Android key. Native Android Maps continues to use its separately restricted Android key and requires its own verified native integration.
@@ -178,10 +178,10 @@ A feature is not complete merely because a screen exists. Completion requires:
 ## Customer marketplace UI and app navigation implementation boundary (2026-12-19)
 
 - Customer home uses an original TaskBuddy marketplace layout: location selector, service-discovery hero, service cards, staged booking form, customer route navigation and bottom navigation. Visual interaction patterns may be inspired by familiar mobility/commerce apps, but TaskBuddy branding and service workflows remain original.
-- Location permission status is checked without prompting at app-open. GPS permission is requested only after the Customer explicitly selects Use current location. Maps/Places address selection does not require device GPS permission.
+- Location permission status is checked at app-open. On first app/site open, the TaskBuddy explainer is shown and the platform permission prompt is invoked only after explicit Allow/Continue. Already-granted permission is not prompted again. GPS coordinates are captured only when the Customer explicitly selects Use current location. Maps/Places address search does not require device GPS permission.
 - The Website Google Maps key is used only by the Customer Website. Android native map controls remain hidden until a separately tested Android adapter is available.
 - App lifecycle preserves safe screen/scroll state and handles native Back without persisting passwords, OTPs or file inputs.
-- Startup notification/location permission requests are not added; push notifications remain disabled until separately approved and implemented.
+- No permission prompt is shown before the first-open explainer and explicit Allow/Continue action. Do not request disabled push notifications, Contacts, background location, camera or microphone at startup; request optional capabilities only when their approved feature is invoked.
 
 ## Customer Maps action-time safeguards (2026-12-19)
 
@@ -198,3 +198,13 @@ A feature is not complete merely because a screen exists. Completion requires:
 - Location permission is not consent to share live coordinates with a Partner. Booking-scoped tracking remains governed by Rule 198 and its explicit consent requirement.
 - Customer location discovery is search-first: show a prominent place/address search and autocomplete suggestions before the map. Render the map only after the customer selects a suggested place or explicitly chooses “Choose on map instead”. A selected result centers the map and pin; reverse geocoding and manual address correction remain available.
 - Acceptance: first-open prompt on fresh install/site data; already-granted path without duplicate prompt; denied/permanently denied path; manual address fallback; website gesture-based browser prompt; search suggestions before map; map only on explicit action/selection; screen-reader labels; 320–430px layout; Android Back and browser Back behavior.
+
+
+## 8.3 In-app maps and navigation boundary (UX-02, Owner instruction, 2026-12-19)
+
+- A map opened from TaskBuddy must render inside the Customer Website or TaskBuddy Android app. Do not redirect to Google Maps, open an external map Intent, browser tab or third-party map app.
+- Customer Website uses its referrer-restricted JavaScript key only inside the website map picker. Customer Android requires a native embedded Maps SDK view and the separately restricted Android key. Never reuse the Website key in Android.
+- If map service is unavailable or disabled by the Founder-controlled `maps_provider` gate, stay in TaskBuddy and provide manual address entry; do not launch an external app.
+- All TaskBuddy screens, map search, suggestions, selected-place preview, pin adjustment, address confirmation and booking navigation remain within the same app/site. Back/Home/system-back and browser-back return to the correct prior TaskBuddy screen.
+- One-time address location capture is not consent for Rule 198 mutual live tracking. Rule 198 remains active-booking scoped with clear notice, explicit consent and role-based access.
+- Acceptance includes no map external links/intents, in-page Website map, native embedded Android map, map failure fallback, source/www parity, 320–430px responsiveness and Android/browser Back behavior.
