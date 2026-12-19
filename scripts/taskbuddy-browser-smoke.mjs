@@ -55,6 +55,10 @@ try {
     localStorage.setItem("tb-permission-intro-seen", "yes");
   });
   if (app === "partner") {
+    const partnerSource = await readFile("apps/partner/index.html", "utf8");
+    for (const token of ['id="partnerProfileFolders"', 'data-partner-profile-folder="details"', 'data-partner-profile-folder="identity"', 'data-partner-profile-folder="security"', 'data-partner-profile-folder="preferences"', "function activatePartnerProfileFolder", 'partnerProfileFolders?.hidden']) {
+      if (!partnerSource.includes(token)) throw new Error("Partner dedicated profile-screen contract missing: " + token);
+    }
     await page.locator("#partnerPermissionIntro").waitFor({ state: "visible", timeout: 5000 });
     await page.locator("#partnerPermissionSkip").click();
     await page.locator("#partnerPermissionIntro").waitFor({ state: "hidden", timeout: 5000 });
@@ -66,6 +70,13 @@ try {
     await page.locator(selector).first().waitFor({ state: "visible", timeout: 10000 });
   }
   if (app === "customer") {
+    const profileModule = await readFile("apps/customer/modules/profile/customer-workspace.js", "utf8");
+    for (const token of ['aria-label="Customer account folders"', 'data-tab="profile"', 'data-panel="profile"', "const showFolderMenu=", "window.taskbuddyCustomerCentreBack="]) {
+      if (!profileModule.includes(token)) throw new Error("Customer dedicated account-screen contract missing: " + token);
+    }
+    if (!profileModule.includes('folderMenu.hidden=true') || !profileModule.includes('folderMenu.hidden=false')) {
+      throw new Error("Customer account folder selection must switch between the folder index and one dedicated section screen.");
+    }
     for (const selector of ["#customerLocationText", "#customerHomeAddress", "#customerSetHomeAddress", "#customerUseHomeLocation", "#customerPickMap", "#bookingPickMap", "#customerMapPicker", "#customerGoogleMap", "#customerOpenHomeMap", "#bookingReview", ".tb-market-hero", ".tb-booking-flow"]) {
       if (await page.locator(selector).count() !== 1) throw new Error("Customer marketplace/location/booking control must exist exactly once: " + selector);
     }
