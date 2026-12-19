@@ -133,5 +133,5 @@ export function initCustomerMapsWeb(o) {
   searchInput?.addEventListener("focus",()=>{if(enabled)void autocomplete();});
   dialog?.addEventListener("click",e=>{if(e.target===dialog)close();});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!dialog.classList.contains("hidden"))close();});
-  return {setEnabled(v){enabled=v===true;mapButtons.forEach(button=>button?.classList.toggle("hidden",!enabled));if(!enabled)close();},close};
+  return {open, setEnabled(v){enabled=v===true;mapButtons.forEach(button=>button?.classList.toggle("hidden",!enabled));if(!enabled)close();},close};
 }
