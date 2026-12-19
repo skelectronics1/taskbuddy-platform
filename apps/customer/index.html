@@ -761,17 +761,8 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
           statusNode.textContent = "Location is unavailable in this browser. You can enter your address manually.";
           return;
         }
-        if (navigator.permissions?.query) {
-          const current = await navigator.permissions.query({ name: "geolocation" });
-          if (current.state === "granted") {
-            statusNode.textContent = "Location permission already allowed.";
-            return;
-          }
-          if (current.state === "denied") {
-            statusNode.textContent = "Location is blocked in browser/site settings. Manual address entry remains available.";
-            return;
-          }
-        }
+        // Invoke the browser geolocation request directly inside the Allow button's
+        // user-gesture call stack; avoid an awaited Permissions API query beforehand.
         await new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, {
           enableHighAccuracy: false, timeout: 12000, maximumAge: 60000
         }));
