@@ -218,3 +218,14 @@ Client telemetry is session-authenticated. Errors before login/signup completion
 **Fix:** Remove the transient splash in the offline harness, wait for `#partnerPermissionIntro`, click the real `Not now` control, and wait for the dialog to close before continuing. Keep the production permission prompt unchanged.
 
 **Regression coverage:** Assert the Partner permission dialog, Allow button, Not now button and status region exist; exercise Not now; then continue with Partner GPS/navigation smoke. Corrected-head run must pass before release review.
+
+
+## Android emulator step cannot find an already-built APK (2026-12-19)
+
+**Symptom:** Gradle `assembleDebug` succeeds, but the optional emulator step fails at `test -s "$APK"` because the relative path is resolved from a different working directory.
+
+**Root cause:** The emulator action's working-directory hand-off is not guaranteed to remain at the repository root.
+
+**Fix:** Resolve the APK with `$GITHUB_WORKSPACE/apps/${{ matrix.app }}/android/app/build/outputs/apk/debug/app-debug.apk` before checking/installing it. This absolute-path correction is ported from PR #48.
+
+**Release gate:** Emulator execution remains disabled on GitHub-hosted runners without verified KVM access. Do not infer emulator acceptance from a successful Gradle build; physical-device testing is still required.
