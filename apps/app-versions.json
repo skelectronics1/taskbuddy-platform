@@ -7,22 +7,22 @@
   },
   "apps": {
     "customer": {
-      "version": "0.1.24",
-      "versionCode": 25,
+      "version": "0.1.26",
+      "versionCode": 27,
       "platform": "Android",
-      "releaseNotes": "Customer v0.1.24: OTA auto-apply disabled to prevent stale bundle rollback; native APK is authoritative."
+      "releaseNotes": "Customer v0.1.26: video-referenced separate Home/Bookings/Support/Profile screens, history-aware Back and resume-state preservation."
     },
     "partner": {
-      "version": "0.1.27",
-      "versionCode": 28,
+      "version": "0.1.29",
+      "versionCode": 30,
       "platform": "Android",
-      "releaseNotes": "Partner v0.1.27: OTA auto-apply disabled to prevent stale bundle rollback; native APK is authoritative."
+      "releaseNotes": "Partner v0.1.29: video-referenced mobile navigation, native Back and foreground resume-state preservation."
     },
     "founderAdmin": {
-      "version": "0.2.25",
-      "versionCode": 26,
+      "version": "0.2.27",
+      "versionCode": 28,
       "platform": "Android",
-      "releaseNotes": "Founder/Admin v0.2.25: OTA auto-apply disabled to prevent stale bundle rollback; native APK is authoritative."
+      "releaseNotes": "Founder/Admin v0.2.27: shared Android Back and resume-state bridge for private workspace navigation."
     },
     "adminWebsite": {
       "version": "0.1.0",

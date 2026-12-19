@@ -1,62 +1,65 @@
 # Cloudflare Web Delivery Plan
 
-## Target layout
+**Approved delivery boundary (2026-12-19):**
+- Customer: Android app + public Customer Website, using one canonical Customer source and the same Supabase backend.
+- Partner: Android app only. No public Partner Website or Partner Pages project is approved.
+- Founder/Admin: restricted private Android app + private Admin Website behind Cloudflare Access. Both use the same Admin backend and authorization model.
 
-Create three separate Cloudflare Pages projects from the GitHub repository `skelectronics1/taskbuddy-platform`, branch `main`.
+## Target Cloudflare Pages projects
 
 | Project name | Build command | Build output directory | Visibility |
 |---|---|---|---|
-| `taskbuddy-customer` | leave blank (static HTML) | `apps/customer/www` | Public |
-| `taskbuddy-partner` | leave blank (static HTML) | `apps/partner/www` | Public |
-| `taskbuddy-founder-private` | leave blank (static HTML) | `apps/founder/www` | Private |
+| `taskbuddy-customer` | `npm run build:customer` | `apps/customer/www` | Public Customer Website |
+| `taskbuddy-founder-private` | `npm run build:admin` | `apps/founder/www` | Private — Cloudflare Access default-deny |
 
-Keep the repository root as the project root unless Cloudflare Pages requires a different monorepo setting. The output directories contain the respective `index.html` and local JavaScript assets. No npm build is currently defined for these static roots.
+Do not create or deploy a public Partner Pages project. Keep the repository root as the project root so any approved Pages Functions are discovered. A successful static build does not prove the app's authenticated flows or backend authorization work.
 
-## Founder-controlled Customer / Partner website availability
+## Existing Customer Pages integration
 
-A root-level Cloudflare Pages Function at `functions/_middleware.ts` checks the public availability row in the shared Supabase project before serving the static site. The Customer and Partner switches are changed only through the existing Founder/Admin audited feature-control RPC. When a site is OFF, Pages returns a no-cache maintenance response with HTTP 503; the Android app and shared Supabase backend remain available. If the availability lookup fails, the middleware fails closed.
-
-For each Pages project, set the Pages environment variable `TASKBUDDY_SITE_KEY` to exactly `customer` or `partner` (Production and Preview environments). The default production hostnames are also detected automatically. For custom domains, the explicit environment variable is required. Keep the project root at the repository root so the shared `functions/` directory is discovered. Verify both the production and preview hostnames before enabling the feature.
+- Preserve the existing `taskbuddy-customer` Cloudflare Pages project and its Git integration. Do not disconnect it, replace it with a competing automatic deployment workflow, or change its production branch without explicit Owner approval.
+- Customer canonical source is `apps/customer/`; the generated Website bundle is `apps/customer/www/`. The build script copies maintained source files into the generated output and stamps the build version.
+- The public Customer Website is `https://taskbuddy-customer.pages.dev/`. Its current live deployment/configuration was not changed by this integration.
+- If the existing root-level Pages middleware is used, configure its Customer site key as `TASKBUDDY_SITE_KEY=customer`. Do not configure a Partner site key or publish a Partner site.
+- Customer Website Maps/Places reads the restricted build-time variable `TASKBUDDY_MAPS_WEB_CUSTOMER`. Keep its value in the existing protected Pages environment, never in Git. If absent, the Website must retain manual address entry and fail the map feature gracefully. Verify the key is restricted to the exact Customer Website hostname and only the required Maps JavaScript/Places APIs.
+- The Customer Website and Android app share canonical source and the same Supabase backend. The Website browser key is never reused in Android; Android keeps its separate application-restricted Maps key.
 
 ## Private Admin protection — mandatory before publishing
 
-1. Create the Admin Pages project but do not share its hostname publicly before protection is active.
+1. Keep the Admin Pages project private and do not share its hostname publicly before Access protection is active.
 2. Configure a Cloudflare Access self-hosted application for the exact Admin Pages hostname.
-3. Default-deny access. Add an allow policy only for the Founder identity and any explicitly authorized Admin identities.
+3. Default-deny access. Add an allow policy only for the Founder identity and explicitly authorized Admin identities.
 4. Verify Access enforcement in a signed-out/incognito browser; the Admin HTML must not be reachable without the Access gate.
-5. Keep the existing Supabase password authentication and `app_metadata.taskbuddy_role === "admin"` check.
-6. Verify RLS and Edge Function authorization independently. A normal Customer or Partner account must not read Admin records or invoke Admin actions even if it reaches the HTML.
+5. Keep the existing Supabase password authentication and trusted `app_metadata.taskbuddy_role === "admin"` check.
+6. Verify RLS and Edge Function authorization independently. A Customer or Partner account must not read Admin records or invoke Admin actions even if it reaches the HTML.
 7. Confirm Pages preview/deployment hostnames are not an unprotected alternate route to the Admin app. Restrict preview deployments or protect their hostnames too.
 
 Cloudflare Access is an additional perimeter control, not a replacement for Supabase RLS or server-side authorization.
 
-## Google Sign-In
+## Authentication and browser-origin allowlists
 
-- Use the actual Customer and Partner Pages hostnames in the Supabase Auth allowed redirect URL list and the Google OAuth client redirect configuration where applicable.
-- Use exact HTTPS origins and callback paths; do not use wildcard redirect URLs.
-- Test Google Sign-In with authorized OAuth test users while the OAuth consent screen is in Testing.
-- Do not claim public production OAuth verification until an owned domain is registered, verified, added to the OAuth authorized domains, and the homepage/Privacy Policy/Terms are available on that verified domain.
+- Add only the exact Customer Website origin to Supabase Auth redirect/CORS allowlists where a browser callback requires it. Android deep links remain separately configured.
+- Add the exact private Admin Website origin to the relevant Edge Function CORS allowlists only after its hostname is confirmed and Cloudflare Access is active.
+- Do not add Partner Pages origins; Partner has no public website.
+- Use exact HTTPS origins and callback paths; do not use wildcard redirect URLs or broadly allow arbitrary `*.pages.dev` origins.
 - Admin continues to use its Founder email/password flow unless the Owner explicitly changes that policy.
-
-
-## Supabase browser-origin allowlists — pending exact Pages hostnames
-
-The current `bootstrap-founder-admin`, `taskbuddy-provision-app-role`, `saarthi-chat`, and `taskbuddy-phone-otp` Edge Function sources contain the legacy `taskbuddy-platform.pages.dev` origin allowlist. Before switching browser traffic to the three new Pages projects, update the appropriate function CORS allowlists with the exact Customer, Partner, and Admin production origins. Permit only Customer/Partner preview origins if required; do not broadly allow arbitrary `*.pages.dev` origins and do not allow public Admin preview hosts. Deploy the updated functions and verify OPTIONS preflight plus authenticated calls from each final origin. The exact Pages hostnames are intentionally not guessed before the projects are created.
+- Do not claim public production OAuth verification until an owned domain is registered, verified, added to the OAuth authorized domains, and the homepage/Privacy Policy/Terms are available on that verified domain.
 
 ## Deployment verification checklist
 
-- Each Pages project is connected to the intended GitHub repository and `main` branch.
-- The output directory matches the table above.
-- Customer and Partner pages load their local JavaScript assets and connect only to the TaskBuddy Supabase project.
+- The existing Customer Pages Git integration remains connected to the approved repository/branch and builds `apps/customer/www`.
+- Customer Website build/version output and generated-source parity pass.
+- The Customer Website is checked in a real browser for login/redirect, manual address fallback, in-app map picker, Places search, booking review and responsive layout.
+- No public Partner Pages project or hostname is created or exposed.
 - Admin Access blocks anonymous visitors before the Admin application is served.
 - Supabase role checks and RLS block cross-role data access.
-- Login, logout, session refresh, redirect handling, and error states are tested on the real deployed hostnames.
-- No service-role key, private secret, or privileged credential appears in client assets.
-- The three Pages deployments are checked independently; a successful Worker build or Android workflow is not evidence that Pages deployments succeeded.
+- Login, logout, session refresh, redirect handling and error states are tested on the real deployed hostnames.
+- No service-role key, private secret or privileged credential appears in client assets.
+- Customer Pages and private Admin Pages are checked independently; a successful Worker build or Android workflow is not evidence that Pages deployments succeeded.
 
 ## Current known blockers
 
-- The existing `taskbuddy-platform` Cloudflare Worker showed a failed build and no enabled public URL in the Cloudflare dashboard. It is not the same thing as the three Pages projects described here.
-- The repository has no root Wrangler deployment configuration or web deployment script.
-- No Cloudflare Pages deployment for all output directories has yet been verified; verify the Customer and Partner projects and set their `TASKBUDDY_SITE_KEY` environment variables before relying on the website switches.
-- Cloudflare account settings, Pages project creation, Access policies, and production hostnames must be configured in the Cloudflare dashboard; they cannot be asserted from a GitHub commit alone.
+- Cloudflare account settings for the existing Customer Pages Git integration, production branch and build environment have not been inspected or changed in this integration.
+- Availability of `TASKBUDDY_MAPS_WEB_CUSTOMER` in the existing Customer Pages environment and its exact key restrictions remain unverified.
+- The exact private Admin Pages hostname, Cloudflare Access policy and required Supabase CORS origin remain unverified/configuration-pending. Do not publish the Admin Website until those controls are confirmed.
+- The existing `taskbuddy-platform` Cloudflare Worker is a separate deployment target; do not assume it automatically publishes the Customer or private Admin Pages sites.
+- Do not claim a website deployment or live feature acceptance based only on a GitHub source change or successful build.

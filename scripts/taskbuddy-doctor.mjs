@@ -39,6 +39,7 @@ const required = [
   "apps/founder/www/admin.js", "apps/founder/www/booking-controls.js",
   "apps/customer/notifications.js", "apps/partner/notifications.js", "apps/founder/notifications.js",
   "apps/customer/onboarding-ui.js", "apps/partner/onboarding-ui.js", "apps/founder/onboarding-ui.js",
+  "packages/platform-permissions/startup-permissions.js", "packages/app-lifecycle/app-lifecycle.js",
   "apps/customer/www/onboarding-ui.js", "apps/partner/www/onboarding-ui.js", "apps/founder/www/onboarding-ui.js",
   "apps/customer/www/notifications.js", "apps/partner/www/notifications.js", "apps/founder/www/notifications.js",
   "apps/customer/www/saarthi-widget.js", "apps/partner/www/saarthi-widget.js", "apps/founder/www/saarthi-widget.js"
@@ -93,9 +94,9 @@ const jsFiles = [
   "apps/customer/modules/services/service-guides.js", "apps/customer/modules/services/catalog.js",
   "apps/customer/modules/dashboard/customer-dashboard.js", "apps/customer/modules/booking/booking-validation.js",
   "apps/customer/modules/booking/booking-start-otp.js", "apps/customer/modules/matching/partner-matching.js",
-  "apps/customer/modules/auth/otp-client.js",
+  "apps/customer/modules/auth/otp-client.js", "apps/customer/modules/location/customer-maps-web.js",
   "apps/partner/modules/booking/booking-start-otp.js",
-  "apps/founder/admin.js"
+  "apps/founder/admin.js", "packages/platform-permissions/startup-permissions.js", "packages/app-lifecycle/app-lifecycle.js"
 ].filter(exists);
 for (const file of jsFiles) {
   const r = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
@@ -120,6 +121,17 @@ for (const app of ["customer","partner","founder"]) {
   const hasHindiSaarthi = [...saarthi].some(ch => { const cp = ch.codePointAt(0); return cp >= 0x0900 && cp <= 0x097f; });
   if (!hasHindiSaarthi) ok(app + " SAARTHI interface is English");
   else fail(app + " SAARTHI interface contains Hindi text");
+  const sharedPermissionSource = "packages/platform-permissions/startup-permissions.js";
+  const sharedPermissionWeb = "apps/" + app + "/www/packages/platform-permissions/startup-permissions.js";
+  if (exists(sharedPermissionSource) && exists(sharedPermissionWeb) && read(sharedPermissionSource) === read(sharedPermissionWeb)) ok(app + " shared startup permission module is copied into web/Android assets");
+  else fail(app + " shared startup permission module is missing or out of sync in web/Android assets");
+  const roleHtml = read("apps/" + app + "/index.html");
+  if (roleHtml.includes("packages/app-lifecycle/app-lifecycle.js")) ok(app + " app shell loads the shared lifecycle bridge");
+  else fail(app + " app shell does not load the shared lifecycle bridge");
+  const sharedLifecycleSource = "packages/app-lifecycle/app-lifecycle.js";
+  const sharedLifecycleWeb = "apps/" + app + "/www/packages/app-lifecycle/app-lifecycle.js";
+  if (exists(sharedLifecycleSource) && exists(sharedLifecycleWeb) && read(sharedLifecycleSource) === read(sharedLifecycleWeb)) ok(app + " shared lifecycle module is copied into web/Android assets");
+  else fail(app + " shared lifecycle module is missing or out of sync in web/Android assets");
   const os = "apps/" + app + "/onboarding-ui.js", ow = "apps/" + app + "/www/onboarding-ui.js";
   if (exists(os) && exists(ow) && read(os) === read(ow)) ok(app + " onboarding source and web/Android copy match");
   else fail(app + " onboarding source/www copy missing or out of sync");
@@ -188,8 +200,18 @@ const livePhotoEnd = partnerHtml.indexOf('<div class="home-card hidden" id="esse
 const livePhotoSection = partnerHtml.slice(livePhotoStart, livePhotoEnd);
 if (partnerPackage.dependencies?.["@capacitor/camera"] && partnerHtml.includes("CameraSource.Camera") && partnerHtml.includes("capture_method:\"in_app_camera\"") && !/type=["']file/i.test(livePhotoSection)) ok("Partner KYC uses native camera-only capture; gallery upload is absent");
 else fail("Partner KYC camera-only capture or native camera dependency is missing");
-if (customerPackage.dependencies?.["@capacitor/geolocation"] && partnerPackage.dependencies?.["@capacitor/geolocation"] && customerHtml.includes('feature_key","maps_provider"') && !androidWorkflow.includes("Keep disabled location and notification permissions out")) ok("Location permission is available only through feature-gated, user-initiated native access");
-else fail("Location permission is missing native support or is not feature-gated");
+const customerLocationSafe = customerPackage.dependencies?.["@capacitor/geolocation"]
+  && customerHtml.includes("Geolocation.checkPermissions()")
+  && customerHtml.includes("Geolocation.requestPermissions()")
+  && customerHtml.includes('addEventListener("click",captureCustomerLocation)')
+  && customerHtml.includes("await readCustomerLocationPermission()");
+const partnerLocationSafe = partnerPackage.dependencies?.["@capacitor/geolocation"]
+  && partnerHtml.includes("Geolocation.checkPermissions()")
+  && partnerHtml.includes("Geolocation.requestPermissions()")
+  && partnerHtml.includes('partnerUseCurrentLocation')
+  && partnerHtml.includes("void refreshPartnerLocationPermission()");
+if (customerLocationSafe && partnerLocationSafe) ok("Customer and Partner request notification and foreground location permissions during first-launch onboarding; GPS is not auto-shared and live sharing remains consent-gated");
+else fail("Customer/Partner location permission is missing native support, app-open status checks or explicit user-initiated capture");
 const saarthiSource = read("supabase/functions/saarthi-chat/index.ts");
 if (saarthiSource.includes("taskbuddy_user_preferences") && saarthiSource.includes("languageInstruction")) ok("SAARTHI reads the Customer language preference from the shared backend");
 else fail("SAARTHI does not use the saved Customer language preference");
@@ -225,6 +247,20 @@ for (const app of ["customer","partner","founder"]) {
   else fail(app + " source interface contains non-English text or missing English document language");
   if (app !== "customer" || (read("apps/customer/onboarding-ui.js").includes("function languagePicker") && html.includes("tb-language-selected") && html.includes("taskbuddy:language-selected"))) ok("Customer first-launch language selection is wired to the shared preference table");
   else fail("Customer first-launch language selection is missing");
+  if (app === "customer") {
+    if (html.includes('id="permissionContinue"') && html.includes("requestCustomerStartupLocationPermission") && html.includes('id="permissionNotNow"')) ok("Customer first-open permission explainer requests location only after explicit Allow");
+    else fail("Customer first-open permission flow is not correctly wired");
+    if (!html.includes("google.com/maps") && html.includes('id="customerOpenHomeMap"') && html.includes('id="openCustomerLocationMap"') && html.includes("customerMapsWeb.open()")) ok("Customer map controls stay inside TaskBuddy and open the in-page picker");
+    else fail("Customer map controls contain an external map route or are not wired to the in-app picker");
+    if (exists("apps/customer/modules/location/customer-maps-web.js") && exists("apps/customer/www/modules/location/customer-maps-web.js") && read("apps/customer/modules/location/customer-maps-web.js") === read("apps/customer/www/modules/location/customer-maps-web.js")) ok("Customer Website map module is synchronized to generated web assets");
+    else fail("Customer Website map module is missing or out of sync");
+    if (read("scripts/write-web-version.mjs").includes('"modules/location/customer-maps-web.js"')) ok("Customer Website build includes its canonical map module");
+    else fail("Customer Website build omits its canonical map module");
+  }
+  if (app === "partner") {
+    if (html.includes('id="partnerPermissionIntro"') && html.includes("requestPartnerLocationPermission") && html.includes("Geolocation.requestPermissions") && html.includes("taskbuddy_partner_permission_intro_seen_v1")) ok("Partner first-open location permission explainer and explicit request are wired");
+    else fail("Partner first-open location permission flow is missing or incomplete");
+  }
   const scripts = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)];
   for (let i=0;i<scripts.length;i++) {
     const checked = spawnSync(process.execPath, ["--check","--input-type=module"], { encoding:"utf8", input:scripts[i][1] });

@@ -4,6 +4,7 @@ import { renderBookingControls } from "./booking-controls.js";
 import { initTaskBuddyDiagnostics } from "./diagnostics.js";
 import { mountTaskBuddyNotifications } from "./notifications.js";
 import { initTaskBuddyOnboarding } from "./onboarding-ui.js";
+document.documentElement.classList.toggle("tb-app-shell", !!window.Capacitor?.isNativePlatform?.() || window.matchMedia?.("(display-mode: standalone)")?.matches === true);
 const supabase=createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG",{auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
 initTaskBuddyDiagnostics({supabase,appId:"admin",appVersion:document.querySelector(".foot")?.textContent.match(/Version\s+([0-9.]+)/)?.[1]||"0.2.23"});
 initTaskBuddyOnboarding({ supabase, role: "admin" });
@@ -782,7 +783,7 @@ window.addEventListener("popstate",()=>{
  else if(activeModule!=="overview"){adminModuleStack=["overview"];loadModule("overview");}
 });
 $("admin-back-button")?.addEventListener("click",()=>{
- handleAdminBack();
+ if(history.state?.taskbuddyAdminModule===activeModule)history.back();else handleAdminBack();
 });
 $("admin-home-button")?.addEventListener("click",()=>{
  adminModuleStack=["overview"];
@@ -796,3 +797,8 @@ if(adminNavSearch)adminNavSearch.addEventListener("input",()=>{const q=adminNavS
 supabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){recoveryMode=true;workspace.hidden=true;showRecovery(true);say("Password recovery verified. Set a new Founder password before opening the dashboard.");return;}if(event==="SIGNED_OUT"){recoveryMode=false;workspace.hidden=true;loginPanel.hidden=false;showLoginView("login");}queueMicrotask(()=>verifyAdmin(session));});
 try { await window.taskbuddyConfirmAppReady?.("com.taskbuddy.admin"); } catch (error) { console.error("[TaskBuddy OTA] Startup readiness failed:", error); }
 const {data:{session}}=await supabase.auth.getSession();await verifyAdmin(session);
+window.taskbuddyGetScreen=()=>activeModule;
+window.taskbuddyRestoreScreen=name=>{if(name&&name!==activeModule){adminModuleStack=[name];loadModule(name);}};
+window.dispatchEvent(new Event("taskbuddy:router-ready"));
+window.taskbuddyHandleBack=()=>{if(adminModuleStack.length>1||activeModule!=="overview"){if(history.state?.taskbuddyAdminModule===activeModule)history.back();else handleAdminBack();return true;}return false;};
+window.addEventListener("taskbuddy:resume",async()=>{const {data:{session}}=await supabase.auth.getSession();await verifyAdmin(session);});
