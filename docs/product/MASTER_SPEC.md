@@ -300,3 +300,12 @@ The Owner supplied a 62-second portrait mobile-app screen recording as the inter
 - Native emulator install/launch/UI snapshot validation is opt-in through repository variable `TASKBUDDY_ANDROID_EMULATOR_CI=true` and may be enabled only on a runner where `/dev/kvm` exists and the runner user has permission to access it.
 - A skipped emulator stage is NOT a successful native runtime test. Production/Play Store release remains blocked until native install/launch, crash, navigation, permissions, keyboard/safe-area and physical-device acceptance are evidenced on a KVM-capable emulator or real Android devices.
 - Verified failure cause on 2026-12-18: GitHub-hosted runner did not grant KVM access; x86_64 emulator exited with “x86_64 emulation currently requires hardware acceleration”, so ADB could not find emulator-5554. APK Gradle compilation and browser smoke had passed.
+
+## 8.2 Customer Home location-first UX (implementation checkpoint 2026-12-19)
+
+- Customer Home presents service-location search before service discovery: the Customer can type a pickup/service address and explicitly set it, open the in-app map search, or request one-time current location.
+- Show the selected address/location and permission status clearly. Manual address entry remains available if Maps provider/key or location permission is unavailable.
+- Customer Website Places search and native Android map picker are platform-specific adapters under one canonical Customer dashboard composition. Map interaction remains inside TaskBuddy; do not open an external Maps app/browser.
+- Location permission is never silently requested by the dashboard module. Use the existing first-open explainer and explicit user gesture flow. No background location or automatic live sharing is introduced.
+- A selected map point is not proof of Partner availability, nearest-Partner matching, route, ETA or live tracking. Dispatch remains server-authoritative; Rule 198 consent and booking-scoped tracking requirements remain separate.
+- Acceptance: test real restricted Maps keys, provider disabled/missing-key fallback, autocomplete, map pin/reverse geocoding, GPS granted/denied, manual address, Android and Website parity, narrow screens and reduced motion. Do not call the UI complete before these checks pass.
