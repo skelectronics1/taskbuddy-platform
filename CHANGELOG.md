@@ -191,3 +191,10 @@ All apps use the same release number unless a platform-specific release is recor
 - All three app configs use original package IDs and Production Supabase project ref `pmfsdxdtaeoahibvcqnx`; no Staging app IDs or Staging project refs are included.
 - No Production Supabase mutation, Cloudflare Pages deployment, payment/SMS/payout activation or public booking activation was performed. Customer Pages Git integration was preserved.
 - Remaining gates: physical-device testing; authenticated production E2E; real Google Maps/Places browser/device acceptance and Pages key availability; private Admin Cloudflare Access/CORS verification; live SMS/payment/refund/payout and Rule 198 tracking validation.
+
+
+## 2026-12-19 — Customer, Partner and Admin UI/animation source audit
+
+- Added `docs/operations/UI_UX_ANIMATION_AUDIT_2026-12-19.md` to the Original candidate. The audit records source-verified screen/navigation/motion findings, map gaps, priorities and a role-by-role acceptance matrix.
+- Key finding: Customer has a location panel and full-screen map-picker entry point, but its current home composition is service-discovery-first rather than map-first. Partner has location and route-progress UI, but decorative route nodes are not evidence of live map/route/ETA. Existing motion is primarily lightweight CSS depth/transitions, not complete 3D acceptance.
+- External reference video frames were not inspectable in this audit session; no frame-by-frame comparison or visual acceptance is claimed. Physical-device, live-key, authenticated E2E and animation-performance checks remain open.
