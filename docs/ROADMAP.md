@@ -159,3 +159,15 @@ The initial Partner/Admin screens are non-functional shells. No production app p
 - [ ] Add automated navigation/visual regression and complete physical-device acceptance before marking UI/UX complete.
 
 The source audit is not visual acceptance. The reference recording was not inspectable frame-by-frame during this audit. PR #53 remains Draft/unmerged; no Production deployment or live financial/booking activation is authorized by these audit tasks.
+
+
+## Customer map-first home implementation — 2026-12-19
+
+- [x] Recompose the canonical Customer home around search-first service location selection and existing in-app map/GPS controls.
+- [x] Retain manual address fallback and the existing Website Places/native Android map-picker adapters without requesting location permission automatically.
+- [x] Remove duplicate service hero composition and keep Customer root/`www` entrypoints byte-identical.
+- [ ] Verify Customer Website and Android with valid restricted Maps keys, map provider enabled, GPS granted/denied, map pin and reverse-geocoding scenarios.
+- [ ] Complete visual review on physical Android devices and narrow mobile/web widths; tune based on screenshots/video frames when available.
+- [ ] Implement and verify the separate Partner live-map/route experience; decorative route progress is not live navigation.
+
+This is a code implementation checkpoint, not release or visual acceptance. CI run 50485413068 for the implementation commit was queued at documentation time. PR #53 remains Draft/unmerged; no Production deploy or live booking/payment activation was performed.
