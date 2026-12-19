@@ -776,6 +776,8 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
     }
     function showPermissionIntroOnce() {
       try {
+        // Preserve the approved first-launch language choice before showing setup permissions.
+        if (localStorage.getItem("tb-language-selected") !== "yes") return;
         if (!localStorage.getItem("taskbuddy_permission_intro_seen_v2")) {
           $("permissionIntro").classList.remove("hidden");
         }
