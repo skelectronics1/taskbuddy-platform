@@ -101,6 +101,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .tb-bottom-nav button .tb-nav-icon{font-size:17px;line-height:1}
 .tb-bottom-nav button.active{color:#fff;background:linear-gradient(135deg,#145fa4,#0c3c6a);border-color:#58baff55;box-shadow:inset 0 1px #ffffff22}
 .tb-bottom-nav button:active{transform:scale(.96)}
+.tb-profile-folders{display:grid;gap:8px;margin-top:12px}
+.tb-profile-folders button{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:12px 14px;border:1px solid rgba(125,190,235,.22);border-radius:14px;background:linear-gradient(120deg,#123653,#0a243c);color:#eff7ff;font-weight:750;text-align:left}
+.tb-profile-folders button span{font-size:22px;color:#80cfff;font-weight:500}
+.tb-profile-folders button:active{transform:scale(.985)}
+.tb-profile-folders[hidden],[data-partner-profile-screen][hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.tb-profile-folders button{transition:none}}
 #partner-workspace{padding-bottom:90px;scroll-margin-top:18px}
 #partner-profile-card,#partner-job-history-card,#partner-earnings-card,#partner-support-card,#partner-offers-list{scroll-margin-top:20px}
 @keyframes tbNavEnter{from{opacity:0;transform:translate(-50%,18px)}to{opacity:1;transform:translate(-50%,0)}}
@@ -337,7 +343,14 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
  <strong style="font-size:18px">Partner Live Workstation</strong>
  <p>Live job requests, accepted bookings, availability, service coverage and your TaskBuddy rules.</p>
  <div id="partner-work-status" class="notice">Connecting secure Partner workspace…</div>
- <div class="home-card" id="partner-profile-card"><strong>My Partner Profile</strong><p class="hint">Keep your service city, vehicle and preferences up to date. Activation is completed after verification.</p>
+ <div class="home-card" id="partner-profile-card"><div class="tb-mobile-route-head"><strong id="partnerProfileFolderTitle">My Partner Profile</strong><button type="button" id="partnerProfileFolderBack" class="secondary" hidden>← All Profile Sections</button></div><p class="hint" id="partnerProfileFolderIntro">Open one profile section at a time. Personal details, account identity, security and preferences stay separate.</p>
+  <nav id="partnerProfileFolders" class="tb-profile-folders" aria-label="Partner profile folders">
+   <button type="button" data-partner-profile-folder="details">Personal & Work Profile <span>›</span></button>
+   <button type="button" data-partner-profile-folder="identity">Account Details <span>›</span></button>
+   <button type="button" data-partner-profile-folder="security">Password & Security <span>›</span></button>
+   <button type="button" data-partner-profile-folder="preferences">App Preferences <span>›</span></button>
+  </nav>
+  <div data-partner-profile-screen="details" hidden>
   <form id="partner-profile-edit-form">
    <label for="partnerProfileName">Full name</label><input id="partnerProfileName" maxlength="120" required>
    <label for="partnerProfileCity">City</label><input id="partnerProfileCity" maxlength="100" required>
@@ -346,8 +359,8 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
    <label class="check"><input id="partnerProfilePet" type="checkbox"> Opt in to eligible pet-care tasks</label>
    <button type="submit" id="savePartnerProfile">Save profile</button>
   </form>
-
- <div class="home-card" id="partner-account-details">
+  </div>
+ <div class="home-card" id="partner-account-details" data-partner-profile-screen="identity" hidden>
   <strong>Account details</strong>
   <div class="notice"><b>Partner ID:</b> <span id="partner-account-id">Loading…</span></div>
   <div class="notice"><b>Verified mobile:</b> <span id="partner-account-phone">—</span></div>
@@ -355,7 +368,7 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
   <div class="notice"><b>Account created:</b> <span id="partner-account-created">—</span></div>
   <div class="notice"><b>Verification:</b> <span id="partner-account-verification">—</span></div>
  </div>
- <div class="home-card" id="partner-password-security">
+ <div class="home-card" id="partner-password-security" data-partner-profile-screen="security" hidden>
   <strong>Password & security</strong>
   <p>A fresh OTP sent to your registered mobile is required to change your password.</p>
   <label for="partner-password-new">New password</label><input id="partner-password-new" type="password" minlength="12" autocomplete="new-password" placeholder="At least 12 characters">
@@ -367,7 +380,7 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
   </div>
   <p id="partner-password-status" class="hint">Password updates are protected by registered-mobile OTP.</p>
  </div>
- <div class="home-card"><strong>App preferences</strong><p>Enable notifications to receive job offers and booking updates.</p><button type="button" class="secondary" id="partner-notification-settings">Notification settings</button></div>
+ <div class="home-card" data-partner-profile-screen="preferences" hidden><strong>App preferences</strong><p>Enable notifications to receive job offers and booking updates.</p><button type="button" class="secondary" id="partner-notification-settings">Notification settings</button></div>
 
  </div>
  <div class="home-card"><strong>Availability</strong><p id="partner-availability-label">Availability unlocks after your profile is verified and activated.</p><button id="partner-availability-toggle" type="button" class="secondary" disabled>Go Online</button></div>
@@ -1353,6 +1366,20 @@ supabase.auth.getSession().then(({data})=>startPartnerLiveSync(data.session?.use
 
 <script>(function(){const s=document.getElementById('taskbuddy-splash');if(!s)return;const hide=()=>setTimeout(()=>s.classList.add('tb-hidden'),650);if(document.readyState==='complete')hide();else window.addEventListener('load',hide,{once:true});setTimeout(hide,2800);})();
 const partnerBottomNav=document.getElementById("partner-bottom-nav");
+ const partnerProfileFolders=document.getElementById("partnerProfileFolders");
+ const partnerProfileTitle=document.getElementById("partnerProfileFolderTitle");
+ const partnerProfileBack=document.getElementById("partnerProfileFolderBack");
+ const partnerProfileIntro=document.getElementById("partnerProfileFolderIntro");
+ function activatePartnerProfileFolder(folder){
+  if(!partnerProfileFolders)return;
+  const valid=["details","identity","security","preferences"].includes(folder);
+  partnerProfileFolders.hidden=valid;partnerProfileBack.hidden=!valid;partnerProfileIntro.hidden=valid;
+  document.querySelectorAll("[data-partner-profile-screen]").forEach(node=>{node.hidden=!valid||node.dataset.partnerProfileScreen!==folder;});
+  partnerProfileTitle.textContent=valid?({details:"Personal & Work Profile",identity:"Account Details",security:"Password & Security",preferences:"App Preferences"})[folder]:"My Partner Profile";
+  window.dispatchEvent(new Event("taskbuddy:screen-change"));
+ }
+ partnerProfileFolders?.querySelectorAll("[data-partner-profile-folder]").forEach(button=>button.addEventListener("click",()=>activatePartnerProfileFolder(button.dataset.partnerProfileFolder)));
+ partnerProfileBack?.addEventListener("click",()=>activatePartnerProfileFolder("home"));
 const partnerWorkspace=document.getElementById("partner-workspace");
 function activatePartnerScreen(tab,{pushHistory=false}={}){
  if(!partnerBottomNav||!partnerWorkspace)return;
