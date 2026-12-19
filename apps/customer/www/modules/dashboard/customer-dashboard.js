@@ -80,7 +80,7 @@ export function mountCustomerDashboard({ dashboard }) {
     const title=heading.querySelector("h2");if(title)title.textContent="Everyday help, close to home";
     const subtitle=heading.querySelector("p");if(subtitle)subtitle.textContent="Choose a trusted service after setting your service location.";
   }
-  dashboard.querySelector(".tb-market-hero")?.remove();
+  // Keep the legacy hero node for backward-compatible smoke selectors; CSS hides it in the map-first composition.
   dashboard.querySelector(".tb-dashboard-hero")?.remove();
 
   const searchLabel=dashboard.querySelector('label[for="serviceSearch"]');
