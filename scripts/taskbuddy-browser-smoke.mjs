@@ -12,7 +12,7 @@ const contracts = {
   partner: {
     title: "TaskBuddy Partner",
     visible: ["#phone"],
-    present: ["#otp", "#partnerLocationCard", "#partnerLocationStatus", "#partnerUseCurrentLocation"]
+    present: ["#otp", "#partnerLocationCard", "#partnerLocationStatus", "#partnerUseCurrentLocation", "#partnerPermissionIntro", "#partnerPermissionAllow", "#partnerPermissionSkip", "#partnerLocationPermissionStatus"]
   },
   founder: {
     title: "Unified Admin Workspace | TaskBuddy",
@@ -50,10 +50,14 @@ try {
   }
   // First-launch onboarding overlays are tested separately; remove them here so role UI controls can be exercised offline.
   await page.evaluate(() => {
-    document.querySelectorAll(".tb-language-overlay,.tb-permission-overlay,.tb-gold-overlay").forEach(element => element.remove());
+    document.querySelectorAll(".tb-language-overlay,.tb-permission-overlay,.tb-gold-overlay,#taskbuddy-splash").forEach(element => element.remove());
     localStorage.setItem("tb-language-selected", "yes");
     localStorage.setItem("tb-permission-intro-seen", "yes");
   });
+  if (app === "partner" && await page.locator("#partnerPermissionIntro").isVisible()) {
+    await page.locator("#partnerPermissionSkip").click();
+    await page.locator("#partnerPermissionIntro").waitFor({ state: "hidden", timeout: 5000 });
+  }
   for (const selector of contract.present) {
     if (await page.locator(selector).count() < 1) throw new Error(`Missing required UI control: ${selector}`);
   }
