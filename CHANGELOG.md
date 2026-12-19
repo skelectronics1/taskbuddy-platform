@@ -74,3 +74,6 @@ All apps use the same release number unless a platform-specific release is recor
 
 - Removed Google Maps external navigation from Customer location controls; map controls now route to the TaskBuddy in-page picker. The Android native embedded map adapter remains a separate required integration and must not be replaced by an external Maps intent.
 - Reconciled the app-open permission explainer and OS/browser prompt sequence in the existing Master Control Blueprint; recorded UX-02 in Rule Register and Master Spec for in-app-only maps/navigation.
+
+- Added Partner Android first-open location permission explainer with current-status check, explicit Allow/Not now actions, native permission request, and resume re-check. Device-level permission acceptance remains pending.
+- Updated Customer permission copy to explain why startup location permission is requested and changed the action label to “Allow location”.
