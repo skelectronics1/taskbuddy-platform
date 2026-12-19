@@ -198,3 +198,11 @@ All apps use the same release number unless a platform-specific release is recor
 - Added `docs/operations/UI_UX_ANIMATION_AUDIT_2026-12-19.md` to the Original candidate. The audit records source-verified screen/navigation/motion findings, map gaps, priorities and a role-by-role acceptance matrix.
 - Key finding: Customer has a location panel and full-screen map-picker entry point, but its current home composition is service-discovery-first rather than map-first. Partner has location and route-progress UI, but decorative route nodes are not evidence of live map/route/ETA. Existing motion is primarily lightweight CSS depth/transitions, not complete 3D acceptance.
 - External reference video frames were not inspectable in this audit session; no frame-by-frame comparison or visual acceptance is claimed. Physical-device, live-key, authenticated E2E and animation-performance checks remain open.
+
+
+## 2026-12-19 — Customer map-first home UI implementation
+
+- Reworked the shared Customer dashboard mount module so the existing service-location controls become the first, search-led home surface: pickup/service address search, Set action, in-app map search, current-location action, selected-location summary and permission status.
+- Removed the duplicate service hero blocks from the Customer home composition and clarified the service discovery heading. Existing location controls/listeners, manual-address fallback, Website Places dialog and native Android map picker are reused; no new location permission is requested automatically and no fake map/route is drawn.
+- Customer root and `www/index.html` remain byte-identical; both use the same dashboard module. The change is in the canonical shared Customer source.
+- Android debug build workflow run 50485413068 was triggered for commit `028cda9ac51d0ff530651d45f3b008b1db7a7cb4`; result pending at the time of this entry. Website/device visual acceptance and live Maps key tests remain pending.
