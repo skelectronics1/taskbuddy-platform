@@ -9,7 +9,7 @@ function loadMaps(key) {
     script.id = SCRIPT_ID; script.async = true; script.defer = true;
     script.src = "https://maps.googleapis.com/maps/api/js?key=" + encodeURIComponent(key) + "&v=weekly&loading=async&libraries=places";
     script.onload = () => window.google?.maps?.importLibrary ? resolve(window.google.maps) : reject(new Error("Google Maps JavaScript API did not initialize."));
-    script.onerror = () => reject(new Error("Google Maps could not load. Check Website key restrictions and enabled APIs."));
+    script.onerror = () => { mapsPromise = null; reject(new Error("Google Maps could not load. Check Website key restrictions and enabled APIs.")); };
     document.head.appendChild(script);
   });
   return mapsPromise;
@@ -17,7 +17,7 @@ function loadMaps(key) {
 export function initCustomerMapsWeb(o) {
   const {apiKey,dialog,closeButton,searchInput,suggestions,mapElement,status,confirmButton,onPlaceSelected,onPinSelected}=o;
   const mapButtons = o.mapButtons || (o.mapButton ? [o.mapButton] : []);
-  let enabled=false,map=null,marker=null,point=null,places=null,timer=null;
+  let enabled=false,map=null,marker=null,point=null,places=null,timer=null,selectedAddress="";
   const close=()=>{dialog.classList.add("hidden");document.body.style.overflow="";};
   const fail=e=>{status.textContent=e?.message||"Maps unavailable. Enter your address manually.";};
   async function loadPlaces(){const g=await loadMaps(apiKey);if(!places)places=await g.importLibrary("places");return places;}
@@ -31,6 +31,7 @@ export function initCustomerMapsWeb(o) {
         timer=setTimeout(async()=>{
           try{
             const result=await p.AutocompleteSuggestion.fetchAutocompleteSuggestions({input:q,includedRegionCodes:["in"]});
+            if(searchInput.value.trim()!==q)return;
             suggestions.replaceChildren();
             for(const item of (result.suggestions||[]).slice(0,5)){
               const prediction=item.placePrediction;if(!prediction)continue;
@@ -41,10 +42,11 @@ export function initCustomerMapsWeb(o) {
                   const place=prediction.toPlace();await place.fetchFields({fields:["formattedAddress","location"]});
                   if(!place.location)throw new Error("No map point was returned. Try another result or enter the address manually.");
                   point={lat:place.location.lat(),lng:place.location.lng()};
-                  searchInput.value=place.formattedAddress||b.textContent;suggestions.replaceChildren();
+                  selectedAddress=place.formattedAddress||b.textContent;
+                  searchInput.value=selectedAddress;suggestions.replaceChildren();
                   if(map){map.setCenter(point);map.setZoom(16);setMarker(point);}
-                  onPlaceSelected?.({...point,address:searchInput.value});
-                  status.textContent="Address selected. Confirm the complete service address before booking.";
+                  confirmButton.disabled=false;
+                  status.textContent="Address found. Confirm to use this address and map point.";
                 }catch(e){fail(e);}
               });suggestions.append(b);
             }
@@ -64,14 +66,14 @@ export function initCustomerMapsWeb(o) {
   }
   async function open(){
     if(!enabled)return;
-    dialog.classList.remove("hidden");document.body.style.overflow="hidden";confirmButton.disabled=true;point=null;
+    dialog.classList.remove("hidden");document.body.style.overflow="hidden";confirmButton.disabled=true;point=null;selectedAddress="";
     try{
       const g=await loadMaps(apiKey);const lib=await g.importLibrary("maps");await g.importLibrary("marker");
       const center={lat:20.5937,lng:78.9629};
       if(!map){
         map=new lib.Map(mapElement,{center,zoom:12,mapTypeControl:false,streetViewControl:false,fullscreenControl:false,clickableIcons:false});
         map.addListener("click",e=>{
-          if(!e.latLng)return;point={lat:e.latLng.lat(),lng:e.latLng.lng()};setMarker(point);
+          if(!e.latLng)return;selectedAddress="";point={lat:e.latLng.lat(),lng:e.latLng.lng()};setMarker(point);
           confirmButton.disabled=false;status.textContent="Pin selected. Confirm the coordinates and enter the full address separately.";
         });
       }
@@ -80,7 +82,12 @@ export function initCustomerMapsWeb(o) {
     }catch(e){fail(e);}
   }
   mapButtons.forEach(button=>button?.addEventListener("click",open));closeButton?.addEventListener("click",close);
-  confirmButton?.addEventListener("click",()=>{if(!point)return;onPinSelected?.(point);close();});
+  confirmButton?.addEventListener("click",()=>{
+    if(!point)return;
+    if(selectedAddress)onPlaceSelected?.({...point,address:selectedAddress});
+    else onPinSelected?.(point);
+    close();
+  });
   searchInput?.addEventListener("focus",()=>{if(enabled)void autocomplete();});
   dialog?.addEventListener("click",e=>{if(e.target===dialog)close();});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!dialog.classList.contains("hidden"))close();});
