@@ -1,7 +1,7 @@
 import { readFile, writeFile, copyFile, mkdir } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
 const apps = {
-  customer: { directory: "apps/customer/www", appId: "com.taskbuddy.customer", sourceFiles: ["index.html","manifest.webmanifest","saarthi-widget.js","diagnostics.js","notifications.js","onboarding-ui.js","taskbuddy-icon.svg","modules/profile/customer-workspace.js","modules/services/service-guides.js","modules/services/catalog.js","modules/dashboard/customer-dashboard.js","modules/matching/partner-matching.js","modules/booking/booking-validation.js","modules/booking/booking-start-otp.js","modules/auth/otp-client.js","styles/customer-marketplace.css"] },
+  customer: { directory: "apps/customer/www", appId: "com.taskbuddy.customer", sourceFiles: ["index.html","manifest.webmanifest","saarthi-widget.js","diagnostics.js","notifications.js","onboarding-ui.js","taskbuddy-icon.svg","modules/profile/customer-workspace.js","modules/services/service-guides.js","modules/services/catalog.js","modules/dashboard/customer-dashboard.js","modules/matching/partner-matching.js","modules/booking/booking-validation.js","modules/booking/booking-start-otp.js","modules/auth/otp-client.js","modules/location/customer-maps-web.js","styles/customer-marketplace.css"] },
   partner: { directory: "apps/partner/www", appId: "com.taskbuddy.partner", sourceFiles: ["index.html","manifest.webmanifest","saarthi-widget.js","diagnostics.js","notifications.js","onboarding-ui.js","taskbuddy-icon.svg","modules/booking/booking-start-otp.js"] },
   founder: { directory: "apps/founder/www", appId: "com.taskbuddy.admin", sourceFiles: ["index.html","manifest.webmanifest","admin.js","booking-controls.js","diagnostics.js","notifications.js","saarthi-widget.js","onboarding-ui.js","taskbuddy-icon.svg"] }
 };
@@ -20,8 +20,20 @@ if (app.sourceFiles) {
     await copyFile(resolve(sourceRoot,file),destination);
   }
 }
+if (name === "customer") {
+  const lifecycleSource = resolve("packages/app-lifecycle/app-lifecycle.js");
+  const lifecycleTarget = resolve(root, "packages/app-lifecycle/app-lifecycle.js");
+  await mkdir(dirname(lifecycleTarget), { recursive: true });
+  await copyFile(lifecycleSource, lifecycleTarget);
+}
 const indexPath = resolve(root, "index.html");
 let html = await readFile(indexPath, "utf8");
+if (name === "customer") {
+  const mapsKey = process.env.TASKBUDDY_MAPS_WEB_CUSTOMER || "";
+  if (!mapsKey && process.env.CF_PAGES_BRANCH === "main") throw new Error("TASKBUDDY_MAPS_WEB_CUSTOMER is required for a production Customer Website build.");
+  html = html.replace("__TASKBUDDY_MAPS_WEB_CUSTOMER__", mapsKey);
+  if (html.includes("__TASKBUDDY_MAPS_WEB_CUSTOMER__")) throw new Error("Customer Maps key placeholder was not replaced.");
+}
 const marker = '<meta name="taskbuddy-build" content="source">';
 if (html.includes(marker)) html = html.replace(marker, '<meta name="taskbuddy-build" content="' + commitSha + '">');
 else if (!html.includes('name="taskbuddy-build"')) html = html.replace("</head>", '  <meta name="taskbuddy-build" content="' + commitSha + '">\n</head>');

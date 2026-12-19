@@ -276,6 +276,22 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <div id="status" class="status" role="status" aria-live="polite"></div>
 </section>
 <div class="foot">TaskBuddy Partner · Version 0.1.27</div>
+<section id="partnerPermissionIntro" class="tb-permission-intro hidden" role="dialog" aria-modal="true" aria-labelledby="partnerPermissionTitle">
+ <div class="tb-permission-card">
+  <div class="tag">Your privacy matters</div>
+  <h2 id="partnerPermissionTitle">Allow TaskBuddy location access</h2>
+  <p>Location helps TaskBuddy show relevant job location and support approved booking workflows. It is not background tracking and does not by itself share your live location with a Customer or Admin.</p>
+  <p>Live location sharing remains subject to the approved booking notice and explicit consent under Rule 198. You can deny now and enable access later in Android settings; unrelated app functions remain available.</p>
+  <div id="partnerLocationPermissionStatus" class="notice" role="status" aria-live="polite">Checking current permission…</div>
+  <button type="button" id="partnerPermissionAllow">Allow location</button>
+  <button type="button" id="partnerPermissionSkip" class="secondary">Not now</button>
+ </div>
+</section>
+<style>
+.tb-permission-intro{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:18px;background:rgba(2,12,23,.82);backdrop-filter:blur(12px)}
+.tb-permission-intro.hidden{display:none!important}.tb-permission-card{width:min(100%,440px);max-height:90dvh;overflow:auto;padding:22px;border:1px solid rgba(125,190,235,.3);border-radius:22px;background:linear-gradient(145deg,#153b5d,#07172b);box-shadow:0 28px 90px #0009}.tb-permission-card h2{margin:10px 0;color:#fff}.tb-permission-card p{line-height:1.55}.tb-permission-card button{width:100%}
+</style>
+
 </main>
 
 <script>
@@ -1138,6 +1154,49 @@ supabase.auth.getSession().then(({data})=>startPartnerLiveSync(data.session?.use
 </script>
 
 <script>(function(){const s=document.getElementById('taskbuddy-splash');if(!s)return;const hide=()=>setTimeout(()=>s.classList.add('tb-hidden'),650);if(document.readyState==='complete')hide();else window.addEventListener('load',hide,{once:true});setTimeout(hide,2800);})();
+const partnerPermissionIntro=document.getElementById("partnerPermissionIntro");
+const partnerPermissionStatus=document.getElementById("partnerLocationPermissionStatus");
+const partnerPermissionAllow=document.getElementById("partnerPermissionAllow");
+const partnerPermissionSkip=document.getElementById("partnerPermissionSkip");
+async function refreshPartnerLocationPermission(){
+ try{
+  if(window.Capacitor?.isNativePlatform?.()){
+   const {Geolocation}=await import("https://cdn.jsdelivr.net/npm/@capacitor/geolocation@9.0.0/+esm");
+   const p=await Geolocation.checkPermissions();
+   const granted=p.location==="granted"||p.coarseLocation==="granted";
+   partnerPermissionStatus.textContent=granted?"Location access is already allowed. TaskBuddy will not ask again.":"Location access is not allowed yet. You can allow it now or continue without it.";
+   return granted;
+  }
+  if(navigator.permissions?.query){
+   const p=await navigator.permissions.query({name:"geolocation"});
+   partnerPermissionStatus.textContent=p.state==="granted"?"Location access is already allowed.":"Location access is "+p.state+". You can enable it in site settings.";
+   return p.state==="granted";
+  }
+  partnerPermissionStatus.textContent="Location permission status is unavailable. You can continue and allow it when a location feature is used.";
+  return false;
+ }catch(_){partnerPermissionStatus.textContent="Could not check location permission. You can continue and review Android app settings later.";return false;}
+}
+async function requestPartnerLocationPermission(){
+ partnerPermissionAllow.disabled=true;partnerPermissionAllow.textContent="Requesting permission…";
+ try{
+  if(window.Capacitor?.isNativePlatform?.()){
+   const {Geolocation}=await import("https://cdn.jsdelivr.net/npm/@capacitor/geolocation@9.0.0/+esm");
+   let p=await Geolocation.checkPermissions();
+   if(p.location!=="granted"&&p.coarseLocation!=="granted")p=await Geolocation.requestPermissions();
+   const granted=p.location==="granted"||p.coarseLocation==="granted";
+   partnerPermissionStatus.textContent=granted?"Location access allowed.":"Permission not granted. You can enable it later in Android settings.";
+  }else if(navigator.geolocation){
+   // Must be invoked directly from the Allow button's user gesture.
+   await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:false,timeout:12000,maximumAge:60000}));
+   partnerPermissionStatus.textContent="Location access allowed. Coordinates are not stored or shared by this setup step.";
+  }else partnerPermissionStatus.textContent="Location is unavailable on this device. You can continue using the app.";
+ }catch(error){partnerPermissionStatus.textContent=error?.code===1?"Permission denied. You can enable it later in Android settings.":"Permission could not be confirmed. You can continue and review settings later.";
+ }finally{partnerPermissionAllow.disabled=false;partnerPermissionAllow.textContent="Allow location";partnerPermissionIntro.classList.add("hidden");try{localStorage.setItem("taskbuddy_partner_permission_intro_seen_v1","yes");}catch{}}
+}
+partnerPermissionAllow?.addEventListener("click",requestPartnerLocationPermission);
+partnerPermissionSkip?.addEventListener("click",()=>{partnerPermissionIntro.classList.add("hidden");try{localStorage.setItem("taskbuddy_partner_permission_intro_seen_v1","yes");}catch{}});
+(async()=>{await refreshPartnerLocationPermission();try{if(!localStorage.getItem("taskbuddy_partner_permission_intro_seen_v1"))partnerPermissionIntro.classList.remove("hidden");}catch{partnerPermissionIntro.classList.remove("hidden");}})();
+window.addEventListener("taskbuddy:resume",()=>void refreshPartnerLocationPermission());
 const partnerBottomNav=$("partner-bottom-nav");
 partnerBottomNav?.querySelectorAll("[data-partner-nav]").forEach(button=>button.addEventListener("click",()=>{
  const tab=button.dataset.partnerNav;
