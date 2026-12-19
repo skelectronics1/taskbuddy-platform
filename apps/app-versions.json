@@ -3,20 +3,20 @@
   "releaseChannel": "testing",
   "backend": {
     "provider": "Supabase",
-    "projectRef": "pmfsdxdtaeoahibvcqnx"
+    "projectRef": "ikiwbynlobyyquiwwymp"
   },
   "apps": {
     "customer": {
-      "version": "0.1.24",
-      "versionCode": 25,
-      "platform": "Android",
-      "releaseNotes": "Customer v0.1.24: OTA auto-apply disabled to prevent stale bundle rollback; native APK is authoritative."
-    },
-    "partner": {
       "version": "0.1.27",
       "versionCode": 28,
       "platform": "Android",
-      "releaseNotes": "Partner v0.1.27: OTA auto-apply disabled to prevent stale bundle rollback; native APK is authoritative."
+      "releaseNotes": "Customer v0.1.27 staging: full ten-section Settings area, Supabase language and notification preferences, safe account deletion request, real in-app booking/payment/support notifications, draggable booking-time map pin and place search, paginated booking and support history, detailed booking activity and printable summaries, and native email-change deep link. Staging only; external payment and message providers remain off."
+    },
+    "partner": {
+      "version": "0.1.28",
+      "versionCode": 29,
+      "platform": "Android",
+      "releaseNotes": "Partner v0.1.28 staging: hides internal booking number from Partner offer and assigned-job UI and removes it from Partner offer payload. Isolated Supabase staging backend."
     },
     "founderAdmin": {
       "version": "0.2.25",

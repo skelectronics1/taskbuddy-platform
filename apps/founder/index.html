@@ -16,14 +16,14 @@ window.taskbuddyConfirmAppReady = async function (appId) {
       updater.getDeviceId?.(), updater.current?.(), updater.getPluginVersion?.()
     ]);
     const deviceId = typeof deviceResult === "string" ? deviceResult : deviceResult?.deviceId;
-    if (deviceId) fetch("https://pmfsdxdtaeoahibvcqnx.supabase.co/functions/v1/taskbuddy-ota-update", {
+    if (deviceId) fetch("https://ikiwbynlobyyquiwwymp.supabase.co/functions/v1/taskbuddy-ota-update", {
       method: "POST",
       headers: { "Content-Type": "application/json", "apikey": "sb_publishable_J_99tH-XeedRtichVqQ_hTsi8OgG" },
       body: JSON.stringify({
         action: "app_ready", app_id: appId, device_id: deviceId,
         version_name: ready?.bundle?.version || currentResult?.version || "builtin",
         version_build: "", platform: "android", plugin_version: pluginResult?.version || "",
-        is_emulator: false, is_prod: true
+        is_emulator: false, is_prod: false
       }),
       keepalive: true
     }).catch(error => console.warn("[TaskBuddy OTA] Ready telemetry unavailable:", error));

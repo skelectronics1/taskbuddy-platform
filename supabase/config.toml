@@ -1,4 +1,4 @@
-project_id = "pmfsdxdtaeoahibvcqnx"
+project_id = "ikiwbynlobyyquiwwymp"
 
 [functions.before-user-created-hook]
 verify_jwt = false
@@ -58,4 +58,7 @@ verify_jwt = true
 verify_jwt = false
 
 [functions.taskbuddy-scanner-control]
+verify_jwt = true
+
+[functions.taskbuddy-customer-mobile-change]
 verify_jwt = true
