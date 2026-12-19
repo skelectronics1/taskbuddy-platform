@@ -6,7 +6,7 @@
 - Added user-initiated map pin selection and address suggestions with manual address fallback; retained the existing Founder-controlled maps feature gate.
 - Added a first-open permission explainer. Android native location permission is requested after the user taps Continue; Website browser geolocation is requested only from that explicit gesture, respecting browser security. Disabled push, Contacts, background location, camera and microphone are not requested at startup.
 - No Supabase schema/data/policy, Partner/Admin, APK release, payment/booking activation or production deployment changes.
-- Reverse-geocoding logic is now synchronized between Customer source and generated Android web assets. CI, browser/API-key acceptance, feature-gate verification, route/ETA integration, native Android map acceptance and deployment approval remain pending.
+- Reverse-geocoding logic is synchronized between Customer source and generated Android web assets. Automated CI passes; real Google Maps/Places API acceptance, feature-gate verification, route/ETA integration, native Android map acceptance and deployment approval remain pending.
 
 - Added the premium TaskBuddy Customer marketplace home, location card, booking steps, responsive bottom navigation and app Back/lifecycle handling using Customer-only source files.
 - Replaced the prior read-only app-open permission check with the Owner-approved first-open explainer and user-confirmed platform permission request. Push permission remains unrequested while push delivery is disabled.
@@ -15,7 +15,7 @@
 - Recorded the Owner-approved public Customer Website distribution exception at `https://taskbuddy-customer.pages.dev/`; Partner and Admin remain Android-only/private as previously defined.
 - Added a Customer-only Cloudflare Pages workflow proposal using the maintained Customer source-to-web build script. Production deployment is restricted to `main` pushes or an explicitly dispatched workflow on `main`; pull requests run build validation only.
 - No booking/payment switches, Supabase schema/data, Edge Functions, Partner website, Admin website or APK distribution are changed by this pipeline.
-- Deployment remains pending CI validation and successful Cloudflare Pages execution.
+- Cloudflare Pages execution, private Admin Access verification and deployment approval remain pending; no Pages deployment was performed.
 
 ## 0.2.18 — Department Admin RBAC preview (2026-12-13)
 - Added Super Admin-only Department Admin invitations, access suspension and revocation.
@@ -102,7 +102,7 @@ All apps use the same release number unless a platform-specific release is recor
 
 ### Acceptance boundary
 - This is a UI consistency and automated responsive-smoke improvement, not final release acceptance.
-- Google Maps SDK/pin picker/Places/reverse-geocoding/Routes, Rule 198 mutual tracking, complete authenticated booking E2E and physical-device visual/permission tests remain pending.
+- Google Maps/Places live API acceptance, route/ETA, Rule 198 mutual tracking, authenticated booking E2E and physical-device visual/permission tests remain pending.
 - CI/APK matrix results must be checked on the new commit. No merge, production deployment, production database change or APK distribution is included.
 ## 2026-12-18 — Customer Support contrast correction
 
@@ -131,7 +131,7 @@ All apps use the same release number unless a platform-specific release is recor
 - Inspected the Owner-supplied portrait screen recording and translated its service-discovery, bottom navigation, profile-section and nested Back patterns into TaskBuddy-specific destinations and branding.
 - Customer bottom navigation now switches distinct Home, Bookings, Support and Profile screens with history-aware Back navigation. Customer Centre nested sections return to Profile first.
 - Added a shared lifecycle bridge for Customer, Partner and Founder/Admin to preserve safe route/scroll state on background/resume, listen for native Android Back when the Capacitor App bridge is present, and trigger foreground refresh without resetting the screen. Android Home/minimize remains an OS action.
-- Added the lifecycle module to generated Android assets and repository Doctor checks. Automated and physical-device acceptance is still pending; this is not a release/deployment claim.
+- Added the lifecycle module to generated Android assets and repository Doctor checks. Automated CI passed; physical-device acceptance remains pending. This is not a release/deployment claim.
 
 
 ## 2026-12-18 — Android CI KVM/emulator reliability correction
@@ -157,7 +157,7 @@ All apps use the same release number unless a platform-specific release is recor
 
 - During PR #53 integration, TaskBuddy Doctor detected a duplicate `const isNativeCustomerApp` declaration in the Customer module script. Root cause: the native-platform flag already existed in the inherited PR #47 source and was declared again while porting the PR #50 Website map adapter.
 - Fixed by keeping one declaration shared by the native Android and Website platform branches; synchronized `apps/customer/www/index.html` with the canonical source.
-- The same Doctor run passed Customer/Partner generated-entry parity, shared module parity, in-app-only map checks, Website map module sync/build inclusion and explicit Customer/Partner permission-flow checks. Full CI rerun remains pending; do not treat this as release acceptance.
+- TaskBuddy Doctor passed Customer/Partner generated-entry parity, shared module parity, in-app-only map checks, Website map module sync/build inclusion and explicit Customer/Partner permission-flow checks. Final CI summary is recorded below.
 - Added the Customer Website Maps adapter to Doctor static JavaScript syntax checks. Corrected Cloudflare delivery documentation to reflect public Customer Website + Android, Partner Android only, and private Founder/Admin Website + Android; existing Customer Pages Git integration remains preserved.
 - Customer startup permission action now requests OS/browser location permission directly from the explicit Allow button without depending on an authenticated Supabase feature-flag read; it does not persist or share the returned coordinates. Actual GPS selection remains separately controlled by the Admin maps-provider flag.
 
@@ -166,17 +166,28 @@ All apps use the same release number unless a platform-specific release is recor
 
 - The first Customer browser smoke after the in-app map conversion failed because the legacy test still expected an external Google Maps `href`; the UI correctly exposed a TaskBuddy button with no external URL, so the test dereferenced a null attribute.
 - Updated the smoke test to assert an in-app button/no `href`, include the Website map search controls, and stub only the Admin `maps_provider` feature-control response while keeping Auth/OTP/payment/database calls offline.
-- GPS smoke now asserts the selected coordinates in TaskBuddy's location hint, not a map URL. Corrected-head browser smoke is pending; no pass is claimed yet.
+- GPS smoke now asserts the selected coordinates in TaskBuddy's location hint, not a map URL. Customer browser smoke passed on the corrected Original candidate.
 
 
 ## 2026-12-19 — Partner permission overlay browser-smoke correction
 
 - Partner browser smoke initially timed out because the new first-open permission dialog and startup splash correctly intercepted the GPS button click; the smoke harness had not handled the new dialog.
 - Updated the offline test to remove the transient splash, wait for the first-open Partner permission dialog, and exercise its explicit “Not now” action before continuing the GPS UI smoke. The test now also asserts the Allow/Not now/status controls exist.
-- This is a test-harness correction; production permission behavior is unchanged. Corrected-head Partner browser smoke remains pending.
+- This is a test-harness correction; production permission behavior is unchanged. Partner browser smoke passed on the corrected Original candidate.
 
 
 ## 2026-12-19 — Android emulator APK path hardening
 
 - Ported the verified PR #48 workflow correction into the Original candidate: the optional emulator-install step now resolves the APK through `$GITHUB_WORKSPACE` instead of a relative path.
 - Root cause was a runner working-directory hand-off that could make the relative APK path fail even after Gradle successfully built the APK. The emulator step remains disabled unless a runner with verified KVM access is explicitly configured; the absolute-path fix is ready for that runner.
+
+
+## 2026-12-19 — Original TaskBuddy integration candidate CI completion
+
+- Candidate: PR #53, branch `integration/original-release-candidate-20261219`, tested code head `8e7c9f35181e5b874c388e91fbf114928bd29ff3`. PR remains Draft/unmerged.
+- TaskBuddy Doctor: Customer PASS, Partner PASS, Founder/Admin PASS. Mobile browser smoke: Customer PASS, Partner PASS, Founder/Admin PASS.
+- Android debug APKs: Customer v0.1.26 PASS, Partner v0.1.29 PASS, Founder/Admin v0.2.27 PASS; all three artifacts uploaded. Emulator install/launch was skipped because `TASKBUDDY_ANDROID_EMULATOR_CI` is not enabled on a runner with verified KVM. Physical-device acceptance remains pending.
+- Security: repository secret scan PASS, npm dependency audit PASS, CodeQL PASS. Booking: Edge Function type-check PASS; isolated local Supabase migration reset, Booking OTP SQL regression, Customer Gender schema regression and read-only security catalog audit PASS.
+- All three app configs use original package IDs and Production Supabase project ref `pmfsdxdtaeoahibvcqnx`; no Staging app IDs or Staging project refs are included.
+- No Production Supabase mutation, Cloudflare Pages deployment, payment/SMS/payout activation or public booking activation was performed. Customer Pages Git integration was preserved.
+- Remaining gates: physical-device testing; authenticated production E2E; real Google Maps/Places browser/device acceptance and Pages key availability; private Admin Cloudflare Access/CORS verification; live SMS/payment/refund/payout and Rule 198 tracking validation.
