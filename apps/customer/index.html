@@ -489,7 +489,7 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
         <h2 id="permissionTitle">Set up TaskBuddy permissions</h2>
         <p>TaskBuddy will ask only when a feature needs access. You stay in control and can deny permission.</p>
         <ul>
-          <li><strong>Location:</strong> permission status is checked when the app opens. GPS is requested only when you tap Use current location. Address search and map pin selection do not request device location.</li>
+          <li><strong>Location:</strong> on first app/site open, TaskBuddy explains why location is needed. Tap Continue to allow the platform's location prompt. You can deny it and still enter an address manually; coordinates are used only when you choose a location feature.</li>
           <li><strong>Microphone:</strong> only when you tap Speak in SAARTHI.</li>
           <li><strong>Photos:</strong> only when you attach a task photo.</li>
           <li><strong>Push notifications:</strong> currently disabled. In-app updates remain available.</li>
@@ -742,17 +742,62 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
     // Customer booking intake: validates active service coverage before saving a requested booking.
     let selectedLocation = null;
 
+    async function requestCustomerStartupLocationPermission() {
+      const statusNode = $("customerLocationPermission");
+      try {
+        if (window.Capacitor?.isNativePlatform?.()) {
+          const { Geolocation } = await import("https://cdn.jsdelivr.net/npm/@capacitor/geolocation@9.0.0/+esm");
+          let permission = await Geolocation.checkPermissions();
+          if (permission.location !== "granted" && permission.coarseLocation !== "granted") {
+            permission = await Geolocation.requestPermissions();
+          }
+          const granted = permission.location === "granted" || permission.coarseLocation === "granted";
+          statusNode.textContent = granted
+            ? "Location permission allowed. Your location is used only when you choose a service address."
+            : "Location permission was not allowed. You can still enter your address manually.";
+          return;
+        }
+        if (!navigator.geolocation) {
+          statusNode.textContent = "Location is unavailable in this browser. You can enter your address manually.";
+          return;
+        }
+        if (navigator.permissions?.query) {
+          const current = await navigator.permissions.query({ name: "geolocation" });
+          if (current.state === "granted") {
+            statusNode.textContent = "Location permission already allowed.";
+            return;
+          }
+          if (current.state === "denied") {
+            statusNode.textContent = "Location is blocked in browser/site settings. Manual address entry remains available.";
+            return;
+          }
+        }
+        await new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: false, timeout: 12000, maximumAge: 60000
+        }));
+        statusNode.textContent = "Location permission allowed. Choose when to use your current location.";
+      } catch (error) {
+        const denied = error?.code === 1;
+        statusNode.textContent = denied
+          ? "Location permission was not allowed. You can still enter your address manually."
+          : "Location permission could not be confirmed. You can allow it later in site/app settings.";
+      }
+    }
     function showPermissionIntroOnce() {
       try {
-        if (localStorage.getItem("tb-language-selected") !== "yes") return;
-        if (!localStorage.getItem("taskbuddy_permission_intro_seen_v1")) {
+        if (!localStorage.getItem("taskbuddy_permission_intro_seen_v2")) {
           $("permissionIntro").classList.remove("hidden");
         }
       } catch { $("permissionIntro").classList.remove("hidden"); }
     }
-    $("permissionContinue").addEventListener("click", () => {
+    $("permissionContinue").addEventListener("click", async () => {
+      $("permissionContinue").disabled = true;
+      $("permissionContinue").textContent = "Checking permission…";
+      await requestCustomerStartupLocationPermission();
       $("permissionIntro").classList.add("hidden");
-      try { localStorage.setItem("taskbuddy_permission_intro_seen_v1", "yes"); } catch {}
+      try { localStorage.setItem("taskbuddy_permission_intro_seen_v2", "yes"); } catch {}
+      $("permissionContinue").disabled = false;
+      $("permissionContinue").textContent = "Continue";
     });
     window.addEventListener("taskbuddy:language-selected", showPermissionIntroOnce);
     showPermissionIntroOnce();
