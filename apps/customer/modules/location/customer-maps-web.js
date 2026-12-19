@@ -17,10 +17,27 @@ function loadMaps(key) {
 export function initCustomerMapsWeb(o) {
   const {apiKey,dialog,closeButton,searchInput,suggestions,mapElement,status,confirmButton,onPlaceSelected,onPinSelected,beforeOpen}=o;
   const mapButtons = o.mapButtons || (o.mapButton ? [o.mapButton] : []);
-  let enabled=false,map=null,marker=null,markerDragListener=null,point=null,places=null,timer=null,selectedAddress="";
+  let enabled=false,map=null,marker=null,markerDragListener=null,point=null,places=null,timer=null,selectedAddress="",geocodeRequest=0;
   const close=()=>{dialog.classList.add("hidden");document.body.style.overflow="";};
   const fail=e=>{status.textContent=e?.message||"Maps unavailable. Enter your address manually.";};
   async function loadPlaces(){const g=await loadMaps(apiKey);if(!places)places=await g.importLibrary("places");return places;}
+  async function resolvePinAddress(p){
+    const request=++geocodeRequest;
+    selectedAddress="";searchInput.value="";
+    status.textContent="Finding the address for this map pin…";
+    try{
+      const result=await new google.maps.Geocoder().geocode({location:p});
+      if(request!==geocodeRequest)return;
+      const address=result.results?.[0]?.formatted_address;
+      if(!address)throw new Error("No readable address was found for this pin. You can still confirm the map point and enter the address manually.");
+      selectedAddress=address;searchInput.value=address;
+      status.textContent="Address found. Review it, then confirm the pin location.";
+    }catch(e){
+      if(request!==geocodeRequest)return;
+      selectedAddress="";
+      status.textContent=e?.message||"Address lookup failed. Confirm the pin and enter the full address manually.";
+    }
+  }
   async function autocomplete(){
     if(!enabled||searchInput.dataset.ready==="yes")return;
     try{
@@ -61,9 +78,9 @@ export function initCustomerMapsWeb(o) {
     if(!marker){
       marker=new google.maps.Marker({map,position:p,draggable:true});
       markerDragListener=marker.addListener("dragend",e=>{
-        selectedAddress="";
+        if(!e.latLng)return;
         point={lat:e.latLng.lat(),lng:e.latLng.lng()};confirmButton.disabled=false;
-        status.textContent="Pin moved. Confirm the coordinates and enter the full address separately.";
+        void resolvePinAddress(point);
       });
     }else{marker.setMap(map);marker.setPosition(p);}
   }
@@ -78,8 +95,9 @@ export function initCustomerMapsWeb(o) {
       if(!map){
         map=new lib.Map(mapElement,{center,zoom:12,mapTypeControl:false,streetViewControl:false,fullscreenControl:false,clickableIcons:false});
         map.addListener("click",e=>{
-          if(!e.latLng)return;selectedAddress="";point={lat:e.latLng.lat(),lng:e.latLng.lng()};setMarker(point);
-          confirmButton.disabled=false;status.textContent="Pin selected. Confirm the coordinates and enter the full address separately.";
+          if(!e.latLng)return;
+          point={lat:e.latLng.lat(),lng:e.latLng.lng()};setMarker(point);
+          confirmButton.disabled=false;void resolvePinAddress(point);
         });
       }
       google.maps.event.trigger(map,"resize");map.setCenter(center);
