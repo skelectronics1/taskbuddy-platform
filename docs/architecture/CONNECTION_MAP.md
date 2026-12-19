@@ -15,12 +15,12 @@
 
 | Surface | Source of truth | Delivery | Backend |
 |---|---|---|---|
-| Customer | `apps/customer/` | Android APK/AAB via GitHub Actions / Play distribution | Supabase |
-| Partner | `apps/partner/` | Android APK/AAB via GitHub Actions / Play distribution | Supabase |
-| Founder/Admin Android | `apps/founder/` | Restricted Android APK/AAB via GitHub Actions | Supabase |
+| Customer Android + public Website | `apps/customer/` + generated `apps/customer/www/` | Android APK/AAB + public Cloudflare Pages | Supabase |
+| Partner | `apps/partner/` | Android APK/AAB only; no public Partner Website | Supabase |
+| Founder/Admin Android | `apps/founder/` | Restricted Android APK/AAB | Supabase |
+| Founder/Admin Website | `apps/founder/www/` | Private Cloudflare Pages behind Cloudflare Access | Supabase |
 
-
-Customer, Partner, and Founder/Admin are Android apps only and connect to the same authorized Supabase backend.
+Customer Website and APK use one canonical Customer source and the same backend. Partner has no public website. Founder/Admin Website is private and is not a public dashboard.
 
 ## 3. Runtime dependency flow
 
@@ -42,7 +42,7 @@ The app-specific Supabase client configuration is in each app's source HTML/JS. 
 
 - `apps/customer`: Customer screens and client flows.
 - `apps/partner`: Partner screens and client flows.
-- `apps/founder`: private Founder/Admin Android client only; no web client.
+- `apps/founder`: private Founder/Admin Android client and private Website output; both use the same role-secured backend.
 - `packages/saarthi-widget`: canonical shared SAARTHI widget source; app copies must be synced and checked.
 - `supabase/migrations`: schema, RLS, storage policy changes; never edit production schema manually without a migration.
 - `supabase/functions`: trusted server-side operations.
@@ -63,7 +63,7 @@ Production is not updated by a preview build. Merge/release is a separate contro
 
 ## 5A. Automation status and safe change flow
 
-- **Website hosting:** Removed by Owner direction. No production website URL is part of TaskBuddy delivery.
+- **Website hosting:** Customer Website is owner-approved for public Cloudflare Pages; Founder/Admin Website is owner-approved only behind Cloudflare Access. Public Partner Website is not approved.
 - **All app clients → Supabase:** Configured to use the same Supabase project ref pmfsdxdtaeoahibvcqnx; this is runtime backend sharing, not automatic UI/code generation.
 - **Supabase schema → TypeScript:** Generated snapshot is stored at packages/supabase-types/database.types.ts. A GitHub workflow now generates a review PR daily or after migration/config changes. It requires repository Actions secrets SUPABASE_ACCESS_TOKEN and SUPABASE_PROJECT_ID.
 - **Supabase migrations → production:** Not yet automated. The live migration history and repository migration filename versions are not fully aligned. Do not run Supabase CLI db push until migration history is reconciled and a dry-run confirms no already-applied schema is replayed.
