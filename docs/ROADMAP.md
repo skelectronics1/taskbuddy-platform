@@ -146,3 +146,16 @@ The initial Partner/Admin screens are non-functional shells. No production app p
 - Customer, Partner and Founder/Admin Doctor + mobile browser smoke passed. All three original-package debug APKs built and uploaded. Security and local Booking OTP/schema regression checks passed.
 - Physical-device acceptance remains pending because emulator execution is disabled without a verified KVM runner. Customer Pages deployment and private Admin Cloudflare Access are not yet verified.
 - Production Supabase, Cloudflare Pages and live financial/booking switches remain untouched. Do not treat CI APK builds as production release approval.
+
+
+## UI, map and motion acceptance — 2026-12-19
+
+- [x] Complete source-level Customer/Partner/Founder-Admin UI and navigation audit; record findings and acceptance matrix in `docs/operations/UI_UX_ANIMATION_AUDIT_2026-12-19.md`.
+- [ ] Redesign Customer Home as a genuine in-app map-first, search-first experience while retaining manual-address fallback and the canonical shared Customer source.
+- [ ] Verify Customer Website Places and native Android map picker independently with live keys, pin selection, reverse geocoding, denied permissions and failure fallbacks.
+- [ ] Verify Partner real map/location/route/ETA separately from decorative route-progress UI; enforce booking-scoped explicit-consent tracking.
+- [ ] Complete screen-by-screen Customer, Partner and Admin action, profile-folder, loading/empty/error/success and back-navigation acceptance.
+- [ ] Standardize motion tokens and transitions; verify reduced-motion, accessibility, no clipping and low-end Android performance.
+- [ ] Add automated navigation/visual regression and complete physical-device acceptance before marking UI/UX complete.
+
+The source audit is not visual acceptance. The reference recording was not inspectable frame-by-frame during this audit. PR #53 remains Draft/unmerged; no Production deployment or live financial/booking activation is authorized by these audit tasks.
