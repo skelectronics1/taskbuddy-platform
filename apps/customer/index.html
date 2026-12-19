@@ -960,8 +960,6 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
       $("customerLocationHint").textContent="Address selected manually. Add house/building and PIN code in the booking form if missing.";
       $("customerLocationPermission").textContent="Manual address selected. GPS coordinates are not attached.";
       $("mapStatus").textContent="Manual address selected. Confirm the complete service address before booking.";
-      $("customerOpenHomeMap").href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(address);
-      $("openCustomerLocationMap").href=$("customerOpenHomeMap").href;
     });
     void refreshCustomerLocationControl();
     const bookingDraft = $("bookingDraft");
@@ -1162,8 +1160,6 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
         $("customerLocationHint").textContent="Select your location again when you start your next booking.";
         $("customerHomeAddress").value="";
         $("customerLocationPermission").textContent="Your previous booking request was saved. GPS is not shared in the background.";
-        $("customerOpenHomeMap").href="https://www.google.com/maps";
-        $("openCustomerLocationMap").href="https://www.google.com/maps";
         status("Your service request is saved in TaskBuddy. "+dispatchMessage, "ok");
         await syncCustomerNow();
       } catch(error) {
