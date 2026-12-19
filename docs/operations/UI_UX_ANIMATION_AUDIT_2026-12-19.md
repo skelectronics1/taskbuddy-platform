@@ -166,3 +166,8 @@ The latest Android CI run at `e542995cf668bfc5b9f8b3db3d7cc61162cd3ed3` failed a
 - Canonical Customer and Partner entry/module copies were synchronized to their `www/` counterparts.
 - Admin department folders still require action-by-action review; Customer Rewards, Referral and Safety must not be exposed as active until their approved data/actions are implemented.
 - Customer, Partner and Founder/Admin debug APK builds, repository secret scan, CodeQL, npm dependency audit, and Booking OTP SQL/type-check workflows passed on the preceding branch head. A new CI run is required for the latest Partner Verification & Skills screen and expanded browser smoke assertions. Physical Android acceptance remains outstanding.
+
+## Partner Verification browser-smoke correction — 2026-12-19
+- The first fresh CI run after adding Verification & Skills failed only in the new Partner smoke assertion: it incorrectly required conditionally hidden Skills/RC content to be visible before partner eligibility/API data was loaded.
+- Corrected the assertion to verify that Personal KYC, live photo, skills and Vehicle RC nodes are contained by the visible Verification & Skills screen, without overriding their legitimate conditional visibility.
+- Fresh CI is required on the correction commit; do not treat Partner APK/browser acceptance as passed until it completes.
