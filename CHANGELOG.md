@@ -1,5 +1,22 @@
 # TaskBuddy Changelog
 
+## 0.2.20 — Customer Website marketplace, maps and permissions (2026-12-19, in progress)
+- Clarified delivery boundary: public Customer Website plus Customer Android app; Partner remains Android-only; Admin Website remains private.
+- Added a Customer-only Website Maps/Places integration using a build-time injected, referrer-restricted Website key; the key value is not stored in source control.
+- Added user-initiated map pin selection and address suggestions with manual address fallback; retained the existing Founder-controlled maps feature gate.
+- Added a first-open permission explainer. Android native location permission is requested after the user taps Continue; Website browser geolocation is requested only from that explicit gesture, respecting browser security. Disabled push, Contacts, background location, camera and microphone are not requested at startup.
+- No Supabase schema/data/policy, Partner/Admin, APK release, payment/booking activation or production deployment changes.
+- Reverse-geocoding logic is now synchronized between Customer source and generated Android web assets. CI, browser/API-key acceptance, feature-gate verification, route/ETA integration, native Android map acceptance and deployment approval remain pending.
+
+- Added the premium TaskBuddy Customer marketplace home, location card, booking steps, responsive bottom navigation and app Back/lifecycle handling using Customer-only source files.
+- Replaced the prior read-only app-open permission check with the Owner-approved first-open explainer and user-confirmed platform permission request. Push permission remains unrequested while push delivery is disabled.
+- Revalidate the maps feature gate at action time, require explicit confirmation of Places results, and keep raw map pins separate from the required complete address.
+## 0.2.19 — Customer Website deployment pipeline (2026-12-19)
+- Recorded the Owner-approved public Customer Website distribution exception at `https://taskbuddy-customer.pages.dev/`; Partner and Admin remain Android-only/private as previously defined.
+- Added a Customer-only Cloudflare Pages workflow proposal using the maintained Customer source-to-web build script. Production deployment is restricted to `main` pushes or an explicitly dispatched workflow on `main`; pull requests run build validation only.
+- No booking/payment switches, Supabase schema/data, Edge Functions, Partner website, Admin website or APK distribution are changed by this pipeline.
+- Deployment remains pending CI validation and successful Cloudflare Pages execution.
+
 ## 0.2.18 — Department Admin RBAC preview (2026-12-13)
 - Added Super Admin-only Department Admin invitations, access suspension and revocation.
 - Added department-specific, read-only RLS permissions and aggregate-only Reports endpoint.
@@ -123,3 +140,14 @@ All apps use the same release number unless a platform-specific release is recor
 - Decoupled debug APK artifact delivery from emulator availability. Native emulator validation is opt-in via `TASKBUDDY_ANDROID_EMULATOR_CI=true` and requires a runner with verified KVM access.
 - Default CI continues to run Doctor, browser smoke, Capacitor sync and all three Gradle APK builds, then uploads clearly labelled debug APK artifacts.
 - This does not certify native runtime or production readiness; KVM emulator/physical-device acceptance remains a mandatory production release gate.
+
+- Changed Customer map picker to a search-first flow: autocomplete suggestions appear before the map; map rendering is deferred until a place is selected or the customer explicitly chooses “Choose on map instead”.
+- Updated Master Control Blueprint Rule Register and Master Spec with UX-01 and its acceptance boundaries.
+
+- Removed Google Maps external navigation from Customer location controls; map controls now route to the TaskBuddy in-page picker. The Android native embedded map adapter remains a separate required integration and must not be replaced by an external Maps intent.
+- Reconciled the app-open permission explainer and OS/browser prompt sequence in the existing Master Control Blueprint; recorded UX-02 in Rule Register and Master Spec for in-app-only maps/navigation.
+
+- Added Partner Android first-open location permission explainer with current-status check, explicit Allow/Not now actions, native permission request, and resume re-check. Device-level permission acceptance remains pending.
+- Updated Customer permission copy to explain why startup location permission is requested and changed the action label to “Allow location”.
+
+- Root cause found by TaskBuddy Doctor: the first-open permission change had removed the language-selection gate, causing the existing Customer first-launch language regression check to fail. Restored the language-first gate and added explicit Doctor regression checks for Customer/Partner permission flows and in-app-only map controls.
