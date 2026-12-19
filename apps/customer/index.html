@@ -775,8 +775,22 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
       const {data,error}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","maps_provider").maybeSingle();
       return !error&&data?.enabled===true;
     }
+    async function verifyMapsBeforeOpen(){
+      try{
+        const enabled=await isMapsProviderEnabled();
+        if(!enabled){
+          $("mapStatus").textContent="Location services are currently unavailable. Enter your address manually.";
+          $("customerLocationPermission").textContent="Location services are currently unavailable. Enter your address manually.";
+        }
+        return enabled;
+      }catch(_){
+        $("mapStatus").textContent="Location services are currently unavailable. Enter your address manually.";
+        $("customerLocationPermission").textContent="Location services are currently unavailable. Enter your address manually.";
+        return false;
+      }
+    }
     const customerMapsWeb = initCustomerMapsWeb({
-      beforeOpen: isMapsProviderEnabled,
+      beforeOpen: verifyMapsBeforeOpen,
       apiKey: document.querySelector('meta[name="taskbuddy-maps-web-key"]')?.content || "",
       mapButtons: [$("customerPickMap"), $("bookingPickMap")],
       dialog: $("customerMapPicker"), closeButton: $("customerMapClose"),
