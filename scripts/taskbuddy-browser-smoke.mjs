@@ -193,8 +193,16 @@ try {
     if (!(await page.locator("#partnerProfileFolders").isVisible())) throw new Error("Partner Profile must open on its folder index.");
     await page.locator('[data-partner-profile-folder="verification"]').click();
     if (!(await page.locator('[data-partner-profile-screen="verification"]').isVisible())) throw new Error("Partner Verification & Skills must open as a dedicated profile screen.");
-    if (await page.locator("#partnerProfileFolders").isVisible() || !(await page.locator("#personalKycCard").isVisible()) || !(await page.locator("#partner-live-photo-card").isVisible()) || !(await page.locator("#essentialSkillsSection").isVisible()) || !(await page.locator("#vehicleRcCard").isVisible())) {
-      throw new Error("Partner Verification & Skills must contain KYC, live photo, skills and vehicle RC only inside its dedicated screen.");
+    const verificationPlacement = await page.locator('[data-partner-profile-screen="verification"]').evaluate(panel => ({
+      folderIndexHidden: document.querySelector("#partnerProfileFolders").hidden,
+      elementsInside: ["personalKycCard", "partner-live-photo-card", "essentialSkillsSection", "vehicleRcCard"].every(id => {
+        const node = document.getElementById(id);
+        return !!node && panel.contains(node);
+      }),
+      screenVisible: !panel.hidden
+    }));
+    if (!verificationPlacement.folderIndexHidden || !verificationPlacement.elementsInside || !verificationPlacement.screenVisible) {
+      throw new Error("Partner Verification & Skills must contain KYC, live photo, skills and vehicle RC inside its dedicated screen: " + JSON.stringify(verificationPlacement));
     }
     await page.locator("#partnerProfileFolderBack").click();
     if (!(await page.locator("#partnerProfileFolders").isVisible()) || await page.locator('[data-partner-profile-screen="verification"]').isVisible()) throw new Error("Partner profile folder Back did not return to the folder index.");
