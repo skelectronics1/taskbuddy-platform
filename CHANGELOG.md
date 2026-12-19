@@ -1,5 +1,12 @@
 # TaskBuddy Changelog
 
+## 0.2.20 — Customer Website maps and permission flow (2026-12-19, in progress)
+- Added a Customer-only Website Maps/Places integration using a build-time injected, referrer-restricted Website key; the key value is not stored in source control.
+- Added user-initiated map pin selection and address suggestions with manual address fallback; retained the existing Founder-controlled maps feature gate.
+- Kept GPS permission user-initiated and separate from map/address selection. No startup location prompt or microphone/photos permission request added.
+- No Supabase schema/data/policy, Partner/Admin, APK release, payment/booking activation or production deployment changes.
+- Release remains pending CI build, browser acceptance, feature-gate verification and deployment approval.
+
 ## 0.2.19 — Customer Website deployment pipeline (2026-12-19)
 - Recorded the Owner-approved public Customer Website distribution exception at `https://taskbuddy-customer.pages.dev/`; Partner and Admin remain Android-only/private as previously defined.
 - Added a Customer-only Cloudflare Pages workflow proposal using the maintained Customer source-to-web build script. Production deployment is restricted to `main` pushes or an explicitly dispatched workflow on `main`; pull requests run build validation only.
