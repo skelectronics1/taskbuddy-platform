@@ -169,7 +169,7 @@ Client telemetry is session-authenticated. Errors before login/signup completion
 5. Repeat with reduced-motion enabled and verify no critical information depends on animation.
 6. Force-stop/relaunch only as a separate process-death case: safe route/scroll may restore, but credentials, OTPs and uploaded files must not be restored from convenience storage.
 
-**Status:** source-level implementation is in the open Draft PR. Latest CI and native emulator/physical-device results are not yet verified; do not claim release acceptance.
+**Status:** source-level implementation is in Draft PR #53. Automated CI passed on code head `8e7c9f35181e5b874c388e91fbf114928bd29ff3`; emulator execution was skipped due to no verified KVM runner. Physical-device acceptance remains pending.
 
 
 ## Android CI emulator/KVM failure — 2026-12-18
@@ -192,7 +192,7 @@ Client telemetry is session-authenticated. Errors before login/signup completion
 
 **Fix:** Keep a single top-level `isNativeCustomerApp` declaration, derive the `tb-native-app` / `tb-web-app` document classes from it, and synchronize the generated Customer Website entry point from `apps/customer/index.html`.
 
-**Regression coverage:** TaskBuddy Doctor parses all Customer inline module scripts and checks that the Customer Website map adapter is present, synchronized into `www`, included by the version builder, and uses only in-app map controls. The first failed integration run is evidence of the regression; the corrected-head CI run must pass before release review.
+**Regression coverage:** TaskBuddy Doctor parses all Customer inline module scripts and checks that the Customer Website map adapter is present, synchronized into `www`, included by the version builder, and uses only in-app map controls. The first failed integration run is evidence of the regression; corrected-head TaskBuddy Doctor passed on `8e7c9f35181e5b874c388e91fbf114928bd29ff3`.
 
 
 **Permission prompt ordering:** The Customer first-open explainer's explicit Allow action must call `requestCustomerStartupLocationPermission()` directly. Do not gate the OS/browser permission prompt on a Supabase feature-control read, because the explainer can appear before sign-in. The prompt result is not persisted or shared. Actual GPS/map selection remains gated by the Admin-controlled `maps_provider` flag. Not now must continue to manual address entry.
@@ -206,7 +206,7 @@ Client telemetry is session-authenticated. Errors before login/signup completion
 
 **Fix:** Assert that the location action is a button and has no `href`; verify GPS selection through the TaskBuddy location hint. In the offline smoke harness, stub only the `maps_provider` feature-control read as enabled while continuing to abort all other Supabase requests.
 
-**Regression coverage:** Customer contract includes the Website map search input and map container. Corrected-head browser smoke must pass before release review.
+**Regression coverage:** Customer contract includes the Website map search input and map container. Corrected-head Customer browser smoke passed on `8e7c9f35181e5b874c388e91fbf114928bd29ff3`.
 
 
 ## Partner permission overlay intercepts browser smoke clicks (2026-12-19)
@@ -217,7 +217,7 @@ Client telemetry is session-authenticated. Errors before login/signup completion
 
 **Fix:** Remove the transient splash in the offline harness, wait for `#partnerPermissionIntro`, click the real `Not now` control, and wait for the dialog to close before continuing. Keep the production permission prompt unchanged.
 
-**Regression coverage:** Assert the Partner permission dialog, Allow button, Not now button and status region exist; exercise Not now; then continue with Partner GPS/navigation smoke. Corrected-head run must pass before release review.
+**Regression coverage:** Assert the Partner permission dialog, Allow button, Not now button and status region exist; exercise Not now; then continue with Partner GPS/navigation smoke. Corrected-head Partner browser smoke passed on `8e7c9f35181e5b874c388e91fbf114928bd29ff3`.
 
 
 ## Android emulator step cannot find an already-built APK (2026-12-19)
@@ -229,3 +229,13 @@ Client telemetry is session-authenticated. Errors before login/signup completion
 **Fix:** Resolve the APK with `$GITHUB_WORKSPACE/apps/${{ matrix.app }}/android/app/build/outputs/apk/debug/app-debug.apk` before checking/installing it. This absolute-path correction is ported from PR #48.
 
 **Release gate:** Emulator execution remains disabled on GitHub-hosted runners without verified KVM access. Do not infer emulator acceptance from a successful Gradle build; physical-device testing is still required.
+
+
+## Original integration candidate — final automated checks (2026-12-19)
+
+- Customer, Partner and Founder/Admin TaskBuddy Doctor checks passed.
+- Customer, Partner and Founder/Admin mobile browser smoke checks passed.
+- Customer v0.1.26, Partner v0.1.29 and Founder/Admin v0.2.27 debug APK builds passed and artifacts were uploaded.
+- Secret scan, npm dependency audit and CodeQL passed. Booking OTP Edge Function type-check, isolated local migration reset, Booking OTP SQL, Customer Gender SQL and read-only security catalog audit passed.
+- The emulator install/launch step was skipped because no GitHub runner with verified KVM is configured. Do not mark physical-device acceptance complete.
+- Live Production E2E, Pages deployment, private Admin Access, external provider activation and live financial/booking testing remain release gates.
