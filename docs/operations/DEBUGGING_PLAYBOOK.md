@@ -258,3 +258,9 @@ Client telemetry is session-authenticated. Errors before login/signup completion
 **Root cause:** The canonical dashboard module was updated under `apps/customer/modules/dashboard/` but its maintained static Website/Android asset copy under `apps/customer/www/modules/dashboard/` was not synchronized. The Customer HTML entrypoints themselves remained identical; the module parity contract is checked separately.
 
 **Fix:** Copied the canonical module byte-for-byte to the `www` module path. The synchronization commit is `358942b7f9bd517245efd04fb1de90cd41504c36`. A new three-app Android CI run (50485516519) was queued for the synchronized source. Do not bypass this parity check; future Customer module changes must update both paths or use the approved build synchronization mechanism.
+
+### Partner Verification & Skills smoke test false failure — 2026-12-19
+- Symptom: Partner browser smoke failed with “Partner Verification & Skills must contain KYC, live photo, skills and vehicle RC only inside its dedicated screen.”
+- Root cause: the test asserted visibility for `#essentialSkillsSection` and `#vehicleRcCard` even though Skills/RC content is legitimately conditionally hidden until the partner state/eligibility data loads. The implementation had moved the nodes under the new Verification & Skills screen correctly.
+- Fix: assert DOM containment within `[data-partner-profile-screen="verification"]` and visibility of the parent screen; do not force conditional child content visible.
+- Regression: `scripts/taskbuddy-browser-smoke.mjs` now checks placement and parent screen state. Re-run full Partner browser smoke and APK build before acceptance.
