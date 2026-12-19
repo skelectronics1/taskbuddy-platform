@@ -212,3 +212,11 @@ All apps use the same release number unless a platform-specific release is recor
 
 - First Customer Doctor run identified a missing synchronized copy of `modules/dashboard/customer-dashboard.js` under `apps/customer/www/`; the canonical module passed JavaScript syntax validation, while module source/www parity correctly failed.
 - Synchronized the `www` copy byte-for-byte in commit `358942b7f9bd517245efd04fb1de90cd41504c36`. New three-app CI run 50485516519 was queued against that fix; final result is pending. No test pass is claimed until that run completes.
+
+
+### Customer map-first UI verification checkpoint — 2026-12-19
+
+- TaskBuddy Doctor PASS on the synchronized candidate: Customer source/www dashboard module parity is restored.
+- Customer mobile browser smoke PASS on the synchronized candidate, including required map/location controls, manual address selection, mocked one-time GPS selection, booking address handoff, in-app map button contract, navigation tabs and support contrast checks.
+- The smoke run intentionally blocks external Supabase calls and does not validate a live Google Maps key/provider, authenticated booking, native map rendering, physical-device animation performance or real location permission behavior.
+- Customer Android APK generation is still running in the associated all-app workflow at documentation time; no APK build pass is claimed in this entry.
