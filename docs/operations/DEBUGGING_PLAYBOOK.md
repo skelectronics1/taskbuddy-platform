@@ -207,3 +207,14 @@ Client telemetry is session-authenticated. Errors before login/signup completion
 **Fix:** Assert that the location action is a button and has no `href`; verify GPS selection through the TaskBuddy location hint. In the offline smoke harness, stub only the `maps_provider` feature-control read as enabled while continuing to abort all other Supabase requests.
 
 **Regression coverage:** Customer contract includes the Website map search input and map container. Corrected-head browser smoke must pass before release review.
+
+
+## Partner permission overlay intercepts browser smoke clicks (2026-12-19)
+
+**Symptom:** Playwright times out clicking `#partnerUseCurrentLocation`; the first-open `#partnerPermissionIntro` dialog and `#taskbuddy-splash` intercept pointer events.
+
+**Root cause:** The browser smoke harness was written before the Partner first-open permission dialog was added. It removed older overlay selectors but did not dismiss the new permission dialog or startup splash.
+
+**Fix:** Remove the transient splash in the offline harness, wait for `#partnerPermissionIntro`, click the real `Not now` control, and wait for the dialog to close before continuing. Keep the production permission prompt unchanged.
+
+**Regression coverage:** Assert the Partner permission dialog, Allow button, Not now button and status region exist; exercise Not now; then continue with Partner GPS/navigation smoke. Corrected-head run must pass before release review.
