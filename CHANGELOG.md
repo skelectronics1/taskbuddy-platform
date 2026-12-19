@@ -206,3 +206,9 @@ All apps use the same release number unless a platform-specific release is recor
 - Removed the duplicate service hero blocks from the Customer home composition and clarified the service discovery heading. Existing location controls/listeners, manual-address fallback, Website Places dialog and native Android map picker are reused; no new location permission is requested automatically and no fake map/route is drawn.
 - Customer root and `www/index.html` remain byte-identical; both use the same dashboard module. The change is in the canonical shared Customer source.
 - Android debug build workflow run 50485413068 was triggered for commit `028cda9ac51d0ff530651d45f3b008b1db7a7cb4`; result pending at the time of this entry. Website/device visual acceptance and live Maps key tests remain pending.
+
+
+### CI parity correction — 2026-12-19
+
+- First Customer Doctor run identified a missing synchronized copy of `modules/dashboard/customer-dashboard.js` under `apps/customer/www/`; the canonical module passed JavaScript syntax validation, while module source/www parity correctly failed.
+- Synchronized the `www` copy byte-for-byte in commit `358942b7f9bd517245efd04fb1de90cd41504c36`. New three-app CI run 50485516519 was queued against that fix; final result is pending. No test pass is claimed until that run completes.
