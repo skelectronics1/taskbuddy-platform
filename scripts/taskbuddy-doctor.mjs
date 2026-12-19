@@ -247,6 +247,20 @@ for (const app of ["customer","partner","founder"]) {
   else fail(app + " source interface contains non-English text or missing English document language");
   if (app !== "customer" || (read("apps/customer/onboarding-ui.js").includes("function languagePicker") && html.includes("tb-language-selected") && html.includes("taskbuddy:language-selected"))) ok("Customer first-launch language selection is wired to the shared preference table");
   else fail("Customer first-launch language selection is missing");
+  if (app === "customer") {
+    if (html.includes('id="permissionContinue"') && html.includes("await captureCustomerLocation()") && html.includes('id="permissionNotNow"')) ok("Customer first-open permission explainer requests location only after explicit Allow");
+    else fail("Customer first-open permission flow is not correctly wired");
+    if (!html.includes("google.com/maps") && html.includes('id="customerOpenHomeMap"') && html.includes('id="openCustomerLocationMap"') && html.includes("customerMapsWeb.open()")) ok("Customer map controls stay inside TaskBuddy and open the in-page picker");
+    else fail("Customer map controls contain an external map route or are not wired to the in-app picker");
+    if (exists("apps/customer/modules/location/customer-maps-web.js") && exists("apps/customer/www/modules/location/customer-maps-web.js") && read("apps/customer/modules/location/customer-maps-web.js") === read("apps/customer/www/modules/location/customer-maps-web.js")) ok("Customer Website map module is synchronized to generated web assets");
+    else fail("Customer Website map module is missing or out of sync");
+    if (read("scripts/write-web-version.mjs").includes('"modules/location/customer-maps-web.js"')) ok("Customer Website build includes its canonical map module");
+    else fail("Customer Website build omits its canonical map module");
+  }
+  if (app === "partner") {
+    if (html.includes('id="partnerPermissionIntro"') && html.includes("requestPartnerLocationPermission") && html.includes("Geolocation.requestPermissions") && html.includes("taskbuddy_partner_permission_intro_seen_v1")) ok("Partner first-open location permission explainer and explicit request are wired");
+    else fail("Partner first-open location permission flow is missing or incomplete");
+  }
   const scripts = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)];
   for (let i=0;i<scripts.length;i++) {
     const checked = spawnSync(process.execPath, ["--check","--input-type=module"], { encoding:"utf8", input:scripts[i][1] });
