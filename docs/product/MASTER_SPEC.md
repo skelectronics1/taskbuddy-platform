@@ -183,5 +183,7 @@ A feature is not complete merely because a screen exists. Completion requires:
 - App lifecycle preserves safe screen/scroll state and handles native Back without persisting passwords, OTPs or file inputs.
 - Startup notification/location permission requests are not added; push notifications remain disabled until separately approved and implemented.
 
+## Customer Maps action-time safeguards (2026-12-19)
+
 - Revalidate the Founder-controlled `maps_provider` feature flag immediately before every GPS request and every Website map-picker open; a stale visible control must not bypass a later Admin disable.
 - Place suggestions require explicit Customer confirmation before becoming the selected booking address; map-pin-only selection retains the mandatory manual complete-address step. Source/www parity is enforced for the new Maps and lifecycle modules.
