@@ -79,3 +79,12 @@ All apps use the same release number unless a platform-specific release is recor
 - Updated Customer permission copy to explain why startup location permission is requested and changed the action label to “Allow location”.
 
 - Root cause found by TaskBuddy Doctor: the first-open permission change had removed the language-selection gate, causing the existing Customer first-launch language regression check to fail. Restored the language-first gate and added explicit Doctor regression checks for Customer/Partner permission flows and in-app-only map controls.
+
+
+## 0.2.20 — Isolated Staging real-test candidate (2026-12-19)
+- Added a separate Staging candidate branch based on the latest available Customer/Partner/Admin feature source (PR #50 head); no Production branch or deployment was changed.
+- Added Staging-only Customer and Partner/Admin APK workflows with separate Android application IDs, Staging Supabase endpoint/publishable key, production URL rejection checks and Staging telemetry flag checks.
+- Added build-time Staging transformers for the Customer, Partner and Founder/Admin app assets.
+- CI results are pending; APK artifacts are not yet accepted for tester distribution. Physical-device and authenticated two-account booking acceptance remain mandatory.
+- Staging booking/dispatch controls are active; only synthetic accounts and controlled tests are permitted. Payments, paid OTP/SMS, payouts, push, Maps provider, live tracking and SAARTHI remain disabled in Staging.
+- This candidate does not yet include the fully reconciled PR #46 security + PR #47 UX + PR #50 maps/permissions integration. No merge, Production database mutation, Pages deployment or live-service activation was performed.
