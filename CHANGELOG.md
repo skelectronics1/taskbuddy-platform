@@ -1,5 +1,11 @@
 # TaskBuddy Changelog
 
+## 0.2.19 — Customer Website deployment pipeline (2026-12-19)
+- Recorded the Owner-approved public Customer Website distribution exception at `https://taskbuddy-customer.pages.dev/`; Partner and Admin remain Android-only/private as previously defined.
+- Added a Customer-only Cloudflare Pages workflow proposal using the maintained Customer source-to-web build script. Production deployment is restricted to `main` pushes or an explicitly dispatched workflow on `main`; pull requests run build validation only.
+- No booking/payment switches, Supabase schema/data, Edge Functions, Partner website, Admin website or APK distribution are changed by this pipeline.
+- Deployment remains pending CI validation and successful Cloudflare Pages execution.
+
 ## 0.2.18 — Department Admin RBAC preview (2026-12-13)
 - Added Super Admin-only Department Admin invitations, access suspension and revocation.
 - Added department-specific, read-only RLS permissions and aggregate-only Reports endpoint.
