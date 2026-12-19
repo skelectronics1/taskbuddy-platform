@@ -2,8 +2,8 @@ import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 const apps = {
-  partner: { root: "apps/partner", expectedFiles: ["index.html"], appId: "com.taskbuddy.partner.staging" },
-  founder: { root: "apps/founder", expectedFiles: ["index.html", "admin.js"], appId: "com.taskbuddy.admin.staging" }
+  partner: { root: "apps/partner", expectedFiles: ["index.html"], appId: "com.taskbuddy.partner.staging", sourceAppId: "com.taskbuddy.partner" },
+  founder: { root: "apps/founder", expectedFiles: ["index.html", "admin.js"], appId: "com.taskbuddy.admin.staging", sourceAppId: "com.taskbuddy.admin" }
 };
 const name = process.argv[2];
 const app = apps[name];
@@ -30,6 +30,10 @@ const files = await walk(app.root);
 let urlCount = 0, keyCount = 0, telemetryCount = 0;
 for (const path of files) {
   let content = await readFile(path, "utf8");
+  if (path.endsWith("capacitor.config.ts")) {
+    if (!content.includes("appId: '" + app.sourceAppId + "'")) throw new Error("Expected production Capacitor appId marker missing in " + path);
+    content = content.replace("appId: '" + app.sourceAppId + "'", "appId: '" + app.appId + "'");
+  }
   if (content.includes(productionUrl)) {
     const matches = content.split(productionUrl).length - 1;
     urlCount += matches;
@@ -55,6 +59,7 @@ for (const path of app.expectedFiles) {
 if (urlCount < 2 || keyCount < 1) throw new Error("Expected Production Supabase URL/key markers were not found; refusing an incomplete Staging transform.");
 for (const path of files) {
   const content = await readFile(path, "utf8");
+  if (path.endsWith("capacitor.config.ts") && !content.includes("appId: '" + app.appId + "'")) throw new Error("Staging Android appId missing in " + path);
   if (content.includes(productionUrl)) throw new Error("Production Supabase URL remains in " + path);
   if (/is_prod\s*:\s*true/.test(content)) throw new Error("Production telemetry marker remains in " + path);
 }
