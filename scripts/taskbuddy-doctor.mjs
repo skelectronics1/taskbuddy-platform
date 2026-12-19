@@ -248,7 +248,7 @@ for (const app of ["customer","partner","founder"]) {
   if (app !== "customer" || (read("apps/customer/onboarding-ui.js").includes("function languagePicker") && html.includes("tb-language-selected") && html.includes("taskbuddy:language-selected"))) ok("Customer first-launch language selection is wired to the shared preference table");
   else fail("Customer first-launch language selection is missing");
   if (app === "customer") {
-    if (html.includes('id="permissionContinue"') && html.includes("await captureCustomerLocation()") && html.includes('id="permissionNotNow"')) ok("Customer first-open permission explainer requests location only after explicit Allow");
+    if (html.includes('id="permissionContinue"') && html.includes("requestCustomerStartupLocationPermission") && html.includes('id="permissionNotNow"')) ok("Customer first-open permission explainer requests location only after explicit Allow");
     else fail("Customer first-open permission flow is not correctly wired");
     if (!html.includes("google.com/maps") && html.includes('id="customerOpenHomeMap"') && html.includes('id="openCustomerLocationMap"') && html.includes("customerMapsWeb.open()")) ok("Customer map controls stay inside TaskBuddy and open the in-page picker");
     else fail("Customer map controls contain an external map route or are not wired to the in-app picker");
