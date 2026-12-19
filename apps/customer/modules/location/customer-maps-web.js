@@ -15,7 +15,8 @@ function loadMaps(key) {
   return mapsPromise;
 }
 export function initCustomerMapsWeb(o) {
-  const {apiKey,mapButton,dialog,closeButton,searchInput,suggestions,mapElement,status,confirmButton,onPlaceSelected,onPinSelected}=o;
+  const {apiKey,dialog,closeButton,searchInput,suggestions,mapElement,status,confirmButton,onPlaceSelected,onPinSelected}=o;
+  const mapButtons = o.mapButtons || (o.mapButton ? [o.mapButton] : []);
   let enabled=false,map=null,marker=null,point=null,places=null,timer=null;
   const close=()=>{dialog.classList.add("hidden");document.body.style.overflow="";};
   const fail=e=>{status.textContent=e?.message||"Maps unavailable. Enter your address manually.";};
@@ -66,7 +67,7 @@ export function initCustomerMapsWeb(o) {
     dialog.classList.remove("hidden");document.body.style.overflow="hidden";confirmButton.disabled=true;point=null;
     try{
       const g=await loadMaps(apiKey);const lib=await g.importLibrary("maps");await g.importLibrary("marker");
-      const center={lat:25.5941,lng:85.1376};
+      const center={lat:20.5937,lng:78.9629};
       if(!map){
         map=new lib.Map(mapElement,{center,zoom:12,mapTypeControl:false,streetViewControl:false,fullscreenControl:false,clickableIcons:false});
         map.addListener("click",e=>{
@@ -78,10 +79,10 @@ export function initCustomerMapsWeb(o) {
       status.textContent="Tap the map to place a pin, or search for an address above.";await autocomplete();
     }catch(e){fail(e);}
   }
-  mapButton?.addEventListener("click",open);closeButton?.addEventListener("click",close);
+  mapButtons.forEach(button=>button?.addEventListener("click",open));closeButton?.addEventListener("click",close);
   confirmButton?.addEventListener("click",()=>{if(!point)return;onPinSelected?.(point);close();});
   searchInput?.addEventListener("focus",()=>{if(enabled)void autocomplete();});
   dialog?.addEventListener("click",e=>{if(e.target===dialog)close();});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!dialog.classList.contains("hidden"))close();});
-  return {setEnabled(v){enabled=v===true;if(mapButton)mapButton.classList.toggle("hidden",!enabled);if(!enabled)close();},close};
+  return {setEnabled(v){enabled=v===true;mapButtons.forEach(button=>button?.classList.toggle("hidden",!enabled));if(!enabled)close();},close};
 }
