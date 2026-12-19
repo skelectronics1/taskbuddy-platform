@@ -6,7 +6,7 @@
 - Added user-initiated map pin selection and address suggestions with manual address fallback; retained the existing Founder-controlled maps feature gate.
 - Kept GPS permission user-initiated and separate from map/address selection. No startup location prompt or microphone/photos permission request added.
 - No Supabase schema/data/policy, Partner/Admin, APK release, payment/booking activation or production deployment changes.
-- Release remains pending CI build, browser acceptance, feature-gate verification and deployment approval.
+- Reverse-geocoding logic is now synchronized between Customer source and generated Android web assets. CI, browser/API-key acceptance, feature-gate verification, route/ETA integration, native Android map acceptance and deployment approval remain pending.
 
 - Added the premium TaskBuddy Customer marketplace home, location card, booking steps, responsive bottom navigation and app Back/lifecycle handling using Customer-only source files.
 - Retained permission checks without startup OS prompts; GPS remains explicit-action only. Push notification permission is not requested while push delivery is disabled.
