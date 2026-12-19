@@ -54,7 +54,8 @@ try {
     localStorage.setItem("tb-language-selected", "yes");
     localStorage.setItem("tb-permission-intro-seen", "yes");
   });
-  if (app === "partner" && await page.locator("#partnerPermissionIntro").isVisible()) {
+  if (app === "partner") {
+    await page.locator("#partnerPermissionIntro").waitFor({ state: "visible", timeout: 5000 });
     await page.locator("#partnerPermissionSkip").click();
     await page.locator("#partnerPermissionIntro").waitFor({ state: "hidden", timeout: 5000 });
   }
