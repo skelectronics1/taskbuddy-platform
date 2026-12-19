@@ -232,3 +232,8 @@ All apps use the same release number unless a platform-specific release is recor
 - Recorded the owner-approved rule that each feature opens its own dedicated screen, with related profile/settings/KYC/earnings/support content grouped as file/folder-style rows and separate detail screens.
 - Added role-specific screen architecture, functional-control, navigation/back behavior, responsive motion and screen-by-screen acceptance criteria to the Master Spec and Rule Register.
 - Synchronized the Partner maintained web entry with its Android source after TaskBuddy Doctor identified the stale copy; CI rerun is required.
+
+## 2026-12-19 — Customer account and Partner profile screens
+- Customer Account Centre now presents a folder-style index and opens account details, addresses, payments, updates, support, feedback, rules, about and security in separate screens.
+- Partner Profile now separates personal/work details, account identity, password/security and app preferences into nested screens with folder-level Back behavior.
+- Synchronized canonical modules/entrypoints with their maintained web bundle copies. CI/browser/physical-device acceptance is pending.
