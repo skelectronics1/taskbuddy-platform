@@ -44,6 +44,7 @@ jobs:
           CF_PAGES_COMMIT_SHA: ${{ github.sha }}
           CF_PAGES_BRANCH: ${{ github.ref_name }}
           CF_PAGES_URL: https://taskbuddy-customer.pages.dev
+          TASKBUDDY_MAPS_WEB_CUSTOMER: ${{ secrets.TASKBUDDY_MAPS_WEB_CUSTOMER }}
 
       - name: Verify generated Customer Pages output
         shell: bash
