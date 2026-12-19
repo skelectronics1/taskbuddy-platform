@@ -111,3 +111,10 @@ These entries were recovered from prior conversation summaries, not from a compl
 - Request browser location only after an explicit Customer action. Preserve manual address entry and clear fallback messages.
 - No change to Rule 198: active-booking Customer–Partner live tracking remains separately consent-based and is not activated by choosing a map pin.
 - Android native map integration remains a separate platform adapter using the Android-restricted key; do not use the Website key inside Android.
+
+
+## Customer marketplace UI implementation boundary (2026-12-19)
+
+- Customer Website marketplace presentation, service-discovery sections, booking-step UI and navigation are presentation/workflow changes only; they do not activate any service, area, booking or payment gate.
+- On app open, check location permission status without automatically requesting it. Request GPS only after an explicit Customer action. Do not request microphone/photos at startup; request them only when their respective features are used.
+- Do not request push-notification permission while push notifications remain disabled. Do not add location tracking or share coordinates merely because the Customer selected a map pin or address.
