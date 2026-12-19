@@ -196,3 +196,14 @@ Client telemetry is session-authenticated. Errors before login/signup completion
 
 
 **Permission prompt ordering:** The Customer first-open explainer's explicit Allow action must call `requestCustomerStartupLocationPermission()` directly. Do not gate the OS/browser permission prompt on a Supabase feature-control read, because the explainer can appear before sign-in. The prompt result is not persisted or shared. Actual GPS/map selection remains gated by the Admin-controlled `maps_provider` flag. Not now must continue to manual address entry.
+
+
+## Customer browser smoke — map action no longer uses an external URL (2026-12-19)
+
+**Symptom:** Playwright failed at the Customer location test when it called `.includes()` on a null `href` from `#customerOpenHomeMap`.
+
+**Root cause:** The old smoke test still expected the former external Google Maps URL. The approved Customer UI now uses an in-app button with no `href`, so the old assertion was stale rather than a production UI regression.
+
+**Fix:** Assert that the location action is a button and has no `href`; verify GPS selection through the TaskBuddy location hint. In the offline smoke harness, stub only the `maps_provider` feature-control read as enabled while continuing to abort all other Supabase requests.
+
+**Regression coverage:** Customer contract includes the Website map search input and map container. Corrected-head browser smoke must pass before release review.
