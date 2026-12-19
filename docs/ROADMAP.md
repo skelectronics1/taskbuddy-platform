@@ -138,3 +138,11 @@ See [Platform Delivery Decision](product/PLATFORM_DELIVERY_DECISION.md). Custome
 - [ ] Complete security, privacy, accessibility, performance and release checks.
 
 The initial Partner/Admin screens are non-functional shells. No production app publishing is claimed.
+
+
+## Original integration candidate status — 2026-12-19
+
+- PR #53 consolidates the original security, role UX/navigation, Customer Website map adapter and explicit permission-flow changes. It remains Draft/unmerged.
+- Customer, Partner and Founder/Admin Doctor + mobile browser smoke passed. All three original-package debug APKs built and uploaded. Security and local Booking OTP/schema regression checks passed.
+- Physical-device acceptance remains pending because emulator execution is disabled without a verified KVM runner. Customer Pages deployment and private Admin Cloudflare Access are not yet verified.
+- Production Supabase, Cloudflare Pages and live financial/booking switches remain untouched. Do not treat CI APK builds as production release approval.
