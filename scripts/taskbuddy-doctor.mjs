@@ -94,7 +94,7 @@ const jsFiles = [
   "apps/customer/modules/services/service-guides.js", "apps/customer/modules/services/catalog.js",
   "apps/customer/modules/dashboard/customer-dashboard.js", "apps/customer/modules/booking/booking-validation.js",
   "apps/customer/modules/booking/booking-start-otp.js", "apps/customer/modules/matching/partner-matching.js",
-  "apps/customer/modules/auth/otp-client.js",
+  "apps/customer/modules/auth/otp-client.js", "apps/customer/modules/location/customer-maps-web.js",
   "apps/partner/modules/booking/booking-start-otp.js",
   "apps/founder/admin.js", "packages/platform-permissions/startup-permissions.js", "packages/app-lifecycle/app-lifecycle.js"
 ].filter(exists);
