@@ -332,3 +332,8 @@ The Owner supplied a 62-second portrait mobile-app screen recording as the inter
 - Location permission is never silently requested by the dashboard module. Use the existing first-open explainer and explicit user gesture flow. No background location or automatic live sharing is introduced.
 - A selected map point is not proof of Partner availability, nearest-Partner matching, route, ETA or live tracking. Dispatch remains server-authoritative; Rule 198 consent and booking-scoped tracking requirements remain separate.
 - Acceptance: test real restricted Maps keys, provider disabled/missing-key fallback, autocomplete, map pin/reverse geocoding, GPS granted/denied, manual address, Android and Website parity, narrow screens and reduced motion. Do not call the UI complete before these checks pass.
+
+### Screen navigation implementation notes — 2026-12-19
+- Customer Account Centre starts with a folder-style section index; each selected section is a separate screen with an explicit return to the index.
+- Partner Profile starts with a folder-style index; personal/work details, account identity, password/security and app preferences are separate nested screens. Back navigation returns to the profile index before leaving the Profile tab.
+- Keep this as the minimum navigation pattern for additional feature areas; do not represent this initial implementation as completion of every app screen.
