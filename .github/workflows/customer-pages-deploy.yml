@@ -55,8 +55,18 @@ jobs:
           test -s apps/customer/www/manifest.webmanifest
           node -e "const v=require('./apps/customer/www/version.json'); if(v.app!=='customer'||v.commitSha!=='${{ github.sha }}') process.exit(1); console.log('Customer build verified:',v.commitSha.slice(0,12))"
 
-      - name: Deploy Customer Website to Cloudflare Pages
+      - name: Require main branch for production deployment
         if: github.event_name == 'workflow_dispatch' && inputs.confirm_production == true
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::Production deployment is allowed only from the main branch."
+            exit 1
+          fi
+
+      - name: Deploy Customer Website to Cloudflare Pages
+        if: github.event_name == 'workflow_dispatch' && inputs.confirm_production == true && github.ref == 'refs/heads/main'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
