@@ -158,3 +158,11 @@ Implementation acceptance:
 ## CI blocker discovered after Partner map update
 
 The latest Android CI run at `e542995cf668bfc5b9f8b3db3d7cc61162cd3ed3` failed all three app jobs at TaskBuddy Doctor because `apps/partner/www/index.html` was stale relative to the maintained `apps/partner/index.html` source. The Partner web entry has now been synchronized in commit `f23dfe77279d3159bbb7d5545ac73f67c6124b1c`. CI must be rerun and pass before APK build status can be claimed. The Security workflow's Gitleaks and CodeQL jobs passed; its diagnostics/dependency job failed on the same Doctor blocker. Booking OTP validation passed.
+
+## Dedicated account/profile screens — implementation update
+
+- Customer Account Centre now opens as a folder-style section list. Selecting Personal Profile, Saved Addresses, Payments & Receipts, Booking & Account Updates, Help & Support, App Feedback, Customer Service Rules, About TaskBuddy or Account & Security opens one dedicated panel and hides the folder list. The All Sections action returns to the account folder list. Browser/system Back integration continues through the existing Customer Centre back hook.
+- Partner Profile now opens a folder-style list for Personal & Work Profile, Account Details, Password & Security and App Preferences. Each folder opens only its matching screen. The in-screen Back returns to the profile folder list; Android/system Back first returns from a nested profile screen before leaving Profile.
+- Canonical Customer and Partner entry/module copies were synchronized to their `www/` counterparts.
+- This is an initial screen-separation implementation, not a complete app-wide visual acceptance. Partner KYC, skills, RC and other onboarding surfaces still need their own navigation/section audit; Admin department folders exist but still require action-by-action review. Customer Rewards, Referral and Safety must not be exposed as active until their approved data/actions are implemented.
+- CI and browser interaction checks are pending on the new commits. Physical Android acceptance remains outstanding.
