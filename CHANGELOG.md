@@ -71,3 +71,6 @@ All apps use the same release number unless a platform-specific release is recor
 
 - Changed Customer map picker to a search-first flow: autocomplete suggestions appear before the map; map rendering is deferred until a place is selected or the customer explicitly chooses “Choose on map instead”.
 - Updated Master Control Blueprint Rule Register and Master Spec with UX-01 and its acceptance boundaries.
+
+- Removed Google Maps external navigation from Customer location controls; map controls now route to the TaskBuddy in-page picker. The Android native embedded map adapter remains a separate required integration and must not be replaced by an external Maps intent.
+- Reconciled the app-open permission explainer and OS/browser prompt sequence in the existing Master Control Blueprint; recorded UX-02 in Rule Register and Master Spec for in-app-only maps/navigation.
