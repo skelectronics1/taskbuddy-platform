@@ -35,9 +35,83 @@ window.taskbuddyConfirmAppReady = async function (appId) {
 <title>Unified Admin Workspace | TaskBuddy</title>
 <style>
 :root{font-family:Inter,system-ui,sans-serif;color:#eaf2fa;background:#081a2a}*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:22px;display:grid;place-items:center}.shell{width:min(100%,1240px)}.panel{max-width:560px}.brand{display:flex;align-items:center;gap:12px;margin-bottom:22px}.mark{width:46px;height:46px;border-radius:14px;background:#d4ad58;color:#102b46;display:grid;place-items:center;font-weight:900;font-size:23px}.brand strong{font-size:20px}.brand small{display:block;color:#9eb2c7;font-size:12px;margin-top:3px}.panel{background:#102b46;border:1px solid #254663;border-radius:22px;padding:25px;box-shadow:0 20px 70px #0005}.tag{color:#d4ad58;font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}h1{font-size:27px;margin:12px 0 8px}p{color:#b4c5d5;line-height:1.6;font-size:14px}.notice{margin-top:18px;padding:13px;border:1px solid #3c5870;border-radius:12px;color:#d8e4ef;font-size:12px;line-height:1.5}.status{margin-top:18px;color:#9eb2c7;font-size:12px}.foot{margin-top:16px;color:#8299ad;font-size:11px;text-align:center}
-.workspace{width:min(100%,1180px);margin:18px auto 0;background:#102b46;border:1px solid #254663;border-radius:20px;padding:18px;box-shadow:0 20px 70px #0005}.workspace h2{margin:0 0 6px;font-size:22px}.workspace p{margin:0 0 14px}.admin-nav{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}.admin-nav button{border:1px solid #52708b;border-radius:10px;padding:9px 12px;background:transparent;color:#eaf2fa;font-size:12px}.admin-nav button.active{background:#d4ad58;color:#102b46;border-color:#d4ad58}.admin-content{background:#0b2135;border:1px solid #254663;border-radius:14px;padding:16px;overflow:auto}.admin-content h3{margin:0 0 12px}.admin-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.admin-kpi{padding:13px;background:#173752;border:1px solid #31536e;border-radius:12px}.admin-kpi strong{display:block;font-size:24px;color:#d4ad58}.admin-kpi span{font-size:11px;color:#b4c5d5}.admin-table{width:100%;border-collapse:collapse;font-size:12px;min-width:680px}.admin-table th,.admin-table td{text-align:left;padding:10px;border-bottom:1px solid #29455e;vertical-align:top;max-width:240px;overflow-wrap:anywhere}.admin-table th{color:#d4ad58}.admin-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0 18px}.admin-form label{display:grid;gap:6px;font-size:12px;color:#b4c5d5}.admin-form input,.admin-form select{width:100%;padding:10px;border-radius:9px;border:1px solid #52708b;background:#081a2a;color:#fff}.admin-form button{align-self:end;border:0;border-radius:10px;padding:11px;background:#d4ad58;color:#102b46;font-weight:800}.admin-muted{font-size:12px;color:#9eb2c7;line-height:1.5}.admin-error{color:#ffb5ae}.admin-ok{color:#9ee0b4}@media(max-width:640px){.workspace{padding:12px}.admin-content{padding:11px}}.brand-logo{width:54px;height:54px;flex:0 0 54px;display:block;filter:drop-shadow(0 3px 5px #102b4620)}.brand{align-items:center}.brand strong{letter-spacing:-.35px} .admin-nav-tools{margin:12px 0}.admin-nav-tools input{width:100%;padding:11px;border-radius:10px;border:1px solid #52708b;background:#081a2a;color:#fff}.admin-folder{border:1px solid #31536e;border-radius:11px;padding:8px 10px;background:#0b2135;min-width:180px}.admin-folder summary{cursor:pointer;color:#d4ad58;font-size:12px;font-weight:800;padding:4px}.admin-folder-items{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.admin-folder-items button{border:1px solid #52708b;border-radius:8px;padding:8px 10px;background:#102b46;color:#eaf2fa;font-size:11px}.admin-folder-items button.active{background:#d4ad58;color:#102b46}.admin-nav>button{border:1px solid #52708b;border-radius:10px;padding:9px 12px;background:#173752;color:#eaf2fa;font-size:12px}.admin-nav>button.active{background:#d4ad58;color:#102b46}.admin-mobile-actions{display:flex;gap:9px;flex-wrap:wrap;margin:10px 0 14px}.admin-mobile-actions button{min-height:44px;padding:10px 16px;border-radius:11px;border:1px solid #52708b;font-weight:700;font-size:14px;touch-action:manipulation}.admin-back-button{background:#173752;color:#eaf2fa}.admin-home-button{background:#d4ad58;color:#102b46;border-color:#d4ad58}@media(max-width:640px){body{padding:10px;display:block}.shell{width:100%}.workspace{width:100%;margin:10px auto;padding:12px}.admin-mobile-actions button{flex:1;min-width:130px;font-size:14px}.admin-nav button,.admin-folder-items button{min-height:42px}.admin-nav-tools input{min-height:44px}}\n</style>
-<link rel="icon" type="image/svg+xml" href="./taskbuddy-icon.svg"><link rel="manifest" href="./manifest.webmanifest"></head>
-<body><main class="shell"><div class="brand"><img class="brand-logo" src="./taskbuddy-icon.svg" alt="TaskBuddy logo"><div><strong>TaskBuddy</strong><small>Everyday help. Trusted local partners.</small></div></div><section class="panel" id="admin-login-panel">
+.workspace{width:min(100%,1180px);margin:18px auto 0;background:#102b46;border:1px solid #254663;border-radius:20px;padding:18px;box-shadow:0 20px 70px #0005}.workspace h2{margin:0 0 6px;font-size:22px}.workspace p{margin:0 0 14px}.admin-nav{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}.admin-nav button{border:1px solid #52708b;border-radius:10px;padding:9px 12px;background:transparent;color:#eaf2fa;font-size:12px}.admin-nav button.active{background:#d4ad58;color:#102b46;border-color:#d4ad58}.admin-content{background:#0b2135;border:1px solid #254663;border-radius:14px;padding:16px;overflow:auto}.admin-content h3{margin:0 0 12px}.admin-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.admin-kpi{padding:13px;background:#173752;border:1px solid #31536e;border-radius:12px}.admin-kpi strong{display:block;font-size:24px;color:#d4ad58}.admin-kpi span{font-size:11px;color:#b4c5d5}.admin-table{width:100%;border-collapse:collapse;font-size:12px;min-width:680px}.admin-table th,.admin-table td{text-align:left;padding:10px;border-bottom:1px solid #29455e;vertical-align:top;max-width:240px;overflow-wrap:anywhere}.admin-table th{color:#d4ad58}.admin-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0 18px}.admin-form label{display:grid;gap:6px;font-size:12px;color:#b4c5d5}.admin-form input,.admin-form select{width:100%;padding:10px;border-radius:9px;border:1px solid #52708b;background:#081a2a;color:#fff}.admin-form button{align-self:end;border:0;border-radius:10px;padding:11px;background:#d4ad58;color:#102b46;font-weight:800}.admin-muted{font-size:12px;color:#9eb2c7;line-height:1.5}.admin-error{color:#ffb5ae}.admin-ok{color:#9ee0b4}@media(max-width:640px){.workspace{padding:12px}.admin-content{padding:11px}}.brand-logo{width:54px;height:54px;flex:0 0 54px;display:block;filter:drop-shadow(0 3px 5px #102b4620)}.brand{align-items:center}.brand strong{letter-spacing:-.35px} .admin-nav-tools{margin:12px 0}.admin-nav-tools input{width:100%;padding:11px;border-radius:10px;border:1px solid #52708b;background:#081a2a;color:#fff}.admin-folder{border:1px solid #31536e;border-radius:11px;padding:8px 10px;background:#0b2135;min-width:180px}.admin-folder summary{cursor:pointer;color:#d4ad58;font-size:12px;font-weight:800;padding:4px}.admin-folder-items{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.admin-folder-items button{border:1px solid #52708b;border-radius:8px;padding:8px 10px;background:#102b46;color:#eaf2fa;font-size:11px}.admin-folder-items button.active{background:#d4ad58;color:#102b46}.admin-nav>button{border:1px solid #52708b;border-radius:10px;padding:9px 12px;background:#173752;color:#eaf2fa;font-size:12px}.admin-nav>button.active{background:#d4ad58;color:#102b46}.admin-mobile-actions{display:flex;gap:9px;flex-wrap:wrap;margin:10px 0 14px}.admin-mobile-actions button{min-height:44px;padding:10px 16px;border-radius:11px;border:1px solid #52708b;font-weight:700;font-size:14px;touch-action:manipulation}.admin-back-button{background:#173752;color:#eaf2fa}.admin-home-button{background:#d4ad58;color:#102b46;border-color:#d4ad58}@media(max-width:640px){body{padding:10px;display:block}.shell{width:100%}.workspace{width:100%;margin:10px auto;padding:12px}.admin-mobile-actions button{flex:1;min-width:130px;font-size:14px}.admin-nav button,.admin-folder-items button{min-height:42px}.admin-nav-tools input{min-height:44px}}\n
+/* Founder/Admin — private enterprise control-center identity */
+:root{color-scheme:dark;--admin-navy:#07192b;--admin-panel:#102b46;--admin-gold:#d8b45e;--admin-blue:#267bb8}
+html{background:#07192b}body{position:relative;isolation:isolate;background:radial-gradient(ellipse at 10% 0%,#123b5b 0,transparent 38%),radial-gradient(ellipse at 90% 100%,#322b1a 0,transparent 34%),linear-gradient(180deg,#07192b,#0b2237)!important;color:#edf4fa}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(#8eb8d018 1px,transparent 1px);background-size:22px 22px;mask-image:linear-gradient(180deg,#000,transparent 85%)}
+.shell{width:min(100%,1240px)!important}
+.brand-logo{filter:drop-shadow(0 6px 15px #e4bd6840)!important}
+.panel,.workspace{background:linear-gradient(145deg,rgba(17,46,72,.97),rgba(7,27,46,.98))!important;border:1px solid rgba(214,180,94,.22)!important;border-radius:24px!important;box-shadow:0 24px 70px #0007,inset 0 1px #fff1!important}
+.panel{transform:perspective(1200px) rotateX(.25deg)}
+.tag{color:#e8c775!important;letter-spacing:1.6px}
+.admin-nav{gap:9px!important}
+.admin-nav button,.admin-folder{background:linear-gradient(145deg,#153a59,#0b243b)!important;border:1px solid #315675!important;border-radius:13px!important;box-shadow:0 8px 20px #0003}
+.admin-nav button.active,.admin-folder[open]>summary{background:linear-gradient(135deg,#d9b660,#f1d58e)!important;color:#102b46!important;border-color:#f1d58e!important}
+.admin-content{background:linear-gradient(145deg,#0c2943,#081e33)!important;border:1px solid #31516b!important;border-radius:18px!important;box-shadow:inset 0 1px #fff1,0 14px 30px #0003!important}
+.admin-kpi{background:linear-gradient(145deg,#183e5d,#0c2943)!important;border:1px solid #3b607b!important;border-radius:16px!important;box-shadow:0 10px 24px #0003!important}
+.admin-kpi strong{color:#f0ca73!important}
+button{transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
+button:active{transform:scale(.975)}
+@media(hover:hover) and (pointer:fine){.panel:hover,.workspace:hover{transform:perspective(1200px) translateY(-3px) rotateX(.35deg);box-shadow:0 32px 85px #0009,inset 0 1px #fff2!important}.admin-kpi:hover{transform:translateY(-3px);box-shadow:0 16px 32px #0005!important}}
+#tb-admin-splash{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:radial-gradient(ellipse at center,#174b70,#07192b 68%);transition:opacity .5s ease,visibility .5s ease}
+#tb-admin-splash.tb-hidden{opacity:0;visibility:hidden;pointer-events:none}
+#tb-admin-splash>strong{font-size:24px;letter-spacing:-.5px;color:#fff}#tb-admin-splash>small{font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:#e7bd68}
+.tb-admin-orbit{width:104px;height:104px;position:relative;display:grid;place-items:center;border:1px solid #e7bd6877;border-radius:30px;box-shadow:0 0 42px #e7bd6828,inset 0 0 25px #e7bd6814;animation:tbAdminFloat 2.8s ease-in-out infinite}
+.tb-admin-orbit b{font-size:32px;color:#f2d58c;text-shadow:0 4px 20px #e7bd6866}
+.tb-admin-orbit span{position:absolute;inset:8px;border:1px solid #7ab4d566;border-radius:24px;transform:rotate(30deg)}.tb-admin-orbit span:nth-child(2){transform:rotate(60deg)}.tb-admin-orbit span:nth-child(3){transform:rotate(90deg)}
+@keyframes tbAdminFloat{50%{transform:translateY(-7px) rotateX(8deg) rotateY(-8deg)}}
+@media(prefers-reduced-motion:reduce){#tb-admin-splash,.panel,.workspace,.admin-kpi,button{transition:none!important;animation:none!important}}
+
+</style>
+<link rel="icon" type="image/svg+xml" href="./taskbuddy-icon.svg"><link rel="manifest" href="./manifest.webmanifest">
+<style id="tb-admin-screen-polish">
+/* Completion pass: private control-center navigation and dense data surfaces. */
+#admin-nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:start;gap:10px}
+#admin-nav>button,#admin-nav>.admin-folder{min-width:0;width:100%}
+.admin-folder-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:7px}
+.admin-folder-items button{min-width:0;min-height:46px;text-align:left;line-height:1.35}
+.admin-nav-tools{position:sticky;top:0;z-index:20;padding:6px 0;background:linear-gradient(180deg,#102b46,#102b46ee)}
+.admin-nav-tools input{min-height:46px;border-radius:13px!important}
+#admin-module-status{padding:10px 12px;margin:10px 0;border:1px solid #31516b;border-radius:12px;background:#0b2135}
+#admin-content{min-width:0;overflow-x:auto;overscroll-behavior-x:contain}
+#admin-content button{min-height:42px;max-width:100%;overflow-wrap:anywhere}
+#admin-content input,#admin-content select,#admin-content textarea{min-width:0;max-width:100%;border-radius:11px}
+.admin-kpi{min-width:0;overflow-wrap:anywhere}
+.admin-table{min-width:620px}
+.admin-mobile-actions{position:sticky;bottom:0;z-index:15;padding:8px;border:1px solid #31516b;border-radius:14px;background:#0a2035ee;backdrop-filter:blur(14px)}
+@media(max-width:520px){#admin-nav{grid-template-columns:1fr 1fr;gap:7px}.admin-folder-items{grid-template-columns:1fr}.admin-folder{min-width:0}.admin-mobile-actions{bottom:env(safe-area-inset-bottom)}}
+@media(max-width:360px){#admin-nav{grid-template-columns:1fr}.workspace h2{font-size:19px}.admin-content{padding:9px}}
+@media(prefers-reduced-motion:reduce){#admin-workspace *{scroll-behavior:auto}}
+</style>
+
+<style id="tb-native-app-shell">
+/* Installed-app viewport: keep the brand/header and primary navigation fixed; scroll only the active content surface. */
+html.tb-app-shell,html.tb-app-shell body{height:100%;min-height:100%;overscroll-behavior:none}
+html.tb-app-shell body{height:100dvh;min-height:100dvh;max-height:100dvh;overflow:hidden;display:flex;align-items:stretch;justify-content:center;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);margin:0}
+html.tb-app-shell .shell{width:min(100%,1240px);height:100%;min-height:0;max-height:100%;margin:0 auto;display:flex;flex-direction:column;overflow:hidden}
+html.tb-app-shell .brand{flex:0 0 auto;margin-top:4px;margin-bottom:10px;padding:0 10px}
+html.tb-app-shell .panel{flex:1 1 auto;min-height:0;max-height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+html.tb-app-shell .panel::-webkit-scrollbar{display:none}
+html.tb-app-shell .workspace{flex:1 1 auto;min-height:0;max-height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+html.tb-app-shell .tb-bottom-nav{position:fixed;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:100}
+html.tb-app-shell .admin-nav-tools{position:sticky;top:0;z-index:30}
+html.tb-app-shell .admin-mobile-actions{position:sticky;bottom:0;z-index:25}
+html.tb-app-shell .foot{display:none}
+html.tb-app-shell input,html.tb-app-shell textarea,html.tb-app-shell select{scroll-margin-bottom:120px}
+html.tb-app-shell :focus-visible{scroll-margin-top:16px}
+@media(prefers-reduced-motion:reduce){html.tb-app-shell *{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+<script>
+(function(){
+ const standalone=window.matchMedia?.("(display-mode: standalone)")?.matches===true;
+ const native=window.Capacitor?.isNativePlatform?.()===true;
+ if(native||standalone)document.documentElement.classList.add("tb-app-shell");
+})();
+</script>
+
+</head>
+<body><div id="tb-admin-splash" role="status" aria-label="TaskBuddy Admin loading"><div class="tb-admin-orbit"><span></span><span></span><span></span><b>TB</b></div><strong>TaskBuddy</strong><small>Founder Control Center</small></div><main class="shell"><div class="brand"><img class="brand-logo" src="./taskbuddy-icon.svg" alt="TaskBuddy logo"><div><strong>TaskBuddy</strong><small>Everyday help. Trusted local partners.</small></div></div><section class="panel" id="admin-login-panel">
  <div id="admin-login-screen">
   <div class="tag">Private Admin Website</div><h1>Unified Admin Workspace</h1>
   <p>The private Admin website and private Admin Android app use one secure backend and the same authorized workspace.</p>
@@ -96,4 +170,6 @@ window.taskbuddyConfirmAppReady = async function (appId) {
 <script type="module" src="./admin.js"></script>
 
 <script src="./taskbuddy-web-updater.js" defer></script>
+<script>(function(){const s=document.getElementById("tb-admin-splash");if(!s)return;const hide=()=>setTimeout(()=>s.classList.add("tb-hidden"),450);if(document.readyState==="complete")hide();else window.addEventListener("load",hide,{once:true});setTimeout(hide,2400);})();</script>
+<script src="./packages/app-lifecycle/app-lifecycle.js" defer></script>
 </body></html>

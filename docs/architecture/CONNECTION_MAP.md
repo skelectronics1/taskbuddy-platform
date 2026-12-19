@@ -108,3 +108,57 @@ Never call a connection "working" based only on a URL or a successful build.
 - **Admin:** Founder/Admin navigation includes a private Diagnostics module showing recent events, app/version, severity, error code/message, request ID, screen/feature, route, HTTP status, stack trace and Admin resolution status.
 - **Privacy:** Do not store access tokens, passwords, OTP values, full phone numbers, emails, request/response bodies, query strings or raw identity documents. The server redacts common sensitive patterns before insert.
 - **Verification boundary:** Backend table and Edge Function are deployed. End-to-end event submission and the merged production web/Android rollout remain pending CI and authenticated role tests. Events require a valid signed-in app session; unauthenticated signup errors remain visible in Supabase Edge Function logs until a safe anonymous diagnostic channel is implemented.
+
+
+## 9. Customer location and booking-confirmation flow (2026-12-18)
+
+The native GPS permission path is separate from embedded Maps-provider availability. The Customer and Partner apps inspect permission status on app open without triggering the Android OS prompt. GPS permission is requested only after the user taps the explicit location action.
+
+```mermaid
+flowchart TD
+  CH[Customer Home] --> PS[Check location permission status]
+  PS -->|Already granted| GCTA[Show GPS-ready state]
+  PS -->|Denied or not requested| MAN[Keep manual address entry available]
+  GCTA --> TAP[Customer taps Use current location]
+  MAN -->|Manual area or full address| ADDR[Confirm complete service address]
+  TAP --> GPS[Native Geolocation one-time foreground fix]
+  GPS --> COORD[Selected GPS coordinates]
+  COORD --> ADDR
+  ADDR --> REVIEW[Review service, work, address, date and time]
+  REVIEW -->|Customer explicitly confirms| API[Existing booking API and server-side validation]
+  API --> BOOK[Booking created or truthful validation error]
+
+  PH[Partner Home] --> PPS[Check permission status on app open]
+  PPS -->|Partner taps Check GPS| PGPS[One-time foreground GPS check]
+  PGPS --> LOCAL[Show local readiness only; no transmission or persistence]
+```
+
+- A GPS coordinate is not a postal address. A new GPS selection clears previously entered address text; the Customer must enter/confirm the matching full address and PIN before booking.
+- Customer bottom navigation routes to Home, Bookings, Support and Profile. Partner bottom navigation routes to its existing job, booking, earnings, profile and support sections.
+- The external Google Maps URL is a handoff only. It is not embedded map rendering, pin selection, Places autocomplete, reverse geocoding or Routes/ETA.
+- Partner GPS readiness is not Rule 198 mutual active-booking tracking. Rule 198 remains a separate booking-scoped, explicitly consented flow.
+- The generated apps/*/www/index.html entry points are packaging mirrors of the canonical apps/*/index.html source and must remain byte-for-byte synchronized.
+
+
+## Shared app navigation and lifecycle bridge (2026-12-18)
+
+```mermaid
+flowchart TD
+  NAV[Role bottom navigation or module selection] --> ROUTE[Role-specific screen router]
+  ROUTE --> HIST[History state / active screen]
+  BACK[Android system Back] --> APP[Capacitor App bridge]
+  APP --> HANDLER[Role-specific Back handler]
+  HANDLER -->|Nested route exists| PREV[Return to previous screen]
+  HANDLER -->|Root screen| EXIT[Explicit root exit policy]
+  HOME[Android Home / minimize] --> OS[Android backgrounds app]
+  OS --> SNAP[Save safe route and scroll offsets]
+  SNAP --> RESUME[Recent Apps / app resume]
+  RESUME --> RESTORE[Restore route and scroll; keep in-memory form state]
+  RESTORE --> REFRESH[Dispatch taskbuddy:resume]
+  REFRESH --> DATA[Refresh authorized live data without screen reset]
+```
+
+- Shared runtime source: `packages/app-lifecycle/app-lifecycle.js`; generated copies live under each role's `www/packages/app-lifecycle/` directory and are copied by `scripts/write-web-version.mjs`.
+- Role-specific routing remains in the Customer, Partner and Founder/Admin app sources. The shared bridge must not bypass role authorization or change business workflows.
+- The bridge stores only the active safe route and scroll offsets in session-scoped storage. It does not persist credentials, OTPs, payment secrets or file contents.
+- Android Home/minimize is an OS action. App-state resume must not trigger logout, route rollback, screen recreation or background location tracking.

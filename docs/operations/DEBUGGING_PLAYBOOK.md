@@ -115,3 +115,71 @@ Use the event ID to find the diagnostics row. Correlate the original request wit
 Client telemetry is session-authenticated. Errors before login/signup completion may not be written to the central table; inspect the relevant Supabase function logs for those events. A missing event is not proof that no error occurred.
 
 **Current rollout:** The Supabase diagnostics table and authenticated ingestion function are deployed. App capture and Admin UI are on PR #10 and are not production-live until CI passes and the PR is merged.
+
+
+## 2026-12-18 — Customer location control hidden on home screen
+
+**Symptom:** Customer opened the app and could not see a current-location action on the home/booking experience.
+
+**Root cause:** The Customer GPS button was hidden whenever the Admin-controlled maps_provider feature switch was OFF. This incorrectly coupled native one-time GPS permission/current-position capture to embedded Maps provider availability. The switch is for map-provider-dependent features; it must not hide the independent user-initiated GPS action.
+
+**Fix on branch feat/premium-ui-location-experience-20261218:**
+- Added a visible Customer home location card with current GPS action, manual area/address entry, selected-location state and external Google Maps handoff.
+- Customer GPS action uses the installed Capacitor Geolocation plugin on Android and browser geolocation on supported web previews. It checks current permission state and requests permission only after a user taps the location action.
+- App-open permission checks do not trigger an OS prompt. Manual address entry remains available if permission is denied or GPS is unavailable.
+- A new GPS point clears previously entered address text so stale address data cannot be silently paired with new coordinates. A complete, matching service address and six-digit PIN remain required before booking.
+- Partner app checks permission state on app open and exposes a user-initiated GPS readiness action. This action does not transmit or persist coordinates and is not a replacement for Rule 198 mutual booking tracking.
+- Customer bottom navigation now opens Home, Bookings, Support and Profile. Customer booking creation now shows a review summary and requires a separate explicit confirmation before inserting the booking.
+
+**Regression coverage added:**
+- TaskBuddy Doctor verifies native geolocation dependencies, app-open permission checks and explicit user-initiated GPS actions in Customer and Partner.
+- Shared browser smoke checks Customer location controls, manual address-to-booking synchronization, map handoff, Customer navigation and Partner navigation.
+- Generated apps/*/www/index.html entry points must be byte-for-byte synchronized from the canonical app source.
+
+**Remaining acceptance gates:** physical Android permission/GPS testing; Google Maps SDK key restrictions and tile rendering; interactive pin picker; Places autocomplete/reverse geocoding; Routes/ETA; Rule 198 consent/lifecycle E2E; full role-screen visual acceptance. Do not claim those items complete based on this fix.
+
+
+## Customer Support text contrast regression — 2026-12-18
+
+**Observed:** On a real Android screenshot, the Customer Support panel rendered a light surface while its heading, field labels and empty-history text inherited near-white foreground colors. Inputs also inherited the global dark-surface treatment. This made labels and form content difficult to read despite the panel itself rendering.
+
+**Root cause:** The Customer dashboard uses a light `.demo-view` surface inside a dark global theme. Global `h1/h2/h3`, body text and input rules were applied after the legacy light-panel rules and were not overridden with component-scoped foreground/background tokens.
+
+**Fix:** Added scoped dark foreground colors for support headings/labels/history, white input surfaces with dark text, readable placeholder colors, visible focus rings and narrow-screen control sizing. Added an automated browser regression check for computed foreground/background contrast (WCAG AA 4.5:1) on support labels, heading and input text.
+
+**Acceptance:** Re-test the Customer Support view on Android at narrow widths; verify the entire label, placeholder, typed text, request history, submit button and bottom navigation remain readable and are not clipped. This screenshot-specific fix does not certify every screen; apply the same contrast and clipping audit across Customer, Partner and Founder/Admin.
+
+
+## Video-referenced mobile navigation and lifecycle checks — 2026-12-18
+
+**Expected interaction:** the supplied portrait recording demonstrates a service-discovery home, persistent bottom navigation, profile/account sections, nested detail screens and predictable Back behaviour. TaskBuddy must use its own approved service categories, content, identity and role-specific workflows.
+
+**Automated checks:**
+- Customer: Home, Bookings, Support and Profile each switch to their own screen; active tab state updates; browser/native history returns to the previous screen; Customer Centre nested Back returns to Profile.
+- Partner: Home, Jobs, Bookings, Earnings, Profile and Support each show their own content panel; Back returns to the prior screen.
+- Founder/Admin: authorized module navigation retains its stack; Back returns to the previous module and Home returns to Overview.
+- Shared lifecycle bridge loads for each role, route/scroll snapshots are safe, and no password/OTP/file values are written to storage.
+- Run TaskBuddy Doctor, browser smoke at 320/360/390/430 CSS-pixel widths, and the complete Customer/Partner/Founder Android CI matrix.
+
+**Manual Android test matrix:**
+1. Open a nested screen, press Android Back once, and confirm the previous in-app screen appears without a reload.
+2. Open a form, enter non-secret draft details, press Android Home, wait, then return from Recent Apps; confirm the same screen, scroll position and in-memory form values remain.
+3. Repeat with network disconnected/reconnected; background refresh must not navigate backwards, erase the draft or duplicate a request.
+4. Open/close the keyboard on a narrow device; focused fields and submit controls remain visible above bottom navigation and system insets.
+5. Repeat with reduced-motion enabled and verify no critical information depends on animation.
+6. Force-stop/relaunch only as a separate process-death case: safe route/scroll may restore, but credentials, OTPs and uploaded files must not be restored from convenience storage.
+
+**Status:** source-level implementation is in the open Draft PR. Latest CI and native emulator/physical-device results are not yet verified; do not claim release acceptance.
+
+
+## Android CI emulator/KVM failure — 2026-12-18
+
+**Observed:** Customer, Partner and Founder/Admin Gradle APK compilation completed successfully, and the mobile browser smoke passed. All three matrix jobs then failed at emulator boot with `adb: device 'emulator-5554' not found` and `Timeout waiting for emulator to boot`.
+
+**Verified root cause:** GitHub-hosted runner logs report `/dev/kvm` is unavailable to the runner user, followed by `x86_64 emulation currently requires hardware acceleration!`. The workflow had explicitly set `disable-linux-hw-accel: false`, forcing an x86_64 emulator that cannot start without KVM. This is runner capability/configuration, not an app or Gradle compile defect.
+
+**Permanent CI isolation:** APK compilation and APK artifact upload must not depend on a GitHub-hosted emulator. The emulator install/launch/snapshot steps are now opt-in via repository variable `TASKBUDDY_ANDROID_EMULATOR_CI=true`; enable it only on a runner whose `/dev/kvm` availability and permissions have been verified. Default CI still runs Doctor, browser smoke, Capacitor sync and Gradle build, then uploads the debug APKs.
+
+**Release boundary:** A skipped emulator check is not a passed native runtime test. Before production/Play Store release, run the install/launch/crash/UI acceptance suite on a KVM-enabled emulator runner or real Android devices and record the evidence. Do not convert the optional emulator check into an unconditional success or claim native acceptance from a successful APK compilation.
+
+**Regression checks:** Verify all three role APK artifacts upload even when emulator validation is disabled; verify setting the opt-in variable on a KVM-capable runner executes install/launch/snapshot; verify a real emulator failure remains visible as a failed native validation.
