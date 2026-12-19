@@ -1383,6 +1383,7 @@ const partnerBottomNav=document.getElementById("partner-bottom-nav");
 const partnerWorkspace=document.getElementById("partner-workspace");
 function activatePartnerScreen(tab,{pushHistory=false}={}){
  if(!partnerBottomNav||!partnerWorkspace)return;
+ activatePartnerProfileFolder("home");
  const cards=[...partnerWorkspace.querySelectorAll(":scope > .home-card")];
  const cardFor=id=>document.getElementById(id)?.closest(".home-card");
  const screens={
@@ -1424,6 +1425,7 @@ window.taskbuddyGetScreen=()=>partnerWorkspace.dataset.activeScreen||"home";
 window.taskbuddyRestoreScreen=tab=>activatePartnerScreen(tab);
  window.dispatchEvent(new Event("taskbuddy:router-ready"));
 window.taskbuddyHandleBack=()=>{
+ if((partnerWorkspace.dataset.activeScreen||"home")==="profile"&&partnerProfileFolders?.hidden){activatePartnerProfileFolder("home");return true;}
  if((partnerWorkspace.dataset.activeScreen||"home")!=="home"){if(history.state?.taskbuddyPartnerScreen===partnerWorkspace.dataset.activeScreen)history.back();else activatePartnerScreen("home");return true;}
  return false;
 };
