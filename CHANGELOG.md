@@ -237,3 +237,8 @@ All apps use the same release number unless a platform-specific release is recor
 - Customer Account Centre now presents a folder-style index and opens account details, addresses, payments, updates, support, feedback, rules, about and security in separate screens.
 - Partner Profile now separates personal/work details, account identity, password/security and app preferences into nested screens with folder-level Back behavior.
 - Synchronized canonical modules/entrypoints with their maintained web bundle copies. CI/browser/physical-device acceptance is pending.
+
+## 2026-12-19 — Partner verification screen separation
+- Moved Partner Personal KYC, live KYC photo, essential skill declaration, skill document upload/review and Vehicle RC into a dedicated Verification & Skills folder screen inside Partner Profile.
+- Added browser smoke assertions for opening the folder and returning to the Profile folder index.
+- Preserved existing form/control IDs and synchronized `apps/partner/index.html` with `apps/partner/www/index.html`. Latest commit requires a fresh CI run; no Production deploy or merge.
