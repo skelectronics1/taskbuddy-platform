@@ -138,3 +138,20 @@ See [Platform Delivery Decision](product/PLATFORM_DELIVERY_DECISION.md). Custome
 - [ ] Complete security, privacy, accessibility, performance and release checks.
 
 The initial Partner/Admin screens are non-functional shells. No production app publishing is claimed.
+
+
+## Staging real-testing candidate — 2026-12-19
+
+**Status: Candidate workflows added; build and real-test gates pending.**
+- [x] Identify a separate healthy Staging Supabase project and inspect its public-table RLS, app Edge Functions and feature controls read-only.
+- [x] Confirm Staging payment/wallet, push, Maps, live tracking, external KYC, face verification and SAARTHI integration switches are OFF.
+- [x] Add a separate test-candidate branch based on PR #50 source; do not merge it to Production.
+- [x] Add Staging-only Customer and Partner/Admin APK workflows with distinct application IDs and pre-build Production endpoint/telemetry rejection checks.
+- [ ] Pass all three Staging APK build and artifact-isolation workflows.
+- [ ] Reconcile PR #46 security baseline and PR #47 UX/navigation work into the integrated candidate; resolve overlaps with PR #50 before declaring source consolidation complete.
+- [ ] Run Customer browser acceptance and Customer/Partner/Admin real-device acceptance.
+- [ ] Create synthetic Customer, Partner and Founder/Admin accounts; execute positive and negative role/RLS authorization tests.
+- [ ] Execute two-account Staging booking lifecycle, including quote approval, correct OTP stages, cancellation/support and booking completion.
+- [ ] Record test evidence, commit SHA, app versions and sanitized failures in the established release/Blueprint records.
+
+**Test boundary:** Staging only. No Production writes, Cloudflare production deploy, public tester distribution, live payment, paid OTP/SMS, payout/refund execution or public booking activation. Staging booking/dispatch is enabled; restrict to synthetic accounts and controlled test operators.
