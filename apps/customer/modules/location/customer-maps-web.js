@@ -17,7 +17,7 @@ function loadMaps(key) {
 export function initCustomerMapsWeb(o) {
   const {apiKey,dialog,closeButton,searchInput,suggestions,mapElement,status,confirmButton,onPlaceSelected,onPinSelected}=o;
   const mapButtons = o.mapButtons || (o.mapButton ? [o.mapButton] : []);
-  let enabled=false,map=null,marker=null,point=null,places=null,timer=null,selectedAddress="";
+  let enabled=false,map=null,marker=null,markerDragListener=null,point=null,places=null,timer=null,selectedAddress="";
   const close=()=>{dialog.classList.add("hidden");document.body.style.overflow="";};
   const fail=e=>{status.textContent=e?.message||"Maps unavailable. Enter your address manually.";};
   async function loadPlaces(){const g=await loadMaps(apiKey);if(!places)places=await g.importLibrary("places");return places;}
@@ -27,6 +27,7 @@ export function initCustomerMapsWeb(o) {
       const p=await loadPlaces();searchInput.dataset.ready="yes";
       searchInput.addEventListener("input",()=>{
         clearTimeout(timer);const q=searchInput.value.trim();
+        selectedAddress="";point=null;confirmButton.disabled=true;
         if(q.length<3){suggestions.replaceChildren();return;}
         timer=setTimeout(async()=>{
           try{
@@ -57,12 +58,14 @@ export function initCustomerMapsWeb(o) {
   }
   function setMarker(p){
     if(!map||!window.google?.maps)return;
-    if(!marker)marker=new google.maps.Marker({map,position:p,draggable:true});
-    else{marker.setMap(map);marker.setPosition(p);}
-    marker.addListener("dragend",e=>{
-      point={lat:e.latLng.lat(),lng:e.latLng.lng()};confirmButton.disabled=false;
-      status.textContent="Pin moved. Confirm the coordinates and enter the full address separately.";
-    });
+    if(!marker){
+      marker=new google.maps.Marker({map,position:p,draggable:true});
+      markerDragListener=marker.addListener("dragend",e=>{
+        selectedAddress="";
+        point={lat:e.latLng.lat(),lng:e.latLng.lng()};confirmButton.disabled=false;
+        status.textContent="Pin moved. Confirm the coordinates and enter the full address separately.";
+      });
+    }else{marker.setMap(map);marker.setPosition(p);}
   }
   async function open(){
     if(!enabled)return;
@@ -70,7 +73,7 @@ export function initCustomerMapsWeb(o) {
     try{
       const g=await loadMaps(apiKey);const lib=await g.importLibrary("maps");await g.importLibrary("marker");
       const center={lat:20.5937,lng:78.9629};
-      if(marker){marker.setMap(null);marker=null;}
+      if(marker){markerDragListener?.remove?.();marker.setMap(null);marker=null;markerDragListener=null;}
       if(!map){
         map=new lib.Map(mapElement,{center,zoom:12,mapTypeControl:false,streetViewControl:false,fullscreenControl:false,clickableIcons:false});
         map.addListener("click",e=>{
