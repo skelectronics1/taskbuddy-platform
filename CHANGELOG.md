@@ -167,3 +167,10 @@ All apps use the same release number unless a platform-specific release is recor
 - The first Customer browser smoke after the in-app map conversion failed because the legacy test still expected an external Google Maps `href`; the UI correctly exposed a TaskBuddy button with no external URL, so the test dereferenced a null attribute.
 - Updated the smoke test to assert an in-app button/no `href`, include the Website map search controls, and stub only the Admin `maps_provider` feature-control response while keeping Auth/OTP/payment/database calls offline.
 - GPS smoke now asserts the selected coordinates in TaskBuddy's location hint, not a map URL. Corrected-head browser smoke is pending; no pass is claimed yet.
+
+
+## 2026-12-19 — Partner permission overlay browser-smoke correction
+
+- Partner browser smoke initially timed out because the new first-open permission dialog and startup splash correctly intercepted the GPS button click; the smoke harness had not handled the new dialog.
+- Updated the offline test to remove the transient splash, wait for the first-open Partner permission dialog, and exercise its explicit “Not now” action before continuing the GPS UI smoke. The test now also asserts the Allow/Not now/status controls exist.
+- This is a test-harness correction; production permission behavior is unchanged. Corrected-head Partner browser smoke remains pending.
