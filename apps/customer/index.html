@@ -193,7 +193,7 @@ button:active{transform:scale(.975)}
 .tb-inline-map-link{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:9px 12px;border-radius:10px;color:#145a91!important}
 
 /* Native Google Maps picker: WebView transparency is scoped to this full-screen screen. */
-.tb-map-picker{position:fixed;inset:0;z-index:99990;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:transparent;color:#f4faff}
+.tb-map-picker{position:fixed;inset:0;z-index:99990;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;background:#07172b;color:#f4faff}
 .tb-map-picker.hidden{display:none!important}
 .tb-map-picker-head,.tb-map-picker-foot{position:relative;z-index:2;background:rgba(7,25,45,.96);border:1px solid rgba(125,190,235,.28);padding:12px 14px;box-shadow:0 8px 24px #00132655}
 .tb-map-picker-head{display:flex;align-items:center;gap:12px;padding-top:calc(12px + env(safe-area-inset-top))}
@@ -406,7 +406,7 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
         </div>
         <section class="tb-home-location" aria-label="Your service location">
           <div class="tb-location-heading"><span class="tb-location-pin">⌖</span><div><span class="tb-location-kicker">YOUR SERVICE LOCATION</span><strong id="customerLocationText">Choose where you need help</strong><small id="customerLocationHint">Use GPS or enter your area / full address.</small></div></div>
-          <div class="tb-location-actions"><button type="button" id="customerUseHomeLocation">◎ Use current location</button><button type="button" id="customerPickMap" class="secondary hidden">Choose on map</button><a id="customerOpenHomeMap" class="tb-map-link" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">View map ↗</a></div>
+          <div class="tb-location-actions"><button type="button" id="customerUseHomeLocation" class="hidden">◎ Use current location</button><button type="button" id="customerPickMap" class="secondary hidden">Choose on map</button><a id="customerOpenHomeMap" class="tb-map-link" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">View map ↗</a></div>
           <div class="tb-location-manual"><input id="customerHomeAddress" type="text" maxlength="300" autocomplete="street-address" placeholder="Enter area, street or complete address"><button type="button" id="customerSetHomeAddress">Set location</button></div>
           <div id="customerLocationPermission" class="tb-location-permission" role="status">Location permission is checked when the app opens. GPS is used only when you request it.</div>
         </section>
@@ -435,7 +435,7 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
             <label for="bookingAddress">Complete service address</label>
             <input id="bookingAddress" maxlength="300" required autocomplete="street-address" placeholder="House / building, street, area, city, PIN code">
             <div class="location-actions">
-              <button type="button" class="secondary" id="useCurrentLocation">Use my current location</button>
+              <button type="button" class="secondary hidden" id="useCurrentLocation">Use my current location</button>
               <button type="button" class="secondary" id="bookingPickMap">Choose pin on map</button>
               <a id="openCustomerLocationMap" class="secondary tb-inline-map-link" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">View selected location on map</a>
             </div>
@@ -852,6 +852,8 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
     }
     $("customerUseHomeLocation").addEventListener("click",captureCustomerLocation);
     $("useCurrentLocation").addEventListener("click",captureCustomerLocation);
+    $("bookingAddress").addEventListener("input",()=>{selectedLocation=null;});
+    $("customerHomeAddress").addEventListener("input",()=>{selectedLocation=null;});
     $("customerSetHomeAddress").addEventListener("click",()=>{
       const address=$("customerHomeAddress").value.trim();
       if(!address){$("customerLocationPermission").textContent="Enter an area or complete address first.";return;}
