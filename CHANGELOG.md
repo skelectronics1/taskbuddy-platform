@@ -174,3 +174,9 @@ All apps use the same release number unless a platform-specific release is recor
 - Partner browser smoke initially timed out because the new first-open permission dialog and startup splash correctly intercepted the GPS button click; the smoke harness had not handled the new dialog.
 - Updated the offline test to remove the transient splash, wait for the first-open Partner permission dialog, and exercise its explicit “Not now” action before continuing the GPS UI smoke. The test now also asserts the Allow/Not now/status controls exist.
 - This is a test-harness correction; production permission behavior is unchanged. Corrected-head Partner browser smoke remains pending.
+
+
+## 2026-12-19 — Android emulator APK path hardening
+
+- Ported the verified PR #48 workflow correction into the Original candidate: the optional emulator-install step now resolves the APK through `$GITHUB_WORKSPACE` instead of a relative path.
+- Root cause was a runner working-directory hand-off that could make the relative APK path fail even after Gradle successfully built the APK. The emulator step remains disabled unless a runner with verified KVM access is explicitly configured; the absolute-path fix is ready for that runner.
