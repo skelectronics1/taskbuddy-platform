@@ -165,16 +165,16 @@ jobs:
           import json, os, re
           from pathlib import Path
           key = os.environ.get("TASKBUDDY_MAPS_ANDROID_PARTNER", "").strip()
-          if key and ("\\n" in key or "\\r" in key):
+          if key and ("\n" in key or "\r" in key):
               raise SystemExit("Partner Maps key secret must be a single-line API key")
           manifest_path = Path("apps/partner/android/app/src/main/AndroidManifest.xml")
           manifest = manifest_path.read_text()
-          manifest = re.sub(r'\\s*<meta-data\\s+android:name="com\\.google\\.android\\.geo\\.API_KEY"[^>]*/>', "", manifest)
+          manifest = re.sub(r'\s*<meta-data\s+android:name="com\.google\.android\.geo\.API_KEY"[^>]*/>', "", manifest)
           if key:
-              app = re.search(r'(<application\\b[^>]*>)', manifest)
+              app = re.search(r'(<application\b[^>]*>)', manifest)
               if not app:
                   raise SystemExit("Partner Android application manifest section not found")
-              meta = '\\n        <meta-data android:name="com.google.android.geo.API_KEY" android:value="' + key + '" />'
+              meta = '\n        <meta-data android:name="com.google.android.geo.API_KEY" android:value="' + key + '" />'
               manifest = manifest[:app.end()] + meta + manifest[app.end():]
               print("Restricted Partner Maps key injected into Android manifest (value hidden).")
           else:
@@ -189,7 +189,7 @@ jobs:
               head = re.search(r'<head[^>]*>', web, flags=re.I)
               if not head:
                   raise SystemExit(f"Partner web asset head element not found: {web_path}")
-              web = web[:head.end()] + "\\n" + config + web[head.end():]
+              web = web[:head.end()] + "\n" + config + web[head.end():]
               web_path.write_text(web)
           PY
 
