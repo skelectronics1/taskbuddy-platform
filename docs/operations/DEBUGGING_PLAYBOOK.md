@@ -193,3 +193,6 @@ Client telemetry is session-authenticated. Errors before login/signup completion
 **Fix:** Keep a single top-level `isNativeCustomerApp` declaration, derive the `tb-native-app` / `tb-web-app` document classes from it, and synchronize the generated Customer Website entry point from `apps/customer/index.html`.
 
 **Regression coverage:** TaskBuddy Doctor parses all Customer inline module scripts and checks that the Customer Website map adapter is present, synchronized into `www`, included by the version builder, and uses only in-app map controls. The first failed integration run is evidence of the regression; the corrected-head CI run must pass before release review.
+
+
+**Permission prompt ordering:** The Customer first-open explainer's explicit Allow action must call `requestCustomerStartupLocationPermission()` directly. Do not gate the OS/browser permission prompt on a Supabase feature-control read, because the explainer can appear before sign-in. The prompt result is not persisted or shared. Actual GPS/map selection remains gated by the Admin-controlled `maps_provider` flag. Not now must continue to manual address entry.
