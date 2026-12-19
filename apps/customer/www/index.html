@@ -771,7 +771,12 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
       $("openCustomerLocationMap").href=mapUrl;
       $("customerLocationPermission").textContent="Location selected. Coordinates are not shared with a Partner until an eligible booking flow and required consent are active.";
     }
+    async function isMapsProviderEnabled(){
+      const {data,error}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","maps_provider").maybeSingle();
+      return !error&&data?.enabled===true;
+    }
     const customerMapsWeb = initCustomerMapsWeb({
+      beforeOpen: isMapsProviderEnabled,
       apiKey: document.querySelector('meta[name="taskbuddy-maps-web-key"]')?.content || "",
       mapButtons: [$("customerPickMap"), $("bookingPickMap")],
       dialog: $("customerMapPicker"), closeButton: $("customerMapClose"),
@@ -816,6 +821,17 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
     // App-open permission check is read-only; the OS prompt appears only after a GPS button tap.
     void readCustomerLocationPermission();
     async function captureCustomerLocation(){
+      try{
+        if(!await isMapsProviderEnabled()){
+          $("mapStatus").textContent="Location services are currently unavailable. Enter your address manually.";
+          $("customerLocationPermission").textContent="Location services are currently unavailable. Enter your address manually.";
+          return;
+        }
+      }catch(_){
+        $("mapStatus").textContent="Location services are currently unavailable. Enter your address manually.";
+        $("customerLocationPermission").textContent="Location services are currently unavailable. Enter your address manually.";
+        return;
+      }
       $("customerLocationPermission").textContent="Getting your current location…";
       $("mapStatus").textContent="Requesting your current location…";
       try{
@@ -840,8 +856,7 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
     async function refreshCustomerLocationControl(){
       const gpsButtons=[$("customerUseHomeLocation"),$("useCurrentLocation")];
       try{
-        const {data,error}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","maps_provider").maybeSingle();
-        const enabled=!error&&data?.enabled===true;
+        const enabled=await isMapsProviderEnabled();
         gpsButtons.forEach(button=>button?.classList.toggle("hidden",!enabled));
         customerMapsWeb.setEnabled(enabled&&!isNativeCustomerApp);
         if(!enabled)$("mapStatus").textContent="Enter your complete service address.";
