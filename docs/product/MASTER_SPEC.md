@@ -18,6 +18,19 @@
 
 TaskBuddy is a local-services platform connecting Customers with eligible, verified Partners. The current delivery structure is: Customer Android App plus the owner-approved public Customer Website; Partner Android App only (no public Partner Website is approved); and private Founder/Admin Android App plus private Admin Website. The Customer Website and Android app share one canonical Customer source wherever technically possible. All clients connect to one unified Supabase backend with strict role-based authorization. Admin website access and Admin app distribution must remain private/restricted and not publicly discoverable. Each app has role-specific navigation and workflows.
 
+## Cross-role screen architecture and modern UI standard (owner direction — 2026-12-19)
+
+- Every primary feature opens its own dedicated, full screen. Do not combine unrelated feature content into one long dashboard or generic settings page.
+- Each screen contains only its own relevant information and actions. Group related details into clear file/folder-style rows, sections and detail screens; selecting a row opens its dedicated detail/edit screen.
+- Customer destinations remain distinct: Home/service discovery, map/location selection, Bookings and booking detail, Profile and profile subsections, Wallet, Rewards, Referral, Safety Center, Notifications, Help & Support, and Settings. Do not show unavailable or unapproved modules as active.
+- Partner destinations remain distinct: Home/availability, job requests, assigned bookings and booking detail, in-app map, earnings, payouts/bank details, KYC/documents, profile, notifications and support. KYC and financial actions remain permission-gated.
+- Founder/Admin modules remain distinct by department and task, with Founder-only approvals separated from delegated Department Admin permissions. Never expose private Admin routes publicly.
+- Use a consistent, current-generation TaskBuddy design system: clear typography and hierarchy, restrained depth/gradients, purposeful motion, responsive cards, accessible contrast, safe-area-aware layouts, loading/empty/error/success states, and reduced-motion support. Motion must clarify state changes, not decorate every element.
+- Every visible control must perform its named action or be clearly disabled with a reason. No decorative/fake buttons, duplicate actions, filler cards, or unrelated content.
+- Navigation must preserve role context and support in-app Back, Android system Back, browser history where applicable, and safe return to the originating screen. Avoid unexpected auto-navigation.
+- Customer Website and Customer Android must continue sharing canonical Customer UI/workflow source; platform-specific map, permissions and lifecycle behavior stay in thin adapters. Partner remains Android-only; Founder/Admin remains private Android plus private website.
+- Acceptance is screen-by-screen and action-by-action across Customer, Partner and Founder/Admin. Source presence alone is not visual/device acceptance; verify responsive layouts, no clipping, transitions, keyboard/back behavior, real data/actions and role access before release.
+
 ## 2. Rebuild boundary
 
 - Create a new, independent Supabase project, schema, authentication configuration, storage, Edge Functions, policies and notification infrastructure.
