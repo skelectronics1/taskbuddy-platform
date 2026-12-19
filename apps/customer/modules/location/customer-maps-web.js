@@ -89,7 +89,7 @@ export function initCustomerMapsWeb(o) {
     try{
       const g=await loadMaps(apiKey);const lib=await g.importLibrary("maps");await g.importLibrary("marker");
       const center=centerPoint||{lat:20.5937,lng:78.9629};
-      mapElement.hidden=false;dialog.classList.add("map-visible");
+      mapElement.hidden=false;dialog.classList.add("map-visible");dialog.style.gridTemplateRows="auto auto minmax(0,1fr) auto";
       if(!map){
         map=new lib.Map(mapElement,{center,zoom:centerPoint?16:12,mapTypeControl:false,streetViewControl:false,fullscreenControl:false,clickableIcons:false});
         map.addListener("click",e=>{
@@ -107,7 +107,7 @@ export function initCustomerMapsWeb(o) {
     if(!enabled)return;
     try{
       if(beforeOpen && !(await beforeOpen())){status.textContent="Location services are currently unavailable. Enter your address manually.";return;}
-      dialog.classList.remove("hidden");dialog.classList.remove("map-visible");document.body.style.overflow="hidden";
+      dialog.classList.remove("hidden");dialog.classList.remove("map-visible");dialog.style.gridTemplateRows="auto auto auto auto";document.body.style.overflow="hidden";
       confirmButton.disabled=true;point=null;selectedAddress="";mapElement.hidden=true;
       mapElement.style.display="none";
       if(marker){markerDragListener?.remove?.();marker.setMap(null);marker=null;markerDragListener=null;}
