@@ -173,3 +173,12 @@ A feature is not complete merely because a screen exists. Completion requires:
 - Selecting a map pin or address is not permission to share live location with a Partner. Booking-time sharing remains subject to approved booking flow, notice and consent; Rule 198 live tracking is separate.
 - The Website key is not an Android key. Native Android Maps continues to use its separately restricted Android key and requires its own verified native integration.
 - The Maps UI remains subject to the existing Founder-controlled `maps_provider` feature control. This change does not enable that control, activate bookings or change Supabase data/policies.
+
+
+## Customer marketplace UI and app navigation implementation boundary (2026-12-19)
+
+- Customer home uses an original TaskBuddy marketplace layout: location selector, service-discovery hero, service cards, staged booking form, customer route navigation and bottom navigation. Visual interaction patterns may be inspired by familiar mobility/commerce apps, but TaskBuddy branding and service workflows remain original.
+- Location permission status is checked without prompting at app-open. GPS permission is requested only after the Customer explicitly selects Use current location. Maps/Places address selection does not require device GPS permission.
+- The Website Google Maps key is used only by the Customer Website. Android native map controls remain hidden until a separately tested Android adapter is available.
+- App lifecycle preserves safe screen/scroll state and handles native Back without persisting passwords, OTPs or file inputs.
+- Startup notification/location permission requests are not added; push notifications remain disabled until separately approved and implemented.
