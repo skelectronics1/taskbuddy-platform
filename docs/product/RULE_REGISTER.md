@@ -40,7 +40,7 @@
 
 ## Approved cross-cutting requirements (numbering to be cross-checked)
 
-- **Customer & Partner app-open Location Permission Check — Final (owner approved 2026-12-10):** whenever either app is opened, check the device's current location-permission status. If permission is already granted, do not show another OS permission prompt. If permission is denied/revoked, explain why location is needed and guide the user to the relevant Android/app settings or request permission when the platform permits. Never silently enable location or imply the app can grant OS permission itself. Request only permissions needed for the feature being used; do not request unrelated permissions.
+- **Customer & Partner app-open Location Permission Check — Final (owner approved 2026-12-10; clarified 2026-12-19):** whenever either app is opened, check current location-permission status. On first app/site open, show a TaskBuddy permission explainer. Only after the user taps Allow/Continue may the app request the platform's real location permission. If already granted, do not show another OS prompt. If denied/revoked/permanently denied, explain the state and provide platform Settings guidance plus manual address fallback. Never silently enable location or imply TaskBuddy can grant OS permission itself. Website browser prompts must be invoked directly from the user's gesture. Request no unrelated or disabled capabilities.
 
 ## Proposed requirements (not Final; approval/scope still required)
 
@@ -108,7 +108,7 @@ These entries were recovered from prior conversation summaries, not from a compl
 
 - Owner-approved delivery scope: add interactive map pin selection and address suggestions to the public Customer Website using the separately restricted Website key. This is a location-entry interface, not a new live-tracking permission or authorization.
 - Keep the existing Founder-controlled `maps_provider` gate. Do not enable it or change database configuration as part of the UI integration.
-- Request browser location only after an explicit Customer action. Preserve manual address entry and clear fallback messages.
+- Show the first-open permission explainer and request browser geolocation only after the Customer taps its Allow/Continue action. Keep that request inside the browser's user-gesture call stack. Preserve manual address entry and clear fallback messages.
 - No change to Rule 198: active-booking Customer–Partner live tracking remains separately consent-based and is not activated by choosing a map pin.
 - Android native map integration remains a separate platform adapter using the Android-restricted key; do not use the Website key inside Android.
 
@@ -116,7 +116,7 @@ These entries were recovered from prior conversation summaries, not from a compl
 ## Customer marketplace UI implementation boundary (2026-12-19)
 
 - Customer Website marketplace presentation, service-discovery sections, booking-step UI and navigation are presentation/workflow changes only; they do not activate any service, area, booking or payment gate.
-- On app open, check location permission status without automatically requesting it. Request GPS only after an explicit Customer action. Do not request microphone/photos at startup; request them only when their respective features are used.
+- On app open, check permission status and show the first-open TaskBuddy explainer. Request the real OS/browser location permission only after the Customer/Partner taps Allow/Continue; never prompt again after grant. Request GPS coordinates only when a location-dependent action is selected. Do not request microphone/photos at startup; request them only when their respective features are used.
 - Do not request push-notification permission while push notifications remain disabled. Do not add location tracking or share coordinates merely because the Customer selected a map pin or address.
 
 ## Customer Maps action-time safeguards (2026-12-19)
@@ -136,3 +136,13 @@ These entries were recovered from prior conversation summaries, not from a compl
 
 
 | UX-01 | First-open permission introduction and search-first location picker | Final (Owner instruction, 2026-12-19) | Show a clear permission explainer at first app/site open; request only feature-required OS/browser permissions after an explicit Allow/Continue action. Website geolocation prompt must be gesture-triggered. Do not request disabled push, Contacts, background location, camera or microphone at startup. Location permission is not live-tracking consent. Customer location picker must show autocomplete search first and reveal the map only after a result selection or explicit “Choose on map instead”. Preserve manual address entry and denial paths. |
+
+
+## In-app navigation and embedded maps requirement (UX-02, Owner instruction, 2026-12-19)
+
+- All primary TaskBuddy flows, screens, map selection, address search, pin confirmation and booking steps must remain inside the active TaskBuddy Android app or Customer Website. Do not use an external Google Maps URL, Android map Intent, browser tab or third-party map app for a TaskBuddy map action.
+- Customer Website map controls open the embedded TaskBuddy map picker in the same page. Android Customer must use a native embedded Maps SDK view with the separately restricted Android API key; never place the Website JavaScript key in Android or use an external Maps app as a fallback.
+- If the native map SDK/key is not ready or the Maps feature gate is disabled, keep the user in TaskBuddy and provide manual address entry with a clear unavailable message. Do not silently redirect outside the app.
+- Android native Back, browser Back, in-app Back/Home, safe areas and supported edge/system gestures must return through TaskBuddy's own screen stack. OS permission dialogs are the only expected platform-owned prompts in this flow.
+- A map selection or one-time GPS lookup does not grant live-tracking consent. Rule 198 remains separately notice/consent and active-booking scoped.
+- Acceptance: no map-related external href/intent; Customer Website embedded map opens in-page; Android native embedded map opens inside the app; map unavailable path stays in-app; selected address returns to the correct booking field; 320–430px screen, system Back and browser Back tests.
