@@ -227,3 +227,8 @@ All apps use the same release number unless a platform-specific release is recor
 - Customer mobile browser smoke PASS on the synchronized candidate, including required map/location controls, manual address selection, mocked one-time GPS selection, booking address handoff, in-app map button contract, navigation tabs and support contrast checks.
 - The smoke run intentionally blocks external Supabase calls and does not validate a live Google Maps key/provider, authenticated booking, native map rendering, physical-device animation performance or real location permission behavior.
 - Customer Android APK generation is still running in the associated all-app workflow at documentation time; no APK build pass is claimed in this entry.
+
+## 2026-12-19 — Dedicated-screen UX direction
+- Recorded the owner-approved rule that each feature opens its own dedicated screen, with related profile/settings/KYC/earnings/support content grouped as file/folder-style rows and separate detail screens.
+- Added role-specific screen architecture, functional-control, navigation/back behavior, responsive motion and screen-by-screen acceptance criteria to the Master Spec and Rule Register.
+- Synchronized the Partner maintained web entry with its Android source after TaskBuddy Doctor identified the stale copy; CI rerun is required.
