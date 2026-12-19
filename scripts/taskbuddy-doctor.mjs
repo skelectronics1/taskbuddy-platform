@@ -93,7 +93,7 @@ const jsFiles = [
   "apps/customer/modules/services/service-guides.js", "apps/customer/modules/services/catalog.js",
   "apps/customer/modules/dashboard/customer-dashboard.js", "apps/customer/modules/booking/booking-validation.js",
   "apps/customer/modules/booking/booking-start-otp.js", "apps/customer/modules/matching/partner-matching.js",
-  "apps/customer/modules/auth/otp-client.js",
+  "apps/customer/modules/auth/otp-client.js", "apps/customer/modules/location/customer-maps-web.js",
   "apps/partner/modules/booking/booking-start-otp.js",
   "apps/founder/admin.js"
 ].filter(exists);
@@ -128,7 +128,7 @@ const customerModulePairs = [
   "modules/profile/customer-workspace.js", "modules/services/service-guides.js", "modules/services/catalog.js",
   "modules/dashboard/customer-dashboard.js", "modules/booking/booking-validation.js",
   "modules/booking/booking-start-otp.js", "modules/matching/partner-matching.js",
-  "modules/auth/otp-client.js", "styles/customer-marketplace.css"
+  "modules/auth/otp-client.js", "modules/location/customer-maps-web.js", "styles/customer-marketplace.css"
 ];
 for (const file of customerModulePairs) {
   const src="apps/customer/"+file, web="apps/customer/www/"+file;
@@ -140,7 +140,7 @@ if (exists("apps/partner/"+partnerModule) && exists("apps/partner/www/"+partnerM
 else fail("Partner work-start OTP module source/www copy missing or out of sync");
 if (exists("apps/founder/admin.js") && exists("apps/founder/www/admin.js") && read("apps/founder/admin.js") === read("apps/founder/www/admin.js")) ok("Founder Admin JS source and web/Android copy match");
 else fail("Founder Admin JS source/www copy missing or out of sync");
-if (read("scripts/write-web-version.mjs").includes('"diagnostics.js"') && read("scripts/write-web-version.mjs").includes('"notifications.js"') && read("scripts/write-web-version.mjs").includes('"onboarding-ui.js"') && read("scripts/write-web-version.mjs").includes('"modules/profile/customer-workspace.js"') && read("scripts/write-web-version.mjs").includes('"modules/services/catalog.js"') && read("scripts/write-web-version.mjs").includes('"styles/customer-marketplace.css"') && read("scripts/write-web-version.mjs").includes('"modules/booking/booking-start-otp.js"')) ok("Pages and Android builds copy shared runtime and Customer/Partner workflow modules");
+if (read("scripts/write-web-version.mjs").includes('"diagnostics.js"') && read("scripts/write-web-version.mjs").includes('"notifications.js"') && read("scripts/write-web-version.mjs").includes('"onboarding-ui.js"') && read("scripts/write-web-version.mjs").includes('"modules/profile/customer-workspace.js"') && read("scripts/write-web-version.mjs").includes('"modules/services/catalog.js"') && read("scripts/write-web-version.mjs").includes('"styles/customer-marketplace.css"') && read("scripts/write-web-version.mjs").includes('"modules/booking/booking-start-otp.js"') && read("scripts/write-web-version.mjs").includes('"modules/location/customer-maps-web.js"')) ok("Pages and Android builds copy shared runtime and Customer/Partner workflow modules");
 else fail("Pages/Android builds do not copy all shared runtime and Customer marketplace modules");
 for (const app of ["customer","partner"]) {
   const html = read(`apps/${app}/index.html`);
