@@ -535,7 +535,6 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
       return hasTaskBuddyRole(user, role) && selected === role;
     }
 
-    const isNativeCustomerApp = !!window.Capacitor?.isNativePlatform?.();
     const $ = (id) => document.getElementById(id);
     mountCustomerDashboard({ dashboard: $("dashboard") });
     // Phone OTP delivery is handled by the Supabase Auth Send SMS Hook (APITxT).
