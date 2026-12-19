@@ -487,7 +487,7 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
       <div class="permission-card">
         <div class="eyebrow">Your privacy matters</div>
         <h2 id="permissionTitle">Set up TaskBuddy permissions</h2>
-        <p>TaskBuddy will ask only when a feature needs access. You stay in control and can deny permission.</p>
+        <p>Allow location during setup so TaskBuddy can help select your service address. You remain in control; you can deny it and enter an address manually. Other permissions are requested only when you use their feature.</p>
         <ul>
           <li><strong>Location:</strong> on first app/site open, TaskBuddy explains why location is needed. Tap Continue to allow the platform's location prompt. You can deny it and still enter an address manually; coordinates are used only when you choose a location feature.</li>
           <li><strong>Microphone:</strong> only when you tap Speak in SAARTHI.</li>
@@ -495,7 +495,7 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
           <li><strong>Push notifications:</strong> currently disabled. In-app updates remain available.</li>
         </ul>
         <p>Contacts and background location are not required.</p>
-        <button type="button" id="permissionContinue">Continue</button>
+        <button type="button" id="permissionContinue">Allow location</button>
       </div>
     </section>
     <p class="foot">TaskBuddy Customer · Version 0.1.24</p>
@@ -788,7 +788,7 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
       $("permissionIntro").classList.add("hidden");
       try { localStorage.setItem("taskbuddy_permission_intro_seen_v2", "yes"); } catch {}
       $("permissionContinue").disabled = false;
-      $("permissionContinue").textContent = "Continue";
+      $("permissionContinue").textContent = "Allow location";
     });
     window.addEventListener("taskbuddy:language-selected", showPermissionIntroOnce);
     showPermissionIntroOnce();
