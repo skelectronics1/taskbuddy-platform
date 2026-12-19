@@ -183,3 +183,13 @@ Client telemetry is session-authenticated. Errors before login/signup completion
 **Release boundary:** A skipped emulator check is not a passed native runtime test. Before production/Play Store release, run the install/launch/crash/UI acceptance suite on a KVM-enabled emulator runner or real Android devices and record the evidence. Do not convert the optional emulator check into an unconditional success or claim native acceptance from a successful APK compilation.
 
 **Regression checks:** Verify all three role APK artifacts upload even when emulator validation is disabled; verify setting the opt-in variable on a KVM-capable runner executes install/launch/snapshot; verify a real emulator failure remains visible as a failed native validation.
+
+## Customer/Website map integration — duplicate platform flag (2026-12-19)
+
+**Symptom:** TaskBuddy Doctor reports `Identifier 'isNativeCustomerApp' has already been declared` while parsing the Customer inline module script.
+
+**Root cause:** The Customer source already declared the native-platform flag in the inherited mobile UX branch. The Website Maps integration added a second declaration instead of reusing the existing value.
+
+**Fix:** Keep a single top-level `isNativeCustomerApp` declaration, derive the `tb-native-app` / `tb-web-app` document classes from it, and synchronize the generated Customer Website entry point from `apps/customer/index.html`.
+
+**Regression coverage:** TaskBuddy Doctor parses all Customer inline module scripts and checks that the Customer Website map adapter is present, synchronized into `www`, included by the version builder, and uses only in-app map controls. The first failed integration run is evidence of the regression; the corrected-head CI run must pass before release review.
