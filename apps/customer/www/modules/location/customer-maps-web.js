@@ -62,7 +62,7 @@ export function initCustomerMapsWeb(o) {
                   point={lat:place.location.lat(),lng:place.location.lng()};
                   selectedAddress=place.formattedAddress||b.textContent;
                   searchInput.value=selectedAddress;suggestions.replaceChildren();
-                  if(map){map.setCenter(point);map.setZoom(16);setMarker(point);}
+                  mapElement.style.display="block";void revealMap(point);
                   confirmButton.disabled=false;
                   status.textContent="Address found. Confirm to use this address and map point.";
                 }catch(e){fail(e);}
@@ -84,16 +84,14 @@ export function initCustomerMapsWeb(o) {
       });
     }else{marker.setMap(map);marker.setPosition(p);}
   }
-  async function open(){
-    if(!enabled)return;
+  let mapActionButton=null;
+  async function revealMap(centerPoint){
     try{
-      if(beforeOpen && !(await beforeOpen())){status.textContent="Location services are currently unavailable. Enter your address manually.";return;}
-      dialog.classList.remove("hidden");document.body.style.overflow="hidden";confirmButton.disabled=true;point=null;selectedAddress="";
       const g=await loadMaps(apiKey);const lib=await g.importLibrary("maps");await g.importLibrary("marker");
-      const center={lat:20.5937,lng:78.9629};
-      if(marker){markerDragListener?.remove?.();marker.setMap(null);marker=null;markerDragListener=null;}
+      const center=centerPoint||{lat:20.5937,lng:78.9629};
+      mapElement.hidden=false;dialog.classList.add("map-visible");
       if(!map){
-        map=new lib.Map(mapElement,{center,zoom:12,mapTypeControl:false,streetViewControl:false,fullscreenControl:false,clickableIcons:false});
+        map=new lib.Map(mapElement,{center,zoom:centerPoint?16:12,mapTypeControl:false,streetViewControl:false,fullscreenControl:false,clickableIcons:false});
         map.addListener("click",e=>{
           if(!e.latLng)return;
           point={lat:e.latLng.lat(),lng:e.latLng.lng()};setMarker(point);
@@ -101,7 +99,28 @@ export function initCustomerMapsWeb(o) {
         });
       }
       google.maps.event.trigger(map,"resize");map.setCenter(center);
-      status.textContent="Tap the map to place a pin, or search for an address above.";await autocomplete();
+      if(centerPoint)setMarker(centerPoint);
+      status.textContent="Move the pin if needed, review the resolved address, then confirm.";
+    }catch(e){fail(e);}
+  }
+  async function open(){
+    if(!enabled)return;
+    try{
+      if(beforeOpen && !(await beforeOpen())){status.textContent="Location services are currently unavailable. Enter your address manually.";return;}
+      dialog.classList.remove("hidden");dialog.classList.remove("map-visible");document.body.style.overflow="hidden";
+      confirmButton.disabled=true;point=null;selectedAddress="";mapElement.hidden=true;
+      mapElement.style.display="none";
+      if(marker){markerDragListener?.remove?.();marker.setMap(null);marker=null;markerDragListener=null;}
+      if(!mapActionButton){
+        mapActionButton=document.createElement("button");mapActionButton.type="button";mapActionButton.className="secondary";
+        mapActionButton.textContent="Choose on map instead";
+        mapActionButton.addEventListener("click",()=>{mapElement.style.display="block";void revealMap(point);});
+        searchInput.parentElement.append(mapActionButton);
+      }
+      mapActionButton.hidden=false;
+      status.textContent="Search your pickup or drop location. Select a suggested place, or choose on map instead.";
+      await autocomplete();
+      searchInput.focus({preventScroll:true});
     }catch(e){fail(e);}
   }
   mapButtons.forEach(button=>button?.addEventListener("click",open));closeButton?.addEventListener("click",close);
