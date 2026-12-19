@@ -1,3 +1,10 @@
+## 0.2.21 — Partner assigned-booking map foundation (2026-12-19)
+- Added a booking-scoped in-app Google Map action for Partner when the booking snapshot contains validated latitude/longitude.
+- Added explicit one-time “Show my location”; no background tracking or Customer/Admin sharing is started.
+- Added separate Partner Android Maps key injection support through `TASKBUDDY_MAPS_ANDROID_PARTNER`; key remains outside source control.
+- No road route, ETA, background location, live sharing, payment, booking activation, Supabase mutation or deployment was enabled.
+- Physical-device map verification and Partner-restricted key configuration remain release gates.
+
 # TaskBuddy Changelog
 
 ## 0.2.20 — Customer Website marketplace, maps and permissions (2026-12-19, in progress)
