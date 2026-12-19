@@ -67,3 +67,5 @@ All apps use the same release number unless a platform-specific release is recor
 - **PATCH**: bug fixes and security corrections.
 - Android Play Store releases must increment `versionCode`; debug preview builds keep the current internal code.
 - Every release must include date, app, version, changes, fixes and pending limitations here.
+
+- Revalidate the maps feature gate at action time, require explicit confirmation of Places results, and keep raw map pins separate from the required complete address.
