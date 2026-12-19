@@ -4,13 +4,13 @@
 
 ## 1. System shape
 
-One Git monorepo hosts three distinct Android apps—Customer, Partner, and private Founder/Admin—plus shared domain packages. No website or browser dashboard is part of the product. All apps use one TaskBuddy Supabase project with strict role- and resource-level authorization. Customer and Partner distribution is Google Play Store + direct APK; Admin app distribution remains private/restricted.
+One Git monorepo hosts Customer Android + the owner-approved public Customer Website, Partner Android only, and private Founder/Admin Android + private Admin Website, plus shared domain packages. There is no public Partner Website. The Customer Website and APK share one canonical Customer source wherever technically possible. All apps use one TaskBuddy Supabase project with strict role- and resource-level authorization. Customer and Partner distribution is Google Play Store + direct APK; Admin app distribution remains private/restricted.
 
 ```
-Customer Android   Partner Android   Private Founder/Admin Android
-      App               App                    App
-       |                 |                    |
-       +-----------------+--------------------+
+Customer Android   Customer Website   Partner Android   Private Founder/Admin Android + Admin Website
+      App              Public             App                  Private
+       |                 |                 |                       |
+       +-----------------+-----------------+-----------------------+
                        |
              Supabase Auth / API
                        |
@@ -90,7 +90,7 @@ Every release must pass type/lint/build checks, automated unit/integration tests
 
 ## 11. Private Founder/Admin Android delivery
 
-- The private Founder/Admin Android app is the only Admin interface; no web interface is permitted.
+- Founder/Admin has a private Android app and a private browser-based Admin Website behind Cloudflare Access; both use the same backend, data, reports and authorization model.
 - Every protected resource and action must be authorized server-side. Client-side screen hiding is not an access-control mechanism.
 - Admin staff receive only explicitly granted role/resource permissions; Founder/Super Admin privileges are separately protected and auditable.
 - Admin distribution is restricted. Do not publish the Admin app as a publicly discoverable consumer app; validate private Play distribution and controlled APK release options before release.
