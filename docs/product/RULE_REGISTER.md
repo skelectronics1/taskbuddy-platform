@@ -119,5 +119,7 @@ These entries were recovered from prior conversation summaries, not from a compl
 - On app open, check location permission status without automatically requesting it. Request GPS only after an explicit Customer action. Do not request microphone/photos at startup; request them only when their respective features are used.
 - Do not request push-notification permission while push notifications remain disabled. Do not add location tracking or share coordinates merely because the Customer selected a map pin or address.
 
+## Customer Maps action-time safeguards (2026-12-19)
+
 - Recheck the existing Founder-controlled `maps_provider` flag at the moment of each GPS/map action, not only when rendering controls. A disabled or unreadable flag must fail closed and retain manual address entry.
 - A Places suggestion is not committed until the Customer confirms it. A raw map pin is not a complete service address and must not bypass the required address field.
