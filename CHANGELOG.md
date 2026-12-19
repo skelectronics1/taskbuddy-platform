@@ -4,12 +4,12 @@
 - Clarified delivery boundary: public Customer Website plus Customer Android app; Partner remains Android-only; Admin Website remains private.
 - Added a Customer-only Website Maps/Places integration using a build-time injected, referrer-restricted Website key; the key value is not stored in source control.
 - Added user-initiated map pin selection and address suggestions with manual address fallback; retained the existing Founder-controlled maps feature gate.
-- Kept GPS permission user-initiated and separate from map/address selection. No startup location prompt or microphone/photos permission request added.
+- Added a first-open permission explainer. Android native location permission is requested after the user taps Continue; Website browser geolocation is requested only from that explicit gesture, respecting browser security. Disabled push, Contacts, background location, camera and microphone are not requested at startup.
 - No Supabase schema/data/policy, Partner/Admin, APK release, payment/booking activation or production deployment changes.
 - Reverse-geocoding logic is now synchronized between Customer source and generated Android web assets. CI, browser/API-key acceptance, feature-gate verification, route/ETA integration, native Android map acceptance and deployment approval remain pending.
 
 - Added the premium TaskBuddy Customer marketplace home, location card, booking steps, responsive bottom navigation and app Back/lifecycle handling using Customer-only source files.
-- Retained permission checks without startup OS prompts; GPS remains explicit-action only. Push notification permission is not requested while push delivery is disabled.
+- Replaced the prior read-only app-open permission check with the Owner-approved first-open explainer and user-confirmed platform permission request. Push permission remains unrequested while push delivery is disabled.
 - Revalidate the maps feature gate at action time, require explicit confirmation of Places results, and keep raw map pins separate from the required complete address.
 ## 0.2.19 — Customer Website deployment pipeline (2026-12-19)
 - Recorded the Owner-approved public Customer Website distribution exception at `https://taskbuddy-customer.pages.dev/`; Partner and Admin remain Android-only/private as previously defined.
@@ -68,3 +68,6 @@ All apps use the same release number unless a platform-specific release is recor
 - **PATCH**: bug fixes and security corrections.
 - Android Play Store releases must increment `versionCode`; debug preview builds keep the current internal code.
 - Every release must include date, app, version, changes, fixes and pending limitations here.
+
+- Changed Customer map picker to a search-first flow: autocomplete suggestions appear before the map; map rendering is deferred until a place is selected or the customer explicitly chooses “Choose on map instead”.
+- Updated Master Control Blueprint Rule Register and Master Spec with UX-01 and its acceptance boundaries.
