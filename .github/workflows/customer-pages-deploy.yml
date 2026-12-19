@@ -1,0 +1,67 @@
+name: TaskBuddy Customer Website — Cloudflare Pages
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/customer/**"
+      - "scripts/write-web-version.mjs"
+      - ".github/workflows/customer-pages-deploy.yml"
+      - "package.json"
+      - "docs/product/MASTER_SPEC.md"
+      - "docs/product/RULE_REGISTER.md"
+      - "CHANGELOG.md"
+  push:
+    branches: [main]
+    paths:
+      - "apps/customer/**"
+      - "scripts/write-web-version.mjs"
+      - ".github/workflows/customer-pages-deploy.yml"
+      - "package.json"
+      - "docs/product/MASTER_SPEC.md"
+      - "docs/product/RULE_REGISTER.md"
+      - "CHANGELOG.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: taskbuddy-customer-pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Build Customer Website from canonical Customer source
+        run: npm run build:customer
+        env:
+          CF_PAGES_COMMIT_SHA: ${{ github.sha }}
+          CF_PAGES_BRANCH: ${{ github.ref_name }}
+          CF_PAGES_URL: https://taskbuddy-customer.pages.dev
+
+      - name: Verify generated Customer Pages output
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s apps/customer/www/index.html
+          test -s apps/customer/www/version.json
+          test -s apps/customer/www/manifest.webmanifest
+          node -e "const v=require('./apps/customer/www/version.json'); if(v.app!=='customer'||v.commitSha!=='${{ github.sha }}') process.exit(1); console.log('Customer build verified:',v.commitSha.slice(0,12))"
+
+      - name: Deploy Customer Website to Cloudflare Pages
+        if: github.event_name != 'pull_request'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy apps/customer/www --project-name=taskbuddy-customer --branch=main
