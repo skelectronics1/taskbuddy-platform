@@ -187,3 +187,14 @@ A feature is not complete merely because a screen exists. Completion requires:
 
 - Revalidate the Founder-controlled `maps_provider` feature flag immediately before every GPS request and every Website map-picker open; a stale visible control must not bypass a later Admin disable.
 - Place suggestions require explicit Customer confirmation before becoming the selected booking address; map-pin-only selection retains the mandatory manual complete-address step. Source/www parity is enforced for the new Maps and lifecycle modules.
+
+
+## 8.2 First-open permission introduction and location search-first UX (Owner instruction, 2026-12-19)
+
+- On first launch/open of each app, show a clear, role-appropriate permission introduction before asking for any platform permission. Explain purpose, scope and manual/limited-use alternatives.
+- For Android, request only the permission actually needed by the active, approved app feature through the native OS prompt after the user taps Allow/Continue in the introduction. Re-check status on resume; never repeat a prompt after grant, and guide denied/permanently-denied users to Settings without blocking unrelated app functions.
+- For the Customer Website, browser security requires a user gesture before requesting geolocation. Show the TaskBuddy permission introduction immediately; the customer's Allow/Continue action triggers the browser's actual permission prompt. Do not attempt to bypass browser controls.
+- Do not request disabled/unavailable capabilities (including push notifications while push delivery is disabled), Contacts, background location, camera or microphone at startup. Request those only when their separately approved feature is enabled and invoked.
+- Location permission is not consent to share live coordinates with a Partner. Booking-scoped tracking remains governed by Rule 198 and its explicit consent requirement.
+- Customer location discovery is search-first: show a prominent place/address search and autocomplete suggestions before the map. Render the map only after the customer selects a suggested place or explicitly chooses “Choose on map instead”. A selected result centers the map and pin; reverse geocoding and manual address correction remain available.
+- Acceptance: first-open prompt on fresh install/site data; already-granted path without duplicate prompt; denied/permanently denied path; manual address fallback; website gesture-based browser prompt; search suggestions before map; map only on explicit action/selection; screen-reader labels; 320–430px layout; Android Back and browser Back behavior.
