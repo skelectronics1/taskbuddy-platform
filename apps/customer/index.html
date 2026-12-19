@@ -745,10 +745,36 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
         }
       } catch { $("permissionIntro").classList.remove("hidden"); }
     }
+    async function requestCustomerStartupLocationPermission(){
+      try{
+        if(isNativeCustomerApp){
+          const {Geolocation}=await import("https://cdn.jsdelivr.net/npm/@capacitor/geolocation@9.0.0/+esm");
+          let permission=await Geolocation.checkPermissions();
+          if(permission.location!=="granted"&&permission.coarseLocation!=="granted")permission=await Geolocation.requestPermissions();
+          const granted=permission.location==="granted"||permission.coarseLocation==="granted";
+          $("customerLocationPermission").textContent=granted
+            ?"Location permission allowed. You can choose a service location when the feature is available."
+            :"Location permission was not granted. You can continue with manual address entry.";
+          return granted;
+        }
+        if(navigator.geolocation){
+          await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(()=>resolve(true),reject,{enableHighAccuracy:false,timeout:12000,maximumAge:60000}));
+          $("customerLocationPermission").textContent="Location permission allowed. You can choose a service location when the feature is available.";
+          return true;
+        }
+        $("customerLocationPermission").textContent="Location is unavailable on this device. You can continue with manual address entry.";
+        return false;
+      }catch(error){
+        $("customerLocationPermission").textContent=error?.code===1
+          ?"Location permission denied. You can enable it later in settings or enter an address manually."
+          :"Location permission could not be confirmed. You can continue with manual address entry.";
+        return false;
+      }
+    }
     $("permissionContinue").addEventListener("click", async () => {
       $("permissionIntro").classList.add("hidden");
       try { localStorage.setItem("taskbuddy_permission_intro_seen_v1", "yes"); } catch {}
-      await captureCustomerLocation();
+      await requestCustomerStartupLocationPermission();
     });
     $("permissionNotNow")?.addEventListener("click", () => {
       $("permissionIntro").classList.add("hidden");
