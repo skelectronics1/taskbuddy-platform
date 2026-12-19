@@ -338,7 +338,7 @@ jobs:
           script: |
             set -eu
             PACKAGE="${{ matrix.app == 'customer' && 'com.taskbuddy.customer' || matrix.app == 'partner' && 'com.taskbuddy.partner' || 'com.taskbuddy.admin' }}"
-            APK="apps/${{ matrix.app }}/android/app/build/outputs/apk/debug/app-debug.apk"
+            APK="$GITHUB_WORKSPACE/apps/${{ matrix.app }}/android/app/build/outputs/apk/debug/app-debug.apk"
             test -s "$APK"
             adb install -r "$APK"
             adb logcat -c
