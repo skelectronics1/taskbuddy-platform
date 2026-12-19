@@ -285,6 +285,21 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
 <button id="partnerVerifyEmailButton" type="button" class="secondary hidden">Resend email verification</button>
 <h2 id="welcome">Partner Dashboard</h2>
 <div class="home-card"><strong>Account & activation</strong><p id="registrationStatus">Complete your profile and skills. Live jobs become available after verification and activation.</p></div>
+<div class="home-card" id="partner-workspace" style="border-color:rgba(85,199,255,.34);box-shadow:0 16px 38px #0004,inset 0 1px #ffffff12">
+ <div class="tb-mobile-route-head" id="partnerRouteHeader"><button type="button" id="partnerScreenBack" class="secondary" hidden aria-label="Back to previous screen">← Back</button><strong id="partnerRouteTitle">Home</strong></div>
+ <strong style="font-size:18px">Partner Live Workstation</strong>
+ <p>Live job requests, accepted bookings, availability, service coverage and your TaskBuddy rules.</p>
+ <div id="partner-work-status" class="notice">Connecting secure Partner workspace…</div>
+ <div class="home-card" id="partner-profile-card"><div class="tb-mobile-route-head"><strong id="partnerProfileFolderTitle">My Partner Profile</strong><button type="button" id="partnerProfileFolderBack" class="secondary" hidden>← All Profile Sections</button></div><p class="hint" id="partnerProfileFolderIntro">Open one profile section at a time. Personal details, account identity, security and preferences stay separate.</p>
+  <nav id="partnerProfileFolders" class="tb-profile-folders" aria-label="Partner profile folders">
+   <button type="button" data-partner-profile-folder="details">Personal & Work Profile <span>›</span></button>
+   <button type="button" data-partner-profile-folder="identity">Account Details <span>›</span></button>
+   <button type="button" data-partner-profile-folder="security">Password & Security <span>›</span></button>
+   <button type="button" data-partner-profile-folder="preferences">App Preferences <span>›</span></button>
+   <button type="button" data-partner-profile-folder="verification">Verification & Skills <span>›</span></button>
+  </nav>
+  <div data-partner-profile-screen="verification" hidden>
+  <p class="hint">Identity verification, live KYC photo, required skills, supporting documents and vehicle eligibility.</p>
 <div class="home-card" id="personalKycCard">
  <strong>1. Personal KYC</strong><p id="personalKycStatus">Checking your private KYC status…</p>
  <div id="personalKycForm" class="notice hidden">
@@ -337,19 +352,7 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
    </div>
   <div id="skillDocumentList" class="hint">Your submitted skill documents and review status will appear here.</div>
 </div>
-
-<div class="home-card" id="partner-workspace" style="border-color:rgba(85,199,255,.34);box-shadow:0 16px 38px #0004,inset 0 1px #ffffff12">
- <div class="tb-mobile-route-head" id="partnerRouteHeader"><button type="button" id="partnerScreenBack" class="secondary" hidden aria-label="Back to previous screen">← Back</button><strong id="partnerRouteTitle">Home</strong></div>
- <strong style="font-size:18px">Partner Live Workstation</strong>
- <p>Live job requests, accepted bookings, availability, service coverage and your TaskBuddy rules.</p>
- <div id="partner-work-status" class="notice">Connecting secure Partner workspace…</div>
- <div class="home-card" id="partner-profile-card"><div class="tb-mobile-route-head"><strong id="partnerProfileFolderTitle">My Partner Profile</strong><button type="button" id="partnerProfileFolderBack" class="secondary" hidden>← All Profile Sections</button></div><p class="hint" id="partnerProfileFolderIntro">Open one profile section at a time. Personal details, account identity, security and preferences stay separate.</p>
-  <nav id="partnerProfileFolders" class="tb-profile-folders" aria-label="Partner profile folders">
-   <button type="button" data-partner-profile-folder="details">Personal & Work Profile <span>›</span></button>
-   <button type="button" data-partner-profile-folder="identity">Account Details <span>›</span></button>
-   <button type="button" data-partner-profile-folder="security">Password & Security <span>›</span></button>
-   <button type="button" data-partner-profile-folder="preferences">App Preferences <span>›</span></button>
-  </nav>
+ </div>
   <div data-partner-profile-screen="details" hidden>
   <form id="partner-profile-edit-form">
    <label for="partnerProfileName">Full name</label><input id="partnerProfileName" maxlength="120" required>
@@ -1372,10 +1375,10 @@ const partnerBottomNav=document.getElementById("partner-bottom-nav");
  const partnerProfileIntro=document.getElementById("partnerProfileFolderIntro");
  function activatePartnerProfileFolder(folder){
   if(!partnerProfileFolders)return;
-  const valid=["details","identity","security","preferences"].includes(folder);
+  const valid=["details","identity","security","preferences","verification"].includes(folder);
   partnerProfileFolders.hidden=valid;partnerProfileBack.hidden=!valid;partnerProfileIntro.hidden=valid;
   document.querySelectorAll("[data-partner-profile-screen]").forEach(node=>{node.hidden=!valid||node.dataset.partnerProfileScreen!==folder;});
-  partnerProfileTitle.textContent=valid?({details:"Personal & Work Profile",identity:"Account Details",security:"Password & Security",preferences:"App Preferences"})[folder]:"My Partner Profile";
+  partnerProfileTitle.textContent=valid?({details:"Personal & Work Profile",identity:"Account Details",security:"Password & Security",preferences:"App Preferences",verification:"Verification & Skills"})[folder]:"My Partner Profile";
   window.dispatchEvent(new Event("taskbuddy:screen-change"));
  }
  partnerProfileFolders?.querySelectorAll("[data-partner-profile-folder]").forEach(button=>button.addEventListener("click",()=>activatePartnerProfileFolder(button.dataset.partnerProfileFolder)));
