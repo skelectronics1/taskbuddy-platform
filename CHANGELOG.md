@@ -242,3 +242,7 @@ All apps use the same release number unless a platform-specific release is recor
 - Moved Partner Personal KYC, live KYC photo, essential skill declaration, skill document upload/review and Vehicle RC into a dedicated Verification & Skills folder screen inside Partner Profile.
 - Added browser smoke assertions for opening the folder and returning to the Profile folder index.
 - Preserved existing form/control IDs and synchronized `apps/partner/index.html` with `apps/partner/www/index.html`. Latest commit requires a fresh CI run; no Production deploy or merge.
+
+## 2026-12-19 — Partner verification smoke assertion correction
+- Corrected the Partner browser smoke test to validate Verification & Skills DOM placement without incorrectly requiring eligibility-gated Skills/RC content to be visible before its data loads.
+- Awaiting fresh Partner browser smoke and APK CI result.
