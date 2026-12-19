@@ -1,0 +1,87 @@
+const SCRIPT_ID = "taskbuddy-google-maps-js";
+let mapsPromise;
+function loadMaps(key) {
+  if (!key) return Promise.reject(new Error("Website Maps key is not configured. You can still enter your address manually."));
+  if (window.google?.maps?.importLibrary) return Promise.resolve(window.google.maps);
+  if (mapsPromise) return mapsPromise;
+  mapsPromise = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.id = SCRIPT_ID; script.async = true; script.defer = true;
+    script.src = "https://maps.googleapis.com/maps/api/js?key=" + encodeURIComponent(key) + "&v=weekly&loading=async&libraries=places";
+    script.onload = () => window.google?.maps?.importLibrary ? resolve(window.google.maps) : reject(new Error("Google Maps JavaScript API did not initialize."));
+    script.onerror = () => reject(new Error("Google Maps could not load. Check Website key restrictions and enabled APIs."));
+    document.head.appendChild(script);
+  });
+  return mapsPromise;
+}
+export function initCustomerMapsWeb(o) {
+  const {apiKey,mapButton,dialog,closeButton,searchInput,suggestions,mapElement,status,confirmButton,onPlaceSelected,onPinSelected}=o;
+  let enabled=false,map=null,marker=null,point=null,places=null,timer=null;
+  const close=()=>{dialog.classList.add("hidden");document.body.style.overflow="";};
+  const fail=e=>{status.textContent=e?.message||"Maps unavailable. Enter your address manually.";};
+  async function loadPlaces(){const g=await loadMaps(apiKey);if(!places)places=await g.importLibrary("places");return places;}
+  async function autocomplete(){
+    if(!enabled||searchInput.dataset.ready==="yes")return;
+    try{
+      const p=await loadPlaces();searchInput.dataset.ready="yes";
+      searchInput.addEventListener("input",()=>{
+        clearTimeout(timer);const q=searchInput.value.trim();
+        if(q.length<3){suggestions.replaceChildren();return;}
+        timer=setTimeout(async()=>{
+          try{
+            const result=await p.AutocompleteSuggestion.fetchAutocompleteSuggestions({input:q,includedRegionCodes:["in"]});
+            suggestions.replaceChildren();
+            for(const item of (result.suggestions||[]).slice(0,5)){
+              const prediction=item.placePrediction;if(!prediction)continue;
+              const b=document.createElement("button");b.type="button";b.className="secondary";
+              b.textContent=prediction.text?.toString?.()||"Suggested place";b.setAttribute("role","option");
+              b.addEventListener("click",async()=>{
+                try{
+                  const place=prediction.toPlace();await place.fetchFields({fields:["formattedAddress","location"]});
+                  if(!place.location)throw new Error("No map point was returned. Try another result or enter the address manually.");
+                  point={lat:place.location.lat(),lng:place.location.lng()};
+                  searchInput.value=place.formattedAddress||b.textContent;suggestions.replaceChildren();
+                  if(map){map.setCenter(point);map.setZoom(16);setMarker(point);}
+                  onPlaceSelected?.({...point,address:searchInput.value});
+                  status.textContent="Address selected. Confirm the complete service address before booking.";
+                }catch(e){fail(e);}
+              });suggestions.append(b);
+            }
+          }catch(e){fail(e);}
+        },250);
+      });
+    }catch(e){fail(e);}
+  }
+  function setMarker(p){
+    if(!map||!window.google?.maps)return;
+    if(!marker)marker=new google.maps.Marker({map,position:p,draggable:true});
+    else{marker.setMap(map);marker.setPosition(p);}
+    marker.addListener("dragend",e=>{
+      point={lat:e.latLng.lat(),lng:e.latLng.lng()};confirmButton.disabled=false;
+      status.textContent="Pin moved. Confirm the coordinates and enter the full address separately.";
+    });
+  }
+  async function open(){
+    if(!enabled)return;
+    dialog.classList.remove("hidden");document.body.style.overflow="hidden";confirmButton.disabled=true;point=null;
+    try{
+      const g=await loadMaps(apiKey);const lib=await g.importLibrary("maps");await g.importLibrary("marker");
+      const center={lat:25.5941,lng:85.1376};
+      if(!map){
+        map=new lib.Map(mapElement,{center,zoom:12,mapTypeControl:false,streetViewControl:false,fullscreenControl:false,clickableIcons:false});
+        map.addListener("click",e=>{
+          if(!e.latLng)return;point={lat:e.latLng.lat(),lng:e.latLng.lng()};setMarker(point);
+          confirmButton.disabled=false;status.textContent="Pin selected. Confirm the coordinates and enter the full address separately.";
+        });
+      }
+      google.maps.event.trigger(map,"resize");map.setCenter(center);
+      status.textContent="Tap the map to place a pin, or search for an address above.";await autocomplete();
+    }catch(e){fail(e);}
+  }
+  mapButton?.addEventListener("click",open);closeButton?.addEventListener("click",close);
+  confirmButton?.addEventListener("click",()=>{if(!point)return;onPinSelected?.(point);close();});
+  searchInput?.addEventListener("focus",()=>{if(enabled)void autocomplete();});
+  dialog?.addEventListener("click",e=>{if(e.target===dialog)close();});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!dialog.classList.contains("hidden"))close();});
+  return {setEnabled(v){enabled=v===true;if(mapButton)mapButton.classList.toggle("hidden",!enabled);if(!enabled)close();},close};
+}
