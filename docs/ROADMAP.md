@@ -164,6 +164,7 @@ The source audit is not visual acceptance. The reference recording was not inspe
 ## Customer map-first home implementation — 2026-12-19
 
 - [x] Recompose the canonical Customer home around search-first service location selection and existing in-app map/GPS controls.
+- [x] Pass TaskBuddy Doctor and Customer mobile browser smoke after synchronizing the canonical dashboard module to the maintained Website/Android asset copy.
 - [x] Retain manual address fallback and the existing Website Places/native Android map-picker adapters without requesting location permission automatically.
 - [x] Remove duplicate service hero composition and keep Customer root/`www` entrypoints byte-identical.
 - [ ] Verify Customer Website and Android with valid restricted Maps keys, map provider enabled, GPS granted/denied, map pin and reverse-geocoding scenarios.
