@@ -239,3 +239,12 @@ Client telemetry is session-authenticated. Errors before login/signup completion
 - Secret scan, npm dependency audit and CodeQL passed. Booking OTP Edge Function type-check, isolated local migration reset, Booking OTP SQL, Customer Gender SQL and read-only security catalog audit passed.
 - The emulator install/launch step was skipped because no GitHub runner with verified KVM is configured. Do not mark physical-device acceptance complete.
 - Live Production E2E, Pages deployment, private Admin Access, external provider activation and live financial/booking testing remain release gates.
+
+
+## 2026-12-19 — Customer dashboard module source/www parity
+
+**Symptom:** TaskBuddy Doctor failed on the first map-first Customer UI commit with `Customer module source/www copy missing or out of sync: modules/dashboard/customer-dashboard.js`.
+
+**Root cause:** The canonical dashboard module was updated under `apps/customer/modules/dashboard/` but its maintained static Website/Android asset copy under `apps/customer/www/modules/dashboard/` was not synchronized. The Customer HTML entrypoints themselves remained identical; the module parity contract is checked separately.
+
+**Fix:** Copied the canonical module byte-for-byte to the `www` module path. The synchronization commit is `358942b7f9bd517245efd04fb1de90cd41504c36`. A new three-app Android CI run (50485516519) was queued for the synchronized source. Do not bypass this parity check; future Customer module changes must update both paths or use the approved build synchronization mechanism.
