@@ -20,10 +20,12 @@ if (app.sourceFiles) {
     await copyFile(resolve(sourceRoot,file),destination);
   }
 }
-const lifecycleSource = resolve("packages/app-lifecycle/app-lifecycle.js");
-const lifecycleTarget = resolve(root, "packages/app-lifecycle/app-lifecycle.js");
-await mkdir(dirname(lifecycleTarget), { recursive: true });
-await copyFile(lifecycleSource, lifecycleTarget);
+if (name === "customer") {
+  const lifecycleSource = resolve("packages/app-lifecycle/app-lifecycle.js");
+  const lifecycleTarget = resolve(root, "packages/app-lifecycle/app-lifecycle.js");
+  await mkdir(dirname(lifecycleTarget), { recursive: true });
+  await copyFile(lifecycleSource, lifecycleTarget);
+}
 const indexPath = resolve(root, "index.html");
 let html = await readFile(indexPath, "utf8");
 if (name === "customer") {
