@@ -40,7 +40,7 @@
 
 ## Approved cross-cutting requirements (numbering to be cross-checked)
 
-- **Customer & Partner app-open Location Permission Check — Final (owner approved 2026-12-10):** whenever either app is opened, check the device's current location-permission status. If permission is already granted, do not show another OS permission prompt. If permission is denied/revoked, explain why location is needed and guide the user to the relevant Android/app settings or request permission when the platform permits. Never silently enable location or imply the app can grant OS permission itself. Request only permissions needed for the feature being used; do not request unrelated permissions.
+- **Customer & Partner app-open Location Permission Check — Final (owner approved 2026-12-10; clarified 2026-12-19):** whenever either app is opened, check current location-permission status. On first app/site open, show a TaskBuddy permission explainer. Only after the user taps Allow/Continue may the app request the platform's real location permission. Both Customer and Partner must have this role-appropriate first-open flow. If already granted, do not show another OS prompt. If denied/revoked/permanently denied, explain the state and provide platform Settings guidance plus manual address fallback. Never silently enable location or imply TaskBuddy can grant OS permission itself. Website browser prompts must be invoked directly from the user's gesture. Request no unrelated or disabled capabilities.
 
 ## Proposed requirements (not Final; approval/scope still required)
 
@@ -74,7 +74,7 @@ Never infer a missing rule from a neighbouring rule number. Never change Pending
 
 ## Newly confirmed product direction (2026-12-10)
 
-- **TaskBuddy is Android-app-only:** do not create, host, deploy, or maintain any website or browser dashboard. Build separate Customer, Partner and private Founder/Admin Android apps. The HTML assets bundled inside Capacitor are app resources only, not a standalone website.
+- **Distribution clarification (Owner-approved 2026-12-19):** Customer is delivered as Android app (Play Store/direct APK) and the public Customer Website `https://taskbuddy-customer.pages.dev/`. Both must share one canonical Customer source codebase wherever technically possible, with only thin platform adapters. This narrowly overrides the earlier Android-only restriction for the Customer Website only. Partner remains Android-only; Founder/Admin remains private Android-only. Do not create a public Partner or Admin website. Customer Website publication does not activate bookings, payments, or other launch-gated operations.
 - **SAARTHI personal assistants:** each Customer and each Partner has an individual, role-scoped personal assistant. Founder/Admin receives a manager-like Proactive AI Business Manager for authorized A-to-Z operations, reporting, follow-up and improvement guidance.
 - **Proactive app-health monitoring:** monitor available Customer/Partner app and backend telemetry to identify observable crashes, workflow failures, latency, location/permission issues, notification failures, API/database/integration errors and regressions as soon as signals are available, preferably before complaints. Every alert must carry evidence, severity, impact, confidence, recommended checks/fix, owner and status. No promise of detecting uninstrumented failures.
 - **Proactive suggestions:** AI should identify business and product gaps, risks, capacity needs and improvement opportunities, rank them and explain supporting evidence. Suggestions do not become approved rules or production features automatically.
@@ -137,3 +137,49 @@ The Owner confirmed a premium Android experience inspired by the interaction qua
 - Navigation/lifecycle implementation update: Customer tabs now switch separate Home, Bookings, Support and Profile screens and push history state; Partner tabs retain distinct content screens and gain a Back handler; Founder/Admin exposes its module stack to the shared lifecycle bridge. Customer Centre sub-sections unwind to Profile before leaving the Profile screen.
 - Shared Android lifecycle bridge records the current safe route and scroll position on background/pagehide, restores them on resume, emits a resume event for live refresh, listens for native Back when the Capacitor App bridge is available, and leaves Android Home/minimize to the operating system. It deliberately does not persist credentials, OTPs or file contents.
 - Status: source and generated Android asset changes are committed to the open Draft PR. Browser smoke/Doctor/CI and Android emulator/physical-device checks are pending; do not describe the video implementation as fully accepted or distribute APKs until they pass.
+
+
+## Customer Website maps implementation record (2026-12-19)
+
+- Owner-approved delivery scope: add interactive map pin selection and address suggestions to the public Customer Website using the separately restricted Website key. This is a location-entry interface, not a new live-tracking permission or authorization.
+- Keep the existing Founder-controlled `maps_provider` gate. Do not enable it or change database configuration as part of the UI integration.
+- Show the first-open permission explainer and request browser geolocation only after the Customer taps its Allow/Continue action. Keep that request inside the browser's user-gesture call stack. Preserve manual address entry and clear fallback messages.
+- No change to Rule 198: active-booking Customer–Partner live tracking remains separately consent-based and is not activated by choosing a map pin.
+- Android native map integration remains a separate platform adapter using the Android-restricted key; do not use the Website key inside Android.
+
+
+## Customer marketplace UI implementation boundary (2026-12-19)
+
+- Customer Website marketplace presentation, service-discovery sections, booking-step UI and navigation are presentation/workflow changes only; they do not activate any service, area, booking or payment gate.
+- On app open, check permission status and show the first-open TaskBuddy explainer. Request the real OS/browser location permission only after the Customer/Partner taps Allow/Continue; never prompt again after grant. Request GPS coordinates only when a location-dependent action is selected. Do not request microphone/photos at startup; request them only when their respective features are used.
+- Do not request push-notification permission while push notifications remain disabled. Do not add location tracking or share coordinates merely because the Customer selected a map pin or address.
+
+## Customer Maps action-time safeguards (2026-12-19)
+
+- Recheck the existing Founder-controlled `maps_provider` flag at the moment of each GPS/map action, not only when rendering controls. A disabled or unreadable flag must fail closed and retain manual address entry.
+- A Places suggestion is not committed until the Customer confirms it. A raw map pin is not a complete service address and must not bypass the required address field.
+
+
+## Customer map pin reverse-geocoding implementation record (2026-12-19)
+
+- Customer Website map clicks and draggable-pin changes now invoke Google Maps JavaScript Geocoder to resolve the selected coordinates to a formatted address.
+- The resolved address is populated into the address field for Customer review before confirmation. If lookup fails or returns no result, the map coordinates remain selectable and the Customer is instructed to enter the complete address manually.
+- A request sequence guard prevents a slower response for an older pin position from overwriting the latest selection.
+- The implementation is synchronized byte-for-byte between `apps/customer/modules/location/customer-maps-web.js` and `apps/customer/www/modules/location/customer-maps-web.js`; the latter is the generated web/Android asset copy.
+- This does not enable the Founder-controlled maps feature gate, request GPS permission, activate bookings, or authorize live tracking. It does not implement route polylines, distance/ETA, native Android geocoding or Rule 198 live tracking.
+- Validation remains pending: latest-head CI, real browser/API-key test, feature-gate test and Android device test. Do not mark this integration production-ready until those checks pass.
+
+
+| UX-01 | First-open permission introduction and search-first location picker | Final (Owner instruction, 2026-12-19) | Show a clear permission explainer at first app/site open; request only feature-required OS/browser permissions after an explicit Allow/Continue action. Website geolocation prompt must be gesture-triggered. Do not request disabled push, Contacts, background location, camera or microphone at startup. Location permission is not live-tracking consent. Customer location picker must show autocomplete search first and reveal the map only after a result selection or explicit “Choose on map instead”. Preserve manual address entry and denial paths. |
+
+
+## In-app navigation and embedded maps requirement (UX-02, Owner instruction, 2026-12-19)
+
+- All primary TaskBuddy flows, screens, map selection, address search, pin confirmation and booking steps must remain inside the active TaskBuddy Android app or Customer Website. Do not use an external Google Maps URL, Android map Intent, browser tab or third-party map app for a TaskBuddy map action.
+- Customer Website map controls open the embedded TaskBuddy map picker in the same page. Android Customer must use a native embedded Maps SDK view with the separately restricted Android API key; never place the Website JavaScript key in Android or use an external Maps app as a fallback.
+- If the native map SDK/key is not ready or the Maps feature gate is disabled, keep the user in TaskBuddy and provide manual address entry with a clear unavailable message. Do not silently redirect outside the app.
+- Android native Back, browser Back, in-app Back/Home, safe areas and supported edge/system gestures must return through TaskBuddy's own screen stack. OS permission dialogs are the only expected platform-owned prompts in this flow.
+- A map selection or one-time GPS lookup does not grant live-tracking consent. Rule 198 remains separately notice/consent and active-booking scoped.
+- Acceptance: no map-related external href/intent; Customer Website embedded map opens in-page; Android native embedded map opens inside the app; map unavailable path stays in-app; selected address returns to the correct booking field; 320–430px screen, system Back and browser Back tests.
+
+- Partner implementation: first-open location explainer, current permission check, explicit Allow/Not now actions, native permission request after Allow, resume re-check, and no background/live sharing implied by permission grant. Physical Android acceptance remains pending.
