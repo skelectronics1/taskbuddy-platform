@@ -77,3 +77,5 @@ All apps use the same release number unless a platform-specific release is recor
 
 - Added Partner Android first-open location permission explainer with current-status check, explicit Allow/Not now actions, native permission request, and resume re-check. Device-level permission acceptance remains pending.
 - Updated Customer permission copy to explain why startup location permission is requested and changed the action label to “Allow location”.
+
+- Root cause found by TaskBuddy Doctor: the first-open permission change had removed the language-selection gate, causing the existing Customer first-launch language regression check to fail. Restored the language-first gate and added explicit Doctor regression checks for Customer/Partner permission flows and in-app-only map controls.
