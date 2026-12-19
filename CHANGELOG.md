@@ -160,3 +160,10 @@ All apps use the same release number unless a platform-specific release is recor
 - The same Doctor run passed Customer/Partner generated-entry parity, shared module parity, in-app-only map checks, Website map module sync/build inclusion and explicit Customer/Partner permission-flow checks. Full CI rerun remains pending; do not treat this as release acceptance.
 - Added the Customer Website Maps adapter to Doctor static JavaScript syntax checks. Corrected Cloudflare delivery documentation to reflect public Customer Website + Android, Partner Android only, and private Founder/Admin Website + Android; existing Customer Pages Git integration remains preserved.
 - Customer startup permission action now requests OS/browser location permission directly from the explicit Allow button without depending on an authenticated Supabase feature-flag read; it does not persist or share the returned coordinates. Actual GPS selection remains separately controlled by the Admin maps-provider flag.
+
+
+## 2026-12-19 — Customer browser smoke contract correction
+
+- The first Customer browser smoke after the in-app map conversion failed because the legacy test still expected an external Google Maps `href`; the UI correctly exposed a TaskBuddy button with no external URL, so the test dereferenced a null attribute.
+- Updated the smoke test to assert an in-app button/no `href`, include the Website map search controls, and stub only the Admin `maps_provider` feature-control response while keeping Auth/OTP/payment/database calls offline.
+- GPS smoke now asserts the selected coordinates in TaskBuddy's location hint, not a map URL. Corrected-head browser smoke is pending; no pass is claimed yet.
