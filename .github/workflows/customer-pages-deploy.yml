@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "apps/customer/**"
+      - "packages/app-lifecycle/**"
       - "scripts/write-web-version.mjs"
       - ".github/workflows/customer-pages-deploy.yml"
       - "package.json"
@@ -63,6 +64,18 @@ jobs:
           if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
             echo "::error::Production deployment is allowed only from the main branch."
             exit 1
+          fi
+
+      - name: Verify Website Maps key injection without revealing it
+        shell: bash
+        env:
+          TASKBUDDY_MAPS_WEB_CUSTOMER: ${{ secrets.TASKBUDDY_MAPS_WEB_CUSTOMER }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${TASKBUDDY_MAPS_WEB_CUSTOMER:-}" ]]; then
+            echo "Maps key unavailable in this validation context; manual address fallback remains available."
+          else
+            node -e 'const fs=require("node:fs"); const html=fs.readFileSync("apps/customer/www/index.html","utf8"); const key=process.env.TASKBUDDY_MAPS_WEB_CUSTOMER; if(!html.includes(`name="taskbuddy-maps-web-key" content="${key}"`)) process.exit(1); console.log("Customer Website Maps key injected (value redacted).")'
           fi
 
       - name: Deploy Customer Website to Cloudflare Pages
