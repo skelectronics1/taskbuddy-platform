@@ -108,3 +108,12 @@ Never call a connection "working" based only on a URL or a successful build.
 - **Admin:** Founder/Admin navigation includes a private Diagnostics module showing recent events, app/version, severity, error code/message, request ID, screen/feature, route, HTTP status, stack trace and Admin resolution status.
 - **Privacy:** Do not store access tokens, passwords, OTP values, full phone numbers, emails, request/response bodies, query strings or raw identity documents. The server redacts common sensitive patterns before insert.
 - **Verification boundary:** Backend table and Edge Function are deployed. End-to-end event submission and the merged production web/Android rollout remain pending CI and authenticated role tests. Events require a valid signed-in app session; unauthenticated signup errors remain visible in Supabase Edge Function logs until a safe anonymous diagnostic channel is implemented.
+
+
+### Staging candidate build separation — 2026-12-19
+
+- A separate test candidate branch `test/staging-candidate-20261219` uses Staging-only Customer and Partner/Admin APK workflows. It is not the Production release branch.
+- Staging endpoint and publishable key are injected only by Staging build workflows; build transformers set telemetry `is_prod: false` and separate Android application IDs. Build checks reject the Production Supabase URL before APK compilation.
+- Workflow pass is not yet equivalent to real-device or authenticated role verification. Do not label artifacts Verified until install, sign-in, authorization and booking acceptance evidence exists.
+- Staging booking/dispatch controls are currently active. Use synthetic accounts only. Keep payment, paid OTP/SMS, payout, push, Maps provider, live tracking and SAARTHI integration switches disabled.
+- Candidate source is currently based on PR #50; full PR #46/#47/#50 consolidation remains pending. No Production deploy or database mutation was performed.
