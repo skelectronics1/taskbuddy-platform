@@ -151,3 +151,10 @@ All apps use the same release number unless a platform-specific release is recor
 - Updated Customer permission copy to explain why startup location permission is requested and changed the action label to “Allow location”.
 
 - Root cause found by TaskBuddy Doctor: the first-open permission change had removed the language-selection gate, causing the existing Customer first-launch language regression check to fail. Restored the language-first gate and added explicit Doctor regression checks for Customer/Partner permission flows and in-app-only map controls.
+
+
+## 2026-12-19 — Original integration regression fix
+
+- During PR #53 integration, TaskBuddy Doctor detected a duplicate `const isNativeCustomerApp` declaration in the Customer module script. Root cause: the native-platform flag already existed in the inherited PR #47 source and was declared again while porting the PR #50 Website map adapter.
+- Fixed by keeping one declaration shared by the native Android and Website platform branches; synchronized `apps/customer/www/index.html` with the canonical source.
+- The same Doctor run passed Customer/Partner generated-entry parity, shared module parity, in-app-only map checks, Website map module sync/build inclusion and explicit Customer/Partner permission-flow checks. Full CI rerun remains pending; do not treat this as release acceptance.
