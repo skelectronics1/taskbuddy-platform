@@ -11,17 +11,13 @@ on:
       - "docs/product/MASTER_SPEC.md"
       - "docs/product/RULE_REGISTER.md"
       - "CHANGELOG.md"
-  push:
-    branches: [main]
-    paths:
-      - "apps/customer/**"
-      - "scripts/write-web-version.mjs"
-      - ".github/workflows/customer-pages-deploy.yml"
-      - "package.json"
-      - "docs/product/MASTER_SPEC.md"
-      - "docs/product/RULE_REGISTER.md"
-      - "CHANGELOG.md"
   workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: 'Confirm deployment to the public TaskBuddy Customer Website'
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -59,7 +55,7 @@ jobs:
           node -e "const v=require('./apps/customer/www/version.json'); if(v.app!=='customer'||v.commitSha!=='${{ github.sha }}') process.exit(1); console.log('Customer build verified:',v.commitSha.slice(0,12))"
 
       - name: Deploy Customer Website to Cloudflare Pages
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'workflow_dispatch' && inputs.confirm_production == true
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
