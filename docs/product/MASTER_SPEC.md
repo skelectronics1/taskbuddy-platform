@@ -163,3 +163,13 @@ A feature is not complete merely because a screen exists. Completion requires:
 - No website or browser-based Admin interface is permitted.
 - Customer Website deployment is authorized only for the Customer surface. Do not publish a Partner website or public Admin website. The public Customer Website must keep booking/payment activation subject to existing Founder-controlled launch gates.
 - Do not claim Android app delivery until packaged and tested on Android devices.
+
+
+## Customer Website maps and permission implementation boundary (2026-12-19)
+
+- The public Customer Website uses the separately restricted Website Google Maps key, injected only during the Customer build from GitHub Actions secret `TASKBUDDY_MAPS_WEB_CUSTOMER`. Never commit the key value or print it in build logs.
+- Website address suggestions and map pin selection are user-initiated. GPS permission is requested only after the Customer taps the current-location action; do not request location at page load.
+- Keep complete manual address entry available when Maps, Places, GPS, permissions or network access are unavailable.
+- Selecting a map pin or address is not permission to share live location with a Partner. Booking-time sharing remains subject to approved booking flow, notice and consent; Rule 198 live tracking is separate.
+- The Website key is not an Android key. Native Android Maps continues to use its separately restricted Android key and requires its own verified native integration.
+- The Maps UI remains subject to the existing Founder-controlled `maps_provider` feature control. This change does not enable that control, activate bookings or change Supabase data/policies.
