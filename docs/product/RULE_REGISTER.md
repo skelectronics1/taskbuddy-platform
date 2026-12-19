@@ -204,3 +204,8 @@ The Owner confirmed a premium Android experience inspired by the interaction qua
 - Modern TaskBuddy visual language must be consistent, readable, responsive, motion-conscious and accessible. Every visible control must be functional or explicitly disabled with an explanation.
 - Screen presence is not completion: require action-level tests, back-navigation tests, empty/loading/error/success states, responsive/no-clipping checks and physical-device acceptance.
 - Do not introduce fake map routes, ETAs, data, decorative buttons, filler cards or unapproved live modules.
+
+### UI navigation implementation record — 2026-12-19
+- Customer account areas and Partner profile subsections must be opened from folder-style lists into dedicated screens; unrelated sections are hidden while a detail screen is active.
+- Nested Back returns to the immediate folder index first. Role-level navigation and browser history must remain intact.
+- Acceptance remains pending until CI/browser interaction checks and physical-device Back/navigation tests pass.
