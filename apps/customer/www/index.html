@@ -152,7 +152,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   p,small,label,button,th,td,.notice,.status,.admin-content,.home-card,.demo-view{overflow-wrap:anywhere}
   .admin-table{font-size:12px!important}
   @media(max-width:380px){body{padding:10px}.panel,.workspace{padding:14px}.admin-content{overflow-x:auto}}
+    .tb-map-picker{position:fixed;inset:0;z-index:99990;display:grid;grid-template-rows:auto auto minmax(220px,1fr) auto;background:#07172b;color:#f4faff;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+    .tb-map-picker.hidden{display:none!important}.tb-map-picker-head,.tb-map-picker-foot,.tb-map-search{position:relative;z-index:2;background:#0b2541;padding:12px 14px;border-bottom:1px solid #315574}
+    .tb-map-picker-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.tb-map-picker-head strong{font-size:15px}.tb-map-picker-head button{width:auto;margin:0}
+    .tb-map-search{border-bottom:0}.tb-map-search label{margin:0 0 6px}.tb-map-search input{width:100%;min-height:44px}
+    .tb-map-suggestions{display:grid;gap:4px;max-height:180px;overflow:auto}.tb-map-suggestions:empty{display:none}.tb-map-suggestions button{margin:0;text-align:left;background:#123653!important;min-height:40px}
+    #customerGoogleMap{width:100%;height:100%;min-height:220px;background:#18334d}.tb-map-picker-foot{border-top:1px solid #315574;border-bottom:0}
+    .tb-map-picker-foot p{font-size:12px;line-height:1.45;color:#d4e7f7;margin:0 0 10px}.tb-map-picker-foot button{margin:0}.tb-map-picker-foot button:disabled{opacity:.5}
+    @media(max-width:520px){.tb-map-picker-head strong{font-size:14px}.tb-map-picker{grid-template-rows:auto auto minmax(180px,1fr) auto}}
 </style>
+  <meta name="taskbuddy-maps-web-key" content="__TASKBUDDY_MAPS_WEB_CUSTOMER__">
 </head>
 <body><div id="taskbuddy-splash" aria-label="TaskBuddy loading" role="status"><div class="tb-splash-logo"><img src="./taskbuddy-icon.svg" alt=""></div><div class="tb-splash-name">TaskBuddy</div><div class="tb-splash-tag">Everyday help. Trusted local partners.</div></div>
   <main class="shell">
@@ -230,9 +239,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             <input id="bookingAddress" maxlength="300" required autocomplete="street-address" placeholder="House / building, street, area, city, PIN code">
             <div class="location-actions">
               <button type="button" class="secondary hidden" id="useCurrentLocation">Use my current location</button>
-              
+              <button type="button" class="secondary hidden" id="openCustomerMapPicker">Choose on map</button>
             </div>
             <div id="mapStatus" class="map-status" aria-live="polite">Enter your complete service address.</div>
+            <section id="customerMapPicker" class="tb-map-picker hidden" role="dialog" aria-modal="true" aria-labelledby="customerMapTitle">
+              <header class="tb-map-picker-head"><strong id="customerMapTitle">Choose your service location</strong><button type="button" class="secondary" id="customerMapClose">Close</button></header>
+              <div class="tb-map-search"><label for="customerMapSearch">Search an address or place</label><input id="customerMapSearch" type="search" autocomplete="off" placeholder="Search house, street, area or landmark"><div id="customerMapSuggestions" class="tb-map-suggestions" role="listbox" aria-label="Address suggestions"></div></div>
+              <div id="customerGoogleMap" aria-label="Interactive map. Tap to place a pin."></div>
+              <footer class="tb-map-picker-foot"><p id="customerMapPickerStatus" aria-live="polite">Search for an address or tap the map to place a pin.</p><button type="button" id="customerConfirmMapPin" disabled>Use this location</button></footer>
+            </section>
             
             <label for="bookingDate">Preferred date</label>
             <input id="bookingDate" type="date" required>
@@ -281,7 +296,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         <h2 id="permissionTitle">Set up TaskBuddy permissions</h2>
         <p>TaskBuddy will ask only when a feature needs access. You stay in control and can deny permission.</p>
         <ul>
-          <li><strong>Location:</strong> currently disabled. Enter your service address manually.</li>
+          <li><strong>Location:</strong> requested only when you tap Use my current location. Map and address search do not request device location.</li>
           <li><strong>Microphone:</strong> only when you tap Speak in SAARTHI.</li>
           <li><strong>Photos:</strong> only when you attach a task photo.</li>
           <li><strong>Push notifications:</strong> currently disabled. In-app updates remain available.</li>
@@ -309,6 +324,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     import { validateCustomerBooking } from "./modules/booking/booking-validation.js";
     import { createOtpRequestId, createPhoneOtpClient } from "./modules/auth/otp-client.js";
     import { getCustomerBookingStartOtp } from "./modules/booking/booking-start-otp.js";
+    import { initCustomerMapsWeb } from "./modules/location/customer-maps-web.js";
 
     const SUPABASE_URL = "https://pmfsdxdtaeoahibvcqnx.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG";
@@ -547,8 +563,21 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
     function setSelectedLocation(lat,lng,source) {
       selectedLocation = {lat:Number(lat),lng:Number(lng),source};
-      $("mapStatus").textContent = "GPS coordinates saved (" + selectedLocation.lat.toFixed(6) + ", " + selectedLocation.lng.toFixed(6) + "). Enter or confirm your complete service address above.";
+      $("mapStatus").textContent = (source==="map-pin"?"Map pin":"Location") + " saved (" + selectedLocation.lat.toFixed(6) + ", " + selectedLocation.lng.toFixed(6) + "). Confirm the complete service address above.";
     }
+    const customerMapsWeb = initCustomerMapsWeb({
+      apiKey: document.querySelector('meta[name="taskbuddy-maps-web-key"]')?.content || "",
+      mapButton: $("openCustomerMapPicker"), dialog: $("customerMapPicker"),
+      closeButton: $("customerMapClose"), searchInput: $("customerMapSearch"),
+      suggestions: $("customerMapSuggestions"), mapElement: $("customerGoogleMap"),
+      status: $("customerMapPickerStatus"), confirmButton: $("customerConfirmMapPin"),
+      onPlaceSelected: ({lat,lng,address}) => {
+        $("bookingAddress").value = address || $("bookingAddress").value;
+        setSelectedLocation(lat,lng,"place-autocomplete");
+        $("mapStatus").textContent = "Address selected. Confirm the exact house/building and service address before booking.";
+      },
+      onPinSelected: ({lat,lng}) => setSelectedLocation(lat,lng,"map-pin")
+    });
         async function refreshCustomerLocationControl(){
       const button=$("useCurrentLocation");
       if(!button)return;
@@ -556,6 +585,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         const {data,error}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","maps_provider").maybeSingle();
         const enabled=!error&&data?.enabled===true;
         button.classList.toggle("hidden",!enabled);
+        customerMapsWeb.setEnabled(enabled && !isNativeCustomerApp);
         if(!enabled)$("mapStatus").textContent="Enter your complete service address.";
       }catch(_){
         button.classList.add("hidden");
