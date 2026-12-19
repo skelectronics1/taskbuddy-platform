@@ -15,7 +15,7 @@ function loadMaps(key) {
   return mapsPromise;
 }
 export function initCustomerMapsWeb(o) {
-  const {apiKey,dialog,closeButton,searchInput,suggestions,mapElement,status,confirmButton,onPlaceSelected,onPinSelected}=o;
+  const {apiKey,dialog,closeButton,searchInput,suggestions,mapElement,status,confirmButton,onPlaceSelected,onPinSelected,beforeOpen}=o;
   const mapButtons = o.mapButtons || (o.mapButton ? [o.mapButton] : []);
   let enabled=false,map=null,marker=null,markerDragListener=null,point=null,places=null,timer=null,selectedAddress="";
   const close=()=>{dialog.classList.add("hidden");document.body.style.overflow="";};
@@ -69,8 +69,9 @@ export function initCustomerMapsWeb(o) {
   }
   async function open(){
     if(!enabled)return;
-    dialog.classList.remove("hidden");document.body.style.overflow="hidden";confirmButton.disabled=true;point=null;selectedAddress="";
     try{
+      if(beforeOpen && !(await beforeOpen())){status.textContent="Location services are currently unavailable. Enter your address manually.";return;}
+      dialog.classList.remove("hidden");document.body.style.overflow="hidden";confirmButton.disabled=true;point=null;selectedAddress="";
       const g=await loadMaps(apiKey);const lib=await g.importLibrary("maps");await g.importLibrary("marker");
       const center={lat:20.5937,lng:78.9629};
       if(marker){markerDragListener?.remove?.();marker.setMap(null);marker=null;markerDragListener=null;}
