@@ -2,7 +2,7 @@
 
 **Product tagline:** Everyday help. Trusted local partners.  
 **Status:** Foundation draft — approved decisions are recorded below; unresolved historical rules must be recovered and verified before implementation.  
-**Last updated:** 2026-12-10
+**Last updated:** 2026-12-19
 
 ## 1. Product direction
 
