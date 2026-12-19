@@ -10,6 +10,7 @@
 
 - Added the premium TaskBuddy Customer marketplace home, location card, booking steps, responsive bottom navigation and app Back/lifecycle handling using Customer-only source files.
 - Retained permission checks without startup OS prompts; GPS remains explicit-action only. Push notification permission is not requested while push delivery is disabled.
+- Revalidate the maps feature gate at action time, require explicit confirmation of Places results, and keep raw map pins separate from the required complete address.
 ## 0.2.19 — Customer Website deployment pipeline (2026-12-19)
 - Recorded the Owner-approved public Customer Website distribution exception at `https://taskbuddy-customer.pages.dev/`; Partner and Admin remain Android-only/private as previously defined.
 - Added a Customer-only Cloudflare Pages workflow proposal using the maintained Customer source-to-web build script. Production deployment is restricted to `main` pushes or an explicitly dispatched workflow on `main`; pull requests run build validation only.
@@ -67,5 +68,3 @@ All apps use the same release number unless a platform-specific release is recor
 - **PATCH**: bug fixes and security corrections.
 - Android Play Store releases must increment `versionCode`; debug preview builds keep the current internal code.
 - Every release must include date, app, version, changes, fixes and pending limitations here.
-
-- Revalidate the maps feature gate at action time, require explicit confirmation of Places results, and keep raw map pins separate from the required complete address.
