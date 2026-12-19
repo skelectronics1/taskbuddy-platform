@@ -102,3 +102,12 @@ These entries were recovered from prior conversation summaries, not from a compl
 - Rules 171 and 172 are recorded as previously reported Final in a prior conversation summary, but their verbatim original wording and approval evidence are not archived in this repository. Treat the recovered summary as a bounded record, not permission to invent missing details.
 - Rule 174 remains Pending because only its title was recovered.
 - This recovery update does not change any existing Pending or Future status and does not activate services, offers, payment providers, OTP, Partner onboarding or production features.
+
+
+## Customer Website maps implementation record (2026-12-19)
+
+- Owner-approved delivery scope: add interactive map pin selection and address suggestions to the public Customer Website using the separately restricted Website key. This is a location-entry interface, not a new live-tracking permission or authorization.
+- Keep the existing Founder-controlled `maps_provider` gate. Do not enable it or change database configuration as part of the UI integration.
+- Request browser location only after an explicit Customer action. Preserve manual address entry and clear fallback messages.
+- No change to Rule 198: active-booking Customer–Partner live tracking remains separately consent-based and is not activated by choosing a map pin.
+- Android native map integration remains a separate platform adapter using the Android-restricted key; do not use the Website key inside Android.
