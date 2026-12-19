@@ -208,3 +208,5 @@ A feature is not complete merely because a screen exists. Completion requires:
 - All TaskBuddy screens, map search, suggestions, selected-place preview, pin adjustment, address confirmation and booking navigation remain within the same app/site. Back/Home/system-back and browser-back return to the correct prior TaskBuddy screen.
 - One-time address location capture is not consent for Rule 198 mutual live tracking. Rule 198 remains active-booking scoped with clear notice, explicit consent and role-based access.
 - Acceptance includes no map external links/intents, in-page Website map, native embedded Android map, map failure fallback, source/www parity, 320–430px responsiveness and Android/browser Back behavior.
+
+- Partner Android first-open permission flow: display a privacy explainer, check current location permission, request native OS access only after explicit Allow, do not repeat after grant, re-check on resume, and permit Not now with unrelated app functions available. Permission grant does not authorize background tracking or Customer/Admin sharing; Rule 198 consent and the separate Duty-ON proposal boundary remain unchanged.
