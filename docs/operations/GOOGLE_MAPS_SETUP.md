@@ -1,6 +1,6 @@
 # TaskBuddy Google Maps Integration Readiness
 
-**Status:** Owner reports the `taskbuddy-maps` Google Cloud project and Billing/API setup are complete. Repository-side key restrictions, GitHub Actions secret availability and physical-device map rendering remain unverified. No API key is committed to this repository.
+**Status (2026-12-19):** Customer Android native pin-picker code and Customer Website search-first Maps/Places code are present in the original integration candidate. Browser/device acceptance, key restrictions, provider configuration and existing Cloudflare Pages environment-variable availability remain unverified. No API key is committed to this repository.
 
 ## What is already decided
 
@@ -104,3 +104,14 @@ No Google Cloud project ID, billing state, API enablement, or key has been verif
 - The native map is only shown in the Android app. The browser surface does not receive the Android key. Customer Capacitor Android WebView background is configured transparent, and the map-picker screen temporarily makes the HTML/body transparent and hides other app surfaces because the native map view is rendered beneath the WebView.
 - This is one-time address selection, not Rule 198 live tracking. No background tracking, Partner sharing, or booking lifecycle tracking is enabled by this map picker.
 - Release acceptance still requires CI build/smoke tests, confirming the GitHub secret exists, checking actual key restrictions/quotas in Cloud Console, and physical-device tests for map tiles, pin taps/drag, denied location permission, offline/network failure and booking address confirmation.
+
+
+## Customer Website Maps and Places — 2026-12-19
+
+- The canonical Customer Website adapter is `apps/customer/modules/location/customer-maps-web.js`; the Customer build copies it into `apps/customer/www/`. It uses Google Maps JavaScript API and Places Autocomplete (New), presents search suggestions first, and loads the map only after the Customer selects a result or explicitly chooses “Choose on map instead”.
+- Customer Website map actions stay inside TaskBuddy. They do not open an external Google Maps app, tab or URL. Manual address entry remains available if the map provider, key or network is unavailable.
+- The Website key is read at build time from `TASKBUDDY_MAPS_WEB_CUSTOMER` and injected into the generated HTML. The key value must never be committed or printed. The current integration build intentionally permits an empty key so an unavailable Maps key does not block the rest of the Customer Website; the map itself must fail closed with manual-address fallback.
+- The Customer map picker checks the Founder/Admin-controlled `maps_provider` feature flag before opening. Keep that flag OFF until the Website key's exact hostname/API restrictions, billing/quota controls and real-browser acceptance are verified.
+- The Customer Android app retains its separate native Capacitor Google Maps picker and Android-restricted key. The Website browser key must never be reused in Android. The Android implementation and its own key restrictions remain subject to physical-device verification.
+- The existing Cloudflare Pages Git integration and its environment variables have not been inspected or changed by this code integration. Verify that the existing Customer Pages build environment contains the restricted Website key before enabling the map feature; do not disconnect the current integration or add a competing automatic deploy path.
+- Places search, reverse-geocode behavior, map tile rendering, denial/failure handling and address review require real-browser acceptance. Route polylines, distance/ETA and Rule 198 live tracking remain separate incomplete capabilities.
