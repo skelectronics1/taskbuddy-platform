@@ -209,3 +209,6 @@ The Owner confirmed a premium Android experience inspired by the interaction qua
 - Customer account areas and Partner profile subsections must be opened from folder-style lists into dedicated screens; unrelated sections are hidden while a detail screen is active.
 - Nested Back returns to the immediate folder index first. Role-level navigation and browser history must remain intact.
 - Acceptance remains pending until CI/browser interaction checks and physical-device Back/navigation tests pass.
+
+- Partner verification is a dedicated Profile folder/screen, separate from Home. Personal KYC, live photo, essential skills, supporting skill documents and Vehicle RC must remain grouped there; opening another profile folder hides this content.
+- The verification screen does not imply that DigiLocker/API integrations or verification actions are live unless the connected provider/backend reports that status.
