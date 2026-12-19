@@ -193,3 +193,14 @@ The Owner confirmed a premium Android experience inspired by the interaction qua
 - Acceptance: no map-related external href/intent; Customer Website embedded map opens in-page; Android native embedded map opens inside the app; map unavailable path stays in-app; selected address returns to the correct booking field; 320–430px screen, system Back and browser Back tests.
 
 - Partner implementation: first-open location explainer, current permission check, explicit Allow/Not now actions, native permission request after Allow, resume re-check, and no background/live sharing implied by permission grant. Physical Android acceptance remains pending.
+
+## Cross-role UI/UX architecture standard — owner direction (2026-12-19)
+
+**Status:** Final design direction; implementation and acceptance remain in progress.
+
+- One primary feature per dedicated screen; unrelated features must not be merged into a single page.
+- Use file/folder-style grouped rows for profile, settings, KYC, earnings, support and other feature areas. Each row opens its own relevant detail screen.
+- Keep Customer, Partner and Founder/Admin navigation and permissions role-specific. Founder-only approvals remain separate from Department Admin access.
+- Modern TaskBuddy visual language must be consistent, readable, responsive, motion-conscious and accessible. Every visible control must be functional or explicitly disabled with an explanation.
+- Screen presence is not completion: require action-level tests, back-navigation tests, empty/loading/error/success states, responsive/no-clipping checks and physical-device acceptance.
+- Do not introduce fake map routes, ETAs, data, decorative buttons, filler cards or unapproved live modules.
