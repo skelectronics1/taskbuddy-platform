@@ -190,6 +190,14 @@ try {
     if (!(await page.locator("#partner-profile-card").isVisible()) || await page.locator("#partner-offers-list").isVisible()) {
       throw new Error("Partner Profile must open its own screen and hide the Jobs screen.");
     }
+    if (!(await page.locator("#partnerProfileFolders").isVisible())) throw new Error("Partner Profile must open on its folder index.");
+    await page.locator('[data-partner-profile-folder="verification"]').click();
+    if (!(await page.locator('[data-partner-profile-screen="verification"]').isVisible())) throw new Error("Partner Verification & Skills must open as a dedicated profile screen.");
+    if (await page.locator("#partnerProfileFolders").isVisible() || !(await page.locator("#personalKycCard").isVisible()) || !(await page.locator("#partner-live-photo-card").isVisible()) || !(await page.locator("#essentialSkillsSection").isVisible()) || !(await page.locator("#vehicleRcCard").isVisible())) {
+      throw new Error("Partner Verification & Skills must contain KYC, live photo, skills and vehicle RC only inside its dedicated screen.");
+    }
+    await page.locator("#partnerProfileFolderBack").click();
+    if (!(await page.locator("#partnerProfileFolders").isVisible()) || await page.locator('[data-partner-profile-screen="verification"]').isVisible()) throw new Error("Partner profile folder Back did not return to the folder index.");
     await page.locator('[data-partner-nav="earnings"]').click();
     if (!(await page.locator("#partner-earnings-card").isVisible())) {
       throw new Error("Partner Earnings screen did not open.");
