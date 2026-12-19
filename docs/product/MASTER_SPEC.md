@@ -337,3 +337,6 @@ The Owner supplied a 62-second portrait mobile-app screen recording as the inter
 - Customer Account Centre starts with a folder-style section index; each selected section is a separate screen with an explicit return to the index.
 - Partner Profile starts with a folder-style index; personal/work details, account identity, password/security and app preferences are separate nested screens. Back navigation returns to the profile index before leaving the Profile tab.
 - Keep this as the minimum navigation pattern for additional feature areas; do not represent this initial implementation as completion of every app screen.
+
+- Partner Profile folder index includes a dedicated Verification & Skills screen containing Personal KYC, live KYC photo, essential skill declaration, supporting skill documents and Vehicle RC. These are not Home dashboard cards. Preserve existing element IDs and backend contracts when moving their presentation.
+- Provider availability, KYC state and document review status must be data-driven; a screen or button must not imply a verification has succeeded when the provider/backend has not confirmed it.
