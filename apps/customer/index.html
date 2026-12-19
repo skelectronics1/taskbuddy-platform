@@ -813,6 +813,8 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
         $("customerLocationPermission").textContent="Location permission status is unavailable here. You can still enter an address manually.";
       }
     }
+    // App-open permission check is read-only; the OS prompt appears only after a GPS button tap.
+    void readCustomerLocationPermission();
     async function captureCustomerLocation(){
       $("customerLocationPermission").textContent="Getting your current location…";
       $("mapStatus").textContent="Requesting your current location…";
