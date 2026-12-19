@@ -40,7 +40,7 @@
 
 ## Approved cross-cutting requirements (numbering to be cross-checked)
 
-- **Customer & Partner app-open Location Permission Check — Final (owner approved 2026-12-10; clarified 2026-12-19):** whenever either app is opened, check current location-permission status. On first app/site open, show a TaskBuddy permission explainer. Only after the user taps Allow/Continue may the app request the platform's real location permission. If already granted, do not show another OS prompt. If denied/revoked/permanently denied, explain the state and provide platform Settings guidance plus manual address fallback. Never silently enable location or imply TaskBuddy can grant OS permission itself. Website browser prompts must be invoked directly from the user's gesture. Request no unrelated or disabled capabilities.
+- **Customer & Partner app-open Location Permission Check — Final (owner approved 2026-12-10; clarified 2026-12-19):** whenever either app is opened, check current location-permission status. On first app/site open, show a TaskBuddy permission explainer. Only after the user taps Allow/Continue may the app request the platform's real location permission. Both Customer and Partner must have this role-appropriate first-open flow. If already granted, do not show another OS prompt. If denied/revoked/permanently denied, explain the state and provide platform Settings guidance plus manual address fallback. Never silently enable location or imply TaskBuddy can grant OS permission itself. Website browser prompts must be invoked directly from the user's gesture. Request no unrelated or disabled capabilities.
 
 ## Proposed requirements (not Final; approval/scope still required)
 
@@ -146,3 +146,5 @@ These entries were recovered from prior conversation summaries, not from a compl
 - Android native Back, browser Back, in-app Back/Home, safe areas and supported edge/system gestures must return through TaskBuddy's own screen stack. OS permission dialogs are the only expected platform-owned prompts in this flow.
 - A map selection or one-time GPS lookup does not grant live-tracking consent. Rule 198 remains separately notice/consent and active-booking scoped.
 - Acceptance: no map-related external href/intent; Customer Website embedded map opens in-page; Android native embedded map opens inside the app; map unavailable path stays in-app; selected address returns to the correct booking field; 320–430px screen, system Back and browser Back tests.
+
+- Partner implementation: first-open location explainer, current permission check, explicit Allow/Not now actions, native permission request after Allow, resume re-check, and no background/live sharing implied by permission grant. Physical Android acceptance remains pending.
