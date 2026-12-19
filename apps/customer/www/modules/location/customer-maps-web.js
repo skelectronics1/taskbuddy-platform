@@ -70,6 +70,7 @@ export function initCustomerMapsWeb(o) {
     try{
       const g=await loadMaps(apiKey);const lib=await g.importLibrary("maps");await g.importLibrary("marker");
       const center={lat:20.5937,lng:78.9629};
+      if(marker){marker.setMap(null);marker=null;}
       if(!map){
         map=new lib.Map(mapElement,{center,zoom:12,mapTypeControl:false,streetViewControl:false,fullscreenControl:false,clickableIcons:false});
         map.addListener("click",e=>{
