@@ -142,3 +142,19 @@ It is not yet justified to label the UI/animation scope complete or Rapido-equiv
 - CI/browser smoke checks and APK builds previously recorded in PR #53 do not replace physical-device UI, animation, map, authenticated role E2E or live-key verification.
 - Keep PR #53 Draft and unmerged until the acceptance matrix and existing security/release gates pass.
 - No Production deploy, Supabase mutation, payment/paid SMS/payout activation or public APK distribution is authorized by this audit.
+
+## Owner direction: dedicated screen and file/folder navigation standard (2026-12-19)
+
+The owner clarified that every feature must have its own screen, with related content organized like a clean file/folder structure. Opening Profile must show Profile-specific information only; selecting a profile row opens its own relevant detail/edit screen. The same rule applies to bookings and booking details, wallet, rewards, referral, safety, notifications, support, settings, Partner KYC/earnings/payouts and Admin department modules.
+
+Implementation acceptance:
+- No unrelated feature content mixed into one screen; no redundant or filler cards.
+- Distinct screen routes and role-specific navigation for Customer, Partner and Founder/Admin.
+- Each visible action is wired to its intended operation and has loading, success, empty and error feedback where applicable.
+- Back/system Back/history returns to the correct previous screen without losing form or booking context unexpectedly.
+- Current-generation TaskBuddy visual system with restrained transitions/depth, responsive layouts, readable text, safe-area handling and reduced-motion support.
+- Verify every screen and its primary actions in browser tests and on physical Android devices. External reference video comparison remains pending until its frames can be inspected.
+
+## CI blocker discovered after Partner map update
+
+The latest Android CI run at `e542995cf668bfc5b9f8b3db3d7cc61162cd3ed3` failed all three app jobs at TaskBuddy Doctor because `apps/partner/www/index.html` was stale relative to the maintained `apps/partner/index.html` source. The Partner web entry has now been synchronized in commit `f23dfe77279d3159bbb7d5545ac73f67c6124b1c`. CI must be rerun and pass before APK build status can be claimed. The Security workflow's Gitleaks and CodeQL jobs passed; its diagnostics/dependency job failed on the same Doctor blocker. Booking OTP validation passed.
