@@ -4,7 +4,13 @@ const el = (tag, cls, text) => { const n=document.createElement(tag); if(cls)n.c
 const css = `
 .tb-customer-workspace{margin-top:16px;color:#eff7ff}
 .tb-customer-workspace .tbw-route-head{display:flex;align-items:center;gap:10px;margin:4px 0 10px}.tb-customer-workspace .tbw-route-head button{width:auto;min-height:36px;margin:0;padding:7px 12px}.tb-customer-workspace .tbw-route-head strong{font-size:14px}
-.tb-customer-workspace .tbw-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}
+.tb-customer-workspace .tbw-tabs{display:grid;grid-template-columns:1fr;gap:8px;margin:12px 0}
+.tb-customer-workspace .tbw-tabs button{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:12px 14px;text-align:left;border:1px solid rgba(125,190,235,.2)!important;border-radius:14px;background:linear-gradient(115deg,rgba(18,49,76,.94),rgba(8,29,49,.94))!important;color:#eff7ff!important;font-size:14px;font-weight:750;box-shadow:0 8px 20px rgba(0,0,0,.14);transition:transform .18s ease,border-color .18s ease,background .18s ease}
+.tb-customer-workspace .tbw-tabs button:after{content:"›";font-size:22px;color:#80cfff;font-weight:500}
+.tb-customer-workspace .tbw-tabs button:active{transform:scale(.985)}
+.tb-customer-workspace .tbw-tabs[hidden]{display:none!important}
+.tb-customer-workspace .tbw-panel{min-height:180px}
+@media(prefers-reduced-motion:reduce){.tb-customer-workspace .tbw-tabs button{transition:none}}
 .tb-customer-workspace button{min-height:39px;margin:0;padding:8px 9px;font-size:12px}
 .tb-customer-workspace .tbw-tabs button{background:rgba(17,48,75,.78)!important}
 .tb-customer-workspace .tbw-tabs button[aria-selected="true"]{background:linear-gradient(115deg,#167bd0,#0b5eaa)!important}
@@ -22,7 +28,7 @@ const css = `
 .tb-customer-workspace .tbw-danger{background:#5a2530!important}
 .tb-customer-workspace .tbw-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tb-customer-workspace .tbw-notice{border-radius:10px;padding:10px;background:rgba(20,74,111,.38);font-size:12px;line-height:1.5;color:#d7ecff;margin:9px 0}
-@media(max-width:390px){.tb-customer-workspace .tbw-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.tb-customer-workspace .tbw-grid{grid-template-columns:1fr}}
+@media(max-width:390px){.tb-customer-workspace .tbw-grid{grid-template-columns:1fr}}
 `;
 export function mountCustomerWorkspace({supabase, expectedRole="customer"}) {
   const host=document.getElementById("customerWorkspace");
@@ -32,20 +38,20 @@ export function mountCustomerWorkspace({supabase, expectedRole="customer"}) {
   const style=document.createElement("style"); style.textContent=css; host.append(style);
   const root=el("section","tb-customer-workspace");
   root.innerHTML=`
-    <div class="dash-note"><strong>TaskBuddy Customer Centre</strong>Manage your profile, addresses, payments, support and app information securely.</div>
-    <div class="tbw-route-head"><button type="button" id="tbwBackToProfile" hidden>← Back to Profile</button><strong id="tbwSectionTitle">Profile</strong></div>
-    <nav class="tbw-tabs" aria-label="Customer account sections">
-      <button type="button" data-tab="profile" aria-selected="true">Profile</button>
-      <button type="button" data-tab="addresses" aria-selected="false">Addresses</button>
+    <div class="dash-note"><strong>My Account</strong>Choose a section to open its own screen. Your details and account actions stay organized separately.</div>
+    <div class="tbw-route-head"><button type="button" id="tbwBackToProfile" hidden>← All Sections</button><strong id="tbwSectionTitle">My Account</strong></div>
+    <nav class="tbw-tabs" aria-label="Customer account folders">
+      <button type="button" data-tab="profile" aria-selected="false">Personal Profile</button>
+      <button type="button" data-tab="addresses" aria-selected="false">Saved Addresses</button>
       <button type="button" data-tab="payments" aria-selected="false">Payments</button>
-      <button type="button" data-tab="alerts" aria-selected="false">Updates</button>
+      <button type="button" data-tab="alerts" aria-selected="false">Booking & Account Updates</button>
       <button type="button" data-tab="support" aria-selected="false">Support</button>
-      <button type="button" data-tab="feedback" aria-selected="false">Feedback</button>
-      <button type="button" data-tab="rules" aria-selected="false">Rules</button>
-      <button type="button" data-tab="about" aria-selected="false">About</button>
-      <button type="button" data-tab="account" aria-selected="false">Account</button>
+      <button type="button" data-tab="feedback" aria-selected="false">App Feedback</button>
+      <button type="button" data-tab="rules" aria-selected="false">Customer Service Rules</button>
+      <button type="button" data-tab="about" aria-selected="false">About TaskBuddy</button>
+      <button type="button" data-tab="account" aria-selected="false">Account & Security</button>
     </nav>
-    <section class="tbw-panel active" data-panel="profile"><h3>My Profile</h3><p>Your mobile number is verified during signup. Customer KYC is not required.</p>
+    <section class="tbw-panel" data-panel="profile"><h3>My Profile</h3><p>Your mobile number is verified during signup. Customer KYC is not required.</p>
       <form id="tbwProfile"><label>First name</label><input name="first_name" maxlength="80" required><label>Last name</label><input name="last_name" maxlength="80" required><label>Date of birth</label><input name="date_of_birth" type="date" required><label>Gender</label><select name="gender" required><option value="">Select gender</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option><option value="prefer_not_to_say">Prefer not to say</option></select><label>Registered email</label><input id="tbwEmail" disabled><label>Verified mobile</label><input id="tbwPhone" disabled><button type="submit">Save profile</button></form><div class="tbw-muted" id="tbwProfileStatus"></div></section>
     <section class="tbw-panel" data-panel="addresses"><h3>Saved service addresses</h3><form id="tbwAddress"><label>Address label</label><select name="label"><option>Home</option><option>Work</option><option>Other</option></select><label>House, street and locality</label><textarea name="address_text" required maxlength="500"></textarea><div class="tbw-grid"><div><label>City</label><input name="city" required maxlength="100"></div><div><label>State</label><input name="state" required maxlength="100"></div></div><label>6-digit PIN code</label><input name="postal_code" inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="6" required><button type="submit">Save address</button></form><div id="tbwAddressList"></div></section>
     <section class="tbw-panel" data-panel="payments"><h3>Cashfree payment testing</h3><div class="tbw-notice">Sandbox mode only. This button creates a ₹1.00 test order and never charges real money. Use Cashfree's sandbox test payment details. Actual booking payments will appear here only after a verified final quote is available.</div><button id="tbwTestPayment" type="button">Run ₹1 Sandbox Test Payment</button><div id="tbwPaymentStatus" class="tbw-muted" role="status"></div><div id="tbwCashfreeContainer" hidden class="tbw-notice" aria-label="Cashfree secure checkout"></div><h3 style="margin-top:18px">Payment history & receipts</h3><div id="tbwPaymentList">Loading…</div><p class="tbw-muted">A successful sandbox test is a gateway test record, not a customer invoice or a real payment receipt. Refunds are handled only after Admin review.</p></section>
@@ -77,10 +83,12 @@ export function mountCustomerWorkspace({supabase, expectedRole="customer"}) {
   if(versionNode)versionNode.textContent=appVersion;
   const status=(id,msg)=>{const n=root.querySelector("#"+id);if(n)n.textContent=esc(msg);};
   const currentUser=async()=>{const {data:{user},error}=await supabase.auth.getUser();if(error)throw error;if(!user)throw new Error("Customer session expired. Sign in again.");const meta=user.app_metadata||{};const roles=Array.isArray(meta.taskbuddy_roles)?meta.taskbuddy_roles:[meta.taskbuddy_role];if(!roles.includes(expectedRole))throw new Error("Customer role could not be verified.");return user;};
-  const activate=(name)=>{root.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===name)));root.querySelectorAll("[data-panel]").forEach(p=>p.classList.toggle("active",p.dataset.panel===name));root.querySelector("#tbwSectionTitle").textContent=({profile:"My Profile",addresses:"Saved Addresses",payments:"Payments",alerts:"Updates",support:"Support",feedback:"App Feedback",rules:"Customer Rules",about:"About TaskBuddy",account:"Account & Security"})[name]||"Profile";root.querySelector("#tbwBackToProfile").hidden=name==="profile";window.dispatchEvent(new Event("taskbuddy:screen-change"));};
-  window.taskbuddyCustomerCentreBack=()=>{const selected=root.querySelector('[data-tab][aria-selected="true"]')?.dataset.tab||"profile";if(selected!=="profile"){activate("profile");return true;}return false;};
+  const folderMenu=root.querySelector('[aria-label="Customer account folders"]');
+  const showFolderMenu=()=>{folderMenu.hidden=false;root.querySelectorAll("[data-panel]").forEach(p=>p.classList.remove("active"));root.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected","false"));root.querySelector("#tbwSectionTitle").textContent="My Account";root.querySelector("#tbwBackToProfile").hidden=true;window.dispatchEvent(new Event("taskbuddy:screen-change"));};
+  const activate=(name)=>{folderMenu.hidden=true;root.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===name)));root.querySelectorAll("[data-panel]").forEach(p=>p.classList.toggle("active",p.dataset.panel===name));root.querySelector("#tbwSectionTitle").textContent=({profile:"Personal Profile",addresses:"Saved Addresses",payments:"Payments & Receipts",alerts:"Booking & Account Updates",support:"Help & Support",feedback:"App Feedback",rules:"Customer Service Rules",about:"About TaskBuddy",account:"Account & Security"})[name]||"My Account";root.querySelector("#tbwBackToProfile").hidden=false;window.dispatchEvent(new Event("taskbuddy:screen-change"));};
+  window.taskbuddyCustomerCentreBack=()=>{if(!folderMenu.hidden){return false;}showFolderMenu();return true;};
   root.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>activate(b.dataset.tab)));
-  root.querySelector("#tbwBackToProfile").addEventListener("click",()=>activate("profile"));
+  root.querySelector("#tbwBackToProfile").addEventListener("click",showFolderMenu);
   async function loadProfile(){const user=await currentUser();const {data,error}=await supabase.from("customer_profiles").select("first_name,last_name,date_of_birth,gender").eq("user_id",user.id).maybeSingle();if(error)throw error;if(data){for(const k of ["first_name","last_name","date_of_birth","gender"])root.querySelector('[name="'+k+'"]').value=data[k]||"";}root.querySelector("#tbwEmail").value=user.email||"Not linked";root.querySelector("#tbwPhone").value=user.phone||"Not verified";}
   root.querySelector("#tbwProfile").addEventListener("submit",async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const user=await currentUser();const fd=new FormData(e.currentTarget);const first=String(fd.get("first_name")).trim(),last=String(fd.get("last_name")).trim(),dob=String(fd.get("date_of_birth")),gender=String(fd.get("gender"));if(!first||!last||!dob||new Date(dob)>=new Date(new Date().toDateString()))throw new Error("Enter a valid name and date of birth.");if(!["male","female","other","prefer_not_to_say"].includes(gender))throw new Error("Select a valid gender.");const {error}=await supabase.from("customer_profiles").update({first_name:first,last_name:last,date_of_birth:dob,gender,updated_at:new Date().toISOString()}).eq("user_id",user.id);if(error)throw error;status("tbwProfileStatus","Profile updated.");}catch(err){status("tbwProfileStatus",err.message);}finally{b.disabled=false;}});
   async function loadAddresses(){const user=await currentUser();const list=root.querySelector("#tbwAddressList");list.textContent="Loading saved addresses…";const {data,error}=await supabase.from("customer_addresses").select("id,label,address_text,locality,city,state,postal_code,is_default,created_at").eq("customer_user_id",user.id).order("created_at",{ascending:false});if(error)throw error;list.replaceChildren();if(!data?.length){list.textContent="No saved addresses yet.";return;}for(const a of data){const row=el("div","tbw-row");const title=el("strong","",a.label+(a.is_default?" · Default":""));const body=el("p","",a.address_text+", "+a.city+", "+a.state+" "+a.postal_code);const del=el("button","tbw-danger","Delete");del.type="button";del.addEventListener("click",async()=>{del.disabled=true;const r=await supabase.from("customer_addresses").delete().eq("id",a.id).eq("customer_user_id",user.id);if(r.error){del.disabled=false;status("tbwProfileStatus",r.error.message);return;}await loadAddresses();});row.append(title,body,del);list.append(row);}}
