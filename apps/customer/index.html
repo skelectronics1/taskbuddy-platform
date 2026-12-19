@@ -904,6 +904,11 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
       }
     }
     async function captureCustomerLocation(){
+      if(!(await isMapsProviderEnabled())){
+        $("customerLocationPermission").textContent="Location services are currently unavailable. Enter your address manually.";
+        $("mapStatus").textContent="Location services are currently unavailable. Enter your address manually.";
+        return;
+      }
       $("customerLocationPermission").textContent="Getting your current location…";
       $("mapStatus").textContent="Requesting your current location…";
       try{
