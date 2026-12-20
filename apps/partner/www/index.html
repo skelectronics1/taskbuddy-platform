@@ -220,6 +220,14 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
 .tb-mobile-route-head button{width:auto;min-height:38px;margin:0;padding:7px 13px;font-size:12px}
 .tb-mobile-route-head strong{font-size:14px;font-weight:800}
 </style>
+
+<style id="taskbuddy-global-bold-typography">
+/* User-requested typography: make all interface copy consistently bold without changing icon glyphs. */
+body :is(p,span,div,li,a,label,legend,small,strong,b,em,h1,h2,h3,h4,h5,h6,button,input,select,textarea,th,td,dt,dd,summary,figcaption,caption,option,output){font-weight:700!important}
+body :is(input,select,textarea,button){-webkit-font-smoothing:antialiased}
+body :is(input,textarea)::placeholder{font-weight:700!important;opacity:1}
+body :is(svg,[class*="icon"],[class*="Icon"],i.material-icons,i.fa){font-weight:normal!important}
+</style>
 </head>
 <body><div id="taskbuddy-splash" aria-label="TaskBuddy loading" role="status"><div class="tb-splash-logo"><img src="./taskbuddy-icon.svg" alt=""></div><div class="tb-splash-name">TaskBuddy Partner</div><div class="tb-splash-tag">Everyday help. Trusted local partners.</div></div>
 <main class="shell">
