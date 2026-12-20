@@ -626,15 +626,15 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
       const d = new Date(value + "T00:00:00");
       return !Number.isNaN(d.getTime()) && d < new Date(new Date().toDateString());
     }
+    // Signup PII stays in page memory only; never persist names, DOB, gender or email in Web Storage.
+    let pendingCustomerProfile = null;
+    let pendingCustomerEmail = "";
     function savePendingProfile() {
-      const p = { first_name:$("first").value.trim(), last_name:$("last").value.trim(), date_of_birth:$("dob").value, gender:$("gender").value };
-      localStorage.setItem("taskbuddy_pending_customer_profile", JSON.stringify(p));
+      pendingCustomerProfile = { first_name:$("first").value.trim(), last_name:$("last").value.trim(), date_of_birth:$("dob").value, gender:$("gender").value };
     }
     function restorePendingProfile() {
-      try {
-        const p = JSON.parse(localStorage.getItem("taskbuddy_pending_customer_profile") || "null");
-        if(p){ $("first").value=p.first_name||""; $("last").value=p.last_name||""; $("dob").value=p.date_of_birth||""; $("gender").value=p.gender||""; return p; }
-      } catch {}
+      const p = pendingCustomerProfile;
+      if(p){ $("first").value=p.first_name||""; $("last").value=p.last_name||""; $("dob").value=p.date_of_birth||""; $("gender").value=p.gender||""; return p; }
       return null;
     }
     $("phoneForm").addEventListener("submit", async (e) => {
@@ -1382,7 +1382,7 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
       const notice = $("customerEmailVerificationNotice");
       const verified = !!(user?.email_confirmed_at && !user?.email_change);
       if (verified) {
-        localStorage.removeItem("taskbuddy_customer_pending_email");
+        pendingCustomerEmail = "";
         notice.classList.add("hidden");
       } else {
         notice.classList.remove("hidden");
@@ -1409,8 +1409,8 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
         date_of_birth: pending.date_of_birth, gender: pending.gender
       }, { onConflict: "user_id" });
       if (saveError) throw saveError;
-      localStorage.removeItem("taskbuddy_pending_customer_profile");
-      localStorage.setItem("taskbuddy_customer_pending_email", pending.email);
+      pendingCustomerProfile = null;
+      pendingCustomerEmail = pending.email || "";
       $("dashGreeting").textContent = "Welcome, " + pending.first_name;
       show("dashboard");
       refreshCustomerEmailNotice(user);
@@ -1438,8 +1438,8 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
         if(error){let message=error.message||"Account could not be created.";try{const payload=await error.context?.json();if(payload?.error)message=payload.error;}catch{}throw new Error(message);}
         if(!data?.success||!data.session?.access_token||!data.session?.refresh_token)throw new Error(data?.error||"Account creation could not be completed.");
         const {data:sessionData,error:sessionError}=await supabase.auth.setSession({access_token:data.session.access_token,refresh_token:data.session.refresh_token});if(sessionError)throw sessionError;
-        sessionStorage.removeItem("taskbuddy_customer_otp_challenge_id");sessionStorage.removeItem("taskbuddy_customer_otp_verified");localStorage.removeItem("taskbuddy_pending_customer_profile");
-        localStorage.setItem("taskbuddy_customer_pending_email",email);$("signupPassword").value="";$("signupPasswordConfirm").value="";
+        sessionStorage.removeItem("taskbuddy_customer_otp_challenge_id");sessionStorage.removeItem("taskbuddy_customer_otp_verified");pendingCustomerProfile = null;
+        pendingCustomerEmail = email;$("signupPassword").value="";$("signupPasswordConfirm").value="";
         $("dashGreeting").textContent="Welcome, "+$("first").value.trim();show("dashboard");refreshCustomerEmailNotice(sessionData.user);
         try{const {error:mailError}=await supabase.auth.resend({type:"signup",email,options:{emailRedirectTo:customerEmailRedirect}});if(mailError)throw mailError;status("Customer account created successfully. Email verification is pending; you can complete it later.","ok");}
         catch{status("Customer account created successfully. Email verification is pending. Use Resend verification email when ready.","ok");}
@@ -1450,7 +1450,7 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
     async function resendCustomerVerificationEmail() {
       const { data: { user }, error: userError } = await supabase.auth.getUser();
       if (userError) throw userError;
-      const email = localStorage.getItem("taskbuddy_customer_pending_email") || user?.new_email || user?.email;
+      const email = pendingCustomerEmail || user?.new_email || user?.email;
       if (!email) throw new Error("The registered email address could not be found. Please contact support.");
       const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: customerEmailRedirect } });
       if (error) throw error;
@@ -1631,7 +1631,7 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
         const { data: { user }, error } = await supabase.auth.getUser();
         if (error) throw error;
         if (!user) { show("loginStep"); return; }
-        if (localStorage.getItem("taskbuddy_pending_customer_profile")) {
+        if (pendingCustomerProfile) {
           const completed = await finishCustomerSignup();
           if (completed) return;
           show("profileForm"); return;
