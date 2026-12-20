@@ -1789,4 +1789,26 @@ html.tb-web-app .tb-native-map{display:none!important}
 #dashboard:not(.hidden) .tb-bottom-nav{color:#f4faff}
 #dashboard:not(.hidden) .tb-bottom-nav button{color:#dceafa!important}
 #dashboard:not(.hidden) .tb-bottom-nav button.active{color:#fff!important}
+
+/* Full Customer contrast correction: light content surfaces use dark text; action buttons retain white text. */
+#dashboard .demo-view,
+#dashboard #customerWorkspace,
+#dashboard #myBookingsPanel,
+#dashboard #customerSupportPanel{color:#173653!important}
+#dashboard .demo-view :is(div,section,article,li,span,p,small,label,strong,h1,h2,h3,h4,dt,dd){color:#173653!important;text-shadow:none!important}
+#dashboard .demo-view .demo-item,
+#dashboard .demo-view [class*="card"],
+#dashboard #customerWorkspace .demo-item,
+#dashboard #myBookingsPanel .demo-item,
+#dashboard #customerSupportPanel .demo-item{background:#f7f9fc!important;border-color:#d8e3ed!important}
+#dashboard .demo-view button,
+#dashboard #customerWorkspace button,
+#dashboard #myBookingsPanel button,
+#dashboard #customerSupportPanel button{color:#fff!important}
+#dashboard .demo-view :is(input,select,textarea),
+#dashboard #customerWorkspace :is(input,select,textarea),
+#dashboard #myBookingsPanel :is(input,select,textarea),
+#dashboard #customerSupportPanel :is(input,select,textarea){background:#fff!important;color:#173653!important}
+#dashboard .demo-view :is(input,textarea)::placeholder,
+#dashboard #customerWorkspace :is(input,textarea)::placeholder{color:#61778b!important;opacity:1}
 </style>
