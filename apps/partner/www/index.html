@@ -1489,3 +1489,17 @@ window.addEventListener("taskbuddy:resume",()=>void refreshPartnerLocationPermis
 </footer><script src="./packages/app-lifecycle/app-lifecycle.js" defer></script>
 </body>
 </html>
+<style id="tb-partner-global-readability-fix">
+/* High-contrast defaults for Partner screens and nested profile folders. */
+#home :is(h1,h2,h3,h4,label,strong){color:#f4f8fc}
+#home :is(p,small,li,.hint,.muted){color:#c8d8e6}
+#partner-workspace,#partner-workspace :is(.demo-view,.demo-item,.tb-profile-folders){color:#eaf4fc}
+#partner-workspace :is(h1,h2,h3,h4,label,strong){color:#f5faff!important;text-shadow:none!important}
+#partner-workspace :is(p,small,li,.hint,.muted){color:#c5d7e6!important}
+#partner-workspace :is(input,select,textarea){background:#071d31!important;color:#f4faff!important;border:1px solid #64829d!important}
+#partner-workspace :is(input,textarea)::placeholder{color:#b2c5d6!important;opacity:1}
+#partner-workspace a{color:#8fd0ff}
+.tb-bottom-nav button{color:#d5e5f2!important}
+.tb-bottom-nav button.active{color:#fff!important}
+@media(prefers-contrast:more){#home :is(p,small,li),#partner-workspace :is(p,small,li){color:#fff!important}}
+</style>
