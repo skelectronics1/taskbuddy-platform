@@ -271,3 +271,17 @@ Client telemetry is session-authenticated. Errors before login/signup completion
 - Fix: keep pending signup profile/email in page memory only; remove the plain-text storage writes and clear legacy `taskbuddy_pending_customer_profile` / `taskbuddy_customer_pending_email` values left by earlier builds.
 - Regression review: verified both Customer HTML files are byte-identical and neither writes or reads those signup PII keys. Existing non-PII UI preferences remain unchanged.
 - Validation: Security, Android APK and Booking OTP workflows were triggered for the updated PR head; CodeQL and build results are pending. Do not mark alerts resolved until GitHub CodeQL reports the updated PR analysis clean.
+
+## 2026-12-20 — Customer invisible text and Profile navigation runtime error
+
+**Observed:** Customer reported text becoming invisible across screens and a runtime exception while opening My Profile: `Cannot read properties of null (reading 'addEventListener')`. The Rapido reference recording in the Library was reviewed; it demonstrates map-first discovery, persistent bottom navigation, nested profile destinations and predictable Back navigation.
+
+**Verified source defect:** Customer `show('dashboard')` attempted to bind a click listener to `#tbExploreServices` every time Dashboard was shown. That element is not present in the current Customer markup, so the unguarded call dereferenced null and could stop the screen initialization path. Replaced it with a null-safe, one-time binding and a null-safe scroll target.
+
+**Contrast remediation:** Added a Customer-wide contrast safety net for light content surfaces, profile workspace, bookings, support, cards, form controls, placeholders, links and fixed bottom navigation. Added a Partner-wide contrast safety net for home, workspace, nested profile folders, form controls and navigation. Existing brand-specific surfaces retain their explicit styling.
+
+**Mirroring:** Updated `apps/customer/index.html` and `apps/customer/www/index.html` with identical content so Customer Web and Android WebView remain aligned. Partner Android source updated separately.
+
+**Verification still required:** Run TaskBuddy Doctor, Customer/Partner mobile browser smoke, contrast assertions on all screens and nested profile folders, console-error capture, Customer/Partner APK builds, and physical Android acceptance. These source edits do not by themselves certify every screen or device.
+
+**Map boundary:** The current implementation includes a native Customer map picker and a web Google Maps/Places adapter, plus a Partner assigned-booking map using saved address coordinates. Google Maps key injection, Places autocomplete, tile rendering and Partner native map rendering still require valid restricted keys and physical-device checks. Do not claim live road routing, ETA or continuous tracking from the pin map.
