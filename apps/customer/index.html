@@ -629,6 +629,11 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
     // Signup PII stays in page memory only; never persist names, DOB, gender or email in Web Storage.
     let pendingCustomerProfile = null;
     let pendingCustomerEmail = "";
+    // Remove legacy plain-text signup PII left by earlier builds on this device.
+    try {
+      localStorage.removeItem("taskbuddy_pending_customer_profile");
+      localStorage.removeItem("taskbuddy_customer_pending_email");
+    } catch {}
     function savePendingProfile() {
       pendingCustomerProfile = { first_name:$("first").value.trim(), last_name:$("last").value.trim(), date_of_birth:$("dob").value, gender:$("gender").value };
     }
