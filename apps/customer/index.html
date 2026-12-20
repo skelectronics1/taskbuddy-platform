@@ -588,7 +588,8 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
       clearStatus();
       if (step === "dashboard") {
         void refreshCustomerLocationControl();
-    $("tbExploreServices").addEventListener("click",()=>$("serviceGrid").scrollIntoView({behavior:"smooth",block:"start"}));
+    const exploreServicesButton=$("tbExploreServices");
+        if(exploreServicesButton&&!exploreServicesButton.dataset.bound){exploreServicesButton.dataset.bound="1";exploreServicesButton.addEventListener("click",()=> $("serviceGrid")?.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"}));}
         void loadCustomerCatalog().catch(error => {
           const panel=$("serviceSelection");
           if(panel) panel.textContent="Services could not be refreshed right now. Your account is still signed in; please retry shortly.";
@@ -1765,3 +1766,27 @@ html.tb-web-app .tb-native-map{display:none!important}
 <script src="./packages/app-lifecycle/app-lifecycle.js" defer></script>
 </body>
 </html>
+<style id="tb-customer-global-readability-fix">
+/* Contrast safety net for every Customer route, including nested profile folders. */
+#dashboard:not(.hidden) .demo-view,
+#dashboard:not(.hidden) #customerWorkspace,
+#dashboard:not(.hidden) #myBookingsPanel,
+#dashboard:not(.hidden) #customerSupportPanel{color:#18324a!important}
+#dashboard:not(.hidden) .demo-view :is(h1,h2,h3,h4,label,strong),
+#dashboard:not(.hidden) #customerWorkspace :is(h1,h2,h3,h4,label,strong),
+#dashboard:not(.hidden) #myBookingsPanel :is(h1,h2,h3,h4,label,strong),
+#dashboard:not(.hidden) #customerSupportPanel :is(h1,h2,h3,h4,label,strong){color:#173653!important;text-shadow:none!important}
+#dashboard:not(.hidden) .demo-view :is(p,small,li,.muted,.hint),
+#dashboard:not(.hidden) #customerWorkspace :is(p,small,li,.muted,.hint),
+#dashboard:not(.hidden) #myBookingsPanel :is(p,small,li,.muted,.hint),
+#dashboard:not(.hidden) #customerSupportPanel :is(p,small,li,.muted,.hint){color:#52697f!important}
+#dashboard:not(.hidden) :is(.service-card,.demo-item,.tb-profile-folders button){color:#173653}
+#dashboard:not(.hidden) :is(.service-card strong,.demo-item strong){color:#173653!important}
+#dashboard:not(.hidden) :is(.service-card small,.demo-item small){color:#52697f!important}
+#dashboard:not(.hidden) :is(input,select,textarea){color:#173653!important;background:#fff!important}
+#dashboard:not(.hidden) :is(input,textarea)::placeholder{color:#61778b!important;opacity:1}
+#dashboard:not(.hidden) a:not(.tb-map-link):not(.tb-inline-map-link){color:#145a91}
+#dashboard:not(.hidden) .tb-bottom-nav{color:#f4faff}
+#dashboard:not(.hidden) .tb-bottom-nav button{color:#dceafa!important}
+#dashboard:not(.hidden) .tb-bottom-nav button.active{color:#fff!important}
+</style>
