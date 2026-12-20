@@ -246,3 +246,9 @@ All apps use the same release number unless a platform-specific release is recor
 ## 2026-12-19 — Partner verification smoke assertion correction
 - Corrected the Partner browser smoke test to validate Verification & Skills DOM placement without incorrectly requiring eligibility-gated Skills/RC content to be visible before its data loads.
 - Awaiting fresh Partner browser smoke and APK CI result.
+
+
+## 0.2.22 — Customer signup PII storage remediation (2026-12-20)
+- Removed plain-text browser storage of pending Customer name, date of birth, gender and email; these values now remain in page memory only.
+- Clear legacy signup PII keys from local storage on app initialization.
+- Kept Customer Website and Customer Android web assets synchronized; CodeQL/security and APK validation are pending on PR #53.
