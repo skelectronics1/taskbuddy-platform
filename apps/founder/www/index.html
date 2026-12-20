@@ -110,6 +110,14 @@ html.tb-app-shell :focus-visible{scroll-margin-top:16px}
 })();
 </script>
 
+
+<style id="taskbuddy-global-bold-typography">
+/* User-requested typography: make all interface copy consistently bold without changing icon glyphs. */
+body :is(p,span,div,li,a,label,legend,small,strong,b,em,h1,h2,h3,h4,h5,h6,button,input,select,textarea,th,td,dt,dd,summary,figcaption,caption,option,output){font-weight:700!important}
+body :is(input,select,textarea,button){-webkit-font-smoothing:antialiased}
+body :is(input,textarea)::placeholder{font-weight:700!important;opacity:1}
+body :is(svg,[class*="icon"],[class*="Icon"],i.material-icons,i.fa){font-weight:normal!important}
+</style>
 </head>
 <body><div id="tb-admin-splash" role="status" aria-label="TaskBuddy Admin loading"><div class="tb-admin-orbit"><span></span><span></span><span></span><b>TB</b></div><strong>TaskBuddy</strong><small>Founder Control Center</small></div><main class="shell"><div class="brand"><img class="brand-logo" src="./taskbuddy-icon.svg" alt="TaskBuddy logo"><div><strong>TaskBuddy</strong><small>Everyday help. Trusted local partners.</small></div></div><section class="panel" id="admin-login-panel">
  <div id="admin-login-screen">
