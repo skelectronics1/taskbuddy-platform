@@ -264,3 +264,10 @@ Client telemetry is session-authenticated. Errors before login/signup completion
 - Root cause: the test asserted visibility for `#essentialSkillsSection` and `#vehicleRcCard` even though Skills/RC content is legitimately conditionally hidden until the partner state/eligibility data loads. The implementation had moved the nodes under the new Verification & Skills screen correctly.
 - Fix: assert DOM containment within `[data-partner-profile-screen="verification"]` and visibility of the parent screen; do not force conditional child content visible.
 - Regression: `scripts/taskbuddy-browser-smoke.mjs` now checks placement and parent screen state. Re-run full Partner browser smoke and APK build before acceptance.
+
+
+## 2026-12-20 — Customer signup PII storage / CodeQL alerts #26–#29
+- Root cause: Customer signup code wrote pending name, date of birth, gender and email into browser `localStorage`; the same code exists in the Customer Website source and generated Customer Android web mirror.
+- Fix: keep pending signup profile/email in page memory only; remove the plain-text storage writes and clear legacy `taskbuddy_pending_customer_profile` / `taskbuddy_customer_pending_email` values left by earlier builds.
+- Regression review: verified both Customer HTML files are byte-identical and neither writes or reads those signup PII keys. Existing non-PII UI preferences remain unchanged.
+- Validation: Security, Android APK and Booking OTP workflows were triggered for the updated PR head; CodeQL and build results are pending. Do not mark alerts resolved until GitHub CodeQL reports the updated PR analysis clean.
