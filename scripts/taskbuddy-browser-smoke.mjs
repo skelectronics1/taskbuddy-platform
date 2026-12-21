@@ -92,7 +92,8 @@ try {
     for (const token of ["export function mountCustomerDashboard", "tb-map-first-home", "Where do you need help?", "Search area, street, building or landmark", "Open full map"]) {
       if (!dashboardModule.includes(token)) throw new Error("Customer map-first home contract missing: " + token);
     }
-    if (!customerUiSource.includes('import { mountCustomerDashboard } from "./modules/dashboard/customer-dashboard.js";') || !customerUiSource.includes('mountCustomerDashboard({ dashboard: $("dashboard") });')) {
+    const dashboardEntrySource = await readFile("apps/customer/index.html", "utf8");
+    if (!dashboardEntrySource.includes('import { mountCustomerDashboard } from "./modules/dashboard/customer-dashboard.js";') || !dashboardEntrySource.includes('mountCustomerDashboard({ dashboard: $("dashboard") });')) {
       throw new Error("Customer map-first dashboard module is not connected to the canonical Customer entrypoint.");
     }
     const mapHome = page.locator("#dashboard .tb-home-location");
