@@ -2,11 +2,11 @@
 
 **Everyday help. Trusted local partners.**
 
-TaskBuddy is delivered as three distinct Android apps plus three corresponding web experiences:
+TaskBuddy is delivered as three distinct Android apps with two approved website experiences:
 
-- Customer Android app + Customer website
-- Partner Android app + Partner website
-- Private Founder/Admin Android app + private Founder/Admin website
+- Customer Android app + public Customer website, sharing one canonical Customer source
+- Partner Android app only; no public Partner website is approved
+- Private Founder/Admin Android app + private Founder/Admin website protected by Cloudflare Access
 
 ## Architecture principles
 
@@ -31,13 +31,14 @@ TaskBuddy is delivered as three distinct Android apps plus three corresponding w
 
 ## Web hosting plan
 
-Use three separate Cloudflare Pages projects connected to this repository:
+Use only the two approved Cloudflare Pages projects connected to this repository:
 
 | Site | Pages output directory | Access |
 |---|---|---|
 | Customer | `apps/customer/www` | Public |
-| Partner | `apps/partner/www` | Public |
 | Founder/Admin | `apps/founder/www` | Private; Cloudflare Access plus Supabase authorization |
+
+Partner remains Android-only. Do not create or publish a Partner Pages project.
 
 These are static web roots already present in the repository; they are not proof that all app features have web parity. The existing `taskbuddy-platform` Cloudflare Worker is a separate service and is not automatically the deployment target for these Pages projects. See [Cloudflare web delivery plan](docs/deployment/CLOUDFLARE_WEB_DELIVERY.md).
 
@@ -47,8 +48,11 @@ Temporary `pages.dev` hostnames can be used for early testing. An owned domain a
 
 - The three Android package identities are `com.taskbuddy.customer`, `com.taskbuddy.partner`, and `com.taskbuddy.admin`.
 - Each app has a Capacitor `www/` directory. Customer and Partner have signup/login web shells; Founder/Admin has a login shell and initial live-data modules. These are starting implementations, not a claim of complete app/web feature parity.
-- The latest observed GitHub Actions runs for Android APKs, OTA release, security checks, and source backup completed successfully. This does not by itself prove device testing, Play Store release, or Cloudflare website deployment.
-- Cloudflare Worker deployment was observed in a failed state with no enabled public URL. Three Pages projects have not yet been confirmed as created or deployed.
+- At integration head `86082bfccd6bea2d4c02de4449bafc43efd79dc5` (2026-12-20), Customer, Partner and Founder/Admin debug APK builds passed; mobile-browser smoke and TaskBuddy Doctor passed; secret scan, dependency audit, CodeQL workflow, and booking OTP validation passed.
+- The separate PR CodeQL check reports no new alerts in code changed by the PR. This is not a complete statement that all open branch alerts are resolved.
+- Customer and private Founder/Admin Cloudflare Pages preview deployments passed. These are preview deployments, not production releases.
+- The separate `taskbuddy-platform` Cloudflare Worker build remains failed because its configured `npx wrangler preview` command is not valid without preview configuration. The repository documents this Worker as a separate target; do not change or remove it until its routes and consumers are verified.
+- Android emulator install/launch was skipped. Physical Android acceptance, signed release builds, and production website deployment remain pending.
 - Google OAuth production branding/domain verification remains pending until an owned domain is available and verified.
 - Do not claim a release or deployment until build, authentication, role-isolation, RLS, workflow, and rollback checks pass.
 
