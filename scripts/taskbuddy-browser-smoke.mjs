@@ -110,7 +110,7 @@ try {
       await page.setViewportSize({ width, height: 844 });
       const layout = await mapHome.evaluate(element => {
         const rect = element.getBoundingClientRect();
-        const controls = [...element.querySelectorAll("input,button")].map(node => {
+        const controls = [...element.querySelectorAll("input,button")].filter(node => node.getClientRects().length > 0).map(node => {
           const r = node.getBoundingClientRect();
           return {left:r.left,right:r.right,width:r.width};
         });
