@@ -63,3 +63,12 @@ Cloudflare Access is an additional perimeter control, not a replacement for Supa
 - The exact private Admin Pages hostname, Cloudflare Access policy and required Supabase CORS origin remain unverified/configuration-pending. Do not publish the Admin Website until those controls are confirmed.
 - The existing `taskbuddy-platform` Cloudflare Worker is a separate deployment target; do not assume it automatically publishes the Customer or private Admin Pages sites.
 - Do not claim a website deployment or live feature acceptance based only on a GitHub source change or successful build.
+
+
+## Separate `taskbuddy-platform` Worker — quarantine status (2026-12-21)
+
+The Owner confirmed that automatic Builds have been disabled for the existing `taskbuddy-platform` Worker in Cloudflare Settings. This is a temporary containment measure, not a Worker code fix or a new deployment. The currently deployed Worker is not deleted or disabled by this action.
+
+The Cloudflare dashboard showed no Custom Domains or Zone Routes; only the Worker `workers.dev` URL was listed. The dashboard Build configuration showed `npm run build:admin` as the build command and `npx wrangler deploy --config wrangler.worker.toml` as the deploy command. The candidate repository branch does not contain `wrangler.worker.toml` or a dedicated Worker entrypoint, and the Admin build script builds the Admin website rather than a Worker runtime. Do not re-enable automatic Worker builds, invent a Worker entrypoint, or deploy until the intended Worker purpose, source, bindings, routes and consumers are identified.
+
+This Worker is independent of the two approved Pages projects above. Keep the existing Customer Pages and private Admin Pages Git integrations unchanged. A Worker build status is not a Pages deployment status.
