@@ -88,6 +88,38 @@ try {
       if (!mapsSource.includes(token)) throw new Error("Customer native map pin-picker contract missing: " + token);
     }
     await page.locator("#dashboard").evaluate(element => element.classList.remove("hidden"));
+    const dashboardModule = await readFile("apps/customer/modules/dashboard/customer-dashboard.js", "utf8");
+    for (const token of ["export function mountCustomerDashboard", "tb-map-first-home", "Where do you need help?", "Search area, street, building or landmark", "Open full map"]) {
+      if (!dashboardModule.includes(token)) throw new Error("Customer map-first home contract missing: " + token);
+    }
+    if (!customerUiSource.includes('import { mountCustomerDashboard } from "./modules/dashboard/customer-dashboard.js";') || !customerUiSource.includes('mountCustomerDashboard({ dashboard: $("dashboard") });')) {
+      throw new Error("Customer map-first dashboard module is not connected to the canonical Customer entrypoint.");
+    }
+    const mapHome = page.locator("#dashboard .tb-home-location");
+    if (!(await mapHome.evaluate(element => element.classList.contains("tb-map-first-home")))) {
+      throw new Error("Customer Home did not mount the location-first map/search composition.");
+    }
+    for (const selector of ["#customerHomeAddress", "#customerSetHomeAddress", "#customerPickMap", "#customerUseHomeLocation", "#customerOpenHomeMap"]) {
+      if (await mapHome.locator(selector).count() !== 1) throw new Error("Map-first Home control missing or duplicated: " + selector);
+    }
+    if (await mapHome.locator("#customerHomeAddress").getAttribute("placeholder") !== "Search area, street, building or landmark") {
+      throw new Error("Customer Home location field is not presented as a place-search input.");
+    }
+    for (const width of [320, 360, 390, 430]) {
+      await page.setViewportSize({ width, height: 844 });
+      const layout = await mapHome.evaluate(element => {
+        const rect = element.getBoundingClientRect();
+        const controls = [...element.querySelectorAll("input,button")].map(node => {
+          const r = node.getBoundingClientRect();
+          return {left:r.left,right:r.right,width:r.width};
+        });
+        return {left:rect.left,right:rect.right,viewport:document.documentElement.clientWidth,controls};
+      });
+      if (layout.left < 0 || layout.right > layout.viewport || layout.controls.some(item => item.width < 1 || item.left < 0 || item.right > layout.viewport)) {
+        throw new Error("Customer map-first Home overflows the viewport at " + width + "px: " + JSON.stringify(layout));
+      }
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.locator("#customerHomeAddress").fill("House 12, Boring Road, Patna, Bihar 800001");
     await page.locator("#customerSetHomeAddress").click();
     const selectedAddress = await page.locator("#bookingAddress").inputValue();
