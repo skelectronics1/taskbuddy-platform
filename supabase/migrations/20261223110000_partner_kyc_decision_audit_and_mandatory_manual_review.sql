@@ -196,6 +196,10 @@ BEGIN
         WHERE v.partner_user_id=NEW.user_id
           AND v.identity_type='aadhaar'
           AND v.status='verified'
+          AND length(btrim(coalesce(v.verified_name,''))) > 0
+          AND v.verified_date_of_birth IS NOT NULL
+          AND v.verified_address IS NOT NULL
+          AND v.verified_address <> '{}'::jsonb
       ) THEN
         RAISE EXCEPTION 'PARTNER_ADDRESS_VERIFICATION_INCOMPLETE';
       END IF;
