@@ -117,6 +117,27 @@ This is a source mapping only; it does not mean the candidate migration history 
 
 The remaining **33** Production-only names remain unmapped/unverified. No migration file was renamed, duplicated or replayed as part of this first pass.
 
+## Additional consolidated OTP final-state mapping (candidate source updated)
+
+A semantic final-state review of the Production OTP SQL statements and the consolidated candidate OTP source identified this group as represented by the candidate's two OTP migrations:
+
+| Production version/name | Candidate source | Final-state coverage |
+|---|---|---|
+| `20261212082406 taskbuddy_phone_otp_phone_constraint_fix` | `20261212185000_taskbuddy_phone_otp_foundation.sql` | India E.164 phone constraint |
+| `20261212110113 harden_taskbuddy_otp_request_binding` | `20261212190000_taskbuddy_otp_request_binding.sql` | Request/app binding, challenge status, RPCs and service-role-only grants |
+| `20261212110128 serialize_otp_challenge_reissues` | `20261212190000_taskbuddy_otp_request_binding.sql` | Per-phone/purpose advisory transaction lock before invalidating prior challenges |
+| `20261212110218 fix_otp_phone_pattern_validation` | `20261212190000_taskbuddy_otp_request_binding.sql` | Correct literal-plus India phone regex validation |
+| `20261212110907 taskbuddy_otp_session_bridge_and_role_guard` | `20261212190000_taskbuddy_otp_request_binding.sql` | Service-role-only auth-user phone lookup |
+| `20261212112833 normalize_phone_lookup_for_otp_signup` | `20261212190000_taskbuddy_otp_request_binding.sql` | Digit-normalized auth-user phone lookup |
+| `20261214122238 phone_otp_login_purposes` | `20261212190000_taskbuddy_otp_request_binding.sql` | Final purpose constraint includes customer/partner login and signup |
+| `20261214124619 allow_app_bound_login_otp_challenges` | `20261212190000_taskbuddy_otp_request_binding.sql` | Final RPC permits app-bound login/signup purposes and preserves role/purpose binding |
+
+The consolidated candidate migration was updated to include the final Production purpose constraint, login/signup app binding and normalized phone lookup. A new SQL regression `supabase/tests/phone_otp_production_parity.test.sql` verifies those final catalog definitions and confirms the OTP challenge RPC remains service-role-only; the Booking OTP CI workflow now runs it after a clean local reset.
+
+**Important auth boundary:** This aligns database schema/function capability with Production history. It does not switch Customer or Partner app login to OTP. The existing password-based login UI and flows remain unchanged, per the current Founder decision.
+
+These eight entries are marked **mapped to consolidated candidate source (semantic final-state mapping)**, not byte-identical migration replay. The remaining **26** Production-only names are still unmapped/unverified. This mapping still requires the new clean-reset regression run and broader dependency/catalog parity proof before Production release.
+
 ## Required next steps — release blocked
 
 1. Compare each of the 34 Production-only migrations' recorded SQL statements against the candidate source tree. Some may be functionally represented by renamed/squashed candidate migrations; do not duplicate blindly.
