@@ -1,3 +1,11 @@
+## Partner KYC security / activation checkpoint (2026-12-23)
+
+- Candidate-only fixes added for transactional identity/live-photo/KYC-case decision audit, audit resource allowlist alignment, Admin KYC case decisions, and mandatory manual KYC approval when the external provider is OFF.
+- Candidate regression SQL is wired into the isolated local Supabase CI workflow.
+- CI is pending. Four Production-applied migration sources are absent from the candidate migration tree; exact migration parity must be reconciled before any deployment.
+- Production remains unchanged; no migration replay, merge, deployment or KYC-provider activation performed.
+- Detailed evidence and status register: [Partner KYC audit — 2026-12-23](operations/PARTNER_KYC_AUDIT_2026-12-23.md).
+
 ## Partner assigned-booking in-app map — implementation checkpoint (2026-12-19)
 
 - Partner assigned-booking query already retrieves `address_snapshot`; Customer booking creation stores the selected map pin as `address_snapshot.latitude` and `address_snapshot.longitude`. The Partner UI now exposes an in-app map action only when both finite coordinates are present.
