@@ -52,7 +52,7 @@ Partner KYC is mandatory. Provider OFF/unavailable is not an activation bypass. 
    - `20261222051116_revoke_client_ddl_privileges_taskbuddy_public_tables`
    - `20261222051222_enable_rls_private_notification_internal_tables`
    - `20261222063532_enforce_unique_cashfree_provider_references`
-   The four ledger SQL files are restored verbatim. A separate `20261218130000_taskbuddy_notification_schema_foundation.sql` was reconstructed from Production's column/constraint/index/RLS/policy/grant catalog because the notification tables were absent from the candidate's fresh-install migration chain. Verify clean-reset application and resulting catalog parity in CI. No migration was replayed in Production.
+   Full read-only inventory comparison now shows 98 Production ledger entries vs 72 candidate files: 34 Production-only names, 8 candidate-only names and 20 same-name timestamp mismatches. The four later SQL statements were restored verbatim and notification schema was reconstructed from catalog metadata, but this does not resolve full parity. Complete statement/dependency mapping before any deployment. See `docs/operations/PRODUCTION_MIGRATION_PARITY_AUDIT_2026-12-23.md`. No migration was replayed in Production.
 2. Confirm the exact client invocation and real-device RC/KYC journey. The deployed RC function itself has JWT and Partner-role checks; the app path and live provider acceptance still need end-to-end evidence.
 3. Physical-device KYC workflow acceptance remains pending. CI emulator install/launch was skipped.
 4. No Production migration, merge, deployment, provider activation or live KYC testing is authorized by this candidate work.
@@ -73,5 +73,5 @@ The legacy `partner_kyc_submissions` personal-KYC decision audit trigger was pre
 | Provider-OFF manual KYC activation gate | Candidate fix added; SQL regression PASS |
 | Admin KYC case decision UI | Candidate fix added; Doctor/build PASS |
 | Production RC verification Edge Function JWT/Partner-role guard | Confirmed read-only; app invocation/device acceptance pending |
-| Migration-source parity | Four ledger SQL sources restored; notification schema foundation reconstructed; clean-reset CI pending |
+| Migration-source parity | BLOCKED: 98 Production ledger vs 72 candidate files; 34 Production-only names, 8 candidate-only names, 20 timestamp mismatches; statement mapping pending |
 | Production deployment | Not approved / not performed |
