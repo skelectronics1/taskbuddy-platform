@@ -21,14 +21,19 @@ Deno.serve(async(req:Request)=>{
   const roles=Array.isArray(user.app_metadata?.taskbuddy_roles)?user.app_metadata.taskbuddy_roles:[user.app_metadata?.taskbuddy_role].filter(Boolean);
   const selectedApp=user.user_metadata?.taskbuddy_app??user.app_metadata?.taskbuddy_role;
   if(!roles.includes("partner")||selectedApp!=="partner")return json({success:false,error:"This account is not authorized in the Partner app."},403);
-  const {data:flags,error:flagError}=await admin.from("taskbuddy_feature_controls").select("feature_key,enabled").in("feature_key",["partner_app","partner_live_offers","partner_matching","partner_job_acceptance","partner_skills","partner_skill_documents"]);
+  const {data:flags,error:flagError}=await admin.from("taskbuddy_feature_controls").select("feature_key,enabled").in("feature_key",["partner_app","partner_live_offers","partner_matching","partner_job_acceptance","partner_skills","partner_skill_documents","partner_cash_limit_enforcement"]);
   if(flagError)throw flagError;
   const enabled=Object.fromEntries((flags??[]).map((x:any)=>[x.feature_key,x.enabled]));
   if(["partner_app","partner_live_offers","partner_matching","partner_job_acceptance"].some(k=>enabled[k]!==true))return json({success:true,offers:[],message:"Founder Admin has paused Partner job offers."});
   const {data:profile,error:profileError}=await admin.from("partner_profiles").select("onboarding_status,availability_status").eq("user_id",user.id).maybeSingle();
   if(profileError)throw profileError;
   if(profile?.onboarding_status!=="verified"||profile?.availability_status!=="available")return json({success:true,offers:[],message:"Partner offers are available only while your verified profile is online."});
-  const {data:offers,error:offersError}=await admin.from("booking_partner_offers").select("id,booking_id,offered_at,expires_at").eq("partner_user_id",user.id).eq("offer_status","pending").gt("expires_at",new Date().toISOString()).order("offered_at",{ascending:false}).limit(20);
+  if(enabled.partner_cash_limit_enforcement===true){
+    const {data:cashLimit,error:cashLimitError}=await admin.from("taskbuddy_partner_cash_limits").select("cash_limit_paise,collected_cash_outstanding_paise,available_cash_limit_paise,limit_status,block_reason").eq("partner_user_id",user.id).maybeSingle();
+    if(cashLimitError)throw cashLimitError;
+    if(!cashLimit||cashLimit.limit_status!=="active"||Number(cashLimit.available_cash_limit_paise||0)<=0)return json({success:true,offers:[],work_blocked:true,block_reason:cashLimit?.block_reason||"Cash limit not configured. Contact TaskBuddy Admin.",cash_limit:cashLimit||null,message:cashLimit?.block_reason||"Cash limit not configured. Contact TaskBuddy Admin."});
+   }
+   const {data:offers,error:offersError}=await admin.from("booking_partner_offers").select("id,booking_id,offered_at,expires_at").eq("partner_user_id",user.id).eq("offer_status","pending").gt("expires_at",new Date().toISOString()).order("offered_at",{ascending:false}).limit(20);
   if(offersError)throw offersError;
   if(!offers?.length)return json({success:true,offers:[],message:"No matching live requests right now."});
   const ids=offers.map((x:any)=>x.booking_id);
