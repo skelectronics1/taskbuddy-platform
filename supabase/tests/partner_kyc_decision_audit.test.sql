@@ -52,5 +52,19 @@ BEGIN
      OR position('verified_address' IN v_guard)=0 THEN
     RAISE EXCEPTION 'Provider-OFF activation must require an approved manual KYC submission';
   END IF;
+
+  -- Fresh-install notification schema must exist before the later privilege/RLS hardening migrations.
+  IF to_regclass('public.taskbuddy_notifications') IS NULL
+     OR to_regclass('public.taskbuddy_notification_devices') IS NULL
+     OR to_regclass('public.taskbuddy_notification_preferences') IS NULL
+     OR to_regclass('private.taskbuddy_notification_outbox') IS NULL
+     OR to_regclass('private.taskbuddy_notification_delivery_log') IS NULL THEN
+    RAISE EXCEPTION 'Notification schema foundation is incomplete on a clean database reset';
+  END IF;
+
+  IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='private.taskbuddy_notification_outbox'::regclass)
+     OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid='private.taskbuddy_notification_delivery_log'::regclass) THEN
+    RAISE EXCEPTION 'Private notification internal tables must have RLS enabled';
+  END IF;
 END;
 $$;
