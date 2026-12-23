@@ -369,7 +369,7 @@ async function loadPartnersAdmin(){
  if(error)throw error;if(flagError)throw flagError;
  const ids=(data||[]).map(x=>x.user_id),kycRequired=!!kycFlag?.enabled;
  const [vr,skills,docs,manualKyc]=await Promise.all([
-  ids.length?supabase.from("partner_identity_verifications").select("partner_user_id,identity_type,status").in("partner_user_id",ids):Promise.resolve({data:[],error:null}),
+  ids.length?supabase.from("partner_identity_verifications").select("partner_user_id,identity_type,status,verified_name,verified_date_of_birth,verified_address").in("partner_user_id",ids):Promise.resolve({data:[],error:null}),
   ids.length?supabase.from("partner_basic_skill_declarations").select("partner_user_id,skill_key,can_perform").in("partner_user_id",ids):Promise.resolve({data:[],error:null}),
   ids.length?supabase.from("partner_skill_documents").select("partner_user_id,status").in("partner_user_id",ids):Promise.resolve({data:[],error:null}),
   ids.length?supabase.from("partner_kyc_submissions").select("partner_user_id,status,legal_name,date_of_birth,residential_address").in("partner_user_id",ids):Promise.resolve({data:[],error:null})
@@ -377,7 +377,7 @@ async function loadPartnersAdmin(){
  for(const r of [vr,skills,docs,manualKyc])if(r.error)throw r.error;
  const required=["aadhaar"];
  const verified=new Set();
- for(const id of ids){if(required.every(t=>(vr.data||[]).some(x=>x.partner_user_id===id&&x.identity_type===t&&x.status==="verified")))verified.add(id);}
+ for(const id of ids){if(required.every(t=>(vr.data||[]).some(x=>x.partner_user_id===id&&x.identity_type===t&&x.status==="verified"&&!!x.verified_name?.trim()&&!!x.verified_date_of_birth&&x.verified_address&&Object.keys(x.verified_address).length>0)))verified.add(id);}
  const skillLabels={cleaning_support:"Cleaning",parcel_pickup_drop:"Pickup/drop",delivery:"Delivery",carrying_items:"Carrying",basic_household_tasks:"Household"};
  const manualKycVerified=id=>(manualKyc.data||[]).some(x=>x.partner_user_id===id&&x.status==="approved"&&!!x.legal_name?.trim()&&!!x.date_of_birth&&x.residential_address&&Object.keys(x.residential_address).length>0);
   const skillCount=id=>(skills.data||[]).filter(x=>x.partner_user_id===id&&x.can_perform).length;
