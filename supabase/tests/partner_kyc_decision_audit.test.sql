@@ -46,7 +46,10 @@ BEGIN
 
   IF v_guard IS NULL
      OR position('PARTNER_MANUAL_KYC_APPROVAL_REQUIRED' IN v_guard)=0
-     OR position('partner_kyc_submissions' IN v_guard)=0 THEN
+     OR position('partner_kyc_submissions' IN v_guard)=0
+     OR position('verified_name' IN v_guard)=0
+     OR position('verified_date_of_birth' IN v_guard)=0
+     OR position('verified_address' IN v_guard)=0 THEN
     RAISE EXCEPTION 'Provider-OFF activation must require an approved manual KYC submission';
   END IF;
 END;
