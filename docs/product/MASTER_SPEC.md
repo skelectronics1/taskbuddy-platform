@@ -154,11 +154,12 @@ A feature is not complete merely because a screen exists. Completion requires:
 
 ## 13. Confirmed platform distribution and private Admin system
 
-- Customer: Android app, Google Play Store and direct APK; no separate public website.
+- Customer: Android app, Google Play Store and direct APK, plus the Owner-approved public Customer Website at `https://taskbuddy-customer.pages.dev/`. The website and Android APK must use one canonical Customer source codebase wherever technically possible, with thin platform adapters only.
 - Partner: Android app, Google Play Store and direct APK; no separate public website.
 - Founder/Admin: private Android app only; no website or browser dashboard.
 - The private Founder/Admin Android app uses the same TaskBuddy backend, authorization model and authoritative data as the Customer and Partner apps, with Founder-only modules and controls.
 - Admin access is restricted to Founder and explicitly authorized staff. Enforce server-side role/resource permissions, secure sessions, audit logs and least privilege. A hidden URL or client-only route guard is not sufficient.
 - Admin app must not be publicly discoverable; evaluate a suitable private Play distribution mechanism and controlled APK distribution before release.
 - No website or browser-based Admin interface is permitted.
-- Existing Customer PWA/web shell is a legacy starting point only. Preserve it during migration until replacement is verified; do not claim Android app delivery until packaged and tested on Android devices.
+- Customer Website deployment is authorized only for the Customer surface. Do not publish a Partner website or public Admin website. The public Customer Website must keep booking/payment activation subject to existing Founder-controlled launch gates.
+- Do not claim Android app delivery until packaged and tested on Android devices.
