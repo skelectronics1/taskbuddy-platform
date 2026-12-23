@@ -1,3 +1,28 @@
+## Current verified release checkpoint — 2026-12-23
+**This section supersedes earlier CI/KYC checkpoint summaries below the previous version of this document.**
+
+- Tested source head: `b697aba173a699d2924c31d74893d4aa7b749d07`. A later documentation-only commit updated the migration parity audit; no application source changed after the tested head.
+- Booking OTP workflow PASS: isolated local Supabase clean reset and migration apply; booking OTP, Customer Gender, security catalog, Partner KYC, Partner offer eligibility, phone OTP final-state parity and 16-table realtime publication SQL regressions all PASS; Edge Function type-check PASS.
+- Security workflow PASS: Gitleaks, npm audit and CodeQL.
+- Android workflow PASS: Customer `v0.1.26`, Partner `v0.1.29`, Founder/Admin `v0.2.27` debug APKs built and uploaded. TaskBuddy Doctor and mobile-browser smoke passed for all three. Customer and Partner restricted Maps key injection passed.
+- Android emulator install/launch and UI snapshot were SKIPPED because `TASKBUDDY_ANDROID_EMULATOR_CI=true` is not enabled on a KVM-capable runner. Physical-device startup, permissions, maps, back navigation and app lifecycle acceptance remain pending. Debug APK build success is not a startup-stability claim or signed production release.
+- Production migration inventory: 98 ledger entries vs 77 candidate files; 30 Production-only names, 9 candidate-only names and 20 same-name timestamp differences. Four exact Production migrations restored; OTP chain and 20 feature/booking entries mapped to consolidated sources; realtime publication reconciled by a late idempotent migration. Timestamp pairs now classified as 11 whitespace-identical, seven formatting/comment-only, one consolidated OTP base and one historical Admin bootstrap seed difference.
+- Remaining parity review: full final catalog comparison, candidate-only migration approval, and the documented `private.guard_booking_participant_updates` bike-ride completion behavior difference. Full migration/catalog parity remains BLOCKED.
+- Customer/Partner login remains password-based. No OTP-only auth conversion was made.
+- No Production database writes, migration repair/replay, Edge Function deploy, Cloudflare Production deployment, live payment/refund/payout activation or public APK distribution.
+- PR #53 remains Draft/unmerged. Separate Cloudflare Worker build/entrypoint issue remains unresolved.
+- Detailed evidence: [Production migration parity audit](operations/PRODUCTION_MIGRATION_PARITY_AUDIT_2026-12-23.md), [Partner KYC audit](operations/PARTNER_KYC_AUDIT_2026-12-23.md).
+
+## Partner assigned-booking in-app map — implementation checkpoint (2026-12-19)
+
+- Partner assigned-booking query already retrieves `address_snapshot`; Customer booking creation stores the selected map pin as `address_snapshot.latitude` and `address_snapshot.longitude`. The Partner UI now exposes an in-app map action only when both finite coordinates are present.
+- The map uses the existing Capacitor Google Maps plugin, centers on the persisted booking pin, and shows the assigned service location. It does not fabricate a road route, distance, travel time or ETA.
+- The optional “Show my location” action requests/uses device location only after a Partner tap, adds a one-time position to the map, and explicitly does not start background tracking or share coordinates with Customer/Admin.
+- The existing `maps_provider` Admin feature control is checked before opening the map. Missing coordinates, disabled feature control, missing key, denied permission or map SDK failure retain the textual assigned-address fallback.
+- Android build workflow now supports a separate Android-restricted `TASKBUDDY_MAPS_ANDROID_PARTNER` secret; it is injected into the generated Partner manifest and runtime config without committing the key.
+- Release gate: add/verify a Google Maps Android key restricted to package `com.taskbuddy.partner` and the Partner signing certificate fingerprint, then rerun CI and verify map rendering on a physical Android device. Until that secret is configured, the Partner map intentionally reports that Maps is unavailable.
+- Live road routing/ETA, navigation guidance, and Rule 198 live sharing remain separate unimplemented/disabled capabilities; do not represent the two-pin map as live tracking.
+
 # TaskBuddy Implementation Roadmap
 
 **Status:** Planned; phases are not complete until their exit criteria are verified.
@@ -16,9 +41,9 @@
 - [ ] Select and pin frontend framework/toolchain.
 - [ ] Configure monorepo workspace, formatting, linting, type checking and CI.
 - [x] Confirm Customer and Partner distribution: Google Play Store + direct APK.
-- [x] Confirm all three roles are Android apps only; no websites or browser dashboards.
+- [x] Confirm delivery surfaces: Customer Android + public Customer Website; Partner Android only; private Founder/Admin Android + private Admin Website.
 - [ ] Select and validate private/restricted Admin app distribution route; never publicly discoverable.
-- [ ] Complete separate Customer, Partner, and private Founder/Admin Android apps.
+- [ ] Complete Customer Android + public Website from one canonical source, Partner Android only, and private Founder/Admin Android + private Admin Website.
 - [ ] Complete authorized Founder/Admin modules, reports, controls and SAARTHI Business Manager in the private Android app.
 - [ ] Add safe environment configuration and secret scanning.
 - [ ] Add automated build/test pipeline.
@@ -49,9 +74,9 @@
 **Exit:** End-to-end workflows pass automated tests and manual acceptance tests.
 
 ## Phase 4 — Three application experiences
-- [ ] Customer App: discovery, booking, tracking, communication, history, billing and support.
+- [ ] Customer Android + public Website: shared discovery, booking, tracking, communication, history, billing and support.
 - [ ] Partner App: onboarding, verification, availability, eligible requests, active work, earnings and support.
-- [ ] Founder/Admin App: verification queues, operations, pricing governance, bookings, support, safety, finance, reports and audit.
+- [ ] Founder/Admin Android + private Website: same authorized verification queues, operations, pricing governance, bookings, support, safety, finance, reports and audit.
 - [ ] Separate design systems and navigation.
 - [ ] Android-first, accessible and low-bandwidth app UX for the selected app packaging target.
 - [ ] Implement app crash/error/performance telemetry and release regression checks with privacy-safe data minimization.
@@ -108,7 +133,7 @@
 
 ## Confirmed platform delivery constraint
 
-See [Platform Delivery Decision](product/PLATFORM_DELIVERY_DECISION.md). Customer, Partner, and private Founder/Admin are Android apps only. No website or browser dashboard is to be built or deployed. All apps share one backend with role-based access. Do not mark app delivery complete until Android builds and real-device checks pass.
+See [Platform Delivery Decision](product/PLATFORM_DELIVERY_DECISION.md). Customer Android + public Customer Website share one canonical source; Partner is Android-only; Founder/Admin has a private Android app + private Website behind Cloudflare Access. There is no public Partner Website. All surfaces share one backend with role-based access. Do not mark app delivery complete until Android builds and real-device checks pass.
 
 
 ## First implementation sequence (approved direction; no production data changes)
@@ -138,3 +163,37 @@ See [Platform Delivery Decision](product/PLATFORM_DELIVERY_DECISION.md). Custome
 - [ ] Complete security, privacy, accessibility, performance and release checks.
 
 The initial Partner/Admin screens are non-functional shells. No production app publishing is claimed.
+
+
+## Original integration candidate status — 2026-12-19
+
+- PR #53 consolidates the original security, role UX/navigation, Customer Website map adapter and explicit permission-flow changes. It remains Draft/unmerged.
+- Customer, Partner and Founder/Admin Doctor + mobile browser smoke passed. All three original-package debug APKs built and uploaded. Security and local Booking OTP/schema regression checks passed.
+- Physical-device acceptance remains pending because emulator execution is disabled without a verified KVM runner. Customer Pages deployment and private Admin Cloudflare Access are not yet verified.
+- Production Supabase, Cloudflare Pages and live financial/booking switches remain untouched. Do not treat CI APK builds as production release approval.
+
+
+## UI, map and motion acceptance — 2026-12-19
+
+- [x] Complete source-level Customer/Partner/Founder-Admin UI and navigation audit; record findings and acceptance matrix in `docs/operations/UI_UX_ANIMATION_AUDIT_2026-12-19.md`.
+- [ ] Redesign Customer Home as a genuine in-app map-first, search-first experience while retaining manual-address fallback and the canonical shared Customer source.
+- [ ] Verify Customer Website Places and native Android map picker independently with live keys, pin selection, reverse geocoding, denied permissions and failure fallbacks.
+- [ ] Verify Partner real map/location/route/ETA separately from decorative route-progress UI; enforce booking-scoped explicit-consent tracking.
+- [ ] Complete screen-by-screen Customer, Partner and Admin action, profile-folder, loading/empty/error/success and back-navigation acceptance.
+- [ ] Standardize motion tokens and transitions; verify reduced-motion, accessibility, no clipping and low-end Android performance.
+- [ ] Add automated navigation/visual regression and complete physical-device acceptance before marking UI/UX complete.
+
+The source audit is not visual acceptance. The reference recording was not inspectable frame-by-frame during this audit. PR #53 remains Draft/unmerged; no Production deployment or live financial/booking activation is authorized by these audit tasks.
+
+
+## Customer map-first home implementation — 2026-12-19
+
+- [x] Recompose the canonical Customer home around search-first service location selection and existing in-app map/GPS controls.
+- [x] Pass TaskBuddy Doctor and Customer mobile browser smoke after synchronizing the canonical dashboard module to the maintained Website/Android asset copy.
+- [x] Retain manual address fallback and the existing Website Places/native Android map-picker adapters without requesting location permission automatically.
+- [x] Remove duplicate service hero composition and keep Customer root/`www` entrypoints byte-identical.
+- [ ] Verify Customer Website and Android with valid restricted Maps keys, map provider enabled, GPS granted/denied, map pin and reverse-geocoding scenarios.
+- [ ] Complete visual review on physical Android devices and narrow mobile/web widths; tune based on screenshots/video frames when available.
+- [ ] Implement and verify the separate Partner live-map/route experience; decorative route progress is not live navigation.
+
+This is a code implementation checkpoint, not release or visual acceptance. CI run 50485413068 for the implementation commit was queued at documentation time. PR #53 remains Draft/unmerged; no Production deploy or live booking/payment activation was performed.

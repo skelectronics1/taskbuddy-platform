@@ -1,18 +1,23 @@
 name: Booking OTP validation
+# Includes Partner KYC transactional decision-audit and mandatory manual-KYC regression checks.
 
 on:
   pull_request:
     paths:
+      - '.github/workflows/booking-otp-validation.yml'
       - 'supabase/functions/taskbuddy-booking-start-v2/**'
       - 'supabase/functions/taskbuddy-booking-completion-v2/**'
-      - 'supabase/migrations/*booking_otp*.sql'
+      - 'supabase/migrations/**'
       - 'supabase/tests/booking_otp_security.test.sql'
-  push:
-    paths:
-      - 'supabase/functions/taskbuddy-booking-start-v2/**'
-      - 'supabase/functions/taskbuddy-booking-completion-v2/**'
-      - 'supabase/migrations/*booking_otp*.sql'
-      - 'supabase/tests/booking_otp_security.test.sql'
+      - 'supabase/tests/customer_gender_profile.test.sql'
+      - 'supabase/tests/security_readiness_audit.sql'
+      - 'supabase/tests/partner_kyc_decision_audit.test.sql'
+      - 'supabase/tests/phone_otp_production_parity.test.sql'
+      - 'supabase/tests/taskbuddy_realtime_publication_parity.test.sql'
+      - 'supabase/tests/partner_offer_acceptance_eligibility.test.sql'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -30,3 +35,63 @@ jobs:
           deno-version: v2.x
       - name: Type-check booking start and completion functions
         run: deno check --node-modules-dir=auto supabase/functions/taskbuddy-booking-start-v2/index.ts supabase/functions/taskbuddy-booking-completion-v2/index.ts
+
+  database-regression:
+    name: Run booking OTP SQL regression on isolated local Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Supabase CLI
+        id: supabase-cli
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.7.0
+      - name: Start isolated local Supabase stack
+        run: supabase start
+      - name: Apply repository migrations to local database
+        run: supabase db reset --local
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Execute booking OTP security regression assertions
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/booking_otp_security.test.sql
+      - name: Execute Customer Gender schema regression assertions
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/customer_gender_profile.test.sql
+      - name: Execute read-only security catalog audit
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/security_readiness_audit.sql
+
+      - name: Execute Partner KYC audit and mandatory manual-review regression assertions
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/partner_kyc_decision_audit.test.sql
+      - name: Execute Partner offer acceptance eligibility regression assertions
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/partner_offer_acceptance_eligibility.test.sql
+      - name: Execute Production phone OTP schema parity regression assertions
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/phone_otp_production_parity.test.sql
+      - name: Execute Production realtime publication parity regression assertions
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/taskbuddy_realtime_publication_parity.test.sql
+      - name: Stop isolated local Supabase stack
+        if: always() && steps.supabase-cli.outcome == 'success'
+        run: timeout 60s supabase stop --no-backup || true
