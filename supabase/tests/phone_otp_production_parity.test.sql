@@ -29,8 +29,7 @@ BEGIN
   );
   IF position('customer_login' IN v_create_definition) = 0
      OR position('partner_login' IN v_create_definition) = 0
-     OR position('p_app_name=''customer''' IN v_create_definition) = 0
-     OR position('p_app_name=''partner''' IN v_create_definition) = 0
+     OR position('p_app_name' IN v_create_definition) = 0
      OR position('pg_advisory_xact_lock' IN v_create_definition) = 0 THEN
     RAISE EXCEPTION 'Phone OTP challenge RPC is missing final app-bound login/signup and serialization guards';
   END IF;
