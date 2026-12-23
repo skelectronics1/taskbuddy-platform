@@ -26,7 +26,7 @@ Partner KYC is mandatory. Provider OFF/unavailable is not an activation bypass. 
 - Adds transactional audit triggers for identity-verification, live-photo and KYC review-case final decisions. An audit insert failure rolls back the status update.
 - Keeps existing personal-KYC, skill-document and compliance-document audit triggers.
 - Requires an Admin-approved manual personal-KYC submission with non-empty legal name, DOB and address when provider mode is OFF. Provider-OFF no longer bypasses mandatory KYC.
-- Provider mode ON continues to require verified Aadhaar for address verification; PAN and Driving Licence remain service-specific checks.
+- Provider mode ON requires verified Aadhaar plus non-empty verified legal name, DOB and address; PAN and Driving Licence remain service-specific checks. The Admin activation checklist checks the same verified identity fields.
 
 ### Admin UI
 
