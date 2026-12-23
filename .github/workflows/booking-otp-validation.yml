@@ -14,6 +14,7 @@ on:
       - 'supabase/tests/partner_kyc_decision_audit.test.sql'
       - 'supabase/tests/phone_otp_production_parity.test.sql'
       - 'supabase/tests/taskbuddy_realtime_publication_parity.test.sql'
+      - 'supabase/tests/partner_offer_acceptance_eligibility.test.sql'
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
@@ -76,6 +77,11 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/partner_kyc_decision_audit.test.sql
+      - name: Execute Partner offer acceptance eligibility regression assertions
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/partner_offer_acceptance_eligibility.test.sql
       - name: Execute Production phone OTP schema parity regression assertions
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
