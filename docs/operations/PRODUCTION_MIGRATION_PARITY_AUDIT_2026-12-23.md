@@ -89,6 +89,16 @@ taskbuddy_role_specific_welcome_timestamps: Production 20261213120851; candidate
 service_specific_non_expiring_booking_otp: Production 20261214063556; candidate 20261214150000
 ```
 
+## Statement-level comparison of the 20 timestamp mismatches
+
+All 20 same-name/different-version pairs were compared against the Production ledger's recorded SQL statements and the candidate file contents:
+- **10 pairs are byte-for-byte identical after trimming outer whitespace**; they are timestamp/version-only differences.
+- **10 pairs have different SQL content/length** and require semantic review; do not assume equivalence.
+
+Pairs with identical SQL: `taskbuddy_core_marketplace`, `taskbuddy_rls_policy_consolidation`, `admin_customer_profile_read`, `disable_manual_personal_and_compliance_kyc_uploads`, `taskbuddy_edge_rate_limits`, `grant_super_admin_audit_insert`, `support_ticket_secure_message_threads`, `taskbuddy_shared_user_preferences`, `taskbuddy_role_specific_welcome_timestamps`, `service_specific_non_expiring_booking_otp`.
+
+Pairs with different SQL: `taskbuddy_admin_bootstrap_allowlist`, `saarthi_foundation`, `saarthi_permissions_hardening`, `saarthi_private_attachments_storage`, `seed_confirmed_launch_categories`, `taskbuddy_phone_otp_foundation`, `partner_compliance_document_audit`, `require_verified_rc_for_two_wheeler_pickup_drop`, `partner_live_photo_and_face_auth_control`, `require_reviewed_partner_live_photo_for_activation`.
+
 ## Recovery and remediation completed so far
 
 - Four later Production migration SQL statements were recovered from the Production migration ledger and restored to the candidate under their original versions.
@@ -98,7 +108,7 @@ service_specific_non_expiring_booking_otp: Production 20261214063556; candidate 
 ## Required next steps — release blocked
 
 1. Compare each of the 34 Production-only migrations' recorded SQL statements against the candidate source tree. Some may be functionally represented by renamed/squashed candidate migrations; do not duplicate blindly.
-2. Compare all 20 same-name timestamp mismatches by SQL content and dependencies. Establish whether candidate files are exact equivalents or materially different.
+2. The 20 timestamp mismatches have now been compared by recorded SQL content: 10 are identical, 10 differ. Review the 10 differing pairs and dependencies; do not treat them as equivalent.
 3. Identify whether the 8 candidate-only migrations are genuinely new intended changes or should be reconciled/held out from the Production migration path.
 4. Build an explicit mapping manifest (Production version -> canonical candidate source/hash/status) and verify a clean reset using a migration set that reproduces Production schema plus candidate-only approved changes.
 5. Do not run `db push`, `migration repair`, replay, merge or deploy to Production until the mapping and clean-reset test are approved and proven.
