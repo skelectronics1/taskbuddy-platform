@@ -105,6 +105,18 @@ Pairs with different SQL: `taskbuddy_admin_bootstrap_allowlist`, `saarthi_founda
 - Clean-reset CI then exposed that the notification subsystem tables existed in Production but had no creation migration in the candidate source. A schema foundation migration was reconstructed from read-only Production catalog metadata (columns, defaults, constraints, indexes, RLS, policies and grants). No notification data or device tokens were copied.
 - Regression SQL now checks the notification schema and private outbox/delivery-log RLS state.
 
+## First-pass source mapping (partial; not release approval)
+
+A direct recorded-SQL comparison confirms one exact source equivalence among the 34 Production-only names:
+
+| Production ledger version/name | Candidate source | Comparison | Candidate blob SHA |
+|---|---|---|---|
+| `20261212110327_taskbuddy_phone_otp_foundation_repo_sync` | `20261212185000_taskbuddy_phone_otp_foundation.sql` | SQL identical after outer-whitespace normalization | `c7c1dc97e34d384afe8fa941b7cad82f5e04cfbb` |
+
+This is a source mapping only; it does not mean the candidate migration history is safe to replay. The candidate's OTP request-binding migration and consolidated Admin/booking operations migration contain overlapping object/function names with other Production-only ledger entries, but those overlaps are **not** yet accepted as semantic equivalents. Each function body, trigger, policy, grant, constraint and dependency must be compared before a mapping is marked verified.
+
+The remaining **33** Production-only names remain unmapped/unverified. No migration file was renamed, duplicated or replayed as part of this first pass.
+
 ## Required next steps — release blocked
 
 1. Compare each of the 34 Production-only migrations' recorded SQL statements against the candidate source tree. Some may be functionally represented by renamed/squashed candidate migrations; do not duplicate blindly.
