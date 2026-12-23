@@ -10,6 +10,7 @@ on:
       - 'supabase/tests/booking_otp_security.test.sql'
       - 'supabase/tests/customer_gender_profile.test.sql'
       - 'supabase/tests/security_readiness_audit.sql'
+      - 'supabase/tests/partner_kyc_decision_audit.test.sql'
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
@@ -66,6 +67,12 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/security_readiness_audit.sql
+
+      - name: Execute Partner KYC audit and mandatory manual-review regression assertions
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/partner_kyc_decision_audit.test.sql
       - name: Stop isolated local Supabase stack
         if: always() && steps.supabase-cli.outcome == 'success'
         run: timeout 60s supabase stop --no-backup || true
