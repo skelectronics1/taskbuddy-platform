@@ -1,4 +1,5 @@
 name: Booking OTP validation
+# Includes Partner KYC transactional decision-audit and mandatory manual-KYC regression checks.
 
 on:
   pull_request:
