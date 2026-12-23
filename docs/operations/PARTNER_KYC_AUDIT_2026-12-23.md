@@ -1,7 +1,7 @@
 # Partner KYC security and activation audit — 2026-12-23
 
 **Scope:** Production read-only inspection; candidate-only source and migration changes.
-**Status:** Candidate fixes committed; SQL/security CI passed on the earlier candidate head. Four missing Production ledger migrations were restored, and a further missing notification-schema foundation was reconstructed from read-only Production catalog metadata after clean-reset CI exposed the dependency. Latest clean-reset CI is pending. Not production-ready.
+**Status:** Candidate KYC fixes committed; current isolated clean-reset SQL regression, Security workflow and all three Android debug APK builds PASS. Native emulator install/launch was skipped; physical-device KYC/RC acceptance remains pending. Full Production migration/catalog parity remains blocked. Not production-ready.
 
 ## Confirmed product rule
 
@@ -42,18 +42,15 @@ Partner KYC is mandatory. Provider OFF/unavailable is not an activation bypass. 
 
 - `supabase/tests/partner_kyc_decision_audit.test.sql` checks audit resource allowlist, presence of all three new triggers, and mandatory manual-KYC activation guard.
 - `.github/workflows/booking-otp-validation.yml` explicitly runs the new SQL regression on an isolated local Supabase database after migration reset.
-- Latest candidate-head CI (`365bd61fc4bc94ad71b9cef0711c00ed3b15baa6`): isolated Supabase migration reset, booking OTP, Customer Gender, read-only security catalog and Partner KYC regression assertions all PASS; Booking OTP Edge Function type-check PASS.
-- Latest Security workflow: Gitleaks, CodeQL, TaskBuddy Doctor, all static web bundle builds and high/critical npm audit all PASS.
+- Latest verified source-head CI (`b697aba173a699d2924c31d74893d4aa7b749d07`): isolated Supabase migration reset, booking OTP, Customer Gender, read-only security catalog, Partner KYC, Partner offer eligibility, phone OTP final-state parity and realtime publication regressions all PASS; Edge Function type-check PASS.
+- Security workflow PASS: Gitleaks, npm audit and CodeQL.
+- Android workflow PASS: Customer `v0.1.26`, Partner `v0.1.29`, Founder/Admin `v0.2.27` debug APKs built and uploaded; TaskBuddy Doctor and mobile-browser smoke PASS for all three.
+- Emulator install/launch and UI snapshots were skipped. Debug APK compilation does not prove native startup stability or physical-device acceptance.
 
 ## Remaining blockers
 
-1. Four migration sources were missing from the candidate. Their exact recorded SQL statements have now been recovered read-only from `supabase_migrations.schema_migrations` in Production and restored as candidate files:
-   - `20261214122923_partner_kyc_activation_rule_alignment`
-   - `20261222051116_revoke_client_ddl_privileges_taskbuddy_public_tables`
-   - `20261222051222_enable_rls_private_notification_internal_tables`
-   - `20261222063532_enforce_unique_cashfree_provider_references`
-   Full read-only inventory comparison now shows 98 Production ledger entries vs 72 candidate files: 34 Production-only names, 8 candidate-only names and 20 same-name timestamp mismatches. The four later SQL statements were restored verbatim and notification schema was reconstructed from catalog metadata, but this does not resolve full parity. Complete statement/dependency mapping before any deployment. See `docs/operations/PRODUCTION_MIGRATION_PARITY_AUDIT_2026-12-23.md`. No migration was replayed in Production.
-2. Confirm the exact client invocation and real-device RC/KYC journey. The deployed RC function itself has JWT and Partner-role checks; the app path and live provider acceptance still need end-to-end evidence.
+1. Full migration/catalog parity remains blocked. Current inventory is 98 Production ledger entries vs 77 candidate files: 30 Production-only filenames, 9 candidate-only filenames and 20 same-name timestamp mismatches. Four exact Production migrations were restored in the latest reconciliation pass (`20261214121924`, `20261214122057`, `20261214123358`, `20261215040334`); OTP and feature/booking histories are mapped to consolidated sources; realtime publication is reconciled by a late idempotent migration. See `docs/operations/PRODUCTION_MIGRATION_PARITY_AUDIT_2026-12-23.md` for the exact mapping and remaining catalog/function differences.
+2. Confirm the exact maintained-client invocation and real-device RC/KYC journey. The deployed RC function itself has JWT and Partner-role checks; app invocation, provider acceptance and device evidence are still required.
 3. Physical-device KYC workflow acceptance remains pending. CI emulator install/launch was skipped.
 4. No Production migration, merge, deployment, provider activation or live KYC testing is authorized by this candidate work.
 
@@ -73,5 +70,5 @@ The legacy `partner_kyc_submissions` personal-KYC decision audit trigger was pre
 | Provider-OFF manual KYC activation gate | Candidate fix added; SQL regression PASS |
 | Admin KYC case decision UI | Candidate fix added; Doctor/build PASS |
 | Production RC verification Edge Function JWT/Partner-role guard | Confirmed read-only; app invocation/device acceptance pending |
-| Migration-source parity | BLOCKED: 98 Production ledger vs 72 candidate files; 34 Production-only names, 8 candidate-only names, 20 timestamp mismatches; statement mapping pending |
+| Migration-source parity | BLOCKED: 98 Production ledger vs 77 candidate files; 30 Production-only names, 9 candidate-only names, 20 timestamp mismatches; source mapping and selected function comparisons recorded, final catalog proof pending |
 | Production deployment | Not approved / not performed |
