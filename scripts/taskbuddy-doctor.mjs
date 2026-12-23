@@ -16,6 +16,43 @@ const warn = (m) => { warned++; console.warn(`[WARN] ${m}`); };
 const exists = (p) => fs.existsSync(path.join(root, p));
 const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
 
+if (JSON.parse(read("apps/customer/package.json")).dependencies?.["@capgo/capacitor-native-map"] === "^9.0.0" && JSON.parse(read("apps/partner/package.json")).dependencies?.["@capgo/capacitor-native-map"] === "^9.0.0") ok("Capacitor 9 native map dependency is present in Customer and Partner only");
+else fail("Capacitor 9 native map dependency is missing or mismatched");
+const nativeMapAdapter = read("apps/shared/modules/location/taskbuddy-native-map.js");
+if (nativeMapAdapter.includes("return await NativeMap.create(options);") &&
+    !nativeMapAdapter.includes("NativeMap.create(options,") &&
+    ["customer","partner"].every(app => read(`apps/${app}/modules/location/taskbuddy-native-map.js`) === nativeMapAdapter)) {
+  ok("NativeMap v9 readiness awaits create(options) and Customer/Partner adapters match the shared implementation");
+} else fail("NativeMap v9 readiness contract or Customer/Partner adapter parity is broken");
+const liveLocationFunction = read("supabase/functions/taskbuddy-booking-live-location/index.ts");
+const sharedLocation = read("apps/shared/modules/location/booking-live-location.js");
+const customerLocation = read("apps/customer/modules/location/booking-live-location.js");
+const partnerLocation = read("apps/partner/modules/location/booking-live-location.js");
+const customerIndex = read("apps/customer/index.html");
+const partnerIndex = read("apps/partner/index.html");
+if (liveLocationFunction.includes("user.user_metadata?.taskbuddy_app") ||
+     !liveLocationFunction.includes('const role=String(user.app_metadata?.taskbuddy_role??"");') ||
+     !liveLocationFunction.includes('if(action==="withdraw")') ||
+     !liveLocationFunction.includes('if(action==="status")') ||
+     !sharedLocation.includes("export async function withdrawBookingLiveLocation") ||
+     !sharedLocation.includes('setInterval(checkStatus,5000)') ||
+     !sharedLocation.includes('action:"status"') ||
+     !sharedLocation.includes('status.own_consent===false') ||
+     !liveLocationFunction.includes('own_consent:isCustomer?') ||
+     !sharedLocation.includes('get trackingActive(){return trackingActive;}') ||
+     customerLocation !== sharedLocation || partnerLocation !== sharedLocation ||
+     !customerIndex.includes('controller.trackingActive?"Stop live sharing":"Cancel sharing request"') ||
+     !partnerIndex.includes('controller.trackingActive?"Stop live sharing":"Cancel sharing request"')) {
+   fail("Live-location authorization, mutual-consent polling, or Customer/Partner adapter parity is broken");
+ } else {
+   ok("Live-location authorization uses trusted app_metadata; both apps poll for mutual consent and stop-state changes");
+ }
+ if (exists("scripts/test-booking-live-location.mjs") && JSON.parse(read("package.json")).scripts?.["test:booking-live-location"] === "node --test scripts/test-booking-live-location.mjs") ok("Mutual live-location regression tests are registered");
+ else fail("Mutual live-location regression tests are missing");
+const mapWorkflow = read(".github/workflows/android-debug-build.yml");
+if (mapWorkflow.includes("TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY") && mapWorkflow.includes("scripts/configure-android-maps.mjs", "scripts/test-booking-live-location.mjs")) ok("Android Maps API key is injected from GitHub Actions secret, not source");
+else fail("Android Maps secret-backed manifest setup is missing");
+if (!process.env.TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY) warn("TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY is not configured in this build environment; native map tiles cannot be verified");
 console.log("TaskBuddy Doctor — read-only repository checks");
 console.log("Scope: source/config consistency only; not a live Supabase or device test.\n");
 
@@ -29,6 +66,11 @@ const required = [
   "supabase/migrations/20261213130000_taskbuddy_shared_user_preferences.sql",
   "supabase/migrations/20261213140000_taskbuddy_role_specific_welcome_timestamps.sql",
   "supabase/migrations/20261214103000_enforce_booking_start_otp_for_partner.sql",
+  "supabase/migrations/20261215205713_20261216100000_booking_live_location_tracking.sql",
+  "supabase/migrations/20261215205827_booking_live_locations_user_idx.sql",
+  "supabase/functions/taskbuddy-booking-live-location/index.ts",
+  "apps/customer/modules/experience/taskbuddy-sound.js", "apps/partner/modules/experience/taskbuddy-sound.js",
+  "apps/customer/modules/location/taskbuddy-native-map.js", "apps/partner/modules/location/taskbuddy-native-map.js", "apps/shared/modules/location/taskbuddy-native-map.js", "scripts/configure-android-maps.mjs",
   "apps/app-versions.json", "CHANGELOG.md", "docs/architecture/CONNECTION_MAP.md",
   "docs/operations/DEBUGGING_PLAYBOOK.md",
   "apps/customer/diagnostics.js", "apps/partner/diagnostics.js", "apps/founder/diagnostics.js",
@@ -79,7 +121,7 @@ const cfg = exists("supabase/config.toml") ? read("supabase/config.toml") : "";
 const adminManagementFunction = "supabase/functions/department-admin-management/index.ts";
 if (exists(adminManagementFunction) && read(adminManagementFunction).includes('"https://localhost"')) ok("Founder/Admin Edge Function allows secure Android WebView origin");
 else fail("Founder/Admin Edge Function is missing the secure Android WebView origin");
-for (const fn of ["bootstrap-founder-admin","saarthi-chat","saarthi-alert-ingest","partner-kyc-review","taskbuddy-error-ingest"]) {
+for (const fn of ["bootstrap-founder-admin","saarthi-chat","saarthi-alert-ingest","partner-kyc-review","taskbuddy-error-ingest","taskbuddy-booking-live-location"]) {
   const section = cfg.split("[functions." + fn + "]")[1]?.split("\n\n")[0] || "";
   /verify_jwt\s*=\s*(true|false)/.test(section) ? ok("JWT setting declared for " + fn) : fail("JWT setting missing for " + fn);
 }
@@ -93,9 +135,10 @@ const jsFiles = [
   "apps/customer/modules/services/service-guides.js", "apps/customer/modules/services/catalog.js",
   "apps/customer/modules/dashboard/customer-dashboard.js", "apps/customer/modules/booking/booking-validation.js",
   "apps/customer/modules/booking/booking-start-otp.js", "apps/customer/modules/matching/partner-matching.js",
-  "apps/customer/modules/auth/otp-client.js",
+  "apps/customer/modules/auth/otp-client.js", "apps/customer/modules/location/booking-live-location.js", "apps/customer/modules/location/taskbuddy-native-map.js", "apps/customer/modules/experience/taskbuddy-sound.js",
+  "apps/partner/modules/location/booking-live-location.js", "apps/partner/modules/location/taskbuddy-native-map.js", "apps/partner/modules/experience/taskbuddy-sound.js",
   "apps/partner/modules/booking/booking-start-otp.js",
-  "apps/founder/admin.js"
+  "apps/founder/admin.js", "apps/shared/modules/location/taskbuddy-native-map.js", "scripts/configure-android-maps.mjs"
 ].filter(exists);
 for (const file of jsFiles) {
   const r = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
@@ -105,8 +148,14 @@ for (const file of jsFiles) {
 
 for (const app of ["customer","partner","founder"]) {
   const indexSource = `apps/${app}/index.html`, indexWeb = `apps/${app}/www/index.html`;
-  if (exists(indexSource) && exists(indexWeb) && read(indexSource) === read(indexWeb)) ok(`${app} source and web/Android entry points match`);
-  else fail(`${app} source/www entry point missing or out of sync`);
+  const sourceHtml = exists(indexSource) ? read(indexSource) : "";
+  const webHtml = exists(indexWeb) ? read(indexWeb) : "";
+  const expectedRuntime = app === "customer" ? ["startBookingLiveLocation","openAddressInMaps"] :
+    app === "partner" ? ["startBookingLiveLocation","data-open-booking-map"] : ["taskbuddyConfirmAppReady"];
+  const runtimeCopied = expectedRuntime.every(token => webHtml.includes(token));
+  const versioned = /<meta name="taskbuddy-build" content="[^"]+">/.test(webHtml);
+  if (sourceHtml && webHtml && runtimeCopied && versioned) ok(`${app} maintained source is present in versioned web/Android entry point`);
+  else fail(`${app} source/www entry point missing required runtime or build marker`);
   const source = `apps/${app}/diagnostics.js`, web = `apps/${app}/www/diagnostics.js`;
   if (exists(source) && exists(web) && read(source) === read(web)) ok(`${app} diagnostics source and web/Android copy match`);
   else fail(`${app} diagnostics source/www copy missing or out of sync`);
@@ -128,19 +177,20 @@ const customerModulePairs = [
   "modules/profile/customer-workspace.js", "modules/services/service-guides.js", "modules/services/catalog.js",
   "modules/dashboard/customer-dashboard.js", "modules/booking/booking-validation.js",
   "modules/booking/booking-start-otp.js", "modules/matching/partner-matching.js",
-  "modules/auth/otp-client.js", "styles/customer-marketplace.css"
+  "modules/auth/otp-client.js", "modules/location/booking-live-location.js", "modules/location/taskbuddy-native-map.js", "modules/experience/taskbuddy-sound.js", "styles/customer-marketplace.css"
 ];
 for (const file of customerModulePairs) {
   const src="apps/customer/"+file, web="apps/customer/www/"+file;
   if (exists(src) && exists(web) && read(src)===read(web)) ok("Customer module source and web/Android copy match: "+file);
   else fail("Customer module source/www copy missing or out of sync: "+file);
 }
-const partnerModule="modules/booking/booking-start-otp.js";
-if (exists("apps/partner/"+partnerModule) && exists("apps/partner/www/"+partnerModule) && read("apps/partner/"+partnerModule)===read("apps/partner/www/"+partnerModule)) ok("Partner work-start OTP module source and web/Android copy match");
-else fail("Partner work-start OTP module source/www copy missing or out of sync");
+for (const partnerModule of ["modules/booking/booking-start-otp.js","modules/location/booking-live-location.js","modules/location/taskbuddy-native-map.js","modules/experience/taskbuddy-sound.js"]) {
+ if (exists("apps/partner/"+partnerModule) && exists("apps/partner/www/"+partnerModule) && read("apps/partner/"+partnerModule)===read("apps/partner/www/"+partnerModule)) ok("Partner module source and web/Android copy match: "+partnerModule);
+ else fail("Partner module source/www copy missing or out of sync: "+partnerModule);
+}
 if (exists("apps/founder/admin.js") && exists("apps/founder/www/admin.js") && read("apps/founder/admin.js") === read("apps/founder/www/admin.js")) ok("Founder Admin JS source and web/Android copy match");
 else fail("Founder Admin JS source/www copy missing or out of sync");
-if (read("scripts/write-web-version.mjs").includes('"diagnostics.js"') && read("scripts/write-web-version.mjs").includes('"notifications.js"') && read("scripts/write-web-version.mjs").includes('"onboarding-ui.js"') && read("scripts/write-web-version.mjs").includes('"modules/profile/customer-workspace.js"') && read("scripts/write-web-version.mjs").includes('"modules/services/catalog.js"') && read("scripts/write-web-version.mjs").includes('"styles/customer-marketplace.css"') && read("scripts/write-web-version.mjs").includes('"modules/booking/booking-start-otp.js"')) ok("Pages and Android builds copy shared runtime and Customer/Partner workflow modules");
+if (read("scripts/write-web-version.mjs").includes('"diagnostics.js"') && read("scripts/write-web-version.mjs").includes('"notifications.js"') && read("scripts/write-web-version.mjs").includes('"onboarding-ui.js"') && read("scripts/write-web-version.mjs").includes('"modules/profile/customer-workspace.js"') && read("scripts/write-web-version.mjs").includes('"modules/services/catalog.js"') && read("scripts/write-web-version.mjs").includes('"styles/customer-marketplace.css"') && read("scripts/write-web-version.mjs").includes('"modules/booking/booking-start-otp.js"') && read("scripts/write-web-version.mjs").includes('"modules/experience/taskbuddy-sound.js"') && read("scripts/write-web-version.mjs").includes('"modules/location/taskbuddy-native-map.js"')) ok("Pages and Android builds copy shared runtime and Customer/Partner workflow modules");
 else fail("Pages/Android builds do not copy all shared runtime and Customer marketplace modules");
 for (const app of ["customer","partner"]) {
   const html = read(`apps/${app}/index.html`);

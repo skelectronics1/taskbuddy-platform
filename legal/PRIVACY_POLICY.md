@@ -1,6 +1,7 @@
 # TaskBuddy Privacy Policy
 
-**Effective date: 13 December 2026**  
+**Effective date: 16 December 2026**  
+**Version: 2026-12-16**  
 **Service:** TaskBuddy Customer App, TaskBuddy Partner App and private Founder/Admin App  
 **Contact:** anisabad41@gmail.com
 
@@ -14,10 +15,10 @@ The Customer, Partner and Founder/Admin apps have different permissions. Founder
 
 Depending on the app, features used and your choices, we may process:
 
-- **Account and identity:** first and last name, date of birth where requested, email address, mobile number, Google account identifier and sign-in/session security data.
+- **Account and identity:** first and last name, date of birth where requested, email address, mobile number and sign-in/session security data.
 - **Customer service information:** service addresses, task descriptions, booking history, preferences, communications, ratings/feedback and support requests.
 - **Partner information:** profile, service areas, skills, availability, licence/qualification details where required for a selected service, verification results and documents/selfies submitted for Partner verification. Customer KYC is not required. We do not require a full Aadhaar copy as a default ordinary verification method.
-- **Location:** approximate or precise device location when you grant Android permission and use a location-dependent feature. Mutual Customer–Partner live location is limited to an active booking and stops when it is completed or cancelled. Any other Partner duty-location monitoring is not approved for launch and must not be enabled without a separate notice and approval.
+- **Location:** approximate or precise device location when you grant Android permission and use a location-dependent feature. Under Rule 198, Customer–Partner live location is limited to one active booking and requires both participants to choose Share live location and grant Android location permission. It is visible only to the Customer and currently assigned Partner for that booking. Sharing stops when the booking is completed or cancelled; prior points are cleared on Partner reassignment. The current implementation sends updates only while the app is open; background location tracking is not active. Any other Partner duty-location monitoring is not approved for launch and must not be enabled without separate notice and approval.
 - **Payment records:** amount, payment status, transaction/order references, refund and payout records. Card details, UPI PINs and payment credentials should be entered only in the authorised payment provider's secure checkout and must never be sent to TaskBuddy in chat.
 - **User content:** photos, PDFs, documents, voice input, chat messages or other files you intentionally submit through an enabled feature, for example to explain a task or ask SAARTHI for assistance.
 - **Technical and security data:** app version, device/OS information, crash and diagnostic events, timestamps, access logs and security signals necessary to operate, protect and troubleshoot the apps.
@@ -27,7 +28,7 @@ We do not intentionally collect data that is not needed for a stated service pur
 ## 3. Why we use data
 
 We use relevant data to:
-- create and secure accounts; verify a mobile number during Customer signup where OTP is enabled; and support returning sign-in through the linked Google Account;
+- create and secure accounts; support email-and-password sign-in; verify a mobile number during Customer signup and selected sensitive account actions when OTP is enabled;
 - prepare, quote, match, schedule, manage and document bookings;
 - show service progress and, for an active booking, enable the approved live-location and communication features;
 - verify Partner eligibility for the work they choose to perform;
@@ -40,16 +41,16 @@ We do not sell personal data. We do not use private booking or location data for
 
 ## 4. Permissions and location
 
-Android permission prompts are controlled by Android and the device owner. We cannot grant permission silently. You may deny or revoke permissions in Android settings; some features, such as nearby matching or live tracking during an active booking, may then be unavailable. We aim to request permissions only when the related feature needs them. Location access must not be used for continuous background tracking unless a separately disclosed and approved feature requires it.
+Android permission prompts are controlled by Android and the device owner. We cannot grant permission silently. You may deny or revoke permissions in Android settings; some features, such as live tracking during an active booking, may then be unavailable. We request permission only when the related feature needs it. The current live-location implementation operates while the app is open; background location tracking is not active. Any future background tracking must be separately disclosed, show a persistent Android notification and require the applicable Android background-location permission.
 
-For Rule 198, Customer and assigned Partner may see each other's location only while the booking is active, for the purpose of coordinating that booking. Access ends on completion or cancellation. Access is restricted to the relevant booking participants and specifically authorised safety/admin personnel where the approved workflow requires it.
+For Rule 198, the Customer and currently assigned Partner may see each other's location only for their active booking. Both participants must choose Share live location in the booking and grant Android location permission; both must start sharing before the session becomes active. Either participant may stop sharing. Access ends on booking completion or cancellation, and previous location points are cleared when the Partner is reassigned. This feature restricts location visibility to the two participants in that booking; it does not provide general Admin tracking access.
 
 ## 5. Sharing and service providers
 
 We share only the data reasonably needed with:
 - the assigned/eligible Partner and Customer to perform and coordinate a confirmed booking;
 - Supabase, our database/authentication/storage and backend service provider;
-- Google, for Google sign-in;
+- Google Maps Platform, for map tiles and maps services when enabled; map requests may include the address or coordinates needed to render the requested map or route;
 - SMS/WhatsApp or other communication providers when OTP/notifications are configured and used;
 - a payment provider such as Cashfree only when the relevant payment feature is enabled;
 - an AI/model provider only when a user actively submits content to an enabled SAARTHI feature and the feature's notice explains that processing;

@@ -96,7 +96,7 @@ A Partner booking/request notification must prominently show the exact service c
 - A one-time booking-address location capture is distinct from active-booking mutual live tracking.
 - Any Google Maps/mobile map API key must be restricted to the selected Android app identifier/signing configuration and only the required APIs for the chosen app implementation. Never commit a server-side or unrestricted credential.
 
-**Implementation status:** Customer permission introduction and booking-form GPS/map-picker controls are present. Customer and Partner app shells now perform a best-effort app-open geolocation permission-status check through the platform Permissions API where supported; they explain denied/not-yet-granted states and preserve manual address entry without prompting at app launch. Devices/WebViews without that API receive a clear fallback. Native-device permission behavior still requires physical Android testing. Rule 198 mutual live tracking is not yet implemented. The Google Maps API key is blank, so embedded Maps and reverse geocoding are not operational. Do not describe these workflows as fully live until the native permission path, map integration and tracking are implemented and tested.
+**Implementation status:** Customer permission introduction and booking-form GPS/map-picker controls are present. Customer and Partner app shells now perform a best-effort app-open geolocation permission-status check through the platform Permissions API where supported; they explain denied/not-yet-granted states and preserve manual address entry without prompting at app launch. Devices/WebViews without that API receive a clear fallback. Native-device permission behavior still requires physical Android testing. Rule 198 foreground mutual live tracking is implemented on the feature branch and its Staging backend is active: both booking participants must tap the inline Share control and grant Android location permission; the first participant now waits for the other and automatically begins when mutual consent is complete. Status polling also detects a remote stop/reset. Staging has no test users or bookings yet, so two-account device acceptance remains pending. Background tracking is not active. Native map tiles/pin, Places, reverse geocoding and verified Routes/ETA still require device/provider acceptance. Do not describe the overall Maps/live-location experience as production-ready.
 
 ## 9. Launch strategy and readiness
 
@@ -162,3 +162,72 @@ A feature is not complete merely because a screen exists. Completion requires:
 - Admin app must not be publicly discoverable; evaluate a suitable private Play distribution mechanism and controlled APK distribution before release.
 - No website or browser-based Admin interface is permitted.
 - Existing Customer PWA/web shell is a legacy starting point only. Preserve it during migration until replacement is verified; do not claim Android app delivery until packaged and tested on Android devices.
+
+## 14. Customer/Partner native maps and booking-to-completion experience — implementation status
+
+- Customer booking destination is a user-selected address/map pin and is authoritative for fulfilment and Partner navigation. Current Customer GPS must never silently replace a separately selected destination.
+- Customer and Partner apps now contain a Capacitor 9-compatible native map integration foundation. Customer can select/drag a booking pin; Partner can open a map panel for latest shared participant location markers. The Android key is injected from a GitHub Actions secret, not source code.
+- Live participant location remains foreground-only, booking-scoped and subject to OS permission and current in-app mutual consent. No covert background tracking. Terms acceptance cannot replace Android OS permission.
+- GitHub Actions confirms the non-empty Maps secret is injected into the Customer/Partner build environment and the native manifest-configuration step passes. Actual Google Maps tile rendering, Places/reverse geocoding and Routes/ETA still require provider and real-device verification; package/SHA-1 key restrictions remain release gates. Background service, full 3D assets, full event-driven sound library and complete payment/receipt flow remain implementation gaps.
+- Production migration/deployment, PR merge, APK release and production deployment require separate explicit approval.
+
+## 14.1 Customer/Partner map UI and motion implementation increment
+
+- Customer booking tracking and Partner booking tracking now each have a native live map panel for latest shared participant markers. Customer destination selection remains a separate draggable booking pin.
+- Map panels respect the existing `maps_provider` feature control. The native adapter now awaits the Capacitor plugin's `NativeMap.create(options)` readiness Promise and retains lifecycle cleanup/fallback handling. A prior unsupported second-callback pattern that caused a 12-second timeout was corrected on PR #40.
+- Subtle dimensional progress/route motion is added with reduced-motion support. Native map tilt is set to 45 degrees where supported.
+- ETA is intentionally not fabricated: it remains unavailable until verified routing/ETA data is integrated. Places, reverse geocoding, Directions/ETA, terms-based tracking acceptance, background tracking, complete sound library and end-to-end payment flow remain outstanding.
+
+## Booking event sound wiring increment (2026-12-16)
+
+- Customer now plays the booking-placed cue only after the booking insert succeeds; matching/assignment, en-route, work-start, completion and recognized paid/advance-paid state transitions are mapped to sound cues when a prior state exists in the active app session.
+- Partner maps en-route, work-start and completed status transitions to corresponding cues. The existing 4-second same-message deduplication remains active.
+- This is partial event-driven wiring. Payment success still depends on the booking row's verified payment_status transition, and the current sandbox payment UI is not proof of a production gateway/webhook. Assignment events loaded on first app launch do not replay historical cues. All other event-specific sounds and native Android notification channels remain pending.
+
+
+## Partner incoming booking alert sound
+
+A newly delivered Partner booking offer uses a dedicated TaskBuddy sound: warm, pleasant, reassuring and calming, but prominent enough to be noticed in a busy environment. It must not be harsh, startling or alarm-like. The sound is distinct from route, work-start, payment and completion cues; it plays once with a controlled repeat only for a newly observed offer ID after the initial list load. Historical offers and routine refreshes remain silent. The Partner sound preference and Android/device volume are respected; TaskBuddy must never force system volume. Foreground sound implementation is present on the Customer/Partner development branch. Background or terminated-app notification sound requires the separate native FCM delivery workflow and real-device verification.
+
+
+## Implementation control — one work item at a time (2026-12-16)
+
+- The current active task is to complete the in-progress Customer/Partner Maps, booking live-location, dimensional motion and Partner incoming-order sound workstream on PR #40 before starting unrelated feature work.
+- Completion is gated by the existing Master Rule Book and this Master Control Blueprint: approved rule/status, source implementation, backend authorization/data safeguards where applicable, source-to-Android bundle parity, automated CI/security checks, real Android/provider verification, documented limitations and regression coverage.
+- Track every item in `docs/product/RULE_REGISTER.md` (TB-WIP IDs), update this Master Spec, the relevant role-specific rulebook and the existing traceability/source/version records as the work advances. Do not create disconnected checklists or standalone notes.
+- Do not mark a work item DONE merely because an APK builds or a screen exists. Use IN PROGRESS, BLOCKED or PENDING until every applicable acceptance gate is verified.
+- After the current workstream is closed, implement the next approved rule in sequence, one at a time. Pending/Proposed decisions remain inactive until the Owner approves them.
+- Existing release controls remain unchanged: no production migrations/Edge Function deployments, PR merge, APK publication/release or production deployment without the separately required explicit approval.
+
+
+## NativeMap v9 readiness correction (2026-12-16)
+
+- Root cause TB-MAP-20261216-001: the previous adapter supplied an unsupported second callback to `NativeMap.create` and awaited a callback Promise that never resolved. The v9 method accepts one options object and resolves with the ready map.
+- Shared, Customer and Partner adapters now use `await NativeMap.create(options)`. TaskBuddy Doctor includes a regression guard for this API contract and adapter parity.
+- Security dependency-audit/Doctor passed on commit `2f850fbf748a7ff559ef05a3179e2976e630563a`; the Doctor guard reported PASS and zero failures. Full CodeQL/Android workflow and device acceptance remain separate gates.
+
+
+## Rule 198 live-location disclosure and withdrawal update (2026-12-16)
+
+- Terms of Service and Privacy Policy drafts are versioned 2026-12-16 and describe active-booking-only Customer/assigned Partner sharing, Android OS permission, stop/withdraw behavior, reassignment cleanup, and the current foreground-only boundary.
+- Customer and Partner booking cards use the inline **Share live location** action; no separate mutual-consent popup is introduced. Both participants must start sharing. A pending request can be withdrawn; withdrawal clears both pending consent timestamps so a fresh mutual start is required.
+- The Edge Function now authorizes role only from trusted `app_metadata`; Doctor checks the authorization/withdrawal contract and helper parity.
+- Legal review remains required before public launch. No background service, FCM location transport, or Production deployment is implied by this documentation.
+
+
+## Staging-only Rule 198 backend verification (2026-12-16)
+
+- Migration `20261215205713_20261216100000_booking_live_location_tracking` and index follow-up `20261215205827_booking_live_locations_user_idx` are applied to Staging only.
+- Edge Function `taskbuddy-booking-live-location` is ACTIVE v1 in Staging with JWT verification enabled.
+- The two location tables have RLS enabled, no client policies and no direct `anon`/`authenticated` table grants. Service-role access is restricted to the authenticated Edge Function. The Security Advisor's no-policy finding is intentional; the user-FK performance warning was fixed by the follow-up index.
+- Staging `maps_provider` is ON. Staging currently has zero auth users and zero bookings, so real two-account booking E2E cannot yet be run. Create Staging test accounts/bookings before validating live participant tracking.
+- No Production migration or Edge Function deployment has occurred. Terms/Privacy version 2026-12-16 remain drafts requiring legal review before public launch.
+
+
+## Mutual-consent synchronization regression correction (2026-12-16)
+
+- Root cause TB-LOC-20261216-002: the first participant's app returned after recording pending consent, so only the second participant started GPS updates; there was no read-only session-status action to wake the first client or detect a remote stop.
+- Edge Function now exposes an authenticated read-only `status` action. Customer and Partner controllers poll while waiting and while active, automatically start their own 15-second foreground location loop when both consent, and clear their local controller when the session is stopped/reset.
+- The `stop` action is idempotent and clears location points. Pending request cancellation remains supported.
+- Added four Node regression tests and wired them into Security and isolated Staging workflows after TaskBuddy Doctor. Security run 49702056527 passed all four tests; Customer Staging job in run 49702056516 passed Doctor, all four tests and APK build. Both Customer and Partner Staging APK jobs completed SUCCESS in run 49702056516; artifacts 16955611918 and 16954744709. Both Doctor checks reported 0 failures/0 warnings and all four regression tests passed.
+- Staging Edge Function version 3 is ACTIVE with JWT verification enabled; deployed source read-back matches the branch. Production remains untouched.
