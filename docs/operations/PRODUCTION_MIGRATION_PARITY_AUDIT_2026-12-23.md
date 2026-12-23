@@ -105,45 +105,41 @@ Pairs with different SQL: `taskbuddy_admin_bootstrap_allowlist`, `saarthi_founda
 - Clean-reset CI then exposed that the notification subsystem tables existed in Production but had no creation migration in the candidate source. A schema foundation migration was reconstructed from read-only Production catalog metadata (columns, defaults, constraints, indexes, RLS, policies and grants). No notification data or device tokens were copied.
 - Regression SQL now checks the notification schema and private outbox/delivery-log RLS state.
 
-## First-pass source mapping (partial; not release approval)
+## Reconciliation progress — source mapping and restoration
 
-A direct recorded-SQL comparison confirms one exact source equivalence among the 34 Production-only names:
+The 34 Production-only names are now accounted for at different evidence levels. This is not yet release parity; see each status below.
 
-| Production ledger version/name | Candidate source | Comparison | Candidate blob SHA |
-|---|---|---|---|
-| `20261212110327_taskbuddy_phone_otp_foundation_repo_sync` | `20261212185000_taskbuddy_phone_otp_foundation.sql` | SQL identical after outer-whitespace normalization | `c7c1dc97e34d384afe8fa941b7cad82f5e04cfbb` |
+### Verified exact/consolidated mappings
 
-This is a source mapping only; it does not mean the candidate migration history is safe to replay. The candidate's OTP request-binding migration and consolidated Admin/booking operations migration contain overlapping object/function names with other Production-only ledger entries, but those overlaps are **not** yet accepted as semantic equivalents. Each function body, trigger, policy, grant, constraint and dependency must be compared before a mapping is marked verified.
+- **Exact SQL mapping:** Production `20261212110327_taskbuddy_phone_otp_foundation_repo_sync` -> candidate `20261212185000_taskbuddy_phone_otp_foundation.sql` (identical after outer-whitespace normalization; candidate blob SHA `c7c1dc97e34d384afe8fa941b7cad82f5e04cfbb`).
+- **Eight OTP final-state mappings:** Production `20261212082406`, `20261212110113`, `20261212110128`, `20261212110218`, `20261212110907`, `20261212112833`, `20261214122238`, and `20261214124619` are represented by the consolidated candidate OTP migrations `20261212185000` and `20261212190000`. The latter was updated to include final login/signup purpose constraints, app-bound validation, advisory-lock serialization, normalized phone lookup and service-role-only RPC access. Customer/Partner UI login remains password-based; this is database final-state alignment only.
+- **Twenty feature/booking entries — preliminary object-level mapping:** Production versions `20261212161701` through `20261212164659` (the 20 names listed above) have candidate object/function/policy signatures in `20261212163000_taskbuddy_admin_controlled_operations.sql`, `20261212164206_taskbuddy_partner_granular_feature_gates.sql`, `20261212164338_taskbuddy_partner_offer_privacy.sql`, `20261212172000_taskbuddy_partner_acceptance_guard.sql`, and `20261212173225_partner_offer_acceptance_skill_verification.sql`. All 20 SQL statements show object-name overlap with candidate source; this is **not** proof of equivalent function bodies, RLS predicates, grants, trigger ordering or seed values. The Production acceptance migration `20261214122057` was separately restored exactly (see below) because it adds service eligibility checks beyond the older candidate skill-verification migration.
+- **Production realtime publication:** Production `20261212094646_enable_taskbuddy_realtime_sync` is reconciled by the late idempotent candidate migration `20261223130000_taskbuddy_realtime_publication_parity.sql`. This runs after schema creation, checks all 16 Production-listed tables exist, and adds only missing publication members. It is intentionally not restored at its original timestamp because the candidate uses later consolidated core-table creation timestamps.
+- **Four exact Production SQL restorations in this pass:**
+  - `20261214121924_service_workflow_configuration_foundation.sql`
+  - `20261214122057_partner_offer_acceptance_service_eligibility.sql`
+  - `20261214123358_service_workflow_version_integrity.sql`
+  - `20261215040334_revoke_unneeded_client_privileges_on_financial_tables.sql`
 
-The remaining **33** Production-only names remain unmapped/unverified. No migration file was renamed, duplicated or replayed as part of this first pass.
+### Regression coverage added
 
-## Additional consolidated OTP final-state mapping (candidate source updated)
+- `supabase/tests/phone_otp_production_parity.test.sql`: final OTP purpose constraint, app-bound serialized challenge function, normalized lookup and service-role-only RPC grants.
+- `supabase/tests/taskbuddy_realtime_publication_parity.test.sql`: all 16 Production realtime publication tables.
+- Both tests are wired into `.github/workflows/booking-otp-validation.yml` and must pass after clean local Supabase reset.
 
-A semantic final-state review of the Production OTP SQL statements and the consolidated candidate OTP source identified this group as represented by the candidate's two OTP migrations:
+### Remaining parity gates
 
-| Production version/name | Candidate source | Final-state coverage |
-|---|---|---|
-| `20261212082406 taskbuddy_phone_otp_phone_constraint_fix` | `20261212185000_taskbuddy_phone_otp_foundation.sql` | India E.164 phone constraint |
-| `20261212110113 harden_taskbuddy_otp_request_binding` | `20261212190000_taskbuddy_otp_request_binding.sql` | Request/app binding, challenge status, RPCs and service-role-only grants |
-| `20261212110128 serialize_otp_challenge_reissues` | `20261212190000_taskbuddy_otp_request_binding.sql` | Per-phone/purpose advisory transaction lock before invalidating prior challenges |
-| `20261212110218 fix_otp_phone_pattern_validation` | `20261212190000_taskbuddy_otp_request_binding.sql` | Correct literal-plus India phone regex validation |
-| `20261212110907 taskbuddy_otp_session_bridge_and_role_guard` | `20261212190000_taskbuddy_otp_request_binding.sql` | Service-role-only auth-user phone lookup |
-| `20261212112833 normalize_phone_lookup_for_otp_signup` | `20261212190000_taskbuddy_otp_request_binding.sql` | Digit-normalized auth-user phone lookup |
-| `20261214122238 phone_otp_login_purposes` | `20261212190000_taskbuddy_otp_request_binding.sql` | Final purpose constraint includes customer/partner login and signup |
-| `20261214124619 allow_app_bound_login_otp_challenges` | `20261212190000_taskbuddy_otp_request_binding.sql` | Final RPC permits app-bound login/signup purposes and preserves role/purpose binding |
+1. Semantically compare all 20 feature/booking Production statements against their candidate consolidated source(s), including exact function definitions, RLS predicates, grants, triggers, realtime membership and seeded feature-control values. Object-name overlap alone is insufficient.
+2. Verify the four restored migrations and the late realtime reconciliation apply in a clean reset; review dependencies and final catalog state against Production.
+3. Review all 10 same-name/different-version SQL pairs that differ in content.
+4. Classify the eight candidate-only migrations and determine which are intended new approved changes versus candidate-only drift.
+5. Produce a machine-readable mapping manifest with source SHA, equivalence class, dependency/order and CI evidence for each Production version.
+6. No `db push`, `migration repair`, replay, merge or Production deploy until the mapping and catalog parity proof are reviewed and approved.
 
-The consolidated candidate migration was updated to include the final Production purpose constraint, login/signup app binding and normalized phone lookup. A new SQL regression `supabase/tests/phone_otp_production_parity.test.sql` verifies those final catalog definitions and confirms the OTP challenge RPC remains service-role-only; the Booking OTP CI workflow now runs it after a clean local reset.
-
-**Important auth boundary:** This aligns database schema/function capability with Production history. It does not switch Customer or Partner app login to OTP. The existing password-based login UI and flows remain unchanged, per the current Founder decision.
-
-These eight entries are marked **mapped to consolidated candidate source (semantic final-state mapping)**, not byte-identical migration replay. The remaining **26** Production-only names are still unmapped/unverified. This mapping still requires the new clean-reset regression run and broader dependency/catalog parity proof before Production release.
+**Current status:** All 34 Production-only entries now have either a candidate source candidate/mapping or an exact/late reconciliation source, but the 20 feature entries are only object-level mapped pending semantic review. Migration parity remains **BLOCKED**. Production remains unchanged; PR #53 remains Draft/unmerged.
 
 ## Required next steps — release blocked
 
-1. Compare each of the 34 Production-only migrations' recorded SQL statements against the candidate source tree. Some may be functionally represented by renamed/squashed candidate migrations; do not duplicate blindly.
-2. The 20 timestamp mismatches have now been compared by recorded SQL content: 10 are identical, 10 differ. Review the 10 differing pairs and dependencies; do not treat them as equivalent.
-3. Identify whether the 8 candidate-only migrations are genuinely new intended changes or should be reconciled/held out from the Production migration path.
-4. Build an explicit mapping manifest (Production version -> canonical candidate source/hash/status) and verify a clean reset using a migration set that reproduces Production schema plus candidate-only approved changes.
-5. Do not run `db push`, `migration repair`, replay, merge or deploy to Production until the mapping and clean-reset test are approved and proven.
+Follow the parity gates above; no Production migration, repair, replay, merge or deployment is authorized while the audit remains blocked.
 
-**Current decision:** Production remains unchanged. PR #53 remains Draft/unmerged. Migration parity is **BLOCKED**, not resolved by the four-file restoration alone.
+**Current decision:** Production remains unchanged. PR #53 remains Draft/unmerged. Migration parity is **BLOCKED**.
