@@ -1,7 +1,7 @@
 # Partner KYC security and activation audit — 2026-12-23
 
 **Scope:** Production read-only inspection; candidate-only source and migration changes.
-**Status:** Candidate fixes committed; automated CI pending. Not production-ready.
+**Status:** Candidate fixes committed; automated CI PASS. Not production-ready.
 
 ## Confirmed product rule
 
@@ -14,6 +14,7 @@ Partner KYC is mandatory. Provider OFF/unavailable is not an activation bypass. 
 - Activation guard requires complete Partner profile, exactly five distinct basic-skill declarations, a reviewed live photo, and initial offline availability.
 - Existing personal-KYC and skill-document decision triggers write audit rows. Compliance-document trigger exists but its resource type did not match the audit table CHECK allowlist.
 - Production provider-OFF activation guard did not require a manual KYC approval. This contradicted the mandatory-KYC Blueprint rule.
+- The current Production Edge Function inventory contains `taskbuddy-kyc-rc-verify` (ACTIVE, version 12, `verify_jwt=true`), not a deployed `partner-kyc-review` function. The live RC function validates the Bearer token with Supabase Auth, requires the Partner role from `app_metadata`, restricts checks to two-wheelers, calls APITxT, and records results as `needs_admin_review` pending final Admin activation. Its exact app invocation path still needs to be confirmed from the maintained client source; no client-supplied issuer-verification assertion is accepted by this endpoint.
 - No Production data/schema/RLS/Storage/function/secret/feature-flag changes were made.
 
 ## Candidate fixes
@@ -41,6 +42,8 @@ Partner KYC is mandatory. Provider OFF/unavailable is not an activation bypass. 
 
 - `supabase/tests/partner_kyc_decision_audit.test.sql` checks audit resource allowlist, presence of all three new triggers, and mandatory manual-KYC activation guard.
 - `.github/workflows/booking-otp-validation.yml` explicitly runs the new SQL regression on an isolated local Supabase database after migration reset.
+- Latest candidate-head CI (`365bd61fc4bc94ad71b9cef0711c00ed3b15baa6`): isolated Supabase migration reset, booking OTP, Customer Gender, read-only security catalog and Partner KYC regression assertions all PASS; Booking OTP Edge Function type-check PASS.
+- Latest Security workflow: Gitleaks, CodeQL, TaskBuddy Doctor, all static web bundle builds and high/critical npm audit all PASS.
 
 ## Remaining blockers
 
@@ -50,14 +53,13 @@ Partner KYC is mandatory. Provider OFF/unavailable is not an activation bypass. 
    - `20261222051222_enable_rls_private_notification_internal_tables`
    - `20261222063532_enforce_unique_cashfree_provider_references`
    Reconcile exact migration source/history before any deployment or Production migration.
-2. Latest CI results are pending. Do not mark this fix validated until local Supabase reset, SQL regression, security checks and relevant app builds pass.
-3. The `partner-kyc-review` Edge Function still needs caller-flow review: `verify_jwt=false`, shared ingestion secret, and request-supplied partner/issuer fields. Do not rely on client-supplied issuer verification as proof.
-4. Physical-device KYC workflow acceptance remains pending.
-5. No Production migration, merge, deployment, provider activation or live KYC testing is authorized by this candidate work.
+2. Confirm the exact client invocation and real-device RC/KYC journey. The deployed RC function itself has JWT and Partner-role checks; the app path and live provider acceptance still need end-to-end evidence.
+3. Physical-device KYC workflow acceptance remains pending. CI emulator install/launch was skipped.
+4. No Production migration, merge, deployment, provider activation or live KYC testing is authorized by this candidate work.
 
 ## Audit correction
 
-The legacy `partner_kyc_submissions` personal-KYC decision audit trigger was present in Production. An earlier investigation note incorrectly stated that it was absent; that statement is superseded by the verified trigger inventory.
+The legacy `partner_kyc_submissions` personal-KYC decision audit trigger was present in Production. An earlier investigation note incorrectly stated that it was absent; that statement is superseded by the verified trigger inventory. A previous note about a `partner-kyc-review` Edge Function with `verify_jwt=false` is also superseded by the current deployed-function inventory: the active RC verification function is `taskbuddy-kyc-rc-verify` with `verify_jwt=true`.
 
 ## Status register
 
@@ -66,9 +68,10 @@ The legacy `partner_kyc_submissions` personal-KYC decision audit trigger was pre
 | Private storage / partner object-path scoping | Confirmed |
 | Live-photo camera and ownership controls | Confirmed at source/policy level |
 | Personal KYC and skill decision audit | Existing trigger confirmed |
-| Identity/live-photo/review-case audit | Candidate fix added; CI pending |
-| Compliance audit resource allowlist | Candidate fix added; CI pending |
-| Provider-OFF manual KYC activation gate | Candidate fix added; CI pending |
-| Admin KYC case decision UI | Candidate fix added; CI pending |
+| Identity/live-photo/review-case audit | Candidate fix added; SQL regression PASS |
+| Compliance audit resource allowlist | Candidate fix added; SQL regression PASS |
+| Provider-OFF manual KYC activation gate | Candidate fix added; SQL regression PASS |
+| Admin KYC case decision UI | Candidate fix added; Doctor/build PASS |
+| Production RC verification Edge Function JWT/Partner-role guard | Confirmed read-only; app invocation/device acceptance pending |
 | Migration-source parity | Blocked |
 | Production deployment | Not approved / not performed |
