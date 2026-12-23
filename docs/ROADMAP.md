@@ -1,30 +1,17 @@
-## Candidate CI and Android build verification — 2026-12-23
+## Current verified release checkpoint — 2026-12-23
+**This section supersedes earlier CI/KYC checkpoint summaries below the previous version of this document.**
 
-- Candidate head `365bd61fc4bc94ad71b9cef0711c00ed3b15baa6`: Security workflow PASS (Gitleaks, CodeQL, TaskBuddy Doctor, static web bundles, high/critical npm audit).
-- Isolated local Supabase workflow PASS: migration reset, booking OTP, Customer Gender, read-only security catalog and Partner KYC mandatory-manual-review SQL regression; Booking OTP Edge Function type-check PASS.
-- Android CI PASS: Customer `v0.1.26`, Partner `v0.1.29`, Founder/Admin `v0.2.27` debug APKs built and uploaded; TaskBuddy Doctor and mobile-browser smoke passed for all three. Restricted Customer and Partner Maps key injection steps passed. Artifact workflow: [Android debug APK run 51261211690](https://github.com/skelectronics1/taskbuddy-platform/actions/runs/51261211690).
-- Emulator install/launch and UI snapshot steps were skipped for all three apps. This does not establish Android startup stability or physical-device acceptance; debug APKs are not signed production releases.
-- Full read-only migration inventory comparison found 98 Production ledger entries vs 72 candidate files: 34 Production-only names, 8 candidate-only names, and 20 same-name timestamp mismatches. This supersedes the earlier incomplete four-version gap assessment. Four latest Production SQL sources were restored verbatim; notification schema foundation was reconstructed from Production catalog metadata after clean-reset exposed its absence. Full SQL-content/dependency mapping remains BLOCKED. See [Production migration parity audit](operations/PRODUCTION_MIGRATION_PARITY_AUDIT_2026-12-23.md). Separate Worker build/entrypoint remains unresolved; do not deploy it.
-- Production Supabase, Cloudflare Production, payment/refund/payout switches and public APK distribution remain untouched. PR #53 remains Draft/unmerged.
-- Current Production KYC/RC Edge Function inventory was checked read-only: active `taskbuddy-kyc-rc-verify` has `verify_jwt=true`, validates the Supabase user token and Partner role, and submits two-wheeler RC verification to APITxT for Admin review. Confirm exact client invocation and physical-device journey before release.
-- Detailed KYC evidence and status register: [Partner KYC audit — 2026-12-23](operations/PARTNER_KYC_AUDIT_2026-12-23.md).
-
-
-## Partner KYC security / activation checkpoint (2026-12-23)
-
-- Candidate-only fixes added for transactional identity/live-photo/KYC-case decision audit, audit resource allowlist alignment, Admin KYC case decisions, and mandatory manual KYC approval when the external provider is OFF, plus verified legal name/DOB/address checks in provider mode.
-- Candidate regression SQL is wired into the isolated local Supabase CI workflow.
-- Partner KYC SQL regression and Security workflow passed on the prior candidate head. Four Production-applied migration sources have since been restored exactly from the Production migration ledger to the candidate; clean-reset CI verification is pending.
-- Production remains unchanged; no migration replay, merge, deployment or KYC-provider activation performed.
-- Detailed evidence and status register: [Partner KYC audit — 2026-12-23](operations/PARTNER_KYC_AUDIT_2026-12-23.md).
-
-## Partner KYC security / activation checkpoint (2026-12-23)
-
-- Candidate-only fixes added for transactional identity/live-photo/KYC-case decision audit, audit resource allowlist alignment, Admin KYC case decisions, and mandatory manual KYC approval when the external provider is OFF, plus verified legal name/DOB/address checks in provider mode.
-- Candidate regression SQL is wired into the isolated local Supabase CI workflow.
-- CI is pending. Four Production-applied migration sources are absent from the candidate migration tree; exact migration parity must be reconciled before any deployment.
-- Production remains unchanged; no migration replay, merge, deployment or KYC-provider activation performed.
-- Detailed evidence and status register: [Partner KYC audit — 2026-12-23](operations/PARTNER_KYC_AUDIT_2026-12-23.md).
+- Tested source head: `b697aba173a699d2924c31d74893d4aa7b749d07`. A later documentation-only commit updated the migration parity audit; no application source changed after the tested head.
+- Booking OTP workflow PASS: isolated local Supabase clean reset and migration apply; booking OTP, Customer Gender, security catalog, Partner KYC, Partner offer eligibility, phone OTP final-state parity and 16-table realtime publication SQL regressions all PASS; Edge Function type-check PASS.
+- Security workflow PASS: Gitleaks, npm audit and CodeQL.
+- Android workflow PASS: Customer `v0.1.26`, Partner `v0.1.29`, Founder/Admin `v0.2.27` debug APKs built and uploaded. TaskBuddy Doctor and mobile-browser smoke passed for all three. Customer and Partner restricted Maps key injection passed.
+- Android emulator install/launch and UI snapshot were SKIPPED because `TASKBUDDY_ANDROID_EMULATOR_CI=true` is not enabled on a KVM-capable runner. Physical-device startup, permissions, maps, back navigation and app lifecycle acceptance remain pending. Debug APK build success is not a startup-stability claim or signed production release.
+- Production migration inventory: 98 ledger entries vs 77 candidate files; 30 Production-only names, 9 candidate-only names and 20 same-name timestamp differences. Four exact Production migrations restored; OTP chain and 20 feature/booking entries mapped to consolidated sources; realtime publication reconciled by a late idempotent migration. Timestamp pairs now classified as 11 whitespace-identical, seven formatting/comment-only, one consolidated OTP base and one historical Admin bootstrap seed difference.
+- Remaining parity review: full final catalog comparison, candidate-only migration approval, and the documented `private.guard_booking_participant_updates` bike-ride completion behavior difference. Full migration/catalog parity remains BLOCKED.
+- Customer/Partner login remains password-based. No OTP-only auth conversion was made.
+- No Production database writes, migration repair/replay, Edge Function deploy, Cloudflare Production deployment, live payment/refund/payout activation or public APK distribution.
+- PR #53 remains Draft/unmerged. Separate Cloudflare Worker build/entrypoint issue remains unresolved.
+- Detailed evidence: [Production migration parity audit](operations/PRODUCTION_MIGRATION_PARITY_AUDIT_2026-12-23.md), [Partner KYC audit](operations/PARTNER_KYC_AUDIT_2026-12-23.md).
 
 ## Partner assigned-booking in-app map — implementation checkpoint (2026-12-19)
 
