@@ -1,18 +1,20 @@
 # Production vs candidate migration parity audit — 2026-12-23
 
-**Scope:** Read-only comparison of Production `supabase_migrations.schema_migrations` inventory against candidate `supabase/migrations` filenames. No Production writes or migration replay performed.
+**Scope:** Read-only comparison of Production `supabase_migrations.schema_migrations` inventory against candidate `supabase/migrations` filenames and selected recorded SQL/function definitions. No Production writes or migration replay performed.
 
-## Result
+## Current inventory
 
 - Production ledger: **98** migration versions.
-- Candidate source tree: **72** migration files.
-- Production migration names with no same-name candidate file: **34**.
-- Candidate migration names not present in Production ledger: **8**.
+- Candidate source tree: **77** migration files.
+- Production migration names with no same-name candidate file: **30**.
+- Candidate migration names not present in Production ledger: **9**.
 - Same-name migrations whose version/timestamp differs: **20**.
 
-This supersedes the earlier incomplete statement that only four migration versions were missing. The initial comparison focused on the latest four ledger entries and did not establish full history parity.
+This supersedes the earlier incomplete four-migration gap assessment and the earlier partial 34/72 inventory snapshot. Four exact Production migrations have since been restored to the candidate, and one late idempotent realtime reconciliation migration was added.
 
 ## Production migrations with no same-name candidate source
+
+These 30 names are not present verbatim in the candidate filename set. Several are covered by consolidated candidate sources or a later idempotent reconciliation; absence of the original filename does not by itself prove missing behavior.
 
 ```text
 20261212082406 taskbuddy_phone_otp_phone_constraint_fix
@@ -43,12 +45,8 @@ This supersedes the earlier incomplete statement that only four migration versio
 20261212163937 taskbuddy_atomic_feature_control_rpc
 20261212164126 taskbuddy_partner_offer_and_earnings_switches
 20261212164659 taskbuddy_quote_approval_prework_only
-20261214121924 service_workflow_configuration_foundation
-20261214122057 partner_offer_acceptance_service_eligibility
 20261214122238 phone_otp_login_purposes
-20261214123358 service_workflow_version_integrity
 20261214124619 allow_app_bound_login_otp_challenges
-20261215040334 revoke_unneeded_client_privileges_on_financial_tables
 ```
 
 ## Candidate-only migration names
@@ -62,7 +60,14 @@ This supersedes the earlier incomplete statement that only four migration versio
 20261218120000 revoke_client_truncate_trigger_privileges
 20261218130000 taskbuddy_notification_schema_foundation
 20261223110000 partner_kyc_decision_audit_and_mandatory_manual_review
+20261223130000 taskbuddy_realtime_publication_parity
 ```
+
+Classification:
+- `20261212163000`, `20261212172000`, and `20261212190000` are consolidated candidate sources for portions of the Production feature/booking and phone-OTP migration chains.
+- `20261213043000`, `20261214103000`, `20261218120000`, and `20261223110000` are candidate-side availability, booking-start OTP, privilege-hardening and KYC audit/mandatory-review additions.
+- `20261218130000` reconstructs the missing notification schema from read-only Production catalog metadata; no notification payloads or device tokens were copied.
+- `20261223130000` reconciles Production realtime publication membership after candidate schema creation. It is intentionally late and idempotent rather than replayed at Production's earlier timestamp.
 
 ## Same-name timestamp/version differences
 
@@ -91,55 +96,85 @@ service_specific_non_expiring_booking_otp: Production 20261214063556; candidate 
 
 ## Statement-level comparison of the 20 timestamp mismatches
 
-All 20 same-name/different-version pairs were compared against the Production ledger's recorded SQL statements and the candidate file contents:
-- **10 pairs are byte-for-byte identical after trimming outer whitespace**; they are timestamp/version-only differences.
-- **10 pairs have different SQL content/length** and require semantic review; do not assume equivalence.
+The recorded Production SQL array element was compared with the corresponding candidate file after whitespace normalization:
 
-Pairs with identical SQL: `taskbuddy_core_marketplace`, `taskbuddy_rls_policy_consolidation`, `admin_customer_profile_read`, `disable_manual_personal_and_compliance_kyc_uploads`, `taskbuddy_edge_rate_limits`, `grant_super_admin_audit_insert`, `support_ticket_secure_message_threads`, `taskbuddy_shared_user_preferences`, `taskbuddy_role_specific_welcome_timestamps`, `service_specific_non_expiring_booking_otp`.
+- **11 pairs are identical after whitespace normalization.**
+- **7 pairs differ only by comments and/or SQL formatting.**
+- **1 pair (`taskbuddy_phone_otp_foundation`) is represented by a consolidated candidate base schema plus the later candidate OTP-binding migration; final state is checked by a dedicated regression.**
+- **1 pair (`taskbuddy_admin_bootstrap_allowlist`) differs by an environment-specific historical seed. Production migration history contains an allowlist insert; the candidate deliberately leaves Founder provisioning out-of-band. A read-only query of the current Production table returned zero rows, so there is no current row-data mismatch.**
 
-Pairs with different SQL: `taskbuddy_admin_bootstrap_allowlist`, `saarthi_foundation`, `saarthi_permissions_hardening`, `saarthi_private_attachments_storage`, `seed_confirmed_launch_categories`, `taskbuddy_phone_otp_foundation`, `partner_compliance_document_audit`, `require_verified_rc_for_two_wheeler_pickup_drop`, `partner_live_photo_and_face_auth_control`, `require_reviewed_partner_live_photo_for_activation`.
+Pairs identical after whitespace normalization:
+`taskbuddy_core_marketplace`, `taskbuddy_rls_policy_consolidation`, `admin_customer_profile_read`, `taskbuddy_edge_rate_limits`, `require_verified_rc_for_two_wheeler_pickup_drop`, `disable_manual_personal_and_compliance_kyc_uploads`, `grant_super_admin_audit_insert`, `support_ticket_secure_message_threads`, `taskbuddy_shared_user_preferences`, `taskbuddy_role_specific_welcome_timestamps`, `service_specific_non_expiring_booking_otp`.
 
-## Recovery and remediation completed so far
-
-- Four later Production migration SQL statements were recovered from the Production migration ledger and restored to the candidate under their original versions.
-- Clean-reset CI then exposed that the notification subsystem tables existed in Production but had no creation migration in the candidate source. A schema foundation migration was reconstructed from read-only Production catalog metadata (columns, defaults, constraints, indexes, RLS, policies and grants). No notification data or device tokens were copied.
-- Regression SQL now checks the notification schema and private outbox/delivery-log RLS state.
+Formatting/comment-only pairs:
+`saarthi_foundation`, `saarthi_permissions_hardening`, `saarthi_private_attachments_storage`, `seed_confirmed_launch_categories`, `partner_compliance_document_audit`, `partner_live_photo_and_face_auth_control`, `require_reviewed_partner_live_photo_for_activation`.
 
 ## Reconciliation progress — source mapping and restoration
 
-The 34 Production-only names are now accounted for at different evidence levels. This is not yet release parity; see each status below.
+### Phone OTP final-state mapping
 
-### Verified exact/consolidated mappings
+- Exact SQL mapping: Production `20261212110327_taskbuddy_phone_otp_foundation_repo_sync` -> candidate `20261212185000_taskbuddy_phone_otp_foundation.sql` (identical after outer-whitespace normalization; candidate blob SHA `c7c1dc97e34d384afe8fa941b7cad82f5e04cfbb`).
+- Eight further Production OTP entries (`20261212082406`, `20261212110113`, `20261212110128`, `20261212110218`, `20261212110907`, `20261212112833`, `20261214122238`, `20261214124619`) are represented by consolidated candidate migrations `20261212185000` and `20261212190000`.
+- Candidate now has the final login/signup purpose constraint, app-bound challenge validation, advisory-lock serialization, normalized phone lookup and service-role-only RPC grants. The dedicated SQL test verifies those final catalog definitions.
+- **Auth boundary:** Customer/Partner UI login remains password-based. Database final-state alignment does not enable or switch the app login flow to OTP.
 
-- **Exact SQL mapping:** Production `20261212110327_taskbuddy_phone_otp_foundation_repo_sync` -> candidate `20261212185000_taskbuddy_phone_otp_foundation.sql` (identical after outer-whitespace normalization; candidate blob SHA `c7c1dc97e34d384afe8fa941b7cad82f5e04cfbb`).
-- **Eight OTP final-state mappings:** Production `20261212082406`, `20261212110113`, `20261212110128`, `20261212110218`, `20261212110907`, `20261212112833`, `20261214122238`, and `20261214124619` are represented by the consolidated candidate OTP migrations `20261212185000` and `20261212190000`. The latter was updated to include final login/signup purpose constraints, app-bound validation, advisory-lock serialization, normalized phone lookup and service-role-only RPC access. Customer/Partner UI login remains password-based; this is database final-state alignment only.
-- **Twenty feature/booking entries — preliminary object-level mapping:** Production versions `20261212161701` through `20261212164659` (the 20 names listed above) have candidate object/function/policy signatures in `20261212163000_taskbuddy_admin_controlled_operations.sql`, `20261212164206_taskbuddy_partner_granular_feature_gates.sql`, `20261212164338_taskbuddy_partner_offer_privacy.sql`, `20261212172000_taskbuddy_partner_acceptance_guard.sql`, and `20261212173225_partner_offer_acceptance_skill_verification.sql`. All 20 SQL statements show object-name overlap with candidate source; this is **not** proof of equivalent function bodies, RLS predicates, grants, trigger ordering or seed values. The Production acceptance migration `20261214122057` was separately restored exactly (see below) because it adds service eligibility checks beyond the older candidate skill-verification migration.
-- **Production realtime publication:** Production `20261212094646_enable_taskbuddy_realtime_sync` is reconciled by the late idempotent candidate migration `20261223130000_taskbuddy_realtime_publication_parity.sql`. This runs after schema creation, checks all 16 Production-listed tables exist, and adds only missing publication members. It is intentionally not restored at its original timestamp because the candidate uses later consolidated core-table creation timestamps.
-- **Four exact Production SQL restorations in this pass:**
-  - `20261214121924_service_workflow_configuration_foundation.sql`
-  - `20261214122057_partner_offer_acceptance_service_eligibility.sql`
-  - `20261214123358_service_workflow_version_integrity.sql`
-  - `20261215040334_revoke_unneeded_client_privileges_on_financial_tables.sql`
+### Feature, booking and KYC function comparison
 
-### Regression coverage added
+The 20 Production feature/booking entries have object/function/policy source coverage in:
+`20261212163000_taskbuddy_admin_controlled_operations.sql`,
+`20261212164206_taskbuddy_partner_granular_feature_gates.sql`,
+`20261212164338_taskbuddy_partner_offer_privacy.sql`,
+`20261212172000_taskbuddy_partner_acceptance_guard.sql`,
+and `20261212173225_partner_offer_acceptance_skill_verification.sql`.
 
-- `supabase/tests/phone_otp_production_parity.test.sql`: final OTP purpose constraint, app-bound serialized challenge function, normalized lookup and service-role-only RPC grants.
-- `supabase/tests/taskbuddy_realtime_publication_parity.test.sql`: all 16 Production realtime publication tables.
-- Both tests are wired into `.github/workflows/booking-otp-validation.yml` and must pass after clean local Supabase reset.
+Read-only Production `pg_get_functiondef` comparisons found exact candidate body matches for:
+- `public.admin_set_taskbuddy_feature_control`
+- `private.enforce_taskbuddy_feature_switches`
+- `private.enforce_partner_offer_feature_switches`
+- `private.enforce_taskbuddy_customer_partner_feature_flags`
 
-### Remaining parity gates
+The Production `private.apply_partner_offer_response` body now matches the candidate exactly after restoring `20261214122057_partner_offer_acceptance_service_eligibility.sql`.
 
-1. Semantically compare all 20 feature/booking Production statements against their candidate consolidated source(s), including exact function definitions, RLS predicates, grants, triggers, realtime membership and seeded feature-control values. Object-name overlap alone is insufficient.
-2. Verify the four restored migrations and the late realtime reconciliation apply in a clean reset; review dependencies and final catalog state against Production.
-3. Review all 10 same-name/different-version SQL pairs that differ in content.
-4. Classify the eight candidate-only migrations and determine which are intended new approved changes versus candidate-only drift.
-5. Produce a machine-readable mapping manifest with source SHA, equivalence class, dependency/order and CI evidence for each Production version.
-6. No `db push`, `migration repair`, replay, merge or Production deploy until the mapping and catalog parity proof are reviewed and approved.
+Two intentional/remaining semantic differences are recorded rather than labelled equivalent:
+- Candidate `public.guard_partner_profile_activation_changes` adds mandatory manual personal-KYC review when the KYC provider is OFF and verified identity fields when the provider is ON. This is a deliberate KYC bypass fix.
+- Candidate `private.guard_booking_participant_updates` does not permit the legacy direct Partner `bike-ride` completion transition; verified completion is routed through the service-role booking OTP flow. Confirm this behavior against the final service rule before release.
 
-**Current status:** All 34 Production-only entries now have either a candidate source candidate/mapping or an exact/late reconciliation source, but the 20 feature entries are only object-level mapped pending semantic review. Migration parity remains **BLOCKED**. Production remains unchanged; PR #53 remains Draft/unmerged.
+### Exact Production migrations restored
 
-## Required next steps — release blocked
+Four Production SQL statements were recovered read-only from the Production migration ledger and restored under their original versions:
+- `20261214121924_service_workflow_configuration_foundation.sql`
+- `20261214122057_partner_offer_acceptance_service_eligibility.sql`
+- `20261214123358_service_workflow_version_integrity.sql`
+- `20261215040334_revoke_unneeded_client_privileges_on_financial_tables.sql`
 
-Follow the parity gates above; no Production migration, repair, replay, merge or deployment is authorized while the audit remains blocked.
+### Realtime publication reconciliation
 
-**Current decision:** Production remains unchanged. PR #53 remains Draft/unmerged. Migration parity is **BLOCKED**.
+Production `20261212094646_enable_taskbuddy_realtime_sync` is represented by late idempotent candidate migration `20261223130000_taskbuddy_realtime_publication_parity.sql`. It checks all 16 Production-listed tables exist and adds only missing publication members after candidate schema creation.
+
+## Regression and CI evidence
+
+The isolated local Supabase clean-reset workflow now runs:
+- Booking OTP security regression.
+- Customer Gender schema regression.
+- Read-only security catalog audit.
+- Partner KYC mandatory-manual-review and audit-trigger regression.
+- Partner offer acceptance eligibility regression.
+- Phone OTP Production final-state parity regression.
+- Production realtime publication membership regression.
+
+Latest verified candidate head before this audit-document-only update: `b697aba173a699d2924c31d74893d4aa7b749d07`.
+- Booking OTP validation run `51279846211`: **PASS** — migrations applied on isolated local Supabase; all seven SQL regressions and Edge Function type-check passed.
+- Security run `51279846222`: **PASS** — Gitleaks, npm audit and CodeQL.
+- Android run `51279846225`: **PASS** — Customer `v0.1.26`, Partner `v0.1.29`, Founder/Admin `v0.2.27` debug APK builds; TaskBuddy Doctor and mobile-browser smoke passed for all three.
+- Android emulator install/launch and UI snapshots were **SKIPPED** by the workflow condition. These debug APK builds do not prove native startup stability or physical-device acceptance.
+
+## Remaining release gates
+
+1. Complete a full Production-vs-candidate final catalog comparison for schemas, columns/defaults, constraints, indexes, RLS policies, grants, triggers, publication membership and function definitions. Clean-reset success alone is not full catalog parity.
+2. Confirm the documented `bike-ride` direct-completion difference against the approved service workflow; preserve the service-role OTP completion path.
+3. Review the nine candidate-only migrations and approve which are consolidated source replacements versus additive candidate changes.
+4. Build a machine-readable mapping manifest with Production version, candidate source/hash, equivalence class, dependency/order and CI evidence.
+5. Complete native emulator/device startup, map, permissions and navigation acceptance; emulator step remains skipped and physical-device testing is still required.
+6. Keep PR #53 Draft/unmerged. Do not run `db push`, `migration repair`, replay, merge, Production deployment, live payment activation or public APK distribution until Founder release approval.
+
+**Current decision:** Candidate CI is green, but full Production migration/catalog parity and native-device acceptance are still **BLOCKED**. Production remains unchanged; PR #53 remains Draft/unmerged.
