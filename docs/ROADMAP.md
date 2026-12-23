@@ -1,3 +1,23 @@
+## Candidate CI and Android build verification — 2026-12-23
+
+- Candidate head `365bd61fc4bc94ad71b9cef0711c00ed3b15baa6`: Security workflow PASS (Gitleaks, CodeQL, TaskBuddy Doctor, static web bundles, high/critical npm audit).
+- Isolated local Supabase workflow PASS: migration reset, booking OTP, Customer Gender, read-only security catalog and Partner KYC mandatory-manual-review SQL regression; Booking OTP Edge Function type-check PASS.
+- Android CI PASS: Customer `v0.1.26`, Partner `v0.1.29`, Founder/Admin `v0.2.27` debug APKs built and uploaded; TaskBuddy Doctor and mobile-browser smoke passed for all three. Restricted Customer and Partner Maps key injection steps passed. Artifact workflow: [Android debug APK run 51261211690](https://github.com/skelectronics1/taskbuddy-platform/actions/runs/51261211690).
+- Emulator install/launch and UI snapshot steps were skipped for all three apps. This does not establish Android startup stability or physical-device acceptance; debug APKs are not signed production releases.
+- Production migration history still contains four migration versions absent from the candidate source tree; reconcile source/history before any deployment. Separate Worker build/entrypoint remains unresolved; do not deploy it.
+- Production Supabase, Cloudflare Production, payment/refund/payout switches and public APK distribution remain untouched. PR #53 remains Draft/unmerged.
+- Current Production KYC/RC Edge Function inventory was checked read-only: active `taskbuddy-kyc-rc-verify` has `verify_jwt=true`, validates the Supabase user token and Partner role, and submits two-wheeler RC verification to APITxT for Admin review. Confirm exact client invocation and physical-device journey before release.
+- Detailed KYC evidence and status register: [Partner KYC audit — 2026-12-23](operations/PARTNER_KYC_AUDIT_2026-12-23.md).
+
+
+## Partner KYC security / activation checkpoint (2026-12-23)
+
+- Candidate-only fixes added for transactional identity/live-photo/KYC-case decision audit, audit resource allowlist alignment, Admin KYC case decisions, and mandatory manual KYC approval when the external provider is OFF, plus verified legal name/DOB/address checks in provider mode.
+- Candidate regression SQL is wired into the isolated local Supabase CI workflow.
+- CI is pending. Four Production-applied migration sources are absent from the candidate migration tree; exact migration parity must be reconciled before any deployment.
+- Production remains unchanged; no migration replay, merge, deployment or KYC-provider activation performed.
+- Detailed evidence and status register: [Partner KYC audit — 2026-12-23](operations/PARTNER_KYC_AUDIT_2026-12-23.md).
+
 ## Partner KYC security / activation checkpoint (2026-12-23)
 
 - Candidate-only fixes added for transactional identity/live-photo/KYC-case decision audit, audit resource allowlist alignment, Admin KYC case decisions, and mandatory manual KYC approval when the external provider is OFF, plus verified legal name/DOB/address checks in provider mode.
