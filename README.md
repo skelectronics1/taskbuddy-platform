@@ -12,7 +12,7 @@ TaskBuddy is delivered as three distinct Android apps with two approved website 
 
 - One approved TaskBuddy Supabase backend: `pmfsdxdtaeoahibvcqnx`. Never connect MAHADEV/DRAGON, VALMO, or the previous Apper backend.
 - Separate Customer, Partner, and Founder/Admin experiences, navigation, design, and role-scoped workflows.
-- Customer and Partner websites are public-facing; Founder/Admin website must remain private.
+- Customer Website is public-facing; Partner is Android-only with no public Partner Website; Founder/Admin website must remain private.
 - All web and Android clients use the same backend with server-side role authorization and Supabase Row Level Security.
 - Admin access requires server-validated roles, resource-level permissions, secure sessions, audit logging, least privilege, and Cloudflare Access in front of the private website.
 - Product rules remain the source of truth; Final, Pending, and Future statuses must not be conflated.
