@@ -1,7 +1,7 @@
 # Partner KYC security and activation audit — 2026-12-23
 
 **Scope:** Production read-only inspection; candidate-only source and migration changes.
-**Status:** Candidate fixes committed; automated CI PASS. Not production-ready.
+**Status:** Candidate fixes committed; SQL/security CI PASS on the prior candidate head; exact missing migration SQL has now been restored from Production's migration ledger to the candidate branch. Re-run clean migration CI before any deployment. Not production-ready.
 
 ## Confirmed product rule
 
@@ -47,12 +47,12 @@ Partner KYC is mandatory. Provider OFF/unavailable is not an activation bypass. 
 
 ## Remaining blockers
 
-1. Candidate and Production migration histories differ. Four migrations applied in Production are absent from the candidate source tree:
+1. Four migration sources were missing from the candidate. Their exact recorded SQL statements have now been recovered read-only from `supabase_migrations.schema_migrations` in Production and restored as candidate files:
    - `20261214122923_partner_kyc_activation_rule_alignment`
    - `20261222051116_revoke_client_ddl_privileges_taskbuddy_public_tables`
    - `20261222051222_enable_rls_private_notification_internal_tables`
    - `20261222063532_enforce_unique_cashfree_provider_references`
-   Reconcile exact migration source/history before any deployment or Production migration.
+   Candidate source restoration is complete; verify exact clean-reset application and migration-list parity in CI before considering deployment. No migration was replayed in Production.
 2. Confirm the exact client invocation and real-device RC/KYC journey. The deployed RC function itself has JWT and Partner-role checks; the app path and live provider acceptance still need end-to-end evidence.
 3. Physical-device KYC workflow acceptance remains pending. CI emulator install/launch was skipped.
 4. No Production migration, merge, deployment, provider activation or live KYC testing is authorized by this candidate work.
@@ -73,5 +73,5 @@ The legacy `partner_kyc_submissions` personal-KYC decision audit trigger was pre
 | Provider-OFF manual KYC activation gate | Candidate fix added; SQL regression PASS |
 | Admin KYC case decision UI | Candidate fix added; Doctor/build PASS |
 | Production RC verification Edge Function JWT/Partner-role guard | Confirmed read-only; app invocation/device acceptance pending |
-| Migration-source parity | Blocked |
+| Migration-source parity | Four exact SQL sources restored to candidate; clean-reset CI verification pending |
 | Production deployment | Not approved / not performed |
