@@ -1,6 +1,6 @@
 ## Partner KYC security / activation checkpoint (2026-12-23)
 
-- Candidate-only fixes added for transactional identity/live-photo/KYC-case decision audit, audit resource allowlist alignment, Admin KYC case decisions, and mandatory manual KYC approval when the external provider is OFF.
+- Candidate-only fixes added for transactional identity/live-photo/KYC-case decision audit, audit resource allowlist alignment, Admin KYC case decisions, and mandatory manual KYC approval when the external provider is OFF, plus verified legal name/DOB/address checks in provider mode.
 - Candidate regression SQL is wired into the isolated local Supabase CI workflow.
 - CI is pending. Four Production-applied migration sources are absent from the candidate migration tree; exact migration parity must be reconciled before any deployment.
 - Production remains unchanged; no migration replay, merge, deployment or KYC-provider activation performed.
