@@ -752,10 +752,10 @@ Rule 201's status is preserved, but detailed wording is missing. Rule 202 remain
 ## AJ — Customer/Partner authentication mode: approval provenance unresolved
 **Status: Unreconciled; no new authentication rule is approved by this entry.**
 
-- Historical amendment text records OTP-only behavior, but that behavior was never approved and is non-compliant. Current Customer/Partner app code omits user-entered passwords at signup and uses OTP-only login; the OTP handler rotates the Auth password to a generated temporary credential. This is a confirmed implementation gap, not a rule change.
+- Historical branch implementation used OTP-only behavior, but that behavior was never approved and is non-compliant. PR #26 branch now collects user-chosen signup passwords and restores email/mobile + password login; the OTP login/password-rotation path has been removed. Current CI and real Auth/session E2E remain pending.
 - The user's previously recorded preference is email/password plus mobile OTP for Customer and Partner, with Google sign-in excluded.
 - The accessible source snapshot does not establish an approval that superseded the earlier preference. Customer/Partner app code currently omits user-entered passwords at signup and uses OTP-only login; the OTP handler rotates the Auth password to a generated temporary credential. This is a confirmed implementation gap, not a rule change.
-- Do not silently promote OTP-only to Final or treat the branch implementation as proof of approval.
+- Do not silently promote OTP-only to Final. The corrected branch follows the verified baseline; keep GAP-062 open until CI and Auth/session E2E pass.
 - Keep the auth mode Unreconciled until authoritative approval provenance is recovered. No production auth deployment or merge is authorized by this entry.
 
 
