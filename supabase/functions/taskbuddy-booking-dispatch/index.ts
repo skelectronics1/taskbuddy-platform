@@ -96,7 +96,21 @@ Deno.serve(async (req: Request) => {
     }
     if(!eligible.length)return json({success:true,matched_count:0,message:"No Partner passed the vehicle/document eligibility checks."});
 
-    const offers = eligible.map((p: any) => ({ booking_id: booking.id, partner_user_id: p.user_id }));
+    const { data: trainingPasses, error: trainingError } = await admin.from("partner_training_completions")
+      .select("partner_user_id")
+      .in("partner_user_id", eligible.map((p: any) => p.user_id))
+      .eq("is_current", true)
+      .eq("status", "passed")
+      .not("completed_at", "is", null)
+      .not("quiz_passed_at", "is", null)
+      .not("certificate_issued_at", "is", null)
+      .is("revoked_at", null);
+    if (trainingError) throw trainingError;
+    const trainedIds = new Set((trainingPasses ?? []).map((row: any) => row.partner_user_id));
+    const trainedEligible = eligible.filter((p: any) => trainedIds.has(p.user_id));
+    if (!trainedEligible.length) return json({ success: true, matched_count: 0, message: "No eligible Partner has completed the current mandatory training, quiz and certificate." });
+
+    const offers = trainedEligible.map((p: any) => ({ booking_id: booking.id, partner_user_id: p.user_id }));
     const { error: offerError } = await admin.from("booking_partner_offers").upsert(offers, { onConflict: "booking_id,partner_user_id", ignoreDuplicates: true });
     if (offerError) throw offerError;
     const { error: statusError } = await admin.from("bookings").update({ booking_status: "matching", updated_at: new Date().toISOString() }).eq("id", booking.id).is("partner_user_id", null);
