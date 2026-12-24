@@ -47,17 +47,19 @@ security definer
 set search_path = ''
 as $function$
 begin
-  if not exists (
-    select 1 from public.partner_training_completions t
-    where t.partner_user_id = new.partner_user_id
-      and t.is_current = true
-      and t.status = 'passed'
-      and t.completed_at is not null
-      and t.quiz_passed_at is not null
-      and t.certificate_issued_at is not null
-      and t.revoked_at is null
-  ) then
-    raise exception using errcode='23514', message='PARTNER_TRAINING_NOT_PASSED';
+  if tg_op = 'INSERT' or (tg_op = 'UPDATE' and new.offer_status = 'accepted') then
+    if not exists (
+      select 1 from public.partner_training_completions t
+      where t.partner_user_id = new.partner_user_id
+        and t.is_current = true
+        and t.status = 'passed'
+        and t.completed_at is not null
+        and t.quiz_passed_at is not null
+        and t.certificate_issued_at is not null
+        and t.revoked_at is null
+    ) then
+      raise exception using errcode='23514', message='PARTNER_TRAINING_NOT_PASSED';
+    end if;
   end if;
   return new;
 end;
