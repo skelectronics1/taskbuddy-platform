@@ -236,11 +236,11 @@ for (const app of ["customer","partner"]) {
   const html = read("apps/" + app + "/index.html");
   const authModule = "apps/" + app + "/modules/auth/otp-client.js";
   const authSource = exists(authModule) ? read(authModule) : html;
-  const otpLogin = html.includes('taskBuddyPhoneOtp("send_login"') && html.includes('taskBuddyPhoneOtp("login"');
-  const noPasswordAuth = !html.includes("signInWithPassword(") && !html.includes("signupPassword") && !html.includes("partnerSignupPassword");
-  const noGoogleAuth = !/signInWithOAuth|linkIdentity|getTaskBuddyGoogleCredential|native-google-auth/.test(html);
-  if (otpLogin && noPasswordAuth && noGoogleAuth && authSource.includes("taskbuddy-phone-otp")) ok(app + " uses mobile OTP-only signup/login without Google or password auth");
-  else fail(app + " authentication must use mobile OTP only; password and Google auth are not allowed");
+  const otpSignup = html.includes('taskBuddyPhoneOtp("send"') && html.includes('taskBuddyPhoneOtp("verify_signup"');
+  const passwordSignup = html.includes("signupPassword") && html.includes("passwordConfirm") && html.includes("signInWithPassword(credentials)");
+  const noOtpLoginOrGoogle = !html.includes('taskBuddyPhoneOtp("send_login"') && !html.includes('taskBuddyPhoneOtp("login"') && !/signInWithOAuth|linkIdentity|getTaskBuddyGoogleCredential|native-google-auth/.test(html);
+  if (otpSignup && passwordSignup && noOtpLoginOrGoogle && authSource.includes("taskbuddy-phone-otp")) ok(app + " uses app-bound signup OTP and user-chosen password login without Google");
+  else fail(app + " authentication must preserve signup OTP + password signup/login and disable Google");
 }
 const partnerPackage = JSON.parse(read("apps/partner/package.json"));
 const partnerHtml = read("apps/partner/index.html");
