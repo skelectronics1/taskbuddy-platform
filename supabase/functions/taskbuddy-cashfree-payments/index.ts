@@ -7,7 +7,7 @@ const CASHFREE_CLIENT_ID = Deno.env.get("CASHFREE_CLIENT_ID") || "";
 const CASHFREE_CLIENT_SECRET = Deno.env.get("CASHFREE_CLIENT_SECRET") || "";
 const CASHFREE_BASE = "https://sandbox.cashfree.com/pg";
 const CASHFREE_API_VERSION = "2025-01-01";
-const APP_URL = "https://taskbuddy-platform.pages.dev";
+const APP_URL = "https://taskbuddy-customer.pages.dev";
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
