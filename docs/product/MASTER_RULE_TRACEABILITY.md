@@ -1,6 +1,6 @@
 # TaskBuddy Master Rule Traceability — Complete 14 December 2026 Baseline
 
-**Source:** `TaskBuddy_Master_Rule_Register_Complete.pdf` (12 pages; discussion snapshot dated 14 December 2026).
+**Source:** `TaskBuddy_Master_Rule_Register_Complete.pdf` (12-page consolidated requirements baseline plus 2-page Rule 198 location-sharing addendum; discussion snapshot dated 14 December 2026, addendum dated 16 December 2026).
 **Extraction integrity:** 268 numbered clauses transcribed, preserving source page, section-local number and wording. Stable IDs below are indexing IDs only; they do not replace or renumber the original rule references.
 **Purpose:** One-by-one reconciliation of every baseline clause with later approved amendments, implementation evidence and acceptance tests.
 
@@ -1218,7 +1218,7 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 | Stable ID | Rule outcome | Current evidence | Remaining work / acceptance test | Result |
 |---|---|---|---|---|
 | MB-CUST-01 | Later confirmed amendment supersedes user-entered password: signup is passwordless mobile OTP + required profile data; internal Supabase credential is server-generated only. | Signup UI collects mobile OTP, name, DOB, email and required gender; `taskbuddy-create-app-account` checks the exact consumed app-bound OTP challenge and validates required profile data before creating Auth user/profile. | Real APITxT SMS delivery, duplicate/expired/replayed challenge and session-creation E2E. | Implemented in branch; E2E pending |
-| MB-CUST-02 | Later confirmed amendment: Customer login is mobile + OTP only; no Google or user password login. | Customer login UI has mobile and OTP; no password input/Google button. OTP Edge Function creates an internal server-managed credential only. Corrected stale error wording that previously mentioned email/password. | Real SMS provider and login/session recovery E2E; verify no legacy route in Android package. | Implemented in branch; E2E pending |
+| MB-CUST-02 | Baseline Rule 2: Email + Password and mobile OTP-based login/signup are the primary method; Google sign-in is excluded. | Corrected in PR #26 branch: Customer and Partner login use registered email or mobile + password via Supabase `signInWithPassword`; mobile OTP remains signup verification. OTP login and generated-password rotation were removed from the phone OTP endpoint. | Existing-account email/mobile password login, wrong-role rejection, no-Google regression, session persistence and native APK E2E | Source correction applied; CI/E2E pending |
 | MB-CUST-03 | Dashboard may open while email verification is pending; verification link must deep-link into app and show success. | Signup flow permits dashboard after account creation; callback handles web token/code and native `taskbuddy://auth/callback` events. | Native Android intent-filter/scheme is not present in tracked app config inspected; verify native deep-link registration and successful verification on device. | Partial; device E2E pending |
 | MB-CUST-04 | Customer KYC is not required. | Signup/profile screens state Customer KYC is not required; no Customer KYC onboarding step in the audited flow. | Negative test: Customer signup/dashboard remains available when no KYC records exist; ensure no public identity data. | Implemented in branch; negative test pending |
 | MB-CUST-05 | Gender is required in signup and profile; Name, Gender and DOB remain editable. | Signup form and account Edge Function already require supported gender values. Profile editor previously allowed blank gender; this batch changes it to required and rejects empty/unsupported values before update. | Browser/device test for all four supported values, blank rejection, edit/save/reload persistence. DB column is nullable for legacy compatibility; no live schema change was made. | Client/server validation updated; DB constraint and E2E pending |
@@ -1239,7 +1239,7 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 
 - Customer profile editor now requires one of the supported gender values and will not write a blank gender.
 - The Customer profile module source and Android `www` mirror are kept identical.
-- The branch UI currently uses OTP-only wording because that is its implemented state; this is not policy approval. The approved preference remains Email + Password plus mobile OTP, so the UI/error copy must be reconciled with that contract.
+- The initial branch used OTP-only wording, but this was not policy approval. PR #26 now restores the baseline Email + Password signup/login contract with app-bound mobile OTP verification at signup; real Auth/session E2E remains pending.
 - Stale email callback error text no longer refers to password reset.
 - Added static source-contract tests to the scanner test suite. These tests are not substitutes for live OTP, Auth, database or Android device tests.
 
@@ -1821,3 +1821,8 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 - PR #26 branch correction restores password fields on Customer and Partner signup, enforces 12–128 character password validation in the UI and account Edge Function, and submits the user-chosen password to server-side Auth creation/update only after app-bound signup OTP validation.
 - Customer and Partner login use Supabase `signInWithPassword` with registered email or mobile + password. Google login remains absent. OTP login actions and temporary-password rotation were removed from the public phone OTP handler; OTP purpose constraints are signup-only.
 - Source and bundled HTML copies were synchronized. This is a branch-level source correction only. Current CI and live Auth/session E2E must pass before merge/deploy; existing production accounts and Auth settings were not changed.
+
+
+### Rule 1–2 source reconciliation — 24 December 2026
+- The 14 December PDF explicitly requires verified mobile OTP + name + DOB + user-entered password before permanent Customer account creation, and Email + Password with mobile OTP as the primary login/signup method. It explicitly excludes Google sign-in.
+- No later owner-approved passwordless amendment was found in the verified current source context. The earlier OTP-only branch implementation was a regression, not a rule change. PR #26 branch now restores password signup/login; production remains unchanged until verification and release approval.
