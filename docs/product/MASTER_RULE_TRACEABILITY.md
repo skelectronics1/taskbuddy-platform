@@ -1653,12 +1653,14 @@ The original PDF remains the authoritative verbatim baseline. This generated inv
 - The exact historical Rule ID mapping remains part of the wider Rules 1–201 reconciliation gap. Rule 202 remains Proposed/Pending.
 
 
-## Booking data and service workflow readiness — 16 December 2026
-- Production: 1 active service area (Patna), 8 active service categories, 1 enabled area control, 2 area-service control rows, but 0 Partner profiles and 0 Partner service-area/category mappings.
-- Staging (the branch APK target): 0 service areas, 0 active service categories, 0 enabled area controls, 0 Partner profiles and 0 Partner service-area/category mappings. All eight service categories are Draft.
-- All eight production service categories have `workflow_version=1` and empty `workflow_config={}`; all eight staging categories are Draft with empty workflow configuration. The service workflow architecture is a foundation only, not a completed set of service-specific booking forms or Partner instructions.
-- Therefore, staging cannot run a real booking E2E without approved test catalog/area/Partner fixtures. Production has no Partner candidates to match; keep real booking launch paused until verified Partner coverage and service/area mapping are established.
-- The absence of points/rewards/referral/membership/leaderboard/rating/review/training/quiz/certificate/safety/emergency tables is confirmed in both inspected public schemas. Their detailed clause-level findings remain in the corresponding MB-REWARD, MB-PARTNER, MB-OTP and MB-TRAINING audit sections.
+## Booking data and service workflow readiness — refreshed 24 December 2026
+- Production: 1 active service area (Patna), 8 active service categories, 1 enabled area control, 2 enabled area-service control rows, but 0 Partner profiles, 0 Partner service-area mappings, 0 Partner service-category mappings and 0 bookings.
+- All 8 production service categories are active but have `workflow_version=1` and empty `workflow_config={}`; no service-specific workflow is configured. The service workflow architecture is a foundation only, not completed service forms or Partner instructions.
+- Production feature controls currently show `booking_requests=true`, `partner_matching=true`, `automatic_partner_dispatch=true` and `partner_job_acceptance=true`; global booking control is also ON. These switches do not establish actual Partner coverage or training readiness.
+- PR #26 adds migration `20261224090000_enforce_booking_workflow_and_partner_coverage.sql`: future booking inserts fail closed when service workflow is empty or no verified, available Partner is mapped to the selected service/area and passes the service-specific vehicle, skill, RC/licence and Pet Care opt-in checks. It also preserves immutable workflow snapshots. Static regression tests were added. This migration is branch-only and has not been applied to Production.
+- PR #26 adds migration `20261224091000_require_verified_partner_kyc_for_activation.sql` and updates the Founder Admin source/bundle: manual activation is blocked while the KYC provider is OFF; verified Aadhaar is required; PAN and Driving Licence are not universal activation requirements. This migration is branch-only and has not been applied to Production.
+- Training/quiz/certificate tables and a training-pass gate remain absent; `partner_job_acceptance` is currently ON in Production. Sequential 10-second matching is also not implemented; current offer expiry is 3 minutes and dispatch is simultaneous. See GAP-020 and GAP-021.
+- Therefore Production is not booking-launch-ready. Keep real booking launch paused until service workflows, verified Partner coverage, KYC and training gates are completed. No Production switch, migration or Edge Function was changed in this audit.
 
 
 ### Booking gate enforcement detail
