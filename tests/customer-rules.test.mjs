@@ -11,6 +11,9 @@ const customerAndroid = read("apps/customer/www/index.html");
 const otpFunction = read("supabase/functions/taskbuddy-phone-otp/index.ts");
 const accountFunction = read("supabase/functions/taskbuddy-create-app-account/index.ts");
 const bookingReadinessMigration = read("supabase/migrations/20261224090000_enforce_booking_workflow_and_partner_coverage.sql");
+const founderAdminSource = read("apps/founder/admin.js");
+const founderAdminBundle = read("apps/founder/www/admin.js");
+const partnerKycGuardMigration = read("supabase/migrations/20261224091000_require_verified_partner_kyc_for_activation.sql");
 
 test("Customer web source and Android bundle mirrors stay identical", () => {
   assert.equal(profileSource, profileAndroid);
@@ -61,4 +64,15 @@ test("Booking creation fails closed until service workflow and eligible Partner 
   assert.match(bookingReadinessMigration, /identity_type = 'driving_license'/);
   assert.match(bookingReadinessMigration, /pet_care_opt_in = true/);
   assert.match(bookingReadinessMigration, /d.status = 'approved'/);
+});
+
+test("Partner activation is blocked when KYC provider is OFF and does not require universal PAN/DL", () => {
+  assert.equal(founderAdminSource, founderAdminBundle);
+  assert.match(founderAdminSource, /const required=\["aadhaar"\]/);
+  assert.match(founderAdminSource, /Partner KYC provider is OFF: Partner activation is blocked/);
+  assert.doesNotMatch(founderAdminSource, /manual activation mode \(KYC provider paused\)/);
+  assert.match(partnerKycGuardMigration, /feature_key='partner_kyc_provider' and enabled/);
+  assert.match(partnerKycGuardMigration, /identity_type = 'aadhaar'/);
+  assert.doesNotMatch(partnerKycGuardMigration, /identity_type = 'pan'/);
+  assert.doesNotMatch(partnerKycGuardMigration, /identity_type = 'driving_license'/);
 });
