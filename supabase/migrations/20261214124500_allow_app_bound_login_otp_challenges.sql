@@ -1,5 +1,4 @@
--- Allow the existing app-bound OTP challenge RPC to create login challenges.
--- Keep signup/login purposes strictly bound to their corresponding app.
+-- Keep the app-bound OTP challenge RPC restricted to signup verification.
 CREATE OR REPLACE FUNCTION public.create_taskbuddy_phone_otp_challenge(
   p_phone text,
   p_purpose text,
@@ -17,10 +16,10 @@ declare
   v_id uuid;
 begin
   if p_phone !~ ('^' || chr(92) || '+91[6-9][0-9]{9}$')
-     or p_purpose not in ('customer_signup','partner_signup','customer_login','partner_login')
+     or p_purpose not in ('customer_signup','partner_signup')
      or p_app_name not in ('customer','partner')
-     or (p_app_name='customer' and p_purpose not in ('customer_signup','customer_login'))
-     or (p_app_name='partner' and p_purpose not in ('partner_signup','partner_login'))
+     or (p_app_name='customer' and p_purpose <> 'customer_signup')
+     or (p_app_name='partner' and p_purpose <> 'partner_signup')
      or p_request_id !~ '^TB-(CUST|PART)-[a-zA-Z0-9-]{8,80}$'
      or (p_app_name='customer' and p_request_id not like 'TB-CUST-%')
      or (p_app_name='partner' and p_request_id not like 'TB-PART-%')
