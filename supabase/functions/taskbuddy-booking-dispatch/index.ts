@@ -36,10 +36,10 @@ Deno.serve(async (req: Request) => {
     if(bookingError||!booking)return json({success:false,error:"Booking was not found."},404);
     if(!isAdmin&&booking.customer_user_id!==user.id)return json({success:false,error:"This booking does not belong to the signed-in Customer."},403);
     if(booking.partner_user_id||!["requested","matching"].includes(booking.booking_status))return json({success:false,error:"This booking is not available for Partner matching."},409);
-    const {data:switches,error:switchError}=await admin.from("taskbuddy_feature_controls").select("feature_key,enabled").in("feature_key",["customer_app","partner_app","booking_requests","partner_matching","automatic_partner_dispatch","partner_skills","partner_skill_documents"]);
+    const {data:switches,error:switchError}=await admin.from("taskbuddy_feature_controls").select("feature_key,enabled").in("feature_key",["customer_app","partner_app","booking_requests","partner_matching","automatic_partner_dispatch","partner_live_offers","partner_job_acceptance","partner_skills","partner_skill_documents"]);
     if(switchError)throw switchError;
     const enabled=Object.fromEntries((switches??[]).map((x:any)=>[x.feature_key,x.enabled]));
-    if(!enabled.customer_app||!enabled.partner_app||!enabled.booking_requests||!enabled.partner_matching)return json({success:true,matched_count:0,message:"Booking or Partner matching is paused by Founder Admin."});
+    if(!enabled.customer_app||!enabled.partner_app||!enabled.booking_requests||!enabled.partner_matching||!enabled.partner_live_offers||!enabled.partner_job_acceptance)return json({success:true,matched_count:0,message:"Booking or Partner matching is paused by Founder Admin."});
     if(!isAdmin&&enabled.automatic_partner_dispatch!==true)return json({success:true,matched_count:0,message:"Booking saved. Automatic dispatch is paused; Founder/Admin will dispatch it."});
     const [globalControls,areaControl,serviceControl]=await Promise.all([
       admin.from("booking_control_settings").select("global_enabled").eq("id",1).maybeSingle(),
