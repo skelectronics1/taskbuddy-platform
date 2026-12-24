@@ -10,6 +10,7 @@ const customerSource = read("apps/customer/index.html");
 const customerAndroid = read("apps/customer/www/index.html");
 const otpFunction = read("supabase/functions/taskbuddy-phone-otp/index.ts");
 const accountFunction = read("supabase/functions/taskbuddy-create-app-account/index.ts");
+const bookingReadinessMigration = read("supabase/migrations/20261224090000_enforce_booking_workflow_and_partner_coverage.sql");
 
 test("Customer web source and Android bundle mirrors stay identical", () => {
   assert.equal(profileSource, profileAndroid);
@@ -48,4 +49,16 @@ test("Customer account creation requires an app-bound verified OTP and complete 
 test("Customer email verification messages do not expose an obsolete password-reset path", () => {
   assert.doesNotMatch(customerSource, /password reset or verification link/i);
   assert.match(customerSource, /email verification link could not be opened/i);
+});
+
+test("Booking creation fails closed until service workflow and eligible Partner coverage are configured", () => {
+  assert.match(bookingReadinessMigration, /SERVICE_WORKFLOW_NOT_CONFIGURED/);
+  assert.match(bookingReadinessMigration, /BOOKING_PARTNER_COVERAGE_UNAVAILABLE/);
+  assert.match(bookingReadinessMigration, /onboarding_status = 'verified'/);
+  assert.match(bookingReadinessMigration, /availability_status = 'available'/);
+  assert.match(bookingReadinessMigration, /vehicle_type = 'cycle'/);
+  assert.match(bookingReadinessMigration, /identity_type = 'vehicle_rc'/);
+  assert.match(bookingReadinessMigration, /identity_type = 'driving_license'/);
+  assert.match(bookingReadinessMigration, /pet_care_opt_in = true/);
+  assert.match(bookingReadinessMigration, /d.status = 'approved'/);
 });
