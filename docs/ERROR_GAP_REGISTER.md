@@ -243,7 +243,7 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Required correction:** Fail closed on Partner activation until the mandatory KYC verification requirement is satisfied. Use KYC-verified legal name, DOB and address as the profile source of truth and prevent Partner edits to those fields. Do not invent a global document list: retain Aadhaar only for the approved address-verification purpose and apply Driving Licence/vehicle RC only to the service-specific requirements already approved. Customer KYC remains not required.
 - **Acceptance tests:** Activation is blocked without verified Partner KYC; legal name/DOB/address are populated from verified KYC and immutable to Partner; no global PAN/DL requirement is imposed; Driving service requires the applicable verified licence; two-wheeler Pickup & Drop requires verified RC; cycle Pickup & Drop does not require RC.
 - **Dependencies:** Partner KYC provider/API Setu approval or an explicitly approved verified manual-review path, Admin review workflow and role-isolation tests.
-- **Status:** Open — provider KYC is OFF and the current activation path permits manual activation without a verified KYC record.
+- **Status:** Open — PR #26 branch now blocks manual activation when `partner_kyc_provider` is OFF and requires verified Aadhaar before activation; Admin UI/bundled Admin source now require Aadhaar only (PAN and Driving Licence remain service-specific). CI and KYC-provider E2E are pending. Production trigger/UI and live feature switch remain unchanged until reviewed migration deployment.
 
 ### GAP-020 — Mandatory Partner training is absent while job acceptance is enabled
 - **Type:** Eligibility / safety control gap
@@ -254,7 +254,7 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Required correction:** Implement the approved training content, chapter progress, service-specific practical demos, quiz/attempt records, certificate status and Admin visibility. Add a fail-closed database/backend eligibility guard so no Partner receives or accepts work until the required training pass is recorded. Keep all unapproved quiz parameters Pending.
 - **Acceptance tests:** Untrained Partner cannot receive or accept an offer through UI, REST or direct RPC; completed and passed Partner can proceed; failed/incomplete attempts remain blocked; suspended/deactivated Partner certificate status does not authorize work; Admin sees version and pass evidence.
 - **Dependencies:** Final approved rule content, training media/question approval, training schema, backend guard and Partner E2E.
-- **Status:** Open — training module and backend eligibility guard are absent while Partner job acceptance is ON.
+- **Status:** Open — training module, quiz/certificate records and backend training-pass eligibility guard are still absent; live `partner_job_acceptance` remains ON. Keep Partner work unavailable until the approved training workflow and fail-closed gate are implemented and verified.
 
 ### GAP-021 — Matching is simultaneous and offer expiry is three minutes, not the approved sequential flow
 - **Type:** Booking workflow / matching policy violation
@@ -265,7 +265,7 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Required correction:** Implement a server-controlled sequential offer orchestrator with safe timeout, rejection/no-response handling, idempotent next-Partner selection and fair-distribution inputs. Preserve the 10-second approved default; do not invent Pending timeout ranges or fairness weights.
 - **Acceptance tests:** Only one pending Partner offer exists per booking at a time; accept/reject/timeout advances exactly once; concurrent acceptance cannot double-assign; 10-second default is enforced; retries and duplicate dispatch are idempotent.
 - **Dependencies:** Matching policy reconciliation, transactional dispatch/offer state, approved timeout configuration and concurrency tests.
-- **Status:** Open — simultaneous dispatch and three-minute expiry are verified in live schema/function behavior.
+- **Status:** Open — simultaneous dispatch and three-minute expiry remain in live production (`booking_partner_offers.expires_at` defaults to 3 minutes); the approved 10-second sequential offer workflow is not yet implemented. No live function or schema change was made.
 
 ### GAP-022 — Sensitive Admin mutations and audit writes are not consistently atomic
 - **Type:** Audit integrity / privileged action control
