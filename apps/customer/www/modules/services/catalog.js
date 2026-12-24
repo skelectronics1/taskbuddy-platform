@@ -40,7 +40,8 @@ export function mountServiceCatalog({ grid, search, selection, onSelect, onConti
   else grid.insertAdjacentElement("afterend",detail);
 
   function renderDetail(category,guide,categoryAllowed) {
-    selectedCategoryAllowed=!!categoryAllowed;
+    const workflowConfigured=!!category.id&&category.workflow_config&&typeof category.workflow_config==="object"&&Object.keys(category.workflow_config).length>0;
+    selectedCategoryAllowed=!!categoryAllowed&&!!workflowConfigured;
     detail.replaceChildren();
     const top=node("div","tb-service-detail-top");
     top.append(node("span","tb-service-detail-icon",guide.icon));
@@ -71,10 +72,10 @@ export function mountServiceCatalog({ grid, search, selection, onSelect, onConti
     const actions=node("div","tb-service-detail-actions");
     const close=node("button","tb-button-quiet","Back to services");
     close.type="button";close.addEventListener("click",()=>{detail.classList.add("hidden");grid.querySelectorAll(".service-card").forEach(x=>x.classList.remove("selected"));currentCategory=null;currentGuide=null;selectedCategoryAllowed=false;onSelect?.(null,null);if(selection){selection.replaceChildren(node("strong","","Choose a service"),node("span","","Select a service to review its details and booking requirements."));}});
-    const next=node("button","tb-button-primary",!category.id?"Not launched yet":!bookingEnabled?"Bookings are paused":categoryAllowed?"Continue to booking":"Not available in your area yet");
-    next.type="button";next.disabled=!category.id||!bookingEnabled||!categoryAllowed;
+    const next=node("button","tb-button-primary",!category.id?"Not launched yet":!bookingEnabled?"Bookings are paused":!workflowConfigured?"Service setup in progress":categoryAllowed?"Continue to booking":"Not available in your area yet");
+    next.type="button";next.disabled=!category.id||!bookingEnabled||!workflowConfigured||!categoryAllowed;
     next.addEventListener("click",()=>{
-      if(!currentCategory||!bookingEnabled||!selectedCategoryAllowed)return;
+      if(!currentCategory||!bookingEnabled||!workflowConfigured||!selectedCategoryAllowed)return;
       onContinue?.(currentCategory,guide,field.value.trim());
       document.getElementById("bookingDraft")?.scrollIntoView({behavior:"smooth",block:"start"});
     });
@@ -106,6 +107,7 @@ export function mountServiceCatalog({ grid, search, selection, onSelect, onConti
     }
     available.forEach((category,index)=>{
       const guide=getServiceGuide(category);
+      const workflowConfigured=!!category.id&&category.workflow_config&&typeof category.workflow_config==="object"&&Object.keys(category.workflow_config).length>0;
       const card=node("button","service-card tb-service-card");
       card.type="button";
       if(index>=4)card.classList.add("tb-service-extra");
@@ -117,13 +119,13 @@ export function mountServiceCatalog({ grid, search, selection, onSelect, onConti
         node("span","tb-service-icon",guide.icon),
         node("strong","",category.name||guide.title),
         node("small","",category.description||guide.summary),
-        node("span","tb-service-card-footer",!category.id?"Preview · Not launched":bookingEnabled&&allowedCategoryIds.has(category.id)?"View service details →":bookingEnabled?"Not available in your area yet":"Bookings paused")
+        node("span","tb-service-card-footer",!category.id?"Preview · Not launched":!bookingEnabled?"Bookings paused":!workflowConfigured?"Service setup in progress":allowedCategoryIds.has(category.id)?"View service details →":"Not available in your area yet")
       );
       card.addEventListener("click",()=>{
         onSelect?.(category,guide);
         currentCategory=category;
         currentGuide=guide;
-        selectedCategoryAllowed=allowedCategoryIds.has(category.id);
+        selectedCategoryAllowed=!!workflowConfigured&&allowedCategoryIds.has(category.id);
         grid.querySelectorAll(".service-card").forEach(x=>x.classList.toggle("selected",x===card));
         if(selection){selection.replaceChildren(node("strong","","Selected service"),document.createTextNode((category.name||guide.title)+" · Review the service details below."));}
         renderDetail(category,guide,selectedCategoryAllowed);
