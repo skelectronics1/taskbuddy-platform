@@ -17,6 +17,8 @@ const partnerKycGuardMigration = read("supabase/migrations/20261224091000_requir
 const partnerTrainingGateMigration = read("supabase/migrations/20261224085500_partner_training_gate_foundation.sql");
 const bookingDispatch = read("supabase/functions/taskbuddy-booking-dispatch/index.ts");
 const partnerOffers = read("supabase/functions/taskbuddy-partner-offers/index.ts");
+const customerCatalog = read("apps/customer/modules/services/catalog.js");
+const customerCatalogBundle = read("apps/customer/www/modules/services/catalog.js");
 
 test("Customer web source and Android bundle mirrors stay identical", () => {
   assert.equal(profileSource, profileAndroid);
@@ -91,4 +93,12 @@ test("Mandatory Partner training is fail-closed for offers, assignments and book
   assert.match(bookingDispatch, /partner_job_acceptance/);
   assert.match(partnerOffers, /from\("partner_training_completions"\)/);
   assert.match(partnerOffers, /Complete the current mandatory TaskBuddy training/);
+});
+
+test("Customer catalog keeps services visible but disables booking until a workflow is configured", () => {
+  assert.equal(customerCatalog, customerCatalogBundle);
+  assert.match(customerCatalog, /category\.workflow_config/);
+  assert.match(customerCatalog, /Service setup in progress/);
+  assert.match(customerCatalog, /!workflowConfigured/);
+  assert.match(customerCatalog, /next\.disabled=.*workflowConfigured/);
 });
