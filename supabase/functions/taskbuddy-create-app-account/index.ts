@@ -58,9 +58,7 @@ Deno.serve(async (req: Request) => {
     const requestId = String(body.request_id ?? "");
     const challengeId = String(body.challenge_id ?? "");
     const email = String(body.email ?? "").trim().toLowerCase();
-    const passwordBytes = new Uint8Array(24);
-    crypto.getRandomValues(passwordBytes);
-    const password = "TbOtp-" + [...passwordBytes].map((b) => b.toString(16).padStart(2, "0")).join("") + "!a9";
+    const password = String(body.password ?? "");
     const dob = String(body.date_of_birth ?? "");
     if (!phone || !/^TB-(CUST|PART)-[a-zA-Z0-9-]{8,80}$/.test(requestId) ||
         (app === "customer" && !requestId.startsWith("TB-CUST-")) ||
@@ -70,6 +68,9 @@ Deno.serve(async (req: Request) => {
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
       return json({ error: "Enter a valid email address." }, 400, origin);
+    }
+    if (password.length < 12 || password.length > 128) {
+      return json({ error: "Password must contain 12–128 characters." }, 400, origin);
     }
     const date = new Date(dob + "T00:00:00Z");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dob) || Number.isNaN(date.getTime()) ||
@@ -193,7 +194,7 @@ Deno.serve(async (req: Request) => {
     const loginClient = createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: login, error: loginError } = await loginClient.auth.signInWithPassword({ phone, password });
     if (loginError || !login.session || login.user?.id !== userId) {
-      throw new Error("Account was created, but secure sign-in could not finish. Please retry with a fresh mobile OTP.");
+      throw new Error("Account was created, but secure sign-in could not finish. Please retry with your registered password after confirming your mobile verification.");
     }
     return json({ success: true, created: createdInThisRequest, email_verification: "pending", session: {
       access_token: login.session.access_token, refresh_token: login.session.refresh_token,
