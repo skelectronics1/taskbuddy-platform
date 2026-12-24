@@ -137,7 +137,7 @@ const cfg = exists("supabase/config.toml") ? read("supabase/config.toml") : "";
 const adminManagementFunction = "supabase/functions/department-admin-management/index.ts";
 if (exists(adminManagementFunction) && read(adminManagementFunction).includes('"https://localhost"')) ok("Founder/Admin Edge Function allows secure Android WebView origin");
 else fail("Founder/Admin Edge Function is missing the secure Android WebView origin");
-for (const fn of ["bootstrap-founder-admin","saarthi-chat","saarthi-alert-ingest","partner-kyc-review","taskbuddy-error-ingest"]) {
+for (const fn of ["bootstrap-founder-admin","saarthi-chat","saarthi-alert-ingest","partner-kyc-review","taskbuddy-error-ingest","taskbuddy-cashfree-payments","taskbuddy-kyc-rc-verify"]) {
   const section = cfg.split("[functions." + fn + "]")[1]?.split("\n\n")[0] || "";
   /verify_jwt\s*=\s*(true|false)/.test(section) ? ok("JWT setting declared for " + fn) : fail("JWT setting missing for " + fn);
 }
