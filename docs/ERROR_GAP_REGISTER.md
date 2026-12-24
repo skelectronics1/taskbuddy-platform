@@ -155,12 +155,12 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Type:** Missing capability / verification gap
 - **Severity:** High
 - **Affected module:** Payments, refunds, cash records, payouts, finance ledger
-- **Evidence/source:** Existing payment safety scanner is explicitly static source-pattern analysis; it does not prove provider sandbox/live webhook signature handling, idempotency, settlement, refunds or payout reconciliation.
+- **Evidence/source:** Production has only `taskbuddy-cashfree-payments` (ACTIVE v11, `verify_jwt=false` with manual user authentication and webhook HMAC validation) and it hardcodes `https://sandbox.cashfree.com/pg`; `cashfree_payments=false` and `razorpay_payments=false`. The deployed return URL still points to `taskbuddy-platform.pages.dev`; PR #26 branch changes it to canonical `taskbuddy-customer.pages.dev` and adds static regression tests. Production public schema has `taskbuddy_payment_orders` and `taskbuddy_finance_ledger`, but no payout, refund, wallet or settlement tables were found; no Razorpay payment function or payout Edge Function is deployed. Payment orders and ledger entries are currently zero. Static checks do not prove provider callbacks, idempotency, settlement, refunds or payouts.
 - **Observed impact:** Static checks can pass while a provider callback, duplicate webhook, refund or reconciliation workflow is broken.
 - **Required correction:** Add provider sandbox E2E with synthetic accounts and webhook fixtures; verify signature, idempotency, amount/currency/order binding, state transitions, reconciliation and immutable ledger behavior.
 - **Acceptance tests:** Duplicate webhook produces one financial effect; invalid signature rejected; amount mismatch rejected; refund/payout state reconciles; no real money used in CI.
 - **Dependencies:** Provider sandbox credentials and isolated webhook endpoint. Any real financial action requires separate approval.
-- **Status:** Open — payment provider E2E remains unverified.
+- **Status:** Open — provider activation and live/sandbox E2E remain unverified; Cashfree is sandbox-only and disabled, Razorpay is disabled/not deployed, payouts/refunds/wallet/settlement workflows are absent from Production. Branch URL correction is committed but not deployed.
 
 
 ### GAP-013 — Duplicate Supabase migration version identifiers in repository
