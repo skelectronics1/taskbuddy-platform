@@ -115,7 +115,7 @@ Deno.serve(async (req: Request) => {
     if (offerError) throw offerError;
     const { error: statusError } = await admin.from("bookings").update({ booking_status: "matching", updated_at: new Date().toISOString() }).eq("id", booking.id).is("partner_user_id", null);
     if (statusError) throw statusError;
-    return json({ success: true, matched_count: eligible.length, message: "Booking sent to matching verified Partners." });
+    return json({ success: true, matched_count: trainedEligible.length, message: "Booking sent to matching trained, verified Partners." });
   } catch (error) {
     console.error("[taskbuddy-booking-dispatch]", error);
     return json({ success: false, error: error instanceof Error ? error.message : "Partner matching failed." }, 500);
