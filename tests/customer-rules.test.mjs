@@ -18,6 +18,7 @@ const partnerTrainingGateMigration = read("supabase/migrations/20261224085500_pa
 const bookingDispatch = read("supabase/functions/taskbuddy-booking-dispatch/index.ts");
 const partnerOffers = read("supabase/functions/taskbuddy-partner-offers/index.ts");
 const cashfreePayments = read("supabase/functions/taskbuddy-cashfree-payments/index.ts");
+const supabaseConfig = read("supabase/config.toml");
 const customerCatalog = read("apps/customer/modules/services/catalog.js");
 const customerCatalogBundle = read("apps/customer/www/modules/services/catalog.js");
 
@@ -109,4 +110,9 @@ test("Cashfree checkout returns to the canonical Customer website and remains sa
   assert.match(cashfreePayments, /https:\/\/sandbox\.cashfree\.com\/pg/);
   assert.match(cashfreePayments, /feature_key=eq\.cashfree_payments/);
   assert.match(cashfreePayments, /verifyWebhook/);
+});
+
+test("Cashfree payment and Partner KYC Edge Function JWT settings are declared", () => {
+  assert.match(supabaseConfig, /\[functions\.taskbuddy-cashfree-payments\]\s+verify_jwt = false/);
+  assert.match(supabaseConfig, /\[functions\.taskbuddy-kyc-rc-verify\]\s+verify_jwt = true/);
 });
