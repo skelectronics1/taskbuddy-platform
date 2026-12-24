@@ -741,7 +741,7 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Dependencies:** Function source review, staging secrets/configuration, migration/schema parity, feature controls, test identities and explicit approval before deploying Edge Functions.
 - **Status:** Open — read-only source/inventory comparison confirms seven missing core functions in the APK target environment; no staging or production function deployment was performed.
 
-### GAP-062 — Customer and Partner auth implementation contradicts the approved Email + Password + Mobile OTP baseline
+### GAP-062 — Customer and Partner auth implementation contradicted the approved Email + Password + Mobile OTP baseline
 - **Type:** Authentication policy / signup and login regression
 - **Severity:** Critical
 - **Affected module:** Customer signup/login; Partner signup/login; Supabase Auth password lifecycle; app onboarding and session creation
@@ -750,7 +750,7 @@ No scanner or AI agent may silently auto-remediate an item. Security, database, 
 - **Required correction:** Restore the approved email + password signup/login with mobile OTP verification/step-up as specified; do not silently substitute passwordless OTP. Preserve no-Google policy, verify OTP before permanent account creation, and ensure existing users can sign in without forced credential reset. Review and test recovery/password change separately; do not reintroduce the removed broken password-change route without a complete server-side implementation.
 - **Acceptance tests:** Signup rejects missing/weak password and creates no permanent user before OTP + required profile fields + password are complete; stored Auth password is the user-chosen password; OTP login/verification does not rotate or replace it; email/password login works for Customer and Partner; OTP challenges are app/phone/purpose/request-bound and replay-protected; recovery/change flows work; no Google login; existing-account regression tests pass on staging.
 - **Dependencies:** Approved auth UX, coordinated app + Edge Function + DB migration changes, test accounts, OTP provider and session E2E. Any code/Auth/schema changes require explicit implementation approval before application.
-- **Status:** Open — branch and staging source confirm OTP-only UI and generated-password behavior; no auth code or live Auth setting was changed.
+- **Status:** Mitigated in PR #26 branch on 24 December 2026: Customer/Partner signup now collects and server-validates a user-chosen password; both login forms use email/mobile + password; OTP login/password rotation was removed from the phone OTP endpoint; bundled HTML copies were synchronized. Still OPEN for merge readiness until CI, password signup/login regression tests and real Auth/session E2E pass. Production source, deployed Edge Functions and live Auth settings were not changed.
 
 
 ### GAP-063 — Founder/Admin custom login endpoint has no visible function-level abuse limiter
