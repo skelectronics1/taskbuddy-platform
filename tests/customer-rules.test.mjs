@@ -17,6 +17,7 @@ const partnerKycGuardMigration = read("supabase/migrations/20261224091000_requir
 const partnerTrainingGateMigration = read("supabase/migrations/20261224085500_partner_training_gate_foundation.sql");
 const bookingDispatch = read("supabase/functions/taskbuddy-booking-dispatch/index.ts");
 const partnerOffers = read("supabase/functions/taskbuddy-partner-offers/index.ts");
+const cashfreePayments = read("supabase/functions/taskbuddy-cashfree-payments/index.ts");
 const customerCatalog = read("apps/customer/modules/services/catalog.js");
 const customerCatalogBundle = read("apps/customer/www/modules/services/catalog.js");
 
@@ -101,4 +102,11 @@ test("Customer catalog keeps services visible but disables booking until a workf
   assert.match(customerCatalog, /Service setup in progress/);
   assert.match(customerCatalog, /!workflowConfigured/);
   assert.match(customerCatalog, /next\.disabled=.*workflowConfigured/);
+});
+
+test("Cashfree checkout returns to the canonical Customer website and remains sandbox-gated", () => {
+  assert.match(cashfreePayments, /const APP_URL = "https:\/\/taskbuddy-customer\.pages\.dev"/);
+  assert.match(cashfreePayments, /https:\/\/sandbox\.cashfree\.com\/pg/);
+  assert.match(cashfreePayments, /feature_key=eq\.cashfree_payments/);
+  assert.match(cashfreePayments, /verifyWebhook/);
 });
