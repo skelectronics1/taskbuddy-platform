@@ -16,8 +16,65 @@ const warn = (m) => { warned++; console.warn(`[WARN] ${m}`); };
 const exists = (p) => fs.existsSync(path.join(root, p));
 const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
 
+const featureIndexPath = "docs/architecture/FEATURE_MODULE_INDEX.json";
+const featureIndex = exists(featureIndexPath) ? JSON.parse(read(featureIndexPath)) : null;
+const featureArg = process.argv.indexOf("--feature");
+const requestedFeature = featureArg >= 0 ? process.argv[featureArg + 1] : null;
+if (featureIndex?.features) {
+  ok("Feature ownership index is valid JSON");
+  for (const [key, entry] of Object.entries(featureIndex.features)) {
+    for (const file of [...(entry.paths || []), ...(entry.backend || [])]) {
+      if (file.startsWith("/") || file.split("/").includes("..")) fail("Unsafe feature-index path: " + file);
+      else if (!exists(file)) fail("Feature index points to missing file (" + key + "): " + file);
+    }
+  }
+  if (requestedFeature) {
+    const entry = featureIndex.features[requestedFeature];
+    if (!entry) {
+      fail("Unknown feature key: " + requestedFeature + ". Known keys: " + Object.keys(featureIndex.features).join(", "));
+    } else {
+      console.log("\\nFeature Doctor — " + requestedFeature + " (" + entry.owner + ")");
+      console.log("Owning source files:");
+      for (const file of entry.paths || []) console.log("  -> " + file);
+      console.log("Backend / database files:");
+      for (const file of entry.backend || []) console.log("  -> " + file);
+      console.log("Use the stack trace line/column from the same app version to open the exact failing location.");
+    }
+  }
+} else {
+  fail("Feature ownership index is missing or invalid: " + featureIndexPath);
+}
+
 console.log("TaskBuddy Doctor — read-only repository checks");
 console.log("Scope: source/config consistency only; not a live Supabase or device test.\n");
+
+// Whole-repository JavaScript syntax scan (source files only; generated/vendor folders excluded).
+const scanRoots = ["apps", "scripts", "supabase/functions"];
+const ignoredDirs = new Set(["node_modules", ".git", "dist", "build", "android", "ios", "www"]);
+const jsExtensions = new Set([".js", ".mjs", ".cjs"]);
+const discoveredJs = [];
+function walkForJavaScript(relativeDir) {
+  const absoluteDir = path.join(root, relativeDir);
+  if (!fs.existsSync(absoluteDir)) return;
+  for (const entry of fs.readdirSync(absoluteDir, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      if (!ignoredDirs.has(entry.name)) walkForJavaScript(path.posix.join(relativeDir, entry.name));
+    } else if (entry.isFile() && jsExtensions.has(path.extname(entry.name))) {
+      discoveredJs.push(path.posix.join(relativeDir, entry.name));
+    }
+  }
+}
+for (const scanRoot of scanRoots) walkForJavaScript(scanRoot);
+let syntaxScanFailures = 0;
+for (const file of discoveredJs) {
+  const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
+  if (result.status === 0) ok("Repository JS syntax: " + file);
+  else {
+    syntaxScanFailures++;
+    fail("Repository JS syntax error: " + file + "\\n" + (result.stderr || result.stdout).slice(0, 1600));
+  }
+}
+console.log("Doctor scanned " + discoveredJs.length + " JavaScript source files; syntax failures: " + syntaxScanFailures + ".");
 
 const required = [
   "apps/customer/package.json", "apps/partner/package.json", "apps/founder/package.json",
@@ -30,13 +87,14 @@ const required = [
   "supabase/migrations/20261213140000_taskbuddy_role_specific_welcome_timestamps.sql",
   "supabase/migrations/20261214103000_enforce_booking_start_otp_for_partner.sql",
   "apps/app-versions.json", "CHANGELOG.md", "docs/architecture/CONNECTION_MAP.md",
+  "docs/architecture/FEATURE_MODULE_INDEX.json", "docs/architecture/MODULE_ISOLATION_STANDARD.md",
   "docs/operations/DEBUGGING_PLAYBOOK.md",
   "apps/customer/diagnostics.js", "apps/partner/diagnostics.js", "apps/founder/diagnostics.js",
   "supabase/functions/taskbuddy-error-ingest/index.ts",
   "supabase/functions/taskbuddy-phone-otp/index.ts",
   "supabase/functions/saarthi-chat/index.ts",
   "supabase/migrations/20261212231020_taskbuddy_central_error_diagnostics.sql",
-  "apps/founder/www/admin.js", "apps/founder/www/booking-controls.js",
+  "apps/founder/www/admin.js", "apps/founder/www/booking-controls.js", "apps/founder/taskbuddy-web-updater.js",
   "apps/customer/notifications.js", "apps/partner/notifications.js", "apps/founder/notifications.js",
   "apps/customer/onboarding-ui.js", "apps/partner/onboarding-ui.js", "apps/founder/onboarding-ui.js",
   "apps/customer/www/onboarding-ui.js", "apps/partner/www/onboarding-ui.js", "apps/founder/www/onboarding-ui.js",
@@ -79,7 +137,7 @@ const cfg = exists("supabase/config.toml") ? read("supabase/config.toml") : "";
 const adminManagementFunction = "supabase/functions/department-admin-management/index.ts";
 if (exists(adminManagementFunction) && read(adminManagementFunction).includes('"https://localhost"')) ok("Founder/Admin Edge Function allows secure Android WebView origin");
 else fail("Founder/Admin Edge Function is missing the secure Android WebView origin");
-for (const fn of ["bootstrap-founder-admin","saarthi-chat","saarthi-alert-ingest","partner-kyc-review","taskbuddy-error-ingest"]) {
+for (const fn of ["bootstrap-founder-admin","saarthi-chat","saarthi-alert-ingest","partner-kyc-review","taskbuddy-error-ingest","taskbuddy-cashfree-payments","taskbuddy-kyc-rc-verify"]) {
   const section = cfg.split("[functions." + fn + "]")[1]?.split("\n\n")[0] || "";
   /verify_jwt\s*=\s*(true|false)/.test(section) ? ok("JWT setting declared for " + fn) : fail("JWT setting missing for " + fn);
 }
@@ -140,6 +198,8 @@ if (exists("apps/partner/"+partnerModule) && exists("apps/partner/www/"+partnerM
 else fail("Partner work-start OTP module source/www copy missing or out of sync");
 if (exists("apps/founder/admin.js") && exists("apps/founder/www/admin.js") && read("apps/founder/admin.js") === read("apps/founder/www/admin.js")) ok("Founder Admin JS source and web/Android copy match");
 else fail("Founder Admin JS source/www copy missing or out of sync");
+if (exists("apps/founder/taskbuddy-web-updater.js") && exists("apps/founder/www/taskbuddy-web-updater.js") && read("apps/founder/taskbuddy-web-updater.js").trimEnd() === read("apps/founder/www/taskbuddy-web-updater.js").trimEnd()) ok("Founder web updater source and web/Android copy match");
+else fail("Founder web updater source/www copy missing or out of sync");
 if (read("scripts/write-web-version.mjs").includes('"diagnostics.js"') && read("scripts/write-web-version.mjs").includes('"notifications.js"') && read("scripts/write-web-version.mjs").includes('"onboarding-ui.js"') && read("scripts/write-web-version.mjs").includes('"modules/profile/customer-workspace.js"') && read("scripts/write-web-version.mjs").includes('"modules/services/catalog.js"') && read("scripts/write-web-version.mjs").includes('"styles/customer-marketplace.css"') && read("scripts/write-web-version.mjs").includes('"modules/booking/booking-start-otp.js"')) ok("Pages and Android builds copy shared runtime and Customer/Partner workflow modules");
 else fail("Pages/Android builds do not copy all shared runtime and Customer marketplace modules");
 for (const app of ["customer","partner"]) {
@@ -176,8 +236,12 @@ for (const app of ["customer","partner"]) {
   const html = read("apps/" + app + "/index.html");
   const authModule = "apps/" + app + "/modules/auth/otp-client.js";
   const authSource = exists(authModule) ? read(authModule) : html;
-  if (html.includes("signInWithPassword") && authSource.includes("taskbuddy-phone-otp") && !html.includes("signInWithOAuth") && !html.includes("linkIdentity")) ok(app + " uses email/password login and verified-phone signup only");
-  else fail(app + " authentication is not fully migrated from Google OAuth");
+  const otpSignup = html.includes('taskBuddyPhoneOtp("send"') && html.includes('taskBuddyPhoneOtp("verify_signup"');
+  const passwordField = app === "customer" ? "signupPassword" : "partnerSignupPassword";
+  const passwordSignup = html.includes(passwordField) && html.includes("passwordConfirm") && html.includes("signInWithPassword(credentials)");
+  const noOtpLoginOrGoogle = !html.includes('taskBuddyPhoneOtp("send_login"') && !html.includes('taskBuddyPhoneOtp("login"') && !/signInWithOAuth|linkIdentity|getTaskBuddyGoogleCredential|native-google-auth/.test(html);
+  if (otpSignup && passwordSignup && noOtpLoginOrGoogle && authSource.includes("taskbuddy-phone-otp")) ok(app + " uses app-bound signup OTP and user-chosen password login without Google");
+  else fail(app + " authentication must preserve signup OTP + password signup/login and disable Google");
 }
 const partnerPackage = JSON.parse(read("apps/partner/package.json"));
 const partnerHtml = read("apps/partner/index.html");

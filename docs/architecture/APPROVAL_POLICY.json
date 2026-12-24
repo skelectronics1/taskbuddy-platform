@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "status": "branch-foundation",
+  "scope": ["customer", "partner", "founder-admin", "saarthi", "booking", "matching", "payments", "payouts", "notifications", "diagnostics", "database", "security", "storage", "integrations", "scanner-system", "infrastructure"],
+  "defaultDecision": "approval-required",
+  "approvalRoles": {"founder": ["approve", "reject", "request_changes"], "admin": ["approve", "reject", "request_changes"]},
+  "adminAuthority": "explicit-founder-delegation-only",
+  "approvalRequiredFor": ["new_module_or_feature", "business_rule_or_policy_change", "scanner_or_algorithm_change", "database_schema_or_data_mutation", "rls_grant_auth_or_storage_policy_change", "payment_refund_payout_or_fee_behavior_change", "external_provider_or_paid_service_activation", "production_configuration_change", "production_deployment", "merge_to_main"],
+  "proposalEvidenceRequired": ["reason_and_problem", "scope_and_affected_modules", "current_vs_proposed_behavior", "expected_outcomes_and_acceptance_criteria", "risks_and_security_privacy_impact", "cost_and_resource_impact", "dependencies_and_compatibility", "test_and_verification_plan", "rollback_or_recovery_plan"],
+  "executionRules": {"no_approval_no_implementation": true, "approval_is_scoped_to_exact_proposal_version": true, "material_scope_change_requires_new_approval": true, "database_or_financial_actions_require_separate_explicit_approval": true, "production_deploy_requires_separate_explicit_approval": true, "merge_requires_separate_explicit_approval": true, "scanner_findings_never_auto_repair": true, "admin_must_have_explicit_founder_delegation": true, "approval_and_execution_must_be_auditable": true, "rejection_or_expiry_blocks_execution": true},
+  "auditFields": ["proposal_id", "proposal_version", "approver_user_id", "approver_role", "decision", "decision_reason", "approved_scope", "created_at", "decided_at", "implementation_commit", "verification_result"],
+  "implementationBoundary": "Policy contract only. Runtime UI, server-side identity/delegation checks, durable audit storage and enforcement tests must be implemented and verified before claiming end-to-end enforcement."
+}

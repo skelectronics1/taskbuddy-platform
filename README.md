@@ -2,17 +2,20 @@
 
 **Everyday help. Trusted local partners.**
 
-TaskBuddy is delivered as three distinct Android apps plus three corresponding web experiences:
+TaskBuddy launch scope is app-first:
 
-- Customer Android app + Customer website
-- Partner Android app + Partner website
-- Private Founder/Admin Android app + private Founder/Admin website
+- Customer Android app
+- Partner Android app
+- Private Founder/Admin Android app
+- Private Founder/Admin website
+
+Customer and Partner public websites are deferred. Their repository www/ directories are required as local Capacitor Android app assets; they do not authorize creating or publishing public websites.
 
 ## Architecture principles
 
 - One approved TaskBuddy Supabase backend: `pmfsdxdtaeoahibvcqnx`. Never connect MAHADEV/DRAGON, VALMO, or the previous Apper backend.
 - Separate Customer, Partner, and Founder/Admin experiences, navigation, design, and role-scoped workflows.
-- Customer and Partner websites are public-facing; Founder/Admin website must remain private.
+- Customer and Partner public websites are out of current launch scope; Founder/Admin website must remain private.
 - All web and Android clients use the same backend with server-side role authorization and Supabase Row Level Security.
 - Admin access requires server-validated roles, resource-level permissions, secure sessions, audit logging, least privilege, and Cloudflare Access in front of the private website.
 - Product rules remain the source of truth; Final, Pending, and Future statuses must not be conflated.
@@ -31,15 +34,15 @@ TaskBuddy is delivered as three distinct Android apps plus three corresponding w
 
 ## Web hosting plan
 
-Use three separate Cloudflare Pages projects connected to this repository:
+Current website scope:
 
-| Site | Pages output directory | Access |
+| Site | Output directory | Current decision |
 |---|---|---|
-| Customer | `apps/customer/www` | Public |
-| Partner | `apps/partner/www` | Public |
-| Founder/Admin | `apps/founder/www` | Private; Cloudflare Access plus Supabase authorization |
+| Private Founder/Admin website | `apps/founder/www` | In scope; must be protected by Cloudflare Access and Supabase authorization |
+| Customer website | `apps/customer/www` | Deferred; do not publish |
+| Partner website | `apps/partner/www` | Deferred; do not publish |
 
-These are static web roots already present in the repository; they are not proof that all app features have web parity. The existing `taskbuddy-platform` Cloudflare Worker is a separate service and is not automatically the deployment target for these Pages projects. See [Cloudflare web delivery plan](docs/deployment/CLOUDFLARE_WEB_DELIVERY.md).
+Customer and Partner www/ folders are Android packaging assets as well as potential future web roots. Their presence is not approval to publish them. The existing `taskbuddy-platform` Cloudflare Worker is a separate service. See [Cloudflare web delivery plan](docs/deployment/CLOUDFLARE_WEB_DELIVERY.md).
 
 Temporary `pages.dev` hostnames can be used for early testing. An owned domain and Google OAuth domain verification are still required before a fully public, verified Google Sign-In launch.
 

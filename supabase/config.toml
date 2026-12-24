@@ -48,6 +48,12 @@ verify_jwt = true
 [functions.taskbuddy-partner-offers]
 verify_jwt = true
 
+[functions.taskbuddy-cashfree-payments]
+verify_jwt = false
+
+[functions.taskbuddy-kyc-rc-verify]
+verify_jwt = true
+
 [functions.taskbuddy-error-ingest]
 verify_jwt = true
 
@@ -56,3 +62,6 @@ verify_jwt = true
 
 [functions.taskbuddy-ota-update]
 verify_jwt = false
+
+[functions.taskbuddy-scanner-control]
+verify_jwt = true

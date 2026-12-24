@@ -36,10 +36,10 @@ Deno.serve(async (req: Request) => {
     if(bookingError||!booking)return json({success:false,error:"Booking was not found."},404);
     if(!isAdmin&&booking.customer_user_id!==user.id)return json({success:false,error:"This booking does not belong to the signed-in Customer."},403);
     if(booking.partner_user_id||!["requested","matching"].includes(booking.booking_status))return json({success:false,error:"This booking is not available for Partner matching."},409);
-    const {data:switches,error:switchError}=await admin.from("taskbuddy_feature_controls").select("feature_key,enabled").in("feature_key",["customer_app","partner_app","booking_requests","partner_matching","automatic_partner_dispatch","partner_skills","partner_skill_documents"]);
+    const {data:switches,error:switchError}=await admin.from("taskbuddy_feature_controls").select("feature_key,enabled").in("feature_key",["customer_app","partner_app","booking_requests","partner_matching","automatic_partner_dispatch","partner_live_offers","partner_job_acceptance","partner_skills","partner_skill_documents"]);
     if(switchError)throw switchError;
     const enabled=Object.fromEntries((switches??[]).map((x:any)=>[x.feature_key,x.enabled]));
-    if(!enabled.customer_app||!enabled.partner_app||!enabled.booking_requests||!enabled.partner_matching)return json({success:true,matched_count:0,message:"Booking or Partner matching is paused by Founder Admin."});
+    if(!enabled.customer_app||!enabled.partner_app||!enabled.booking_requests||!enabled.partner_matching||!enabled.partner_live_offers||!enabled.partner_job_acceptance)return json({success:true,matched_count:0,message:"Booking or Partner matching is paused by Founder Admin."});
     if(!isAdmin&&enabled.automatic_partner_dispatch!==true)return json({success:true,matched_count:0,message:"Booking saved. Automatic dispatch is paused; Founder/Admin will dispatch it."});
     const [globalControls,areaControl,serviceControl]=await Promise.all([
       admin.from("booking_control_settings").select("global_enabled").eq("id",1).maybeSingle(),
@@ -96,12 +96,26 @@ Deno.serve(async (req: Request) => {
     }
     if(!eligible.length)return json({success:true,matched_count:0,message:"No Partner passed the vehicle/document eligibility checks."});
 
-    const offers = eligible.map((p: any) => ({ booking_id: booking.id, partner_user_id: p.user_id }));
+    const { data: trainingPasses, error: trainingError } = await admin.from("partner_training_completions")
+      .select("partner_user_id")
+      .in("partner_user_id", eligible.map((p: any) => p.user_id))
+      .eq("is_current", true)
+      .eq("status", "passed")
+      .not("completed_at", "is", null)
+      .not("quiz_passed_at", "is", null)
+      .not("certificate_issued_at", "is", null)
+      .is("revoked_at", null);
+    if (trainingError) throw trainingError;
+    const trainedIds = new Set((trainingPasses ?? []).map((row: any) => row.partner_user_id));
+    const trainedEligible = eligible.filter((p: any) => trainedIds.has(p.user_id));
+    if (!trainedEligible.length) return json({ success: true, matched_count: 0, message: "No eligible Partner has completed the current mandatory training, quiz and certificate." });
+
+    const offers = trainedEligible.map((p: any) => ({ booking_id: booking.id, partner_user_id: p.user_id }));
     const { error: offerError } = await admin.from("booking_partner_offers").upsert(offers, { onConflict: "booking_id,partner_user_id", ignoreDuplicates: true });
     if (offerError) throw offerError;
     const { error: statusError } = await admin.from("bookings").update({ booking_status: "matching", updated_at: new Date().toISOString() }).eq("id", booking.id).is("partner_user_id", null);
     if (statusError) throw statusError;
-    return json({ success: true, matched_count: eligible.length, message: "Booking sent to matching verified Partners." });
+    return json({ success: true, matched_count: trainedEligible.length, message: "Booking sent to matching trained, verified Partners." });
   } catch (error) {
     console.error("[taskbuddy-booking-dispatch]", error);
     return json({ success: false, error: error instanceof Error ? error.message : "Partner matching failed." }, 500);

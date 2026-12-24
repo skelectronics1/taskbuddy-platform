@@ -20,7 +20,20 @@
     "build:web:partner": "node scripts/write-web-version.mjs partner",
     "build:web:admin": "node scripts/write-web-version.mjs founder",
     "build:customer": "node scripts/write-web-version.mjs customer",
-    "build:partner": "node scripts/write-web-version.mjs partner"
+    "build:partner": "node scripts/write-web-version.mjs partner",
+    "quality:scan": "node scripts/taskbuddy-quality-scan.mjs",
+    "payment:safety:scan": "node scripts/taskbuddy-payment-safety-scan.mjs",
+    "connection:scan": "node scripts/taskbuddy-connection-scan.mjs",
+    "scanner:all": "node scripts/taskbuddy-meta-scanner.mjs",
+    "scanner:run-all": "node scripts/taskbuddy-meta-scanner.mjs --all",
+    "scanner:test": "node --test tests/scanner-coordinator.test.mjs tests/gap-register.test.mjs tests/speed-booster.test.mjs tests/customer-rules.test.mjs",
+    "scanner:single": "node scripts/taskbuddy-meta-scanner.mjs --scanner",
+    "scanner:dry-run": "node scripts/taskbuddy-meta-scanner.mjs --all --dry-run",
+    "gap:scan": "node scripts/taskbuddy-gap-register-scan.mjs",
+    "speed:scan": "node scripts/taskbuddy-speed-booster.mjs",
+    "sentinel:scan": "node scripts/taskbuddy-external-sentinel.mjs",
+    "performance:probe": "node scripts/taskbuddy-performance-load.mjs",
+    "malware:quarantine:scan": "node scripts/taskbuddy-upload-malware-quarantine-scan.mjs"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.0.0",

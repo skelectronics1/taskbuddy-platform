@@ -14,8 +14,14 @@ export function initTaskBuddyDiagnostics({ supabase, appId, appVersion = "unknow
     .slice(0, max);
   const requestId = () => globalThis.crypto?.randomUUID?.() || "tb-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
   const getScreen = () => document.querySelector("#admin-nav [data-module].active")?.dataset.module
+    || document.querySelector("[data-screen].active")?.dataset.screen
     || document.querySelector(".eyebrow")?.textContent?.trim()
     || document.title || "unknown";
+  const getFeature = () => document.querySelector("[data-feature].active")?.dataset.feature
+    || document.querySelector("[data-feature][aria-current='page']")?.dataset.feature
+    || document.querySelector("#admin-nav [data-module].active")?.dataset.module
+    || document.querySelector("[data-module].active")?.dataset.module
+    || getScreen();
   const send = async (error, context = {}) => {
     const message = redact(error?.message || error || "Unknown client error", 1200);
     const fingerprint = appId + "|" + message + "|" + redact(context.source || "client", 30);
@@ -33,7 +39,7 @@ export function initTaskBuddyDiagnostics({ supabase, appId, appVersion = "unknow
       error_message: message,
       error_stack: redact(error?.stack || "", 7000),
       screen: redact(getScreen(), 120),
-      feature: redact(context.feature || getScreen(), 120),
+      feature: redact(context.feature || getFeature(), 120),
       route: location.pathname,
       source: redact(context.source || "client", 40),
       http_status: Number.isInteger(context.httpStatus) ? context.httpStatus : null,
@@ -51,7 +57,7 @@ export function initTaskBuddyDiagnostics({ supabase, appId, appVersion = "unknow
     newRequestId: requestId
   };
   window.addEventListener("error", event => {
-    void send(event.error || event.message, { source: "window.error", feature: getScreen() });
+    void send(event.error || event.message, { source: "window.error", feature: getFeature() });
   });
   window.addEventListener("unhandledrejection", event => {
     void send(event.reason, { source: "unhandledrejection", feature: getScreen() });
@@ -59,7 +65,22 @@ export function initTaskBuddyDiagnostics({ supabase, appId, appVersion = "unknow
   const originalFetch = window.fetch.bind(window);
   window.fetch = async (...args) => {
     const url = typeof args[0] === "string" ? args[0] : args[0]?.url || "";
-    const response = await originalFetch(...args);
+    let response;
+    try {
+      response = await originalFetch(...args);
+    } catch (networkError) {
+      if (!url.includes("/taskbuddy-error-ingest")) {
+        const path = (() => { try { return new URL(url, location.href).pathname; } catch { return "unknown"; } })();
+        void send(networkError, {
+          source: "fetch-network",
+          errorCode: "TB-NETWORK-FAILED",
+          severity: "warning",
+          operation: redact(path, 100),
+          feature: getFeature()
+        });
+      }
+      throw networkError;
+    }
     if ((response.status >= 500 || response.status === 403 || response.status === 404) && !url.includes("/taskbuddy-error-ingest")) {
       const path = (() => { try { return new URL(url, location.href).pathname; } catch { return "unknown"; } })();
       let serverError = null;

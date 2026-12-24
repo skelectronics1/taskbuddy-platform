@@ -1,0 +1,57 @@
+name: Public table privilege hardening validation
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/*revoke_extra_public_table_privileges.sql'
+      - 'supabase/tests/public_table_privilege_hardening.test.sql'
+      - 'supabase/tests/fixtures/public_table_privilege_hardening_fixture.sql'
+      - '.github/workflows/public-table-privilege-hardening.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-regression:
+    name: PostgreSQL 17 privilege regression
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: taskbuddy_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d taskbuddy_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Create disposable TaskBuddy privilege fixture
+        run: |
+          docker run --rm --network host \
+            -v "$GITHUB_WORKSPACE:/workspace:ro" \
+            -e PGPASSWORD=postgres postgres:17 \
+            psql -h 127.0.0.1 -U postgres -d taskbuddy_test -v ON_ERROR_STOP=1 \
+            -f /workspace/supabase/tests/fixtures/public_table_privilege_hardening_fixture.sql
+
+      - name: Apply migration to disposable PostgreSQL only
+        run: |
+          docker run --rm --network host \
+            -v "$GITHUB_WORKSPACE:/workspace:ro" \
+            -e PGPASSWORD=postgres postgres:17 \
+            psql -h 127.0.0.1 -U postgres -d taskbuddy_test -v ON_ERROR_STOP=1 \
+            -f /workspace/supabase/migrations/20261214180000_revoke_extra_public_table_privileges.sql
+
+      - name: Run privilege and application-grant regression assertions
+        run: |
+          docker run --rm --network host \
+            -v "$GITHUB_WORKSPACE:/workspace:ro" \
+            -e PGPASSWORD=postgres postgres:17 \
+            psql -h 127.0.0.1 -U postgres -d taskbuddy_test -v ON_ERROR_STOP=1 \
+            -f /workspace/supabase/tests/public_table_privilege_hardening.test.sql

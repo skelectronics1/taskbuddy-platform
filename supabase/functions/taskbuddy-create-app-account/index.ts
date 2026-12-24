@@ -70,7 +70,7 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Enter a valid email address." }, 400, origin);
     }
     if (password.length < 12 || password.length > 128) {
-      return json({ error: "Password must contain at least 12 characters." }, 400, origin);
+      return json({ error: "Password must contain 12–128 characters." }, 400, origin);
     }
     const date = new Date(dob + "T00:00:00Z");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dob) || Number.isNaN(date.getTime()) ||
@@ -83,11 +83,15 @@ Deno.serve(async (req: Request) => {
     if (app === "customer") {
       const first = String(body.first_name ?? "").trim();
       const last = String(body.last_name ?? "").trim();
+      const gender = String(body.gender ?? "");
       if (!first || !last || first.length > 80 || last.length > 80) {
         return json({ error: "Enter your first name and last name." }, 400, origin);
       }
-      profile = { first_name: first, last_name: last, date_of_birth: dob };
-      metadata = { first_name: first, last_name: last, date_of_birth: dob, taskbuddy_app: app };
+      if (!["male", "female", "other", "prefer_not_to_say"].includes(gender)) {
+        return json({ error: "Select your gender to continue." }, 400, origin);
+      }
+      profile = { first_name: first, last_name: last, date_of_birth: dob, gender };
+      metadata = { first_name: first, last_name: last, date_of_birth: dob, gender, taskbuddy_app: app };
     } else {
       const name = String(body.display_name ?? "").trim();
       const city = String(body.city ?? "").trim();
@@ -142,6 +146,11 @@ Deno.serve(async (req: Request) => {
           String(existingUser.user.email ?? "").toLowerCase() !== email) {
         return json({ error: "This mobile number is already registered. Please sign in instead." }, 409, origin);
       }
+      const { error: retryPasswordError } = await supabase.auth.admin.updateUserById(existing.user_id, {
+        password,
+        phone_confirm: true,
+      });
+      if (retryPasswordError) return json({ error: "Your signup could not be resumed securely. Request a fresh OTP and try again." }, 503, origin);
       userId = existing.user_id;
     } else {
       const { data: created, error: createError } = await supabase.auth.admin.createUser({
@@ -185,7 +194,7 @@ Deno.serve(async (req: Request) => {
     const loginClient = createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: login, error: loginError } = await loginClient.auth.signInWithPassword({ phone, password });
     if (loginError || !login.session || login.user?.id !== userId) {
-      throw new Error("Account was created, but secure sign-in could not finish. Please sign in with your mobile number and password.");
+      throw new Error("Account was created, but secure sign-in could not finish. Please retry with your registered password after confirming your mobile verification.");
     }
     return json({ success: true, created: createdInThisRequest, email_verification: "pending", session: {
       access_token: login.session.access_token, refresh_token: login.session.refresh_token,

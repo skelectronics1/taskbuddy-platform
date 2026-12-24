@@ -28,6 +28,12 @@ Deno.serve(async(req:Request)=>{
   const {data:profile,error:profileError}=await admin.from("partner_profiles").select("onboarding_status,availability_status").eq("user_id",user.id).maybeSingle();
   if(profileError)throw profileError;
   if(profile?.onboarding_status!=="verified"||profile?.availability_status!=="available")return json({success:true,offers:[],message:"Partner offers are available only while your verified profile is online."});
+  const {data:trainingPass,error:trainingError}=await admin.from("partner_training_completions")
+   .select("id").eq("partner_user_id",user.id).eq("is_current",true).eq("status","passed")
+   .not("completed_at","is",null).not("quiz_passed_at","is",null)
+   .not("certificate_issued_at","is",null).is("revoked_at",null).maybeSingle();
+  if(trainingError)throw trainingError;
+  if(!trainingPass)return json({success:true,offers:[],message:"Complete the current mandatory TaskBuddy training, quiz and certificate before receiving work offers."});
   const {data:offers,error:offersError}=await admin.from("booking_partner_offers").select("id,booking_id,offered_at,expires_at").eq("partner_user_id",user.id).eq("offer_status","pending").gt("expires_at",new Date().toISOString()).order("offered_at",{ascending:false}).limit(20);
   if(offersError)throw offersError;
   if(!offers?.length)return json({success:true,offers:[],message:"No matching live requests right now."});

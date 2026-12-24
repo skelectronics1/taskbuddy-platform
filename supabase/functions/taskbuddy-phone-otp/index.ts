@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const allowedOrigins = new Set([
   "https://taskbuddy-customer.pages.dev",
+  "https://taskbuddy-partner.pages.dev",
   "https://taskbuddy-platform.pages.dev",
   "https://feature-saarthi-chat-ui-2026.taskbuddy-platform.pages.dev",
   "capacitor://localhost",
@@ -66,8 +67,8 @@ Deno.serve(async (req: Request) => {
     if (!providerKey) return json({ error: "OTP provider is not configured." }, 503, origin);
 
     const body = await req.json().catch(() => null);
-    if (!body || !["send", "verify", "verify_signup", "verify_password_change", "recover"].includes(body.action)) {
-      return json({ error: "Use action 'send' or 'verify'." }, 400, origin);
+    if (!body || !["send", "verify", "verify_signup", "recover"].includes(body.action)) {
+      return json({ error: "Unsupported OTP action. Use the approved signup or login OTP flow." }, 400, origin);
     }
 
     const phone = normalizePhone(body.phone);
@@ -271,7 +272,7 @@ Deno.serve(async (req: Request) => {
         });
         if (createUserError || !created.user) {
           console.error("OTP account creation failed", createUserError?.message ?? "unknown");
-          return json({ error: "This mobile number could not be registered. Sign in with your email and password or contact support." }, 409, origin);
+          return json({ error: "This mobile number could not be registered. Sign in using your registered mobile number and OTP, or contact support." }, 409, origin);
         }
         userId = created.user.id;
       }

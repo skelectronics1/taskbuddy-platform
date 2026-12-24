@@ -105,6 +105,11 @@ export function mountTaskBuddyNotifications({ supabase, expectedRole }) {
       if (error) { status.textContent = "Could not mark as read. Please retry."; return; }
       row.read_at = stamp; row.seen_at = stamp; render();
     }
+    if (expectedRole === "admin" && row.entity_type === "taskbuddy_error_event") {
+      const diagnosticsButton = document.querySelector('#admin-nav [data-module="diagnostics"]');
+      if (diagnosticsButton) diagnosticsButton.click();
+      return;
+    }
     const target = expectedRole === "customer" ? document.getElementById("myBookingsPanel")
       : expectedRole === "partner" ? document.getElementById("partner-offers-list")
       : document.querySelector('#admin-nav [data-module="bookings"]');

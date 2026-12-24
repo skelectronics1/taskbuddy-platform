@@ -7,7 +7,7 @@ const CASHFREE_CLIENT_ID = Deno.env.get("CASHFREE_CLIENT_ID") || "";
 const CASHFREE_CLIENT_SECRET = Deno.env.get("CASHFREE_CLIENT_SECRET") || "";
 const CASHFREE_BASE = "https://sandbox.cashfree.com/pg";
 const CASHFREE_API_VERSION = "2025-01-01";
-const APP_URL = "https://taskbuddy-platform.pages.dev";
+const APP_URL = "https://taskbuddy-customer.pages.dev";
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -98,6 +98,9 @@ async function createOrder(req: Request, body: any) {
     const alreadyPaid = (paidRows || []).reduce((sum: number, row: any) => sum + Number(row.amount || 0), 0);
     const advanceDue = Math.max(0, total * advancePercent / 100 - alreadyPaid);
     const balanceDue = Math.max(0, total - alreadyPaid);
+    if (advanceDue <= 0 && booking.booking_status !== "completed") {
+      throw new Error("The remaining booking balance becomes payable only after work is completed and confirmed.");
+    }
     amount = Number((advanceDue > 0 ? advanceDue : balanceDue).toFixed(2));
     if (amount <= 0) throw new Error("This booking is already fully paid.");
     purpose = advanceDue > 0 ? (advancePercent === 100 ? "booking_full" : "booking_advance") : "booking_balance";
