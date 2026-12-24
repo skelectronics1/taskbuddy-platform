@@ -1,5 +1,5 @@
 -- Fail closed: a service cannot accept bookings until its workflow is configured
--- and at least one verified, available, service/area-eligible Partner exists.
+-- and at least one verified, available, trained, service/area-eligible Partner exists.
 -- This migration changes database function definitions only; it does not alter
 -- feature switches, service activation states, or existing booking data.
 
@@ -110,6 +110,16 @@ begin
     where psc.service_category_id = new.service_category_id
       and pp.onboarding_status = 'verified'
       and pp.availability_status = 'available'
+      and exists (
+        select 1 from public.partner_training_completions t
+        where t.partner_user_id = pp.user_id
+          and t.is_current = true
+          and t.status = 'passed'
+          and t.completed_at is not null
+          and t.quiz_passed_at is not null
+          and t.certificate_issued_at is not null
+          and t.revoked_at is null
+      )
       and (
         v_slug <> 'pickup-drop'
         or pp.vehicle_type = 'cycle'
