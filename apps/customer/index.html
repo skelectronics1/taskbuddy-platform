@@ -625,7 +625,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       if (!user || !isTaskBuddyAppRole(user, "customer")) return;
       const [globalRes,categoriesRes,areasRes,areaControlsRes,serviceControlsRes,featureRes] = await Promise.all([
         supabase.from("booking_control_settings").select("global_enabled,daily_limit").eq("id",1).maybeSingle(),
-        supabase.from("service_categories").select("id,slug,name,description,pricing_mode,activation_status").eq("activation_status","active").order("name"),
+        supabase.from("service_categories").select("id,slug,name,description,pricing_mode,activation_status,workflow_config,workflow_version").eq("activation_status","active").order("name"),
         supabase.from("service_areas").select("id,name,city,state,postal_codes,daily_booking_limit,activation_status").eq("activation_status","active"),
         supabase.from("booking_area_controls").select("area_id,enabled,daily_limit").eq("enabled",true),
         supabase.from("booking_area_service_controls").select("area_id,service_category_id,enabled,daily_limit").eq("enabled",true),
