@@ -14,6 +14,9 @@ const bookingReadinessMigration = read("supabase/migrations/20261224090000_enfor
 const founderAdminSource = read("apps/founder/admin.js");
 const founderAdminBundle = read("apps/founder/www/admin.js");
 const partnerKycGuardMigration = read("supabase/migrations/20261224091000_require_verified_partner_kyc_for_activation.sql");
+const partnerTrainingGateMigration = read("supabase/migrations/20261224085500_partner_training_gate_foundation.sql");
+const bookingDispatch = read("supabase/functions/taskbuddy-booking-dispatch/index.ts");
+const partnerOffers = read("supabase/functions/taskbuddy-partner-offers/index.ts");
 
 test("Customer web source and Android bundle mirrors stay identical", () => {
   assert.equal(profileSource, profileAndroid);
@@ -75,4 +78,17 @@ test("Partner activation is blocked when KYC provider is OFF and does not requir
   assert.match(partnerKycGuardMigration, /identity_type = 'aadhaar'/);
   assert.doesNotMatch(partnerKycGuardMigration, /identity_type = 'pan'/);
   assert.doesNotMatch(partnerKycGuardMigration, /identity_type = 'driving_license'/);
+});
+
+test("Mandatory Partner training is fail-closed for offers, assignments and booking eligibility", () => {
+  assert.match(partnerTrainingGateMigration, /create table if not exists public\.partner_training_completions/);
+  assert.match(partnerTrainingGateMigration, /enable row level security/);
+  assert.match(partnerTrainingGateMigration, /revoke all on table public\.partner_training_completions from public, anon, authenticated/);
+  assert.match(partnerTrainingGateMigration, /PARTNER_TRAINING_NOT_PASSED/);
+  assert.match(partnerTrainingGateMigration, /certificate_issued_at is not null/);
+  assert.match(bookingReadinessMigration, /public\.partner_training_completions/);
+  assert.match(bookingDispatch, /from\("partner_training_completions"\)/);
+  assert.match(bookingDispatch, /partner_job_acceptance/);
+  assert.match(partnerOffers, /from\("partner_training_completions"\)/);
+  assert.match(partnerOffers, /Complete the current mandatory TaskBuddy training/);
 });
