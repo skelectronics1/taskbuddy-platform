@@ -162,7 +162,7 @@ This checkpoint supersedes any older phase-status assumptions above. It records 
 - No live booking switch was changed. Keep real booking launch paused until the Founder-approved coverage condition is met.
 
 ### Core product blockers
-- Customer/Partner Auth contract remains Unreconciled: branch implements OTP-only while the approved preference is email/password plus mobile OTP; production and staging function inventories differ.
+- Customer/Partner Auth source correction is committed on PR #26 branch: signup uses verified mobile OTP + user-chosen password; login uses email/mobile + password; Google remains disabled. CI/Auth-session E2E pending. Production and staging function inventories still differ.
 - Partner KYC provider is OFF; training completion is not enforced before job acceptance. Verified legal name/DOB/address are not synchronized into locked Partner profile fields; Partner DOB can be changed through direct authenticated UPDATE.
 - All eight service-category workflow configs are empty. Service-specific forms, Partner instructions and server-side validation are not complete.
 - Rewards/referral/leaderboard, Safety Center, booking-scoped Work Chat, Partner delay/cancel/no-show exception flow, push notifications, AI recruitment and automatic cash-credit-limit increases are not operational.
