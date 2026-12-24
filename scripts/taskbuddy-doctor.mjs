@@ -237,7 +237,8 @@ for (const app of ["customer","partner"]) {
   const authModule = "apps/" + app + "/modules/auth/otp-client.js";
   const authSource = exists(authModule) ? read(authModule) : html;
   const otpSignup = html.includes('taskBuddyPhoneOtp("send"') && html.includes('taskBuddyPhoneOtp("verify_signup"');
-  const passwordSignup = html.includes("signupPassword") && html.includes("passwordConfirm") && html.includes("signInWithPassword(credentials)");
+  const passwordField = app === "customer" ? "signupPassword" : "partnerSignupPassword";
+  const passwordSignup = html.includes(passwordField) && html.includes("passwordConfirm") && html.includes("signInWithPassword(credentials)");
   const noOtpLoginOrGoogle = !html.includes('taskBuddyPhoneOtp("send_login"') && !html.includes('taskBuddyPhoneOtp("login"') && !/signInWithOAuth|linkIdentity|getTaskBuddyGoogleCredential|native-google-auth/.test(html);
   if (otpSignup && passwordSignup && noOtpLoginOrGoogle && authSource.includes("taskbuddy-phone-otp")) ok(app + " uses app-bound signup OTP and user-chosen password login without Google");
   else fail(app + " authentication must preserve signup OTP + password signup/login and disable Google");
