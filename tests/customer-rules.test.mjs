@@ -23,13 +23,16 @@ test("Customer signup and profile editing require a supported gender value", () 
   assert.match(profileSource, /gender,updated_at:/);
 });
 
-test("Customer authentication UI is mobile OTP-only, with no user password field", () => {
-  assert.match(customerSource, /Send login OTP/);
-  assert.match(customerSource, /Verify OTP &amp; Sign in/);
-  assert.doesNotMatch(customerSource, /<input[^>]+type=["']password["']/i);
+test("Customer and Partner authentication preserve user-chosen passwords with signup-only mobile OTP", () => {
+  assert.match(customerSource, /id="signupPassword"[^>]+type="password"/);
+  assert.match(customerSource, /id="loginPassword"[^>]+type="password"/);
+  assert.match(customerSource, /supabase\.auth\.signInWithPassword\(credentials\)/);
+  assert.doesNotMatch(customerSource, /Send login OTP|Verify OTP &amp; Sign in/);
+  assert.match(accountFunction, /const password = String\(body\.password \?\? ""\)/);
+  assert.match(accountFunction, /password\.length < 12/);
+  assert.doesNotMatch(accountFunction, /TbOtp-/);
+  assert.doesNotMatch(otpFunction, /send_login|customer_login|partner_login/);
   assert.doesNotMatch(customerSource, /Google Sign.?in/i);
-  assert.match(otpFunction, /sign in using your registered mobile number and OTP/i);
-  assert.doesNotMatch(otpFunction, /sign in with your email and password/i);
 });
 
 test("Customer account creation requires an app-bound verified OTP and complete profile before Auth user creation", () => {
