@@ -262,6 +262,11 @@ for (const app of ["customer","partner"]) {
 const buildCopySource = read("scripts/write-web-version.mjs");
 if (buildCopySource.includes('customer: { directory: "apps/customer/www"') && buildCopySource.includes('partner: { directory: "apps/partner/www"') && buildCopySource.includes('"onboarding-ui.js","rules-guide.js"')) ok("Customer and Partner Pages/Android builds copy the in-app rules guide");
 else fail("Customer or Partner Pages/Android build source list omits the in-app rules guide");
+const founderAdminSource = read("apps/founder/admin.js");
+const founderAdminWeb = read("apps/founder/www/admin.js");
+const featureControlHandler = founderAdminSource.slice(founderAdminSource.indexOf("async function loadFeatureControls"), founderAdminSource.indexOf("async function loadBookingsAdmin"));
+if (founderAdminSource === founderAdminWeb && founderAdminSource.includes('!navigator.onLine||activeModule==="feature-controls"') && featureControlHandler.includes('moduleStatus.textContent="SUCCESS"') && featureControlHandler.includes('moduleStatus.textContent="FAILED"') && featureControlHandler.includes('toggle.setAttribute("aria-checked",String(next))')) ok("Founder Feature Switch is source/www-synced, excluded from background refresh and reports only SUCCESS/FAILED");
+else fail("Founder Feature Switch background-refresh isolation, selected-switch state handling or source/www parity is incomplete");
 const growthLedgerMigration = read("supabase/migrations/20261227140000_taskbuddy_growth_and_partner_finance_ledgers.sql");
 const growthLedgerTables = [
   "taskbuddy_loyalty_accounts","taskbuddy_loyalty_points_ledger","taskbuddy_membership_tiers",
