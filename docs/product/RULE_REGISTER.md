@@ -130,6 +130,8 @@ These entries are owner-confirmed in the project conversation history. They supp
 
 | BOOK-01 | Booking for another person/location | Final | Customer may book a service for another person and/or a different destination. Keep the selected service destination distinct from device GPS; recipient contact is booking-scoped and exposed to the assigned Partner only after assignment. |
 
+| AUTH-01 | Customer & Partner authentication | Final | Customer and Partner signup/login use mobile OTP only. Do not offer password or Google login. Customer profile captures name, DOB, gender and email; email verification may be completed later. Partner onboarding continues through required KYC/training gates. Mobile-number change requires verification of both the old and new numbers before update. |
+
 ### Implementation status boundary
 
 - The decisions above are confirmed business rules, not proof that the corresponding backend workflows are implemented.
