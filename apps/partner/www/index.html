@@ -862,13 +862,14 @@ async function uploadPrivatePartnerFile(bucket,file,maxBytes,userId){
 }
 async function loadPartnerOnboarding(){
  const user=await currentPartnerUser(),flags=await loadPartnerFeatureFlags();
- const [{data:identity,error:identityError},{data:docs,error:docsError},{data:profile,error:profileError},{data:basicSkills,error:basicSkillsError}]=await Promise.all([
+ const [{data:identity,error:identityError},{data:docs,error:docsError},{data:profile,error:profileError},{data:basicSkills,error:basicSkillsError},{data:enrollment,error:enrollmentError}]=await Promise.all([
   supabase.from("partner_identity_verifications").select("id,identity_type,status,masked_identifier,provider_message,provider_reference,verified_at,admin_note,created_at").eq("partner_user_id",user.id).order("created_at",{ascending:false}).limit(30),
   supabase.from("partner_skill_documents").select("id,skill_name,document_type,status,admin_note,created_at").eq("partner_user_id",user.id).order("created_at",{ascending:false}).limit(30),
-  supabase.from("partner_profiles").select("display_name,legal_name,father_name,date_of_birth,gender,residential_address,city,state,kyc_verified_at,vehicle_type").eq("user_id",user.id).maybeSingle(),
-  supabase.from("partner_basic_skill_declarations").select("skill_key,can_perform").eq("partner_user_id",user.id)
+  supabase.from("partner_profiles").select("display_name,legal_name,father_name,date_of_birth,gender,residential_address,city,state,kyc_verified_at,vehicle_type,onboarding_status").eq("user_id",user.id).maybeSingle(),
+  supabase.from("partner_basic_skill_declarations").select("skill_key,can_perform").eq("partner_user_id",user.id),
+  supabase.from("partner_kyc_enrollments").select("id,workflow_stage,status,enrollment_version,face_attempts,face_liveness_status,face_match_status").eq("partner_user_id",user.id).eq("is_current",true).maybeSingle()
  ]);
- if(identityError)throw identityError;if(docsError)throw docsError;if(profileError)throw profileError;if(basicSkillsError)throw basicSkillsError;
+ if(identityError)throw identityError;if(docsError)throw docsError;if(profileError)throw profileError;if(basicSkillsError)throw basicSkillsError;if(enrollmentError)throw enrollmentError;
  const rows=identity||[];
  const basicSkillMap=new Map((basicSkills||[]).map(x=>[x.skill_key,!!x.can_perform]));
  document.querySelectorAll("[data-basic-skill]").forEach(el=>{el.checked=basicSkillMap.get(el.dataset.basicSkill)===true;});
@@ -877,11 +878,21 @@ async function loadPartnerOnboarding(){
  form.classList.toggle("hidden",!flags.partner_kyc_provider);
  skills.classList.toggle("hidden",!flags.partner_skills);
  basicSkillsForm.hidden=!flags.partner_skills;
- skillDocumentForm.hidden=!flags.partner_skills||!flags.partner_skill_documents;
+ skillDocumentForm.hidden=!flags.partner_skills||!flags.partner_skill_documents||profile?.onboarding_status!=="verified";
  vehicleRcCard.hidden=!flags.partner_kyc_provider;
- $("personalKycStatus").textContent=flags.partner_kyc_provider
-  ? "Complete the secure identity verification flow. Profile activation is completed separately."
-  : "Personal identity verification is currently unavailable. Complete your profile and skills; live jobs require activation.";
+ const kycStage=enrollment?.workflow_stage||"aadhaar";
+ const kycDocOptions={aadhaar:"aadhaar_front",pan:"pan_front",driving_license:"driving_license_front"};
+ $("partnerKycDocumentType").value=kycStage==="aadhaar"?"aadhaar_front":(kycDocOptions[kycStage]||"aadhaar_front");
+ $("partner-kyc-document-type").value=$("partnerKycDocumentType").value;
+ $("partner-live-photo-card").hidden=!flags.partner_kyc_provider||kycStage!=="face_enrollment";
+ $("personalKycForm").classList.toggle("hidden",!flags.partner_kyc_provider||!["aadhaar","pan","driving_license"].includes(kycStage));
+ $("personalKycStatus").textContent=!flags.partner_kyc_provider
+  ? "Partner KYC is currently paused by Founder Admin."
+  : enrollment ? ("KYC status: "+enrollment.status.replaceAll("_"," ")+" · Next stage: "+kycStage.replaceAll("_"," "))
+  : "Start KYC with Aadhaar front and back capture.";
+ $("partner-kyc-capture-status").textContent=enrollment?.status==="under_review"||enrollment?.workflow_stage==="admin_review"
+  ? "Your KYC is with the authorized Admin review team."
+  : "Use the camera to capture the next required document.";
  if(!flags.partner_kyc_provider){$("complianceDocumentList").textContent="Vehicle RC verification is currently unavailable.";}
  $("registrationStatus").textContent=flags.partner_kyc_provider?"Complete the secure identity verification flow. Activation follows review.":"Personal identity verification is currently unavailable. Complete your profile and skills before requesting activation.";
  const rcRows=rows.filter(r=>r.identity_type==="vehicle_rc");
