@@ -288,7 +288,7 @@ with check (
       and s.partner_user_id=(select auth.uid())
       and s.document_type in ('skill_certificate','marksheet')
       and s.status='uploaded'
-      and s.object_path=object_path)
+      and s.object_path=partner_skill_documents.object_path)
   and exists(select 1 from public.partner_profiles p
     where p.user_id=(select auth.uid()) and p.onboarding_status='verified')
   and exists(select 1 from public.taskbuddy_feature_controls where feature_key='partner_app' and enabled)
