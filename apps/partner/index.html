@@ -853,7 +853,7 @@ if(isNativePartnerApp){
   }catch(error){console.error("[TaskBuddy Auth] Native email callback listener unavailable:",error);}
 }
 
-$("signOut").addEventListener("click",async()=>{$("partnerVerifyEmailButton")?.classList.add("hidden");await supabase.auth.signOut();sessionStorage.removeItem("taskbuddy_partner_signup_phone");localStorage.removeItem("taskbuddy_pending_partner_profile");show("loginStep");});
+$("signOut").addEventListener("click",async()=>{$("partnerVerifyEmailButton")?.classList.add("hidden");for(const id of [...partnerLiveLocationStops.keys()])await stopPartnerLiveLocationTracking(id);await supabase.auth.signOut();sessionStorage.removeItem("taskbuddy_partner_signup_phone");localStorage.removeItem("taskbuddy_pending_partner_profile");show("loginStep");});
 supabase.auth.onAuthStateChange((event,session)=>{
   if(event==="PASSWORD_RECOVERY"){
     passwordRecoveryReady=true;
