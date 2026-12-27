@@ -102,8 +102,8 @@ Status: Implementation baseline — confirmed rules only; runtime acceptance tra
 
 ## Release acceptance checklist
 ### Customer
-- [ ] Mobile OTP-only signup/login; required profile fields and gender payload persist correctly.
-- [ ] Remove email/password sign-in and password signup; email remains optional/later-verifiable. Old+new phone OTP required for number change.
+- [ ] Email + password sign-in works for existing Customer accounts; secure signup/onboarding phone verification works where configured.
+- [ ] Customer profile fields persist correctly; email verification may be completed later. Old+new phone OTP required for number change.
 - [ ] Service discovery → address/date → fare review → payment → booking confirmation.
 - [ ] Other-person/other-address booking preserves selected destination independent of device GPS.
 - [ ] Matching, 10-second partner offer outcome, reassignment and customer updates.
@@ -112,7 +112,7 @@ Status: Implementation baseline — confirmed rules only; runtime acceptance tra
 - [ ] Coupon eligibility, discount calculation and profit protection.
 
 ### Partner
-- [ ] Mobile OTP-only signup/login; remove email/password sign-in and password signup.
+- [ ] Email + password sign-in works for existing Partner accounts; secure signup/onboarding phone verification works where configured.
 - [ ] Old+new phone OTP required for mobile-number change; required KYC/training activation gate.
 - [ ] Service eligibility including Pickup & Drop two-wheeler rule and Home Shifting exception.
 - [ ] Offer accept/reject/no-response and timeout.
@@ -141,7 +141,7 @@ Status: Implementation baseline — confirmed rules only; runtime acceptance tra
 - Customer booking-for-someone-else flow stores a recipient snapshot; Customer history shows the recipient, and assigned Partner sees recipient contact only after assignment. Pending Partner offer payload omits recipient contact.
 - New dispatch offers use a 10-second default; Partner UI countdown disables expired actions; timed-out offers are recorded as expired/no-response separately from rejection. Admin-configurable timeout remains pending until schema and Founder control are added.
 - PR #56 is Draft/Open and must not be merged as a complete product release.
-- Latest workflow run 52114556343: TaskBuddy Doctor PASS; Customer debug APK build SUCCESS; Partner debug APK build IN PROGRESS; Founder/Admin job QUEUED. This run is for code head `244b0b1d0320a919f3d0fecb8f81b6c21d9bee08`; subsequent commits changed documentation only.
+- Workflow run 52114556343: TaskBuddy Doctor PASS; Customer, Partner and Founder/Admin debug APK jobs SUCCESS. This run is for code head `244b0b1d0320a919f3d0fecb8f81b6c21d9bee08`; subsequent commits changed documentation only. This run is for code head `244b0b1d0320a919f3d0fecb8f81b6c21d9bee08`; subsequent commits changed documentation only.
 - APK build success is not emulator/device acceptance or booking-flow E2E acceptance.
 - All unchecked acceptance items remain PENDING until backed by test evidence.
 
