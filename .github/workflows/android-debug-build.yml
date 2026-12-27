@@ -153,6 +153,9 @@ jobs:
                   match = re.search(r"dependencies\s*\{", text)
                   text = text[:match.end()] + "\n    " + dep + text[match.end():]
           gradle.write_text(text)
+          overlay_service = '<service android:name=".TaskBuddyOverlayService" android:exported="false" android:foregroundServiceType="specialUse" android:stopWithTask="false"><property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Displays a user-requested floating TaskBuddy booking shortcut while external navigation is in foreground." /></service>'
+          if "TaskBuddyOverlayService" not in text:
+              text = text.replace("</application>", "        " + overlay_service + "\\n    </application>", 1)
           variables = Path("apps/partner/android/variables.gradle")
           if not variables.exists():
               raise SystemExit("Partner variables.gradle is missing; cannot configure Navigation SDK")
@@ -184,7 +187,9 @@ jobs:
               '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
               '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
               '<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />',
-              '<uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />'
+              '<uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />',
+              '<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />',
+              '<uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />'
           ]:
               if perm not in text:
                   text = text.replace("    <application", "    " + perm + "\n    <application", 1)
@@ -198,7 +203,7 @@ jobs:
           if not variables.exists():
               raise SystemExit("Partner variables.gradle is missing; cannot verify Navigation SDK minSdk")
           manifest.write_text(text)
-          print("Partner Navigation SDK 7.9.0 and foreground GPS service injected; Maps SDK plugin excluded.")
+          print("Partner Navigation SDK 7.9.0, foreground GPS, and floating overlay services injected; Maps SDK plugin excluded.")
           PY
 
       - name: Verify Partner Navigation SDK dependency graph
