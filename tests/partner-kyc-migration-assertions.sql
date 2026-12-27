@@ -149,8 +149,8 @@ insert into public.partner_kyc_capture_sessions(partner_user_id,enrollment_id,do
 select '00000000-0000-4000-8000-000000000001',id,'face','single','face-test','uploaded',now()+interval '10 minutes',now(),'test-face-consent-v1',now(),
  '00000000-0000-4000-8000-000000000001/face/single/live.jpg','image/jpeg'
 from public.partner_kyc_enrollments where partner_user_id='00000000-0000-4000-8000-000000000001';
-insert into public.partner_live_photos(partner_user_id,object_path,mime_type,captured_at,status,capture_session_id)
-select '00000000-0000-4000-8000-000000000001',s.object_path,'image/jpeg',now(),'reviewed',s.id
+insert into public.partner_live_photos(partner_user_id,object_path,mime_type,captured_at,status,capture_session_id,capture_method)
+select '00000000-0000-4000-8000-000000000001',s.object_path,'image/jpeg',now(),'reviewed',s.id,'in_app_camera'
 from public.partner_kyc_capture_sessions s where s.nonce_hash='face-test';
 
 -- Skill documents and Skill Storage cannot be submitted until the Partner account is approved.
