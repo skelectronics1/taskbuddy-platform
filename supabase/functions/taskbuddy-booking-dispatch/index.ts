@@ -96,11 +96,16 @@ Deno.serve(async (req: Request) => {
     }
     if(!eligible.length)return json({success:true,matched_count:0,message:"No Partner passed the vehicle/document eligibility checks."});
 
-    // Founder-approved default: each new Partner offer is actionable for 10 seconds.
-    // The timeout is explicit here because the legacy table default is 3 minutes; the
-    // Admin-configurable database setting is a separate schema/UI follow-up and must
-    // not be simulated through a client-side timer.
-    const offerExpiresAt = new Date(Date.now() + 10_000).toISOString();
+    // Founder-approved default is 10 seconds. Read the server-owned setting so
+    // subsequent Founder configuration changes affect new offers, never client timers.
+    const { data: timeoutSetting, error: timeoutSettingError } = await admin
+      .from("taskbuddy_partner_offer_settings")
+      .select("response_timeout_seconds")
+      .eq("id", 1)
+      .maybeSingle();
+    if (timeoutSettingError) throw timeoutSettingError;
+    const timeoutSeconds = Math.min(120, Math.max(5, Number(timeoutSetting?.response_timeout_seconds ?? 10)));
+    const offerExpiresAt = new Date(Date.now() + timeoutSeconds * 1000).toISOString();
     const offers = eligible.map((p: any) => ({ booking_id: booking.id, partner_user_id: p.user_id, expires_at: offerExpiresAt }));
     const { error: offerError } = await admin.from("booking_partner_offers").upsert(offers, { onConflict: "booking_id,partner_user_id", ignoreDuplicates: true });
     if (offerError) throw offerError;
