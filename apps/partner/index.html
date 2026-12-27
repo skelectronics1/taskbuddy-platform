@@ -311,6 +311,7 @@ button:active,.home-card:active,.job-card:active{transform:scale(.975)!important
   </script>
 <script type="module">
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm";
+import { mountTaskBuddyRulesGuide } from "../shared/rules-guide.js";
 import { mountSaarthi } from "./saarthi-widget.js";
 import { initTaskBuddyDiagnostics } from "./diagnostics.js";
 import { mountTaskBuddyNotifications } from "./notifications.js";
@@ -319,6 +320,7 @@ import { verifyPartnerBookingStartOtp, getPartnerBookingOtpStatus } from "./modu
 const supabase = createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG",{
   auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
 });
+mountTaskBuddyRulesGuide("partner");
 initTaskBuddyDiagnostics({ supabase, appId: "partner", appVersion: document.querySelector(".foot")?.textContent.match(/Version\s+([0-9.]+)/)?.[1] || "0.1.23" });
 initTaskBuddyOnboarding({ supabase, role: "partner" });
 function hasTaskBuddyRole(user,role){
