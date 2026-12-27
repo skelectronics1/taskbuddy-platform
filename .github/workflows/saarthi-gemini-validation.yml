@@ -29,7 +29,7 @@ jobs:
       - name: Run TaskBuddy repository diagnostics
         run: node scripts/taskbuddy-doctor.mjs
       - name: Type-check Saarthi Edge Function
-        run: deno check supabase/functions/saarthi-chat/index.ts
+        run: deno check --node-modules-dir=auto supabase/functions/saarthi-chat/index.ts
       - name: Check widget source parity
         run: |
           cmp apps/customer/saarthi-widget.js apps/customer/www/saarthi-widget.js
