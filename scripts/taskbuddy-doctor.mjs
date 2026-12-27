@@ -193,6 +193,13 @@ else fail("Location permission is missing native support or is not feature-gated
 const saarthiSource = read("supabase/functions/saarthi-chat/index.ts");
 if (saarthiSource.includes("taskbuddy_user_preferences") && saarthiSource.includes("languageInstruction")) ok("SAARTHI reads the Customer language preference from the shared backend");
 else fail("SAARTHI does not use the saved Customer language preference");
+if (saarthiSource.includes('Deno.env.get("GEMINI_API_KEY")') &&
+    saarthiSource.includes("generativelanguage.googleapis.com/v1beta/models/") &&
+    saarthiSource.includes("gemini-3.8-flash") &&
+    saarthiSource.includes("inlineData") &&
+    !saarthiSource.includes('Deno.env.get("OPENAI_API_KEY")') &&
+    !saarthiSource.includes("api.openai.com/v1/responses")) ok("SAARTHI uses server-side Gemini with private image/PDF attachment handling and no OpenAI runtime dependency");
+else fail("SAARTHI Gemini provider, secret isolation or attachment handling is incomplete");
 const bookingOtpMigration = read("supabase/migrations/20261214150000_service_specific_non_expiring_booking_otp.sql");
 const bookingStartOtp = read("supabase/functions/taskbuddy-booking-start-v2/index.ts");
 const bookingCompletionOtp = read("supabase/functions/taskbuddy-booking-completion-v2/index.ts");
