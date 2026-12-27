@@ -2,6 +2,11 @@ package com.taskbuddy.partner;
 import android.Manifest;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.os.Build;
+import android.content.Intent;
+import android.net.Uri;
+import android.provider.Settings;
+import androidx.core.content.ContextCompat;
 import android.view.View;
 import android.view.Gravity;
 import android.widget.FrameLayout;
@@ -20,7 +25,7 @@ import com.google.android.libraries.navigation.Waypoint;
 public class TaskBuddyNavigationActivity extends FragmentActivity {
  public static final String EXTRA_LATITUDE="taskbuddy_nav_latitude",EXTRA_LONGITUDE="taskbuddy_nav_longitude",EXTRA_TITLE="taskbuddy_nav_title",EXTRA_MODE="taskbuddy_nav_mode";
  private static final int LOCATION_REQUEST=7301;
- private Navigator navigator;private SupportNavigationFragment fragment;private double lat,lng;private String title,mode;
+ private Navigator navigator;private SupportNavigationFragment fragment;private double lat,lng;private String title,mode;private boolean pendingGoogleMapsFallback;
  @Override protected void onCreate(Bundle state){
   super.onCreate(state);lat=getIntent().getDoubleExtra(EXTRA_LATITUDE,Double.NaN);lng=getIntent().getDoubleExtra(EXTRA_LONGITUDE,Double.NaN);title=getIntent().getStringExtra(EXTRA_TITLE);mode=getIntent().getStringExtra(EXTRA_MODE);
   if(!Double.isFinite(lat)||lat < -90||lat > 90||!Double.isFinite(lng)||lng < -180||lng > 180){finish();return;}
@@ -46,14 +51,34 @@ public class TaskBuddyNavigationActivity extends FragmentActivity {
      if(status==Navigator.RouteStatus.OK){
       navigator.setAudioGuidanceSettings(AudioGuidanceSettings.builder().setGuidanceMode(AudioGuidanceSettings.GuidanceMode.VOICE_ALERTS_AND_GUIDANCE).build());
       navigator.startGuidance();
-     }else{Toast.makeText(thisActivity(), "Google could not calculate this route ("+status+"). Navigation was not started.",Toast.LENGTH_LONG).show();finish();}
+     }else{fallbackToGoogleMaps("Google could not calculate the TaskBuddy route ("+status+").");}
     });
    }
    @Override public void onError(@NavigationApi.ErrorCode int code){
     String message=code==NavigationApi.ErrorCode.NOT_AUTHORIZED?"Google Navigation API is not enabled or this key is not authorized.":code==NavigationApi.ErrorCode.TERMS_NOT_ACCEPTED?"Google Navigation terms must be accepted.":code==NavigationApi.ErrorCode.NETWORK_ERROR?"Network unavailable while starting Google Navigation.":"Navigation initialization failed ("+code+").";
-    Toast.makeText(TaskBuddyNavigationActivity.this,message,Toast.LENGTH_LONG).show();finish();
+    fallbackToGoogleMaps(message+" Opening Google Maps backup.");
    }
   });
+ }
+ private void fallbackToGoogleMaps(String reason){
+  Toast.makeText(this,reason,Toast.LENGTH_LONG).show();
+  if(Build.VERSION.SDK_INT>=23&&!Settings.canDrawOverlays(this)){
+   pendingGoogleMapsFallback=true;
+   Intent permission=new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName()));
+   startActivity(permission);return;
+  }
+  launchGoogleMapsBackup();
+ }
+ @Override protected void onResume(){super.onResume();if(pendingGoogleMapsFallback&&Build.VERSION.SDK_INT>=23&&Settings.canDrawOverlays(this)){pendingGoogleMapsFallback=false;launchGoogleMapsBackup();}}
+ private void launchGoogleMapsBackup(){
+  try{
+   Intent overlay=new Intent(this,TaskBuddyOverlayService.class);overlay.setAction(TaskBuddyOverlayService.ACTION_SHOW);
+   if(Build.VERSION.SDK_INT>=26)ContextCompat.startForegroundService(this,overlay);else startService(overlay);
+   Uri navigationUri=Uri.parse("google.navigation:q="+lat+","+lng+"&mode=d");
+   Intent intent=new Intent(Intent.ACTION_VIEW,navigationUri);intent.setPackage("com.google.android.apps.maps");
+   if(intent.resolveActivity(getPackageManager())==null){Uri web=Uri.parse("https://www.google.com/maps/dir/?api=1&destination="+lat+","+lng+"&travelmode=driving");intent=new Intent(Intent.ACTION_VIEW,web);}
+   startActivity(intent);finish();
+  }catch(Exception error){Toast.makeText(this,"Google Maps backup could not be opened: "+error.getMessage(),Toast.LENGTH_LONG).show();}
  }
  private TaskBuddyNavigationActivity thisActivity(){return this;}
  @Override public void onRequestPermissionsResult(int request,@NonNull String[] permissions,@NonNull int[] grants){super.onRequestPermissionsResult(request,permissions,grants);if(request==LOCATION_REQUEST){if(grants.length>0&&grants[0]==PackageManager.PERMISSION_GRANTED)initializeNavigation();else{Toast.makeText(this,"Precise location is required for turn-by-turn navigation.",Toast.LENGTH_LONG).show();finish();}}}
