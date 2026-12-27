@@ -155,7 +155,7 @@ jobs:
           gradle.write_text(text)
           overlay_service = '<service android:name=".TaskBuddyOverlayService" android:exported="false" android:foregroundServiceType="specialUse" android:stopWithTask="false"><property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Displays a user-requested floating TaskBuddy booking shortcut while external navigation is in foreground." /></service>'
           if "TaskBuddyOverlayService" not in text:
-              text = text.replace("</application>", "        " + overlay_service + "\\n    </application>", 1)
+              text = text.replace("</application>", "        " + overlay_service + "\n    </application>", 1)
           variables = Path("apps/partner/android/variables.gradle")
           if not variables.exists():
               raise SystemExit("Partner variables.gradle is missing; cannot configure Navigation SDK")
