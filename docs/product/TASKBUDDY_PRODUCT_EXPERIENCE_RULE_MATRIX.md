@@ -13,7 +13,7 @@ Status: Implementation baseline — confirmed rules only; runtime acceptance tra
 ## Customer app — discovery and booking
 1. Home: service categories, search, offers, eligible promotions, popular/recent services, booking history and support.
 2. Service detail: description, scope, inclusions/exclusions, applicable pricing and service-specific requirements.
-3. Booking details: customer-selected service address/map pin and schedule. Booking may be for another person or another location; selected destination is distinct from device GPS.
+3. Booking details: customer-selected service address/map pin and schedule. Booking may be for another person or another location; recipient name/mobile and selected destination are stored in the booking-scoped snapshot and shown to the assigned Partner only after assignment. Selected destination is distinct from device GPS.
 4. Fare review: show base fare, approved fare changes, discounts, taxes/fees where applicable, advance due, balance due and final payable amount before confirmation.
 5. Fare revisions: maximum five fare increases per booking. Each revision is auditable and customer-visible; never silently change confirmed amount.
 6. Confirmation: create one authoritative booking record and show booking reference, payment state and next step.
