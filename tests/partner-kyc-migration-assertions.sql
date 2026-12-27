@@ -27,11 +27,14 @@ exception when raise_exception then
 end $$;
 
 -- Required documents must all be human-verified before enrollment approval.
-insert into public.partner_kyc_review_cases(partner_user_id,document_type,review_status)
-values
- ('00000000-0000-4000-8000-000000000001','aadhaar','pending'),
- ('00000000-0000-4000-8000-000000000001','pan','pending'),
- ('00000000-0000-4000-8000-000000000001','driving_license','pending');
+insert into public.partner_kyc_review_cases(partner_user_id,enrollment_id,document_type,review_status,
+ capture_method,storage_bucket,storage_object_path,ocr_validation_status,qr_validation_status)
+select '00000000-0000-4000-8000-000000000001',e.id,d.document_type,'pending',
+ 'in_app_camera','partner-kyc-private',
+ '00000000-0000-4000-8000-000000000001/'||d.document_type||'/test.jpg','passed','not_present'
+from public.partner_kyc_enrollments e
+cross join (values ('aadhaar'),('pan'),('driving_license')) as d(document_type)
+where e.partner_user_id='00000000-0000-4000-8000-000000000001';
 
 do $ begin
  update public.partner_kyc_enrollments set workflow_stage='pan'
@@ -61,7 +64,9 @@ set status='under_review',workflow_stage='admin_review',
     legal_name='Verified Partner',father_name='Verified Father',gender='female',
     date_of_birth='1994-05-06',
     residential_address='{"line1":"Verified address","city":"Patna","state":"Bihar","pincode":"800001"}'::jsonb,
-    face_liveness_status='passed',face_match_status='matched'
+    face_liveness_status='passed',face_match_status='matched',
+    face_attempts=1,face_reference_id='provider-face-reference',
+    face_match_results='{"aadhaar":"matched","pan":"matched","driving_license":"matched"}'::jsonb
 where partner_user_id='00000000-0000-4000-8000-000000000001';
 update public.partner_kyc_enrollments
 set status='approved',workflow_stage='completed',
@@ -72,7 +77,7 @@ where partner_user_id='00000000-0000-4000-8000-000000000001';
 do $$ begin
  if not exists(select 1 from public.partner_profiles where user_id='00000000-0000-4000-8000-000000000001'
    and display_name='Verified Partner' and legal_name='Verified Partner'
-   and date_of_birth='1994-05-06' and gender='female'
+   and date_of_birth='1994-05-06' and gender='female' and father_name='Verified Father'
    and city='Patna' and state='Bihar'
    and residential_address->>'pincode'='800001'
    and kyc_verified_at is not null) then
@@ -100,8 +105,9 @@ end $;
 
 insert into public.partner_basic_skill_declarations(partner_user_id,skill_key,can_perform)
 select '00000000-0000-4000-8000-000000000001', 'skill_'||n, true from generate_series(1,5) n;
-insert into public.partner_live_photos(partner_user_id,status)
-values ('00000000-0000-4000-8000-000000000001','reviewed');
+insert into public.partner_live_photos(partner_user_id,object_path,mime_type,captured_at,status)
+values ('00000000-0000-4000-8000-000000000001',
+ '00000000-0000-4000-8000-000000000001/face/live.jpg','image/jpeg',now(),'reviewed');
 
 -- Skill documents and Skill Storage cannot be submitted until the Partner account is approved.
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
@@ -124,13 +130,15 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002'
 select set_config('request.jwt.claims','{"app_metadata":{"taskbuddy_role":"admin"}}',false);
 update public.partner_profiles set onboarding_status='verified'
 where user_id='00000000-0000-4000-8000-000000000001';
+insert into public.partner_kyc_capture_sessions(partner_user_id,document_type,nonce_hash,status,expires_at,object_path)
+values ('00000000-0000-4000-8000-000000000001','skill_certificate','test-hash','uploaded',now()+interval '10 minutes',
+ '00000000-0000-4000-8000-000000000001/skill_certificate/approved.jpg');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
 select set_config('request.jwt.claims','{"app_metadata":{"taskbuddy_role":"partner"}}',false);
 set role authenticated;
-insert into storage.objects(bucket_id,name)
-values ('partner-skills-private','00000000-0000-4000-8000-000000000001/approved.jpg');
-insert into public.partner_skill_documents(partner_user_id,skill_name,document_type,object_path,capture_method)
-values ('00000000-0000-4000-8000-000000000001','Electrical','certificate','partner/skill-2','in_app_camera');
+insert into public.partner_skill_documents(partner_user_id,skill_name,document_type,object_path,capture_method,capture_session_id)
+select '00000000-0000-4000-8000-000000000001','Electrical','certificate',s.object_path,'in_app_camera',s.id
+from public.partner_kyc_capture_sessions s where s.nonce_hash='test-hash';
 reset role;
 
 -- DigiLocker is a supported future provider identifier, without storing credentials/tokens.
