@@ -22,9 +22,9 @@ const CSS = `
 const esc = (v) => String(v ?? "");
 const welcomeCopy = (role, name) => {
   const person = name ? " " + name + " जी" : "";
-  if (role === "admin") return "नमस्ते Rahul Kumar जी! 🙏 TaskBuddy के Founder Workspace में आपका स्वागत है। मैं SAARTHI हूँ, आपका AI Business Manager। आज के business operations और जरूरी updates के लिए तैयार हूँ।";
-  if (role === "partner") return "नमस्ते" + person + "! 🙏 TaskBuddy Partner परिवार में आपका स्वागत है। मैं SAARTHI हूँ। आपकी bookings, काम, कमाई और सहायता में आपका साथी हूँ।";
-  return "नमस्ते" + person + "! 🙏 TaskBuddy में आपका स्वागत है। मैं SAARTHI हूँ, आपका Personal Assistant। बताइए, आज आपको किस काम में मदद चाहिए?";
+  if (role === "admin") return "नमस्ते Rahul Kumar जी! 🙏 TaskBuddy के Founder Workspace में आपका स्वागत है। मैं Saarthi हूँ, आपका AI Business Manager। आज के business operations और जरूरी updates के लिए तैयार हूँ।";
+  if (role === "partner") return "नमस्ते" + person + "! 🙏 TaskBuddy Partner परिवार में आपका स्वागत है। मैं Saarthi हूँ। आपकी bookings, काम, कमाई और सहायता में आपका साथी हूँ।";
+  return "नमस्ते" + person + "! 🙏 TaskBuddy में आपका स्वागत है। मैं Saarthi हूँ, आपका TaskBuddy Assistant। बताइए, आज आपको किस काम में मदद चाहिए?";
 };
 const speak = (text) => {
   if (!("speechSynthesis" in window) || !text) return;
@@ -36,16 +36,16 @@ export function mountSaarthi({ supabase, expectedRole, mount = document.body } =
   const root = document.createElement("section");
   root.className = "tb-saarthi";
   const style = document.createElement("style"); style.textContent = CSS; root.append(style);
-  const launch = document.createElement("button"); launch.className = "tb-saarthi-launch"; launch.type = "button"; launch.textContent = "✦ SAARTHI";
-  const panel = document.createElement("div"); panel.className = "tb-saarthi-panel"; panel.setAttribute("aria-label", "SAARTHI assistant");
+  const launch = document.createElement("button"); launch.className = "tb-saarthi-launch"; launch.type = "button"; launch.textContent = "✦ Saarthi";
+  const panel = document.createElement("div"); panel.className = "tb-saarthi-panel"; panel.setAttribute("aria-label", "Saarthi assistant");
   const head = document.createElement("header"); head.className = "tb-saarthi-head";
-  const heading = document.createElement("strong"); heading.textContent = expectedRole === "admin" ? "SAARTHI · Business Manager" : "SAARTHI · TaskBuddy Assistant";
+  const heading = document.createElement("strong"); heading.textContent = expectedRole === "admin" ? "Saarthi · Business Manager" : "Saarthi · TaskBuddy Assistant";
   const sub = document.createElement("small"); sub.textContent = "Role-secure assistance";
   head.append(heading, sub);
   const log = document.createElement("div"); log.className = "tb-saarthi-log"; log.setAttribute("aria-live", "polite");
-  const status = document.createElement("div"); status.className = "tb-saarthi-status"; status.textContent = "Sign in to use SAARTHI.";
+  const status = document.createElement("div"); status.className = "tb-saarthi-status"; status.textContent = "Sign in to use Saarthi.";
   const form = document.createElement("form"); form.className = "tb-saarthi-form";
-  const input = document.createElement("input"); input.type = "text"; input.maxLength = 4000; input.placeholder = "Apna sawal likhein…"; input.autocomplete = "off"; input.setAttribute("aria-label", "Message SAARTHI");
+  const input = document.createElement("input"); input.type = "text"; input.maxLength = 4000; input.placeholder = "Apna sawal likhein…"; input.autocomplete = "off"; input.setAttribute("aria-label", "Message Saarthi");
   const send = document.createElement("button"); send.type = "submit"; send.textContent = "Send";
   form.append(input, send);
   const tools = document.createElement("div"); tools.className = "tb-saarthi-tools";
@@ -102,7 +102,7 @@ export function mountSaarthi({ supabase, expectedRole, mount = document.body } =
       }
       const greeting = welcomeCopy(expectedRole, firstName);
       add(greeting, "bot"); lastReply = greeting; speak(greeting);
-      status.textContent = "TaskBuddy में आपका स्वागत है · SAARTHI";
+      status.textContent = "TaskBuddy में आपका स्वागत है · Saarthi";
     } catch (_) {}
   });
   form.addEventListener("submit", async (event) => {
@@ -114,7 +114,7 @@ export function mountSaarthi({ supabase, expectedRole, mount = document.body } =
       const user = sessionData?.session?.user;
       if (sessionError || !user) throw new Error("Please sign in again to continue.");
       if (user.app_metadata?.taskbuddy_role !== expectedRole) throw new Error("This account is not provisioned for this app role. Contact TaskBuddy support.");
-      status.textContent = pendingFiles.length ? "Private upload सुरक्षित किया जा रहा है…" : "SAARTHI is replying…";
+      status.textContent = pendingFiles.length ? "Private upload सुरक्षित किया जा रहा है…" : "Saarthi is replying…";
       const attachments = [];
       for (const file of pendingFiles) {
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-90) || "attachment";
@@ -124,11 +124,11 @@ export function mountSaarthi({ supabase, expectedRole, mount = document.body } =
         uploadedPaths.push(objectPath);
         attachments.push({ path: objectPath, name: file.name, mime_type: file.type });
       }
-      status.textContent = "SAARTHI is replying…";
+      status.textContent = "Saarthi is replying…";
       const { data, error } = await supabase.functions.invoke("saarthi-chat", { body: { message: message || "कृपया attached फ़ाइल को समझकर मदद करें।", conversation_id: conversationId, attachments } });
-      if (error) throw new Error(data?.error || error.message || "SAARTHI service is not available.");
-      if (!data?.reply || !data?.conversation_id) throw new Error(data?.error || "SAARTHI returned an invalid response.");
-      conversationId = data.conversation_id; add(data.reply, "bot"); lastReply = data.reply; status.textContent = "Connected · " + (data.model || "SAARTHI");
+      if (error) throw new Error(data?.error || error.message || "Saarthi service is not available.");
+      if (!data?.reply || !data?.conversation_id) throw new Error(data?.error || "Saarthi returned an invalid response.");
+      conversationId = data.conversation_id; add(data.reply, "bot"); lastReply = data.reply; status.textContent = "Connected · " + (data.model || "Saarthi");
       if (uploadedPaths.length) { pendingFiles = []; fileList.textContent = ""; }
     } catch (error) {
       if (uploadedPaths.length) {
