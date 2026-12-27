@@ -327,6 +327,8 @@ alter table public.partner_skill_documents
 alter table public.partner_kyc_review_cases
   add column if not exists capture_session_id uuid references public.partner_kyc_capture_sessions(id);
 alter table public.partner_live_photos
+  add column if not exists capture_method text not null default 'legacy_capture'
+    check (capture_method in ('in_app_camera','legacy_capture','authorized_provider','manual_review')),
   add column if not exists capture_session_id uuid references public.partner_kyc_capture_sessions(id);
 alter table public.partner_live_photos
   add column if not exists retention_status text not null default 'pending_review'
