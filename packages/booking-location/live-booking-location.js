@@ -19,9 +19,9 @@ function toLocation(position) {
   return {
     latitude,
     longitude,
-    accuracy_m: Number.isFinite(Number(c.accuracy)) ? Number(c.accuracy) : null,
-    heading_degrees: Number.isFinite(Number(c.heading)) && Number(c.heading) >= 0 ? Number(c.heading) : null,
-    speed_mps: Number.isFinite(Number(c.speed)) && Number(c.speed) >= 0 ? Number(c.speed) : null,
+    accuracy_m: c.accuracy !== null && c.accuracy !== undefined && Number.isFinite(Number(c.accuracy)) ? Number(c.accuracy) : null,
+    heading_degrees: c.heading !== null && c.heading !== undefined && Number.isFinite(Number(c.heading)) && Number(c.heading) >= 0 ? Number(c.heading) : null,
+    speed_mps: c.speed !== null && c.speed !== undefined && Number.isFinite(Number(c.speed)) && Number(c.speed) >= 0 ? Number(c.speed) : null,
     captured_at: position.timestamp ? new Date(position.timestamp).toISOString() : new Date().toISOString()
   };
 }
