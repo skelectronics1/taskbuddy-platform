@@ -281,6 +281,10 @@ create index if not exists partner_kyc_capture_sessions_partner_idx
   on public.partner_kyc_capture_sessions(partner_user_id, issued_at desc);
 alter table public.partner_skill_documents
   add column if not exists capture_session_id uuid references public.partner_kyc_capture_sessions(id);
+alter table public.partner_kyc_review_cases
+  add column if not exists capture_session_id uuid references public.partner_kyc_capture_sessions(id);
+alter table public.partner_live_photos
+  add column if not exists capture_session_id uuid references public.partner_kyc_capture_sessions(id);
 
 create policy "Partners submit own skill documents"
 on public.partner_skill_documents for insert to authenticated
@@ -522,7 +526,7 @@ begin
       and exists(select 1 from public.partner_kyc_review_cases c
         where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type) = 'pan' and c.review_status = 'verified')
       and exists(select 1 from public.partner_kyc_review_cases c
-        where c.partner_user_id = new.partner_user_id and lower(c.document_type) in ('driving_license','driving licence','dl') and c.review_status = 'verified')
+        where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type) in ('driving_license','driving licence','dl') and c.review_status = 'verified')
     ) then
       raise exception 'PARTNER_KYC_REQUIRED_DOCUMENTS_NOT_VERIFIED';
     end if;
