@@ -42,3 +42,13 @@ The same Admin backend and authorization model powers the private Android app an
 - All three web projects must be deployed and checked independently; Admin privacy must be verified from a signed-out/incognito session.
 - Customer/Partner apps and Admin interfaces use the approved TaskBuddy backend only; never connect MAHADEV/DRAGON or VALMO.
 - Do not claim deployment or release until build, security, role-isolation, RLS, workflow and rollback checks pass.
+
+## Latest owner-confirmed correction (2026-12-27)
+
+This addendum supersedes conflicting parts of the 2026-12-13 delivery direction above:
+
+- **Customer:** Android app plus public Customer Website. Both must use one canonical Customer source and share UI, business logic, API clients, configuration and modules. Do not build a separate duplicate Customer web-app implementation.
+- **Partner:** Android app only. Do not create or maintain a separate public Partner website/web app.
+- **Founder/Admin:** dedicated private Android app plus private browser-based Admin website behind Cloudflare Access, with Supabase role/RLS and server-side authorization still enforced.
+- All clients use the same unified Supabase backend. Customer/Partner public app access and Founder/Admin private access remain separate security boundaries.
+- The existing three Cloudflare Pages projects are not proof that all three web products should be public: Customer is public, Partner public web is excluded, Founder/Admin Pages remains private behind Cloudflare Access.
