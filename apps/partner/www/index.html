@@ -870,6 +870,13 @@ async function loadPartnerOnboarding(){
   supabase.from("partner_kyc_enrollments").select("id,workflow_stage,status,enrollment_version,face_attempts,face_liveness_status,face_match_status").eq("partner_user_id",user.id).eq("is_current",true).maybeSingle()
  ]);
  if(identityError)throw identityError;if(docsError)throw docsError;if(profileError)throw profileError;if(basicSkillsError)throw basicSkillsError;if(enrollmentError)throw enrollmentError;
+ let reviewedKycDocs=[];
+ if(enrollment?.id){
+  const {data:kycDocs,error:kycDocsError}=await supabase.from("partner_kyc_review_cases")
+   .select("document_type,document_side,review_status").eq("enrollment_id",enrollment.id);
+  if(kycDocsError)throw kycDocsError;
+  reviewedKycDocs=kycDocs||[];
+ }
  const rows=identity||[];
  const basicSkillMap=new Map((basicSkills||[]).map(x=>[x.skill_key,!!x.can_perform]));
  document.querySelectorAll("[data-basic-skill]").forEach(el=>{el.checked=basicSkillMap.get(el.dataset.basicSkill)===true;});
@@ -881,9 +888,9 @@ async function loadPartnerOnboarding(){
  skillDocumentForm.hidden=!flags.partner_skills||!flags.partner_skill_documents||profile?.onboarding_status!=="verified";
  vehicleRcCard.hidden=!flags.partner_kyc_provider;
  const kycStage=enrollment?.workflow_stage||"aadhaar";
- const kycDocOptions={aadhaar:"aadhaar_front",pan:"pan_front",driving_license:"driving_license_front"};
- $("partnerKycDocumentType").value=kycStage==="aadhaar"?"aadhaar_front":(kycDocOptions[kycStage]||"aadhaar_front");
- $("partner-kyc-document-type").value=$("partnerKycDocumentType").value;
+ const aadhaarFrontVerified=reviewedKycDocs.some(x=>x.document_type==="aadhaar"&&x.document_side==="front"&&x.review_status==="verified");
+ const kycDocOptions={aadhaar:aadhaarFrontVerified?"aadhaar_back":"aadhaar_front",pan:"pan_front",driving_license:"driving_license_front"};
+ $("partnerKycDocumentType").value=kycDocOptions[kycStage]||"aadhaar_front";
  $("partner-live-photo-card").hidden=!flags.partner_kyc_provider||kycStage!=="face_enrollment";
  $("personalKycForm").classList.toggle("hidden",!flags.partner_kyc_provider||!["aadhaar","pan","driving_license"].includes(kycStage));
  $("personalKycStatus").textContent=!flags.partner_kyc_provider
