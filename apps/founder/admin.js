@@ -232,7 +232,7 @@ async function loadPartnerKyc(focusSection="all"){
      reviewed_by:user.id,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()
     }).eq("id",id);
     if(error)throw error;
-    await writeKycAudit(partnerId,"kyc_document",id,decision==="verified"?"verify":"reject");
+    await writeKycAudit(partnerId,"personal_kyc",id,decision==="verified"?"approve":"reject");
     moduleStatus.textContent="KYC document "+decision+". The database advances the next stage only after the required document sides and checks pass.";
     await loadPartnerKyc();
    }catch(error){moduleStatus.textContent="KYC document decision failed: "+(error.message||"Unknown error");}
@@ -261,7 +261,7 @@ async function loadPartnerKyc(focusSection="all"){
       : {status:"rejected",reviewed_by:user.id,reviewed_at:now,face_match_admin_note:note};
     const {error}=await supabase.from("partner_kyc_enrollments").update(update).eq("id",id);
     if(error)throw error;
-    await writeKycAudit(partnerId,"partner_kyc_enrollment",id,decision);
+    await writeKycAudit(partnerId,"personal_kyc",id,decision);
     if(decision==="approve"){
      const {data:retention,error:retentionError}=await supabase.functions.invoke("partner-kyc-workflow",{
       body:{action:"process_retention_queue",enrollment_id:id}
