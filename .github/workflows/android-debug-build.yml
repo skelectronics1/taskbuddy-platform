@@ -117,6 +117,66 @@ jobs:
 
       - name: Sync web assets and Capacitor plugins
         run: npm run android:sync:${{ matrix.app }}
+
+      - name: Install Partner Google Navigation SDK
+        if: matrix.app == 'partner'
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          app = Path("apps/partner/android/app")
+          src = Path("apps/partner/native/android/com/taskbuddy/partner")
+          dst = app / "src/main/java/com/taskbuddy/partner"
+          dst.mkdir(parents=True, exist_ok=True)
+          for item in src.glob("*.java"):
+              (dst / item.name).write_text(item.read_text())
+          main = dst / "MainActivity.java"
+          code = main.read_text()
+          if "package com.taskbuddy.partner;" not in code:
+              raise SystemExit("Partner MainActivity package is not com.taskbuddy.partner")
+          if "registerPlugin(TaskBuddyNavigationPlugin.class)" not in code:
+              code = code.replace("import com.getcapacitor.BridgeActivity;", "import com.getcapacitor.BridgeActivity;\\nimport android.os.Bundle;")
+              code = code.replace("public class MainActivity extends BridgeActivity {}", "public class MainActivity extends BridgeActivity {\\n  @Override public void onCreate(Bundle state) {\\n    registerPlugin(TaskBuddyNavigationPlugin.class);\\n    super.onCreate(state);\\n  }\\n}")
+              if "registerPlugin(TaskBuddyNavigationPlugin.class)" not in code:
+                  raise SystemExit("Unexpected Partner MainActivity structure; refusing unsafe plugin registration")
+              main.write_text(code)
+          gradle = app / "build.gradle"
+          text = gradle.read_text()
+          dep = "implementation 'com.google.android.libraries.navigation:navigation:8.1.0'"
+          if dep not in text:
+              match = re.search(r"dependencies\\s*\\{", text)
+              if not match: raise SystemExit("Partner app Gradle dependencies block not found")
+              text = text[:match.end()] + "\\n    " + dep + text[match.end():]
+              gradle.write_text(text)
+          variables = Path("apps/partner/android/variables.gradle")
+          if variables.exists():
+              text = variables.read_text()
+              text2 = re.sub(r"minSdkVersion\\s*=\\s*\\d+", "minSdkVersion = 24", text)
+              if text2 == text and not re.search(r"minSdkVersion\\s*=\\s*24", text):
+                  raise SystemExit("Could not safely set Navigation SDK minimum Android API to 24")
+              variables.write_text(text2)
+          manifest = Path("apps/partner/android/app/src/main/AndroidManifest.xml")
+          text = manifest.read_text()
+          for perm in [
+              '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
+              '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />'
+          ]:
+              if perm not in text:
+                  text = text.replace("    <application", "    " + perm + "\\n    <application", 1)
+          declaration = '<activity android:name=".TaskBuddyNavigationActivity" android:exported="false" android:screenOrientation="portrait" />'
+          if "TaskBuddyNavigationActivity" not in text:
+              text = text.replace("</application>", "        " + declaration + "\\n    </application>", 1)
+          manifest.write_text(text)
+          print("Partner Navigation SDK 8.1.0 injected; Maps SDK plugin is intentionally excluded.")
+          PY
+
+      - name: Verify Partner Navigation SDK dependency graph
+        if: matrix.app == 'partner'
+        working-directory: apps/partner/android
+        run: |
+          ./gradlew :app:dependencies --configuration debugRuntimeClasspath --no-daemon --max-workers=1 > /tmp/taskbuddy-partner-dependencies.txt
+          grep -q 'com.google.android.libraries.navigation:navigation:8.1.0' /tmp/taskbuddy-partner-dependencies.txt
+          ! grep -q 'com.capacitorjs.plugins:google-maps' /tmp/taskbuddy-partner-dependencies.txt
       - name: Inject restricted Customer Maps key into generated Android app
         if: matrix.app == 'customer'
         env:

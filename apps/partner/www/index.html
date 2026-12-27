@@ -444,6 +444,7 @@ body :is(svg,[class*="icon"],[class*="Icon"],i.material-icons,i.fa){font-weight:
   </script>
 <script type="module">
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm";
+import { registerPlugin } from "https://cdn.jsdelivr.net/npm/@capacitor/core@9.0.0/+esm";
 import { mountSaarthi } from "./saarthi-widget.js";
 import { initTaskBuddyDiagnostics } from "./diagnostics.js";
 import { mountTaskBuddyNotifications } from "./notifications.js";
@@ -451,6 +452,7 @@ import { initTaskBuddyOnboarding, showTaskBuddyStatus } from "./onboarding-ui.js
 import { verifyPartnerBookingStartOtp, getPartnerBookingOtpStatus } from "./modules/booking/booking-start-otp.js";
 import { startPartnerBookingLocationTracking } from "./packages/booking-location/live-booking-location.js";
 document.documentElement.classList.toggle("tb-app-shell", !!window.Capacitor?.isNativePlatform?.() || window.matchMedia?.("(display-mode: standalone)")?.matches === true);
+const TaskBuddyNavigation = registerPlugin("TaskBuddyNavigation");
 const supabase = createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG",{
   auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
 });
@@ -1018,51 +1020,26 @@ async function loadPartnerOffers(){
  list.innerHTML=offers.map(o=>'<article data-offer="'+safeText(o.offer_id)+'" style="padding:12px;margin:9px 0;border:1px solid #3e7193;border-radius:14px;background:linear-gradient(145deg,#153b5d,#0a2035);box-shadow:0 10px 24px #0004"><strong>Request #'+safeText(o.booking_number)+' · '+safeText(o.service_name)+'</strong><p>'+safeText(o.task_description)+'</p><div class="hint">'+safeText(o.requested_date)+' · '+safeText(o.requested_time)+' · '+safeText(o.service_area)+'</div><div class="hint">Indicative amount: ₹'+safeText(o.estimated_total)+' · Offer expires '+new Date(o.expires_at).toLocaleTimeString()+'</div>'+(o.required_skill_name?'<div class="hint"><b>Specialist skill:</b> '+safeText(o.required_skill_name)+' · Matching verified skill document required.</div>':'')+'<div class="hint">Customer exact address is shared only after job assignment.</div><button type="button" data-offer-action="accepted">Accept job</button><button type="button" class="secondary" data-offer-action="rejected">Decline</button></article>').join("");
  list.querySelectorAll("[data-offer-action]").forEach(btn=>btn.addEventListener("click",async()=>{const card=btn.closest("[data-offer]"),id=card.dataset.offer,decision=btn.dataset.offerAction;btn.disabled=true;try{const {error}=await supabase.from("booking_partner_offers").update({offer_status:decision}).eq("id",id).eq("offer_status","pending");if(error)throw error;setStatus(decision==="accepted"?"Job accepted. Booking is now assigned to you.":"Request declined.","ok");await loadPartnerOffers();await loadPartnerAssignedBookings();}catch(e){setStatus(e.message||"Could not update job request.");btn.disabled=false;}}));
 }
-let partnerBookingNativeMap=null;
-let partnerBookingMapContext=null;
-async function closePartnerBookingMap(){
- try{if(partnerBookingNativeMap)await partnerBookingNativeMap.destroy();}catch(error){console.warn("[TaskBuddy Maps] Partner map cleanup failed:",error);}
- partnerBookingNativeMap=null;partnerBookingMapContext=null;$("partnerBookingMapModal")?.classList.add("hidden");
-}
 async function openPartnerBookingMap(button){
- const status=$("partnerBookingMapStatus"),modal=$("partnerBookingMapModal");
- const lat=Number(button.dataset.lat),lng=Number(button.dataset.lng);
- if(!Number.isFinite(lat)||!Number.isFinite(lng)||lat < -90||lat > 90||lng < -180||lng > 180){setStatus("This booking does not contain a verified map pin. Use the assigned address shown in booking details.");return;}
+ const latitude=Number(button.dataset.lat),longitude=Number(button.dataset.lng);
+ if(!Number.isFinite(latitude)||latitude < -90||latitude > 90||!Number.isFinite(longitude)||longitude < -180||longitude > 180){
+  setStatus("This booking has no verified pickup coordinates. Navigation is blocked to avoid routing to an estimated location.");return;
+ }
  const flags=await loadPartnerFeatureFlags();
- if(flags.maps_provider!==true){setStatus("In-app maps are currently disabled by TaskBuddy Admin. The assigned address remains available.");return;}
- const apiKey=window.TASKBUDDY_MAPS_API_KEY||"";
- if(!apiKey){setStatus("Partner Android Maps key is not configured in this build. The assigned address remains available.");return;}
- await closePartnerBookingMap();partnerBookingMapContext={lat,lng,address:button.dataset.address||"Assigned service location"};
- $("partnerBookingMapTitle").textContent="Booking #"+(button.dataset.bookingNumber||"")+" · Service location";
- status.textContent=partnerBookingMapContext.address+" · Exact pin supplied with the booking.";modal.classList.remove("hidden");
+ if(flags.maps_provider!==true){setStatus("In-app maps are disabled by TaskBuddy Admin. Navigation has not started.");return;}
+ if(!window.Capacitor?.isNativePlatform?.()||!TaskBuddyNavigation?.startNavigation){
+  setStatus("Turn-by-turn navigation is available in the TaskBuddy Partner Android app. This session cannot provide live in-app navigation.");return;
+ }
+ const slug=String(button.dataset.serviceSlug||"").toLowerCase();
+ const travelMode=/(pickup|drop|parcel|delivery|bike-ride)/.test(slug)?"TWO_WHEELER":"DRIVING";
+ button.disabled=true;
  try{
-  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-  const {GoogleMap}=await import("https://cdn.jsdelivr.net/npm/@capacitor/google-maps@9.0.1/+esm");
-  partnerBookingNativeMap=await GoogleMap.create({id:"taskbuddy-partner-assigned-booking-map",element:$("partnerBookingGoogleMap"),apiKey,config:{center:{lat,lng},zoom:16}});
-  await partnerBookingNativeMap.addMarker({coordinate:{lat,lng},title:"Assigned service location",snippet:partnerBookingMapContext.address});
-  status.textContent="Assigned service pin shown. Your location is not shared. Tap “Show my location” only if you want a one-time position on this map.";
- }catch(error){await closePartnerBookingMap();setStatus(error?.message||"Google Maps could not be opened. Check the Partner-restricted Maps key and Android network access.");}
+  await TaskBuddyNavigation.startNavigation({latitude,longitude,title:button.dataset.address||"TaskBuddy assigned service location",travelMode});
+  setStatus("Google in-app navigation started. Follow the live route and voice instructions. TaskBuddy booking status remains controlled by booking verification.","ok");
+ }catch(error){
+  setStatus(error?.message||"Google Navigation could not start. Check precise location permission, Navigation SDK API access, billing and network.");
+ }finally{button.disabled=false;}
 }
-$("partnerBookingMapClose")?.addEventListener("click",()=>void closePartnerBookingMap());
-$("partnerMapMyLocation")?.addEventListener("click",async()=>{
- const status=$("partnerBookingMapStatus"),button=$("partnerMapMyLocation");if(!partnerBookingNativeMap||!partnerBookingMapContext)return;
- button.disabled=true;status.textContent="Reading your current location…";
- try{
-  let position;
-  if(window.Capacitor?.isNativePlatform?.()){
-   const {Geolocation}=await import("https://cdn.jsdelivr.net/npm/@capacitor/geolocation@9.0.0/+esm");
-   let permission=await Geolocation.checkPermissions();if(permission.location!=="granted"&&permission.coarseLocation!=="granted")permission=await Geolocation.requestPermissions();
-   if(permission.location!=="granted"&&permission.coarseLocation!=="granted")throw new Error("Location permission was not granted.");
-   position=await Geolocation.getCurrentPosition({enableHighAccuracy:true,timeout:20000,maximumAge:15000});
-  }else{if(!navigator.geolocation)throw new Error("GPS is unavailable on this device.");position=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:20000,maximumAge:15000}));}
-  const current={lat:position.coords.latitude,lng:position.coords.longitude};
-  await partnerBookingNativeMap.addMarker({coordinate:current,title:"Your current position",snippet:"One-time device location; not shared with Customer or Admin."});
-  const midpoint={lat:(current.lat+partnerBookingMapContext.lat)/2,lng:(current.lng+partnerBookingMapContext.lng)/2};
-  await partnerBookingNativeMap.setCamera({coordinate:midpoint,zoom:12,animate:true});
-  status.textContent="Your one-time position and assigned service pin are shown together. This does not start background tracking or share your location.";
- }catch(error){status.textContent=error?.message||"Could not read your current location.";}finally{button.disabled=false;}
-});
-document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("partnerBookingMapModal")?.classList.contains("hidden"))void closePartnerBookingMap();});
 
 const partnerLiveLocationStops = new Map();
 const partnerLiveLocationStarting = new Set();
@@ -1124,7 +1101,7 @@ async function loadPartnerAssignedBookings(){
  void syncPartnerLiveLocationTracking(data,flags.maps_provider===true);
  const serviceSlugs=new Map((serviceCategories||[]).map(x=>[x.id,x.slug]));
  const otpStatuses=new Map();for(const b of data){if(b.booking_status==="partner_en_route"){try{otpStatuses.set(b.id,await getPartnerBookingOtpStatus({supabase,bookingId:b.id}));}catch(error){console.warn("[TaskBuddy] Booking OTP status unavailable",error);}}}
-  target.innerHTML=data.map(b=>{const otpStatus=otpStatuses.get(b.id),pickupFlow=otpStatus?.stage==="pickup"||["pickup-drop","parcel-item-delivery","parcel-delivery","item-delivery"].includes(serviceSlugs.get(b.service_category_id)),bikeRide=serviceSlugs.get(b.service_category_id)==="bike-ride";const next=b.booking_status==="assigned"?"partner_en_route":b.booking_status==="partner_en_route"?"in_progress":b.booking_status==="in_progress"?(bikeRide?"completed":"awaiting_customer_approval"):null;const label=next==="partner_en_route"?"Start route":next==="in_progress"?"Start work":next==="completed"?"Complete ride":next==="awaiting_customer_approval"?(pickupFlow?"Submit delivery for Customer confirmation":"Submit for Customer approval"):"";const addr=b.address_snapshot||{},addressText=[addr.address_text,addr.postal_code,addr.city,addr.state].filter(Boolean).join(", "),customerName=b.scope_snapshot?.customer_name||"";const stageIndex=({assigned:0,partner_en_route:1,in_progress:2,awaiting_customer_approval:3,completed:4})[b.booking_status]??0;const routeLabels=["Assigned","On the way","Work in progress","Customer confirmation","Completed"];const routeVisual='<div class="tb-live-route" aria-label="Booking progress"><span class="tb-route-node">✓</span><span class="tb-route-label">'+routeLabels[stageIndex]+'</span><span class="tb-route-node">'+(stageIndex>=2?"✓":"●")+'</span><span class="tb-route-label">Task</span><span class="tb-route-node">'+(stageIndex>=3?"✓":"○")+'</span></div><div class="hint" data-live-location-status>Starting secure live GPS sharing for this active booking…</div>';return '<div class="notice" data-assigned-booking="'+safeText(b.id)+'"><b>Booking #'+safeText(b.booking_number)+'</b>'+routeVisual+'<p>'+safeText(b.task_description)+'</p>'+(b.required_skill_name?'<div class="hint"><b>Specialist skill:</b> '+safeText(b.required_skill_name)+'</div>':'')+(customerName?'<div class="hint">Customer: '+safeText(customerName)+'</div>':'')+(addressText?'<div class="hint"><b>Assigned address:</b> '+safeText(addressText)+'</div>':'')+(addr.latitude!==null&&addr.latitude!==undefined&&addr.longitude!==null&&addr.longitude!==undefined&&Number.isFinite(Number(addr.latitude))&&Number.isFinite(Number(addr.longitude))?'<button type="button" class="secondary" data-partner-map data-lat="'+safeText(addr.latitude)+'" data-lng="'+safeText(addr.longitude)+'" data-address="'+safeText(addressText)+'" data-booking-number="'+safeText(b.booking_number)+'">Open in-app map</button>':'<div class="hint">Exact map pin was not supplied with this booking. Use the assigned address.</div>')+'<span>'+safeText(b.booking_status)+' · '+safeText(b.requested_date)+' '+safeText(b.requested_time)+' · ₹'+safeText(b.estimated_total)+'</span>'+(next&&allowStatus&&(b.booking_status!=="partner_en_route"||otpStatus?.can_start_work)?'<button type="button" data-next-status="'+next+'">'+label+'</button>':'')+(b.booking_status==="partner_en_route"&&allowStatus&&!otpStatus?.arrival_verified?'<form data-start-booking="'+safeText(b.id)+'" style="display:flex;gap:7px;margin-top:9px"><input name="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="Customer 6-digit '+(pickupFlow?"pickup":bikeRide?"ride start":"arrival")+' OTP" required><button type="submit">'+(pickupFlow?"Verify pickup":bikeRide?"Verify ride start":"Verify arrival")+'</button></form>':'')+(b.booking_status==="awaiting_customer_approval"&&allowCompletion?'<form data-completion-booking="'+safeText(b.id)+'" style="display:flex;gap:7px;margin-top:9px"><input name="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="Customer 6-digit '+(pickupFlow?"delivery":"completion")+' OTP" required><button type="submit">Verify & complete</button></form>':'')+'</div>';}).join("");
+  target.innerHTML=data.map(b=>{const otpStatus=otpStatuses.get(b.id),pickupFlow=otpStatus?.stage==="pickup"||["pickup-drop","parcel-item-delivery","parcel-delivery","item-delivery"].includes(serviceSlugs.get(b.service_category_id)),bikeRide=serviceSlugs.get(b.service_category_id)==="bike-ride";const next=b.booking_status==="assigned"?"partner_en_route":b.booking_status==="partner_en_route"?"in_progress":b.booking_status==="in_progress"?(bikeRide?"completed":"awaiting_customer_approval"):null;const label=next==="partner_en_route"?"Start route":next==="in_progress"?"Start work":next==="completed"?"Complete ride":next==="awaiting_customer_approval"?(pickupFlow?"Submit delivery for Customer confirmation":"Submit for Customer approval"):"";const addr=b.address_snapshot||{},addressText=[addr.address_text,addr.postal_code,addr.city,addr.state].filter(Boolean).join(", "),customerName=b.scope_snapshot?.customer_name||"";const stageIndex=({assigned:0,partner_en_route:1,in_progress:2,awaiting_customer_approval:3,completed:4})[b.booking_status]??0;const routeLabels=["Assigned","On the way","Work in progress","Customer confirmation","Completed"];const routeVisual='<div class="tb-live-route" aria-label="Booking progress"><span class="tb-route-node">✓</span><span class="tb-route-label">'+routeLabels[stageIndex]+'</span><span class="tb-route-node">'+(stageIndex>=2?"✓":"●")+'</span><span class="tb-route-label">Task</span><span class="tb-route-node">'+(stageIndex>=3?"✓":"○")+'</span></div><div class="hint" data-live-location-status>Starting secure live GPS sharing for this active booking…</div>';return '<div class="notice" data-assigned-booking="'+safeText(b.id)+'"><b>Booking #'+safeText(b.booking_number)+'</b>'+routeVisual+'<p>'+safeText(b.task_description)+'</p>'+(b.required_skill_name?'<div class="hint"><b>Specialist skill:</b> '+safeText(b.required_skill_name)+'</div>':'')+(customerName?'<div class="hint">Customer: '+safeText(customerName)+'</div>':'')+(addressText?'<div class="hint"><b>Assigned address:</b> '+safeText(addressText)+'</div>':'')+(addr.latitude!==null&&addr.latitude!==undefined&&addr.longitude!==null&&addr.longitude!==undefined&&Number.isFinite(Number(addr.latitude))&&Number.isFinite(Number(addr.longitude))?'<button type="button" class="secondary" data-partner-map data-lat="'+safeText(addr.latitude)+'" data-lng="'+safeText(addr.longitude)+'" data-address="'+safeText(addressText)+'" data-booking-number="'+safeText(b.booking_number)+'" data-service-slug="'+safeText(serviceSlugs.get(b.service_category_id)||"") +'">Start in-app navigation</button>':'<div class="hint">Exact map pin was not supplied with this booking. Use the assigned address.</div>')+'<span>'+safeText(b.booking_status)+' · '+safeText(b.requested_date)+' '+safeText(b.requested_time)+' · ₹'+safeText(b.estimated_total)+'</span>'+(next&&allowStatus&&(b.booking_status!=="partner_en_route"||otpStatus?.can_start_work)?'<button type="button" data-next-status="'+next+'">'+label+'</button>':'')+(b.booking_status==="partner_en_route"&&allowStatus&&!otpStatus?.arrival_verified?'<form data-start-booking="'+safeText(b.id)+'" style="display:flex;gap:7px;margin-top:9px"><input name="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="Customer 6-digit '+(pickupFlow?"pickup":bikeRide?"ride start":"arrival")+' OTP" required><button type="submit">'+(pickupFlow?"Verify pickup":bikeRide?"Verify ride start":"Verify arrival")+'</button></form>':'')+(b.booking_status==="awaiting_customer_approval"&&allowCompletion?'<form data-completion-booking="'+safeText(b.id)+'" style="display:flex;gap:7px;margin-top:9px"><input name="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="Customer 6-digit '+(pickupFlow?"delivery":"completion")+' OTP" required><button type="submit">Verify & complete</button></form>':'')+'</div>';}).join("");
   target.querySelectorAll("[data-partner-map]").forEach(button=>button.addEventListener("click",()=>void openPartnerBookingMap(button)));
  target.querySelectorAll("[data-completion-booking]").forEach(form=>form.addEventListener("submit",async e=>{e.preventDefault();const btn=form.querySelector("button"),bookingId=form.dataset.completionBooking,code=form.querySelector("input").value.trim();btn.disabled=true;try{const {data,error}=await supabase.functions.invoke("taskbuddy-booking-completion-v2",{body:{booking_id:bookingId,code}});if(error)throw error;if(!data?.success)throw new Error(data?.error||"Completion code verification failed.");setStatus("Booking completed after Customer OTP verification.","ok");await loadPartnerAssignedBookings();}catch(err){setStatus(err.message||"Completion code could not be verified.");btn.disabled=false;}}));
  target.querySelectorAll("[data-start-booking]").forEach(form=>form.addEventListener("submit",async e=>{

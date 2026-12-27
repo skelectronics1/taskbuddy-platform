@@ -198,6 +198,11 @@ for (const app of ["customer","partner"]) {
   if (html.includes("signInWithPassword") && authSource.includes("taskbuddy-phone-otp") && !html.includes("signInWithOAuth") && !html.includes("linkIdentity")) ok(app + " uses email/password login and verified-phone signup only");
   else fail(app + " authentication is not fully migrated from Google OAuth");
 }
+for (const path of [
+  "apps/partner/native/android/com/taskbuddy/partner/TaskBuddyNavigationPlugin.java",
+  "apps/partner/native/android/com/taskbuddy/partner/TaskBuddyNavigationActivity.java"
+]) if (!exists(path)) fail("Native Partner navigation source is missing: " + path);
+if (exists("apps/partner/native/android/com/taskbuddy/partner/TaskBuddyNavigationPlugin.java") && exists("apps/partner/native/android/com/taskbuddy/partner/TaskBuddyNavigationActivity.java")) ok("Native Partner Navigation SDK bridge and activity sources exist");
 const partnerPackage = JSON.parse(read("apps/partner/package.json"));
 const partnerHtml = read("apps/partner/index.html");
 const customerPackage = JSON.parse(read("apps/customer/package.json"));

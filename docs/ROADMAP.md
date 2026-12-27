@@ -208,3 +208,13 @@ This is a code implementation checkpoint, not release or visual acceptance. CI r
 - Location rows are deleted automatically when a booking is completed/cancelled/disputed or the Partner assignment changes. No simulated coordinates are generated.
 - Security validation confirmed RLS enabled, SELECT policy scoped to active booking participants, function security-definer status, and Realtime publication membership.
 - Not yet release-complete: APK/CI build and physical-device end-to-end tracking test remain pending; background/foreground-service continuity is not yet implemented; road routing, ETA, rerouting, voice turn-by-turn navigation, 3D/photorealistic rendering, pickup/drop multi-point workflows, and Android Navigation SDK integration remain open. Do not label the overall Maps system complete until these gates pass.
+
+
+## Partner native turn-by-turn navigation — source implementation checkpoint (2026-12-27)
+
+- Partner assigned-booking map action now invokes a Capacitor native bridge and opens Google's NavigationFragment in-app.
+- Native guidance requests real road routing from current device GPS to the verified booking pin; route failures are shown and never replaced by straight-line or fabricated directions.
+- The camera follows device location in tilted perspective; voice guidance is enabled after Google confirms a route.
+- Pickup/drop and delivery slugs request TWO_WHEELER routing; other jobs use DRIVING.
+- Partner no longer bundles the Capacitor Google Maps plugin alongside Navigation SDK. CI injects Navigation SDK 8.1.0 into the generated Android project and verifies its dependency graph.
+- Google Cloud Navigation SDK API enablement, billing, Terms acceptance, min SDK/API 24+, Google attributions, real-device routing tests, and background live-location behavior remain release gates. No production merge/deployment is implied.

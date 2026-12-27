@@ -13,10 +13,10 @@
       "releaseNotes": "Customer v0.1.26: video-referenced separate Home/Bookings/Support/Profile screens, history-aware Back and resume-state preservation."
     },
     "partner": {
-      "version": "0.1.29",
-      "versionCode": 30,
+      "version": "0.1.30",
+      "versionCode": 31,
       "platform": "Android",
-      "releaseNotes": "Partner v0.1.29: video-referenced mobile navigation, native Back and foreground resume-state preservation."
+      "releaseNotes": "Native Google Navigation SDK turn-by-turn guidance, voice instructions, tilted map camera and two-wheeler routing for eligible pickup/drop and delivery bookings."
     },
     "founderAdmin": {
       "version": "0.2.27",
