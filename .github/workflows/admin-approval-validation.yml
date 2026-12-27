@@ -114,6 +114,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
+      - name: Set up Deno for KYC validation
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
       - name: Type-check authenticated KYC workflow Edge Function
         run: deno check --node-modules-dir=auto supabase/functions/partner-kyc-workflow/index.ts
       - name: Replay KYC migration and verify backend guards
