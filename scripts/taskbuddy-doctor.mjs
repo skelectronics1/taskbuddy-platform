@@ -239,7 +239,7 @@ const approvalEdgePath = "supabase/functions/department-admin-management/index.t
 const approvalUiPath = "apps/founder/admin.js";
 if (exists(approvalMigrationPath)) {
   const sql = read(approvalMigrationPath);
-  if (["approval_category","approval_type","linked_records","under_review","on_hold","completed","taskbuddy_admin_create_approval","taskbuddy_admin_transition_approval","admin_audit_log","taskbuddy_founder_approvals_archive_cursor_idx","skill_verification"].every(token => sql.includes(token))) ok("Admin Approval migration extends canonical records with categories, lifecycle and atomic audit RPCs");
+  if (["approval_category","approval_type","linked_records","under_review","on_hold","completed","taskbuddy_admin_create_approval","taskbuddy_admin_transition_approval","admin_audit_log","taskbuddy_founder_approvals_archive_cursor_idx","skill_verification","Personal KYC &amp; Identity Verification","Skills &amp; Qualification Review"].every(token => sql.includes(token))) ok("Admin Approval migration extends canonical records with categories, lifecycle and atomic audit RPCs");
   else fail("Admin Approval migration is missing a required category, lifecycle or atomic audit element");
 } else fail("Admin Approval Management migration is missing");
 if (exists(approvalEdgePath)) {
@@ -251,7 +251,7 @@ if (exists(approvalUiPath) && exists("apps/founder/www/admin.js")) {
   if (read(approvalUiPath) === read("apps/founder/www/admin.js")) ok("Founder Admin source and Android/web bundle approval UI are byte-identical");
   else fail("Founder Admin source and Android/web bundle approval UI are out of sync");
   const ui = read(approvalUiPath);
-  if (["Customer Approvals","Partner Approvals","Platform Approvals","Approval Case File","data-approval-type","data-approval-status","approval-load-more","next_cursor","data-open-support-archive","data-open-feedback-archive","data-approval-transition","linked_records"].every(token => ui.includes(token))) ok("Founder Admin UI includes three approval folders, case-file details and state-transition controls");
+  if (["Customer Approvals","Partner Approvals","Platform Approvals","Approval Case File","data-approval-type","data-approval-status","approval-load-more","next_cursor","data-open-support-archive","data-open-feedback-archive","data-open-partner-kyc","data-open-partner-skills","kyc-skills-section","data-approval-transition","linked_records"].every(token => ui.includes(token))) ok("Founder Admin UI includes three approval folders, case-file details and state-transition controls");
   else fail("Founder Admin Approval Management folder/case-file UI is incomplete");
 } else fail("Founder Admin Approval Management UI source or www bundle is missing");
 
