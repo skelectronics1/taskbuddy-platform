@@ -202,6 +202,9 @@ else fail("Partner offer countdown/expiry UI is incomplete");
 const customerBookingForSource = read("apps/customer/index.html");
 const partnerAssignedSource = read("apps/partner/index.html");
 const partnerOfferEdgeSource = read("supabase/functions/taskbuddy-partner-offers/index.ts");
+if (partnerOfferEdgeSource.includes('update({offer_status:"expired"})') && partnerOfferEdgeSource.includes('event_type:"partner_offer_no_response"') && partnerOfferEdgeSource.includes('outcome:"expired_without_response"')) ok("Expired Partner offers are recorded as no-response, distinct from explicit rejection");
+else fail("Partner offer timeout is not persisted as a distinct no-response outcome");
+
 if (customerBookingForSource.includes('id="bookingFor"') && customerBookingForSource.includes('id="bookingRecipientName"') && customerBookingForSource.includes('id="bookingRecipientPhone"') && customerBookingForSource.includes("service_recipient: bookingForSelect.value") && customerBookingForSource.includes("Service for: ")) ok("Customer can book a service for another person and see the recipient in booking history");
 else fail("Customer booking-for-someone-else flow is incomplete");
 if (partnerAssignedSource.includes("b.scope_snapshot?.service_recipient") && partnerAssignedSource.includes('href="tel:') && partnerAssignedSource.includes("recipientPhone")) ok("Assigned Partner can see the service recipient contact for that booking");
