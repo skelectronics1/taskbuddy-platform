@@ -160,7 +160,8 @@ jobs:
           text2 = re.sub(r"minSdkVersion\s*=\s*\d+", "minSdkVersion = 24", text)
           if text2 == text and not re.search(r"minSdkVersion\s*=\s*24", text):
               raise SystemExit("Could not safely set Navigation SDK minimum Android API to 24")
-          kotlin = re.sub(r"kotlin_version\s*=\s*['"][^'"]+['"]", "kotlin_version = '2.3.0'", text2)
+          kotlin = re.sub(r"kotlin_version\s*=\s*'[^']+'", "kotlin_version = '2.3.0'", text2)
+          kotlin = re.sub(r'kotlin_version\s*=\s*"[^"]+"', "kotlin_version = '2.3.0'", kotlin)
           if kotlin == text2 and "kotlin_version" in text2:
               raise SystemExit("Could not update Partner Kotlin version to 2.3.0 for Navigation SDK 7.9")
           variables.write_text(kotlin)
