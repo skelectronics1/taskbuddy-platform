@@ -28,6 +28,19 @@ Deno.serve(async(req:Request)=>{
   const {data:profile,error:profileError}=await admin.from("partner_profiles").select("onboarding_status,availability_status").eq("user_id",user.id).maybeSingle();
   if(profileError)throw profileError;
   if(profile?.onboarding_status!=="verified"||profile?.availability_status!=="available")return json({success:true,offers:[],message:"Partner offers are available only while your verified profile is online."});
+  // Persist timed-out offers as "expired" so no-response remains distinct from rejection.
+  const {data:expiredOffers,error:expireError}=await admin.from("booking_partner_offers")
+   .update({offer_status:"expired"})
+   .eq("partner_user_id",user.id).eq("offer_status","pending").lte("expires_at",new Date().toISOString())
+   .select("id,booking_id");
+  if(expireError)throw expireError;
+  if(expiredOffers?.length){
+   const {error:eventError}=await admin.from("booking_events").insert(expiredOffers.map((offer:any)=>({
+    booking_id:offer.booking_id,actor_user_id:user.id,actor_role:"partner",event_type:"partner_offer_no_response",
+    details:{offer_id:offer.id,outcome:"expired_without_response"}
+   })));
+   if(eventError)console.error("[taskbuddy-partner-offers] no-response audit event could not be written",eventError);
+  }
   const {data:offers,error:offersError}=await admin.from("booking_partner_offers").select("id,booking_id,offered_at,expires_at").eq("partner_user_id",user.id).eq("offer_status","pending").gt("expires_at",new Date().toISOString()).order("offered_at",{ascending:false}).limit(20);
   if(offersError)throw offersError;
   if(!offers?.length)return json({success:true,offers:[],message:"No matching live requests right now."});

@@ -24,6 +24,7 @@ const required = [
   "apps/customer/index.html", "apps/partner/index.html", "apps/founder/index.html",
   "apps/customer/www/index.html", "apps/partner/www/index.html", "apps/founder/www/index.html",
   "supabase/config.toml",
+  "supabase/migrations/20261227140000_taskbuddy_growth_and_partner_finance_ledgers.sql",
   "supabase/migrations/20261213120000_partner_live_photo_and_face_auth_control.sql",
   "supabase/migrations/20261213120100_require_reviewed_partner_live_photo_for_activation.sql",
   "supabase/migrations/20261213130000_taskbuddy_shared_user_preferences.sql",
@@ -86,6 +87,7 @@ for (const fn of ["bootstrap-founder-admin","saarthi-chat","saarthi-alert-ingest
 
 const jsFiles = [
   "apps/customer/saarthi-widget.js", "apps/partner/saarthi-widget.js", "apps/founder/saarthi-widget.js",
+  "apps/customer/rules-guide.js", "apps/partner/rules-guide.js",
   "apps/customer/diagnostics.js", "apps/partner/diagnostics.js", "apps/founder/diagnostics.js",
   "apps/customer/notifications.js", "apps/partner/notifications.js", "apps/founder/notifications.js",
   "apps/customer/onboarding-ui.js", "apps/partner/onboarding-ui.js", "apps/founder/onboarding-ui.js",
@@ -193,6 +195,24 @@ else fail("Location permission is missing native support or is not feature-gated
 const saarthiSource = read("supabase/functions/saarthi-chat/index.ts");
 if (saarthiSource.includes("taskbuddy_user_preferences") && saarthiSource.includes("languageInstruction")) ok("SAARTHI reads the Customer language preference from the shared backend");
 else fail("SAARTHI does not use the saved Customer language preference");
+const partnerDispatchSource = read("supabase/functions/taskbuddy-booking-dispatch/index.ts");
+const partnerOfferUi = read("apps/partner/index.html");
+if (partnerDispatchSource.includes("taskbuddy_partner_offer_settings") && partnerDispatchSource.includes("response_timeout_seconds") && partnerDispatchSource.includes("timeoutSeconds * 1000") && partnerDispatchSource.includes("expires_at: offerExpiresAt")) ok("New Partner offers use the server-controlled timeout (10-second default)");
+else fail("Partner dispatch does not enforce the approved 10-second offer response window");
+if (partnerOfferUi.includes("data-offer-countdown") && partnerOfferUi.includes("data-expires-at") && partnerOfferUi.includes("Offer expired") && partnerOfferUi.includes("setInterval(updateCountdown,1000)")) ok("Partner app displays a live countdown and disables expired offers");
+else fail("Partner offer countdown/expiry UI is incomplete");
+const customerBookingForSource = read("apps/customer/index.html");
+const partnerAssignedSource = read("apps/partner/index.html");
+const partnerOfferEdgeSource = read("supabase/functions/taskbuddy-partner-offers/index.ts");
+if (partnerOfferEdgeSource.includes('update({offer_status:"expired"})') && partnerOfferEdgeSource.includes('event_type:"partner_offer_no_response"') && partnerOfferEdgeSource.includes('outcome:"expired_without_response"')) ok("Expired Partner offers are recorded as no-response, distinct from explicit rejection");
+else fail("Partner offer timeout is not persisted as a distinct no-response outcome");
+
+if (customerBookingForSource.includes('id="bookingFor"') && customerBookingForSource.includes('id="bookingRecipientName"') && customerBookingForSource.includes('id="bookingRecipientPhone"') && customerBookingForSource.includes("service_recipient: bookingForSelect.value") && customerBookingForSource.includes("Service for: ")) ok("Customer can book a service for another person and see the recipient in booking history");
+else fail("Customer booking-for-someone-else flow is incomplete");
+if (partnerAssignedSource.includes("b.scope_snapshot?.service_recipient") && partnerAssignedSource.includes('href="tel:') && partnerAssignedSource.includes("recipientPhone")) ok("Assigned Partner can see the service recipient contact for that booking");
+else fail("Assigned Partner recipient contact display is missing");
+if (!partnerOfferEdgeSource.includes("service_recipient") && !partnerOfferEdgeSource.includes("phone_e164")) ok("Pending Partner offers do not expose the service recipient's private contact details");
+else fail("Pending Partner offer payload exposes service recipient contact details before assignment");
 const bookingOtpMigration = read("supabase/migrations/20261214150000_service_specific_non_expiring_booking_otp.sql");
 const bookingStartOtp = read("supabase/functions/taskbuddy-booking-start-v2/index.ts");
 const bookingCompletionOtp = read("supabase/functions/taskbuddy-booking-completion-v2/index.ts");
@@ -232,6 +252,33 @@ for (const app of ["customer","partner","founder"]) {
     else fail(app + " inline module script " + (i+1) + " syntax error: " + (checked.stderr || checked.stdout));
   }
 }
+for (const app of ["customer","partner"]) {
+  const source = "apps/" + app + "/rules-guide.js";
+  const web = "apps/" + app + "/www/rules-guide.js";
+  const html = read("apps/" + app + "/index.html");
+  if (exists(source) && exists(web) && read(source) === read(web) && html.includes('from "./rules-guide.js"') && html.includes('mountTaskBuddyRulesGuide("' + app + '")')) ok(app + " in-app rules guide is bundled, source/www-synced and mounted");
+  else fail(app + " in-app rules guide is missing, not mounted or source/www copies differ");
+}
+const buildCopySource = read("scripts/write-web-version.mjs");
+if (buildCopySource.includes('customer: { directory: "apps/customer/www"') && buildCopySource.includes('partner: { directory: "apps/partner/www"') && buildCopySource.includes('"onboarding-ui.js","rules-guide.js"')) ok("Customer and Partner Pages/Android builds copy the in-app rules guide");
+else fail("Customer or Partner Pages/Android build source list omits the in-app rules guide");
+const growthLedgerMigration = read("supabase/migrations/20261227140000_taskbuddy_growth_and_partner_finance_ledgers.sql");
+const growthLedgerTables = [
+  "taskbuddy_loyalty_accounts","taskbuddy_loyalty_points_ledger","taskbuddy_membership_tiers",
+  "taskbuddy_customer_memberships","taskbuddy_campaigns","taskbuddy_coupons",
+  "taskbuddy_coupon_redemptions","taskbuddy_referral_codes","taskbuddy_referral_attributions",
+  "taskbuddy_referral_profit_ledger","taskbuddy_partner_cash_credit_accounts",
+  "taskbuddy_partner_cash_credit_ledger","taskbuddy_partner_payout_requests",
+  "taskbuddy_refund_requests","taskbuddy_partner_offer_settings"
+];
+for (const table of growthLedgerTables) {
+  if (growthLedgerMigration.includes("create table if not exists public." + table)) ok("Growth/finance migration defines " + table);
+  else fail("Growth/finance migration is missing " + table);
+}
+if (growthLedgerMigration.includes("enable row level security") && growthLedgerMigration.includes("to authenticated using (user_id = (select auth.uid()))") && growthLedgerMigration.includes("to service_role")) ok("Growth/finance migration enables RLS and separates owner read from server-only writes");
+else fail("Growth/finance migration RLS or service-role-only write controls are incomplete");
+if (growthLedgerMigration.includes("1500") && growthLedgerMigration.includes("verified_net_profit") && growthLedgerMigration.includes("interval") === false && growthLedgerMigration.includes("response_timeout_seconds")) ok("Approved cash-credit default, net-profit referral basis and offer timeout setting are represented");
+else fail("Growth/finance migration is missing an approved rule invariant");
 if (!exists("node_modules")) warn("node_modules absent; JavaScript syntax checks ran, dependency checks were not run");
 console.log(`\nResult: ${failed} failure(s), ${warned} warning(s).`);
 if (failed) process.exitCode = 1;

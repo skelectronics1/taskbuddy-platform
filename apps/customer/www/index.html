@@ -153,6 +153,28 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .admin-table{font-size:12px!important}
   @media(max-width:380px){body{padding:10px}.panel,.workspace{padding:14px}.admin-content{overflow-x:auto}}
 </style>
+<style id="taskbuddy-experience-v1">
+:root{color-scheme:light;--tb-ink:#172b3b;--tb-muted:#687b89;--tb-brand:#ff5a36;--tb-brand2:#ff8b45;--tb-teal:#087e83;--tb-surface:#fff;--tb-bg:#fff8f1}
+html{background:var(--tb-bg)}body{background:radial-gradient(ellipse at 8% 4%,#ffe0c8 0,transparent 34%),radial-gradient(ellipse at 92% 18%,#d8f4ed 0,transparent 32%),linear-gradient(160deg,#fffaf5,#f1faf7)!important;color:var(--tb-ink)!important}
+.shell{width:min(100%,520px)!important;animation:tb-enter .65s cubic-bezier(.2,.8,.2,1) both}
+.brand{gap:13px!important}.mark{background:linear-gradient(145deg,var(--tb-brand),var(--tb-brand2))!important;border-radius:16px!important;box-shadow:0 9px 22px #ff704533;transform:rotate(-4deg)}
+.brand strong{letter-spacing:-.7px!important;color:#182d3d}.brand small{color:var(--tb-muted)!important}
+.panel{background:rgba(255,255,255,.88)!important;border:1px solid #ffffff!important;border-radius:27px!important;box-shadow:0 20px 60px #814b2814,0 4px 12px #173c5010!important;backdrop-filter:blur(18px)}
+.eyebrow,.tag{color:var(--tb-teal)!important;letter-spacing:1.35px!important}
+h1,h2,h3{color:#172b3b;letter-spacing:-.65px}
+button{background:linear-gradient(115deg,var(--tb-brand),var(--tb-brand2))!important;color:white!important;border:0!important;border-radius:15px!important;box-shadow:0 8px 18px #ff6b3c35!important;transition:transform .2s ease,box-shadow .2s ease,filter .2s ease!important}
+button.secondary{background:#fff!important;color:#284557!important;border:1px solid #e4eceb!important;box-shadow:none!important}
+input,select,textarea{border:1px solid #dce8e5!important;border-radius:14px!important;background:#fff!important;color:#172b3b!important}
+input:focus,select:focus,textarea:focus{border-color:#0c9990!important;box-shadow:0 0 0 4px #0c99901a!important}
+.dashboard,.home{animation:tb-enter .6s ease both}
+.dash-card,.service-card,.category-card,.booking-card,.home-card,.notice,.status,.dash-note{border-radius:18px!important}
+.dash-card,.service-card,.category-card,.booking-card,.home-card{box-shadow:0 10px 28px #214b5510!important;border:1px solid #e5efec!important;background:rgba(255,255,255,.94)!important}
+a{color:#087e83}
+button:active,.service-card:active,.category-card:active{transform:scale(.975) translateY(1px)!important}
+@keyframes tb-enter{from{opacity:0;transform:translateY(15px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(hover:hover){.panel,.dash-card,.service-card,.category-card,.booking-card,.home-card{transition:transform .25s ease,box-shadow .25s ease}.panel:hover{box-shadow:0 26px 68px #814b281b!important}.dash-card:hover,.service-card:hover,.category-card:hover,.booking-card:hover,.home-card:hover{transform:translateY(-3px);box-shadow:0 16px 34px #214b5518!important}button:hover{transform:translateY(-2px);filter:saturate(1.08);box-shadow:0 12px 24px #ff6b3c45!important}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
 </head>
 <body><div id="taskbuddy-splash" aria-label="TaskBuddy loading" role="status"><div class="tb-splash-logo"><img src="./taskbuddy-icon.svg" alt=""></div><div class="tb-splash-name">TaskBuddy</div><div class="tb-splash-tag">Everyday help. Trusted local partners.</div></div>
   <main class="shell">
@@ -226,6 +248,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             <input id="bookingRequiredSkill" list="taskbuddySkillSuggestions" maxlength="120" placeholder="Leave blank for general/basic tasks">
             <datalist id="taskbuddySkillSuggestions"><option value="Electrician"><option value="Plumber"><option value="Carpenter"><option value="AC Technician"><option value="Appliance Repair"><option value="Computer Support"><option value="Driving"></datalist>
             <p class="hint">If you enter a specialist skill, TaskBuddy only sends the request to Partners whose matching skill document has been approved.</p>
+            <label for="bookingFor">Booking for</label>
+            <select id="bookingFor">
+              <option value="self">Myself</option>
+              <option value="someone_else">Someone else</option>
+            </select>
+            <div id="bookingRecipientFields" class="hidden">
+              <label for="bookingRecipientName">Person receiving the service</label>
+              <input id="bookingRecipientName" maxlength="120" autocomplete="name" placeholder="Recipient full name">
+              <label for="bookingRecipientPhone">Recipient mobile number</label>
+              <input id="bookingRecipientPhone" type="tel" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" autocomplete="tel-national" placeholder="10-digit mobile number">
+              <p class="hint">Recipient details are shared only with the assigned Partner for this booking.</p>
+            </div>
             <label for="bookingAddress">Complete service address</label>
             <input id="bookingAddress" maxlength="300" required autocomplete="street-address" placeholder="House / building, street, area, city, PIN code">
             <div class="location-actions">
@@ -298,6 +332,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   </script>
   <script type="module">
     import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm";
+    import { mountTaskBuddyRulesGuide } from "./rules-guide.js";
     import { mountSaarthi } from "./saarthi-widget.js";
     import { mountCustomerWorkspace } from "./modules/profile/customer-workspace.js";
     import { initTaskBuddyDiagnostics } from "./diagnostics.js";
@@ -315,6 +350,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
       auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
     });
+    mountTaskBuddyRulesGuide("customer");
     const taskBuddyPhoneOtp = createPhoneOtpClient(supabase);
     initTaskBuddyDiagnostics({ supabase, appId: "customer", appVersion: document.querySelector(".foot")?.textContent.match(/Version\s+([0-9.]+)/)?.[1] || "0.1.20" });
     initTaskBuddyOnboarding({ supabase, role: "customer" });
@@ -653,6 +689,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         $("bookingReview").textContent = "";
       });
     });
+    const bookingForSelect = $("bookingFor");
+    const recipientFields = $("bookingRecipientFields");
+    const recipientNameInput = $("bookingRecipientName");
+    const recipientPhoneInput = $("bookingRecipientPhone");
+    const syncRecipientFields = () => {
+      const someoneElse = bookingForSelect.value === "someone_else";
+      recipientFields.classList.toggle("hidden", !someoneElse);
+      recipientNameInput.required = someoneElse;
+      recipientPhoneInput.required = someoneElse;
+      if (!someoneElse) { recipientNameInput.value = ""; recipientPhoneInput.value = ""; }
+    };
+    bookingForSelect.addEventListener("change", syncRecipientFields);
+    syncRecipientFields();
     $("bookingDate").min = new Date().toISOString().slice(0,10);
     $("bookingRequestForm").addEventListener("submit", async event => {
       event.preventDefault();
@@ -701,7 +750,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             longitude: selectedLocation?.lng ?? null,
             location_source: selectedLocation?.source ?? "manual_address"
           },
-          scope_snapshot: { service_name: selectedBookingCategory.name, pricing_mode: "scope", otp_workflow: "two_stage", required_skill_name: $("bookingRequiredSkill").value.trim() || null, customer_name: [profile?.first_name,profile?.last_name].filter(Boolean).join(" ") },
+          scope_snapshot: { service_name: selectedBookingCategory.name, pricing_mode: "scope", otp_workflow: "two_stage", required_skill_name: $("bookingRequiredSkill").value.trim() || null, customer_name: [profile?.first_name,profile?.last_name].filter(Boolean).join(" "), booking_for: bookingForSelect.value, service_recipient: bookingForSelect.value === "someone_else" ? { name: recipientNameInput.value.trim(), phone_e164: "+91" + recipientPhoneInput.value.trim() } : null },
           estimated_subtotal: 0,
           platform_fee: 0,
           gst_amount: 0,
@@ -725,6 +774,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         bookingReview.appendChild(detail);
         bookingReview.classList.remove("hidden");
         $("bookingRequestForm").reset();
+        syncRecipientFields();
         const serviceDetailsField=document.getElementById("tbServiceSpecificDetails");
         if(serviceDetailsField)serviceDetailsField.value="";
         selectedLocation=null;
@@ -779,6 +829,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           const state=document.createElement("span");state.className="demo-pill";state.textContent=String(row.booking_status||"requested").replaceAll("_"," ").toUpperCase();
           const pay=document.createElement("small");pay.textContent="Payment: "+String(row.payment_status||"pending").replaceAll("_"," ")+" · Total: ₹"+Number(row.estimated_total||0).toFixed(2)+" (Base ₹"+Number(row.estimated_subtotal||0).toFixed(2)+" + Platform Fee ₹"+Number(row.platform_fee||0).toFixed(2)+" + GST ₹"+Number(row.gst_amount||0).toFixed(2)+")";
           item.append(title,detail,desc,state,pay);
+          const serviceRecipient=row.scope_snapshot?.service_recipient;
+          if(serviceRecipient?.name){const recipient=document.createElement("small");recipient.textContent="Service for: "+serviceRecipient.name;item.appendChild(recipient);}
           if(row.partner_user_id){const assigned=document.createElement("small");assigned.textContent="Assigned Partner: "+(partnerNames.get(row.partner_user_id)||"TaskBuddy Partner");item.appendChild(assigned);}
           if(row.booking_status==="partner_en_route" && !(slugs.get(row.service_category_id)==="other-personal-tasks" && row.scope_snapshot?.otp_workflow==="single_stage")){
             const pickupFlow=["pickup-drop","parcel-item-delivery","parcel-delivery","item-delivery"].includes(slugs.get(row.service_category_id));
