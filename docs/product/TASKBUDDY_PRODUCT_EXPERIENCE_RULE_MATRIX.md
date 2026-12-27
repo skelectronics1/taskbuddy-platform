@@ -103,6 +103,7 @@ Status: Implementation baseline — confirmed rules only; runtime acceptance tra
 ## Release acceptance checklist
 ### Customer
 - [ ] Mobile OTP-only signup/login; required profile fields and gender payload persist correctly.
+- [ ] Remove email/password sign-in and password signup; email remains optional/later-verifiable. Old+new phone OTP required for number change.
 - [ ] Service discovery → address/date → fare review → payment → booking confirmation.
 - [ ] Other-person/other-address booking preserves selected destination independent of device GPS.
 - [ ] Matching, 10-second partner offer outcome, reassignment and customer updates.
@@ -111,7 +112,8 @@ Status: Implementation baseline — confirmed rules only; runtime acceptance tra
 - [ ] Coupon eligibility, discount calculation and profit protection.
 
 ### Partner
-- [ ] Mobile OTP-only login and required KYC/training activation gate.
+- [ ] Mobile OTP-only signup/login; remove email/password sign-in and password signup.
+- [ ] Old+new phone OTP required for mobile-number change; required KYC/training activation gate.
 - [ ] Service eligibility including Pickup & Drop two-wheeler rule and Home Shifting exception.
 - [ ] Offer accept/reject/no-response and timeout.
 - [ ] Active job navigation, permission denial/manual fallback, stage verification and completion.
@@ -140,3 +142,7 @@ Status: Implementation baseline — confirmed rules only; runtime acceptance tra
 - Android workflow run 52112728411: Customer debug APK build SUCCESS; Partner debug APK build SUCCESS; Founder/Admin debug APK build IN PROGRESS at last inspection.
 - APK build success is not emulator/device acceptance or booking-flow E2E acceptance.
 - All unchecked acceptance items remain PENDING until backed by test evidence.
+
+
+## Authentication implementation gap found in source audit
+- Current Customer and Partner HTML still contain email/password sign-in and password signup fields/handlers. This contradicts AUTH-01 and is a release blocker; do not hide the fields without implementing and testing the OTP session flow end-to-end.
