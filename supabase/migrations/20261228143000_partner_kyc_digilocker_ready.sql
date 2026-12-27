@@ -321,6 +321,38 @@ alter table public.partner_kyc_review_cases
   add column if not exists capture_session_id uuid references public.partner_kyc_capture_sessions(id);
 alter table public.partner_live_photos
   add column if not exists capture_session_id uuid references public.partner_kyc_capture_sessions(id);
+alter table public.partner_live_photos
+  add column if not exists retention_status text not null default 'pending_review'
+    check (retention_status in ('pending_review','pending_delete','deleted','held','failed')),
+  add column if not exists deleted_at timestamptz;
+
+create table if not exists public.partner_kyc_retention_jobs (
+  id uuid primary key default gen_random_uuid(),
+  enrollment_id uuid not null references public.partner_kyc_enrollments(id) on delete cascade,
+  partner_user_id uuid not null references auth.users(id) on delete cascade,
+  storage_bucket text not null check (storage_bucket in ('partner-kyc-private','partner-live-photos-private')),
+  storage_object_path text not null,
+  evidence_type text not null check (evidence_type in ('identity_document','live_face')),
+  status text not null default 'pending' check (status in ('pending','processing','deleted','held','failed')),
+  legal_hold boolean not null default false,
+  delete_after timestamptz not null default now(),
+  attempts integer not null default 0 check (attempts >= 0),
+  last_error text,
+  created_at timestamptz not null default now(),
+  processed_at timestamptz,
+  unique(enrollment_id,storage_bucket,storage_object_path)
+);
+create index if not exists partner_kyc_retention_pending_idx
+  on public.partner_kyc_retention_jobs(status,delete_after)
+  where status in ('pending','failed');
+alter table public.partner_kyc_retention_jobs enable row level security;
+grant select on public.partner_kyc_retention_jobs to authenticated;
+drop policy if exists "Admin reads KYC retention jobs" on public.partner_kyc_retention_jobs;
+create policy "Admin reads KYC retention jobs"
+on public.partner_kyc_retention_jobs for select to authenticated
+using ((select public.taskbuddy_app_role())='admin'
+  or (select public.taskbuddy_admin_has_permission('kyc.read')));
+
 do $fk$
 begin
   if not exists(select 1 from pg_constraint where conname='partner_kyc_review_cases_capture_session_id_fkey') then
@@ -642,6 +674,55 @@ create trigger sync_approved_partner_kyc_to_profile
 after update of status on public.partner_kyc_enrollments
 for each row execute function public.sync_approved_partner_kyc_to_profile();
 
+create or replace function public.enqueue_partner_kyc_retention_jobs()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $retention$
+begin
+  if new.status='approved' and old.status is distinct from new.status then
+    insert into public.partner_kyc_retention_jobs(
+      enrollment_id,partner_user_id,storage_bucket,storage_object_path,evidence_type
+    )
+    select new.id,c.partner_user_id,c.storage_bucket,c.storage_object_path,'identity_document'
+    from public.partner_kyc_review_cases c
+    where c.enrollment_id=new.id
+      and c.capture_method='in_app_camera'
+      and c.storage_bucket='partner-kyc-private'
+      and c.storage_object_path is not null
+    on conflict (enrollment_id,storage_bucket,storage_object_path) do nothing;
+
+    insert into public.partner_kyc_retention_jobs(
+      enrollment_id,partner_user_id,storage_bucket,storage_object_path,evidence_type
+    )
+    select new.id,p.partner_user_id,'partner-live-photos-private',p.object_path,'live_face'
+    from public.partner_live_photos p
+    join public.partner_kyc_capture_sessions s on s.id=p.capture_session_id
+    where s.enrollment_id=new.id
+      and s.document_type='face'
+      and p.object_path is not null
+    on conflict (enrollment_id,storage_bucket,storage_object_path) do nothing;
+
+    update public.partner_kyc_review_cases
+      set retention_status='pending_delete'
+    where enrollment_id=new.id and storage_bucket='partner-kyc-private';
+
+    update public.partner_live_photos p
+      set retention_status='pending_delete'
+    from public.partner_kyc_capture_sessions s
+    where s.id=p.capture_session_id and s.enrollment_id=new.id and s.document_type='face';
+  end if;
+  return new;
+end;
+$retention$;
+
+drop trigger if exists enqueue_partner_kyc_retention_jobs on public.partner_kyc_enrollments;
+create trigger enqueue_partner_kyc_retention_jobs
+after update of status on public.partner_kyc_enrollments
+for each row execute function public.enqueue_partner_kyc_retention_jobs();
+
+revoke all on function public.enqueue_partner_kyc_retention_jobs() from public, anon, authenticated;
 revoke all on function public.guard_partner_identity_profile() from public, anon, authenticated;
 revoke all on function public.sync_approved_partner_kyc_to_profile() from public, anon, authenticated;
 
