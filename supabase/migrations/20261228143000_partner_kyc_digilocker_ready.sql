@@ -596,6 +596,7 @@ begin
     end if;
     if new.legal_name is null or length(btrim(new.legal_name)) < 2
       or new.date_of_birth is null
+      or nullif(btrim(new.gender),'') is null
       or jsonb_typeof(new.residential_address) <> 'object'
       or new.residential_address = '{}'::jsonb then
       raise exception 'PARTNER_KYC_IDENTITY_FIELDS_INCOMPLETE';
