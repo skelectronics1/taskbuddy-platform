@@ -1,0 +1,310 @@
+-- TaskBuddy Partner KYC v2: ordered enrollment, provider-neutral verification,
+-- approved identity profile sync, post-approval skills gate, and DigiLocker adapter foundation.
+-- Additive only. No raw biometric templates, full Aadhaar/PAN numbers, OAuth tokens,
+-- or unmasked identity documents are stored in these metadata tables.
+
+begin;
+
+alter table public.partner_profiles
+  add column if not exists legal_name text,
+  add column if not exists gender text,
+  add column if not exists residential_address jsonb,
+  add column if not exists kyc_enrollment_id uuid,
+  add column if not exists kyc_verified_at timestamptz,
+  add column if not exists kyc_source text;
+
+alter table public.partner_kyc_review_cases
+  add column if not exists capture_method text not null default 'legacy_upload',
+  add column if not exists storage_bucket text,
+  add column if not exists storage_object_path text,
+  add column if not exists qr_validation_status text not null default 'not_checked',
+  add column if not exists ocr_validation_status text not null default 'not_checked',
+  add column if not exists source_provider text not null default 'manual_review',
+  add column if not exists provider_reference text,
+  add column if not exists field_confidence jsonb not null default '{}'::jsonb,
+  add column if not exists retention_status text not null default 'pending_review',
+  add column if not exists deleted_at timestamptz,
+  add constraint partner_kyc_review_capture_method_check
+    check (capture_method in ('in_app_camera','digilocker','authorized_provider','manual_review','legacy_upload')),
+  add constraint partner_kyc_review_qr_status_check
+    check (qr_validation_status in ('not_checked','not_present','not_supported','valid','invalid','mismatch','unavailable','manual_review')),
+  add constraint partner_kyc_review_ocr_status_check
+    check (ocr_validation_status in ('not_checked','passed','low_confidence','mismatch','failed','manual_review')),
+  add constraint partner_kyc_review_source_provider_check
+    check (source_provider in ('camera_ocr','digilocker','authorized_provider','manual_review','legacy'));
+
+create table if not exists public.partner_kyc_enrollments (
+  id uuid primary key default gen_random_uuid(),
+  partner_user_id uuid not null unique references auth.users(id) on delete cascade,
+  workflow_stage text not null default 'aadhaar'
+    check (workflow_stage in ('aadhaar','pan','driving_license','face_enrollment','admin_review','completed')),
+  status text not null default 'draft'
+    check (status in ('draft','in_progress','submitted','under_review','manual_review','approved','rejected')),
+  legal_name text,
+  father_name text,
+  gender text,
+  date_of_birth date,
+  residential_address jsonb not null default '{}'::jsonb
+    check (jsonb_typeof(residential_address) = 'object'),
+  identity_fields_confidence jsonb not null default '{}'::jsonb,
+  verification_provider text not null default 'camera_ocr'
+    check (verification_provider in ('camera_ocr','digilocker','authorized_provider','manual_review')),
+  provider_reference text,
+  provider_document_references jsonb not null default '{}'::jsonb,
+  consent_version text,
+  consent_at timestamptz,
+  face_liveness_status text not null default 'not_started'
+    check (face_liveness_status in ('not_started','pending','passed','failed','manual_review','manual_verified')),
+  face_match_status text not null default 'not_compared'
+    check (face_match_status in ('not_compared','matched','mismatch','manual_review')),
+  face_attempts smallint not null default 0 check (face_attempts between 0 and 3),
+  face_reference_id text,
+  face_match_admin_reviewed boolean not null default false,
+  face_match_admin_note text,
+  submitted_at timestamptz,
+  reviewed_by uuid references auth.users(id),
+  reviewed_at timestamptz,
+  approved_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (face_attempts < 3 or face_liveness_status <> 'failed' or status = 'manual_review'),
+  check (face_match_status <> 'mismatch' or (face_match_admin_reviewed and nullif(btrim(face_match_admin_note),'') is not null))
+);
+
+create index if not exists partner_kyc_enrollments_status_idx
+  on public.partner_kyc_enrollments(status, submitted_at desc);
+create index if not exists partner_kyc_enrollments_partner_idx
+  on public.partner_kyc_enrollments(partner_user_id, updated_at desc);
+
+create table if not exists public.partner_kyc_provider_events (
+  id uuid primary key default gen_random_uuid(),
+  partner_user_id uuid not null references auth.users(id) on delete cascade,
+  enrollment_id uuid references public.partner_kyc_enrollments(id) on delete set null,
+  provider_key text not null check (provider_key in ('camera_ocr','digilocker','authorized_provider','manual_review')),
+  document_type text not null check (document_type in ('aadhaar','pan','driving_license','face','other')),
+  event_type text not null,
+  provider_reference text,
+  provider_document_reference text,
+  status text not null check (status in ('initiated','consent_granted','received','verified','mismatch','failed','expired','manual_review')),
+  response_digest text,
+  metadata jsonb not null default '{}'::jsonb check (jsonb_typeof(metadata) = 'object'),
+  occurred_at timestamptz not null default now(),
+  created_at timestamptz not null default now()
+);
+create index if not exists partner_kyc_provider_events_partner_idx
+  on public.partner_kyc_provider_events(partner_user_id, occurred_at desc);
+create index if not exists partner_kyc_provider_events_reference_idx
+  on public.partner_kyc_provider_events(provider_key, provider_reference)
+  where provider_reference is not null;
+
+alter table public.partner_skill_documents
+  add column if not exists capture_method text not null default 'legacy_upload',
+  add column if not exists source_provider text not null default 'manual_upload',
+  add column if not exists capture_attestation jsonb not null default '{}'::jsonb,
+  add column if not exists extracted_fields jsonb not null default '{}'::jsonb,
+  add column if not exists qr_validation_status text not null default 'not_checked',
+  add column if not exists source_verification_status text not null default 'not_checked',
+  add constraint partner_skill_capture_method_check
+    check (capture_method in ('in_app_camera','digilocker','authorized_provider','manual_review','legacy_upload')),
+  add constraint partner_skill_qr_status_check
+    check (qr_validation_status in ('not_checked','not_present','not_supported','valid','invalid','mismatch','unavailable','manual_review')),
+  add constraint partner_skill_source_status_check
+    check (source_verification_status in ('not_checked','verified','mismatch','unavailable','manual_review'));
+
+-- The Partner can read own enrollment status. Only Admin can make review decisions.
+alter table public.partner_kyc_enrollments enable row level security;
+alter table public.partner_kyc_provider_events enable row level security;
+grant select, insert, update on public.partner_kyc_enrollments to authenticated;
+grant select on public.partner_kyc_provider_events to authenticated;
+
+drop policy if exists "Partner reads own KYC enrollment" on public.partner_kyc_enrollments;
+create policy "Partner reads own KYC enrollment"
+on public.partner_kyc_enrollments for select to authenticated
+using (partner_user_id = (select auth.uid()) and (select public.taskbuddy_app_role()) = 'partner');
+
+drop policy if exists "Admin reads KYC enrollments" on public.partner_kyc_enrollments;
+create policy "Admin reads KYC enrollments"
+on public.partner_kyc_enrollments for select to authenticated
+using ((select public.taskbuddy_app_role()) = 'admin'
+  or (select public.taskbuddy_admin_has_permission('kyc.read')));
+
+drop policy if exists "Partner creates own draft KYC enrollment" on public.partner_kyc_enrollments;
+create policy "Partner creates own draft KYC enrollment"
+on public.partner_kyc_enrollments for insert to authenticated
+with check (partner_user_id = (select auth.uid())
+  and (select public.taskbuddy_app_role()) = 'partner'
+  and status = 'draft'
+  and reviewed_by is null
+  and approved_at is null);
+
+drop policy if exists "Admin reviews KYC enrollment" on public.partner_kyc_enrollments;
+create policy "Admin reviews KYC enrollment"
+on public.partner_kyc_enrollments for update to authenticated
+using ((select public.taskbuddy_app_role()) = 'admin')
+with check ((select public.taskbuddy_app_role()) = 'admin'
+  and (status not in ('approved','rejected') or (reviewed_by = (select auth.uid()) and reviewed_at is not null)));
+
+drop policy if exists "Partner reads own KYC provider events" on public.partner_kyc_provider_events;
+create policy "Partner reads own KYC provider events"
+on public.partner_kyc_provider_events for select to authenticated
+using (partner_user_id = (select auth.uid()) and (select public.taskbuddy_app_role()) = 'partner');
+
+drop policy if exists "Admin reads KYC provider events" on public.partner_kyc_provider_events;
+create policy "Admin reads KYC provider events"
+on public.partner_kyc_provider_events for select to authenticated
+using ((select public.taskbuddy_app_role()) = 'admin'
+  or (select public.taskbuddy_admin_has_permission('kyc.read')));
+
+-- Skill and certificate verification is a separate stage after account approval.
+drop policy if exists "Partners submit own skill documents" on public.partner_skill_documents;
+create policy "Partners submit own skill documents"
+on public.partner_skill_documents for insert to authenticated
+with check (
+  partner_user_id = (select auth.uid())
+  and (select public.taskbuddy_app_role()) = 'partner'
+  and status = 'pending'
+  and reviewed_by is null
+  and capture_method = 'in_app_camera'
+  and exists (select 1 from public.partner_profiles p
+    where p.user_id = (select auth.uid()) and p.onboarding_status = 'verified')
+  and exists (select 1 from public.taskbuddy_feature_controls
+    where feature_key = 'partner_app' and enabled)
+  and exists (select 1 from public.taskbuddy_feature_controls
+    where feature_key = 'partner_skills' and enabled)
+  and exists (select 1 from public.taskbuddy_feature_controls
+    where feature_key = 'partner_skill_documents' and enabled)
+);
+
+-- Identity fields are server-derived from the approved KYC enrollment.
+create or replace function public.guard_partner_identity_profile()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_sync boolean := coalesce(current_setting('taskbuddy.kyc_profile_sync', true), 'off') = 'on';
+begin
+  if tg_op = 'INSERT' then
+    if (select public.taskbuddy_app_role()) = 'partner' then
+      new.display_name := '';
+      new.date_of_birth := null;
+      new.legal_name := null;
+      new.gender := null;
+      new.residential_address := null;
+      new.kyc_enrollment_id := null;
+      new.kyc_verified_at := null;
+      new.kyc_source := null;
+      new.city := '';
+      new.state := '';
+    end if;
+    return new;
+  end if;
+
+  if (new.display_name is distinct from old.display_name
+      or new.date_of_birth is distinct from old.date_of_birth
+      or new.legal_name is distinct from old.legal_name
+      or new.gender is distinct from old.gender
+      or new.residential_address is distinct from old.residential_address
+      or new.city is distinct from old.city
+      or new.state is distinct from old.state
+      or new.kyc_enrollment_id is distinct from old.kyc_enrollment_id
+      or new.kyc_verified_at is distinct from old.kyc_verified_at
+      or new.kyc_source is distinct from old.kyc_source) then
+    if not v_sync then
+      raise exception 'PARTNER_KYC_IDENTITY_FIELDS_ARE_READ_ONLY';
+    end if;
+    if not exists (
+      select 1 from public.partner_kyc_enrollments e
+      where e.id = new.kyc_enrollment_id
+        and e.partner_user_id = new.user_id
+        and e.status = 'approved'
+        and e.legal_name = new.legal_name
+        and e.date_of_birth = new.date_of_birth
+        and e.gender is not distinct from new.gender
+        and e.residential_address = new.residential_address
+    ) then
+      raise exception 'PARTNER_PROFILE_MUST_MATCH_APPROVED_KYC';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists guard_partner_identity_profile on public.partner_profiles;
+create trigger guard_partner_identity_profile
+before insert or update on public.partner_profiles
+for each row execute function public.guard_partner_identity_profile();
+
+create or replace function public.sync_approved_partner_kyc_to_profile()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.status = 'approved' and old.status is distinct from new.status then
+    if new.reviewed_by is null or new.reviewed_at is null or new.approved_at is null then
+      raise exception 'PARTNER_KYC_ADMIN_REVIEW_METADATA_REQUIRED';
+    end if;
+    if new.legal_name is null or length(btrim(new.legal_name)) < 2
+      or new.date_of_birth is null
+      or jsonb_typeof(new.residential_address) <> 'object'
+      or new.residential_address = '{}'::jsonb then
+      raise exception 'PARTNER_KYC_IDENTITY_FIELDS_INCOMPLETE';
+    end if;
+    if new.face_liveness_status not in ('passed','manual_verified') then
+      raise exception 'PARTNER_KYC_FACE_LIVENESS_NOT_VERIFIED';
+    end if;
+    if not (
+      exists(select 1 from public.partner_kyc_review_cases c
+        where c.partner_user_id = new.partner_user_id and lower(c.document_type) = 'aadhaar' and c.review_status = 'verified')
+      and exists(select 1 from public.partner_kyc_review_cases c
+        where c.partner_user_id = new.partner_user_id and lower(c.document_type) = 'pan' and c.review_status = 'verified')
+      and exists(select 1 from public.partner_kyc_review_cases c
+        where c.partner_user_id = new.partner_user_id and lower(c.document_type) in ('driving_license','driving licence','dl') and c.review_status = 'verified')
+    ) then
+      raise exception 'PARTNER_KYC_REQUIRED_DOCUMENTS_NOT_VERIFIED';
+    end if;
+
+    perform set_config('taskbuddy.kyc_profile_sync','on',true);
+    update public.partner_profiles
+      set display_name = new.legal_name,
+          legal_name = new.legal_name,
+          date_of_birth = new.date_of_birth,
+          gender = new.gender,
+          residential_address = new.residential_address,
+          city = coalesce(nullif(new.residential_address->>'city',''), ''),
+          state = coalesce(nullif(new.residential_address->>'state',''), ''),
+          kyc_enrollment_id = new.id,
+          kyc_verified_at = new.approved_at,
+          kyc_source = new.verification_provider,
+          updated_at = now()
+    where user_id = new.partner_user_id;
+    if not found then
+      raise exception 'PARTNER_PROFILE_NOT_FOUND_FOR_KYC_SYNC';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists sync_approved_partner_kyc_to_profile on public.partner_kyc_enrollments;
+create trigger sync_approved_partner_kyc_to_profile
+after update of status on public.partner_kyc_enrollments
+for each row execute function public.sync_approved_partner_kyc_to_profile();
+
+revoke all on function public.guard_partner_identity_profile() from public, anon, authenticated;
+revoke all on function public.sync_approved_partner_kyc_to_profile() from public, anon, authenticated;
+
+comment on table public.partner_kyc_enrollments is
+  'Canonical Partner KYC workflow envelope. Document evidence stays in partner_kyc_review_cases; provider-neutral metadata supports future DigiLocker and authorized verifiers.';
+comment on table public.partner_kyc_provider_events is
+  'Append-only provider-neutral KYC integration events. Store references/digests only; never store OAuth tokens or raw identity documents.';
+comment on column public.partner_profiles.legal_name is
+  'Auto-populated from approved Partner KYC enrollment; immutable to client-side writes.';
+comment on column public.partner_profiles.residential_address is
+  'Auto-populated from approved Partner KYC enrollment; immutable to client-side writes.';
+comment on column public.partner_skill_documents.capture_method is
+  'New skill documents must be captured through the in-app camera after Partner account approval.';
+
+commit;
