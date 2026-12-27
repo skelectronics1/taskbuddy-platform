@@ -289,7 +289,7 @@ create table if not exists public.partner_kyc_capture_sessions (
   object_path text,
   created_at timestamptz not null default now(),
   check (expires_at > issued_at),
-  check (status not in ('uploaded','consumed') or object_path is not null)
+  check (status not in ('uploaded','consumed') or (object_path is not null and consumed_at is not null))
 );
 create index if not exists partner_kyc_capture_sessions_partner_idx
   on public.partner_kyc_capture_sessions(partner_user_id, issued_at desc);
