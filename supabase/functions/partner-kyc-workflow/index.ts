@@ -344,7 +344,7 @@ Deno.serve(async (req: Request) => {
       const enrollmentId = String(body.enrollment_id ?? "");
       let query = db.from("partner_kyc_retention_jobs")
         .select("id,enrollment_id,partner_user_id,storage_bucket,storage_object_path,evidence_type,status,legal_hold,attempts")
-        .in("status", ["pending", "failed"])
+        .in("status", ["pending", "failed", "held"])
         .lte("delete_after", new Date().toISOString())
         .order("created_at", { ascending: true })
         .limit(50);
