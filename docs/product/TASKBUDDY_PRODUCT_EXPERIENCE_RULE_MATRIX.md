@@ -138,8 +138,10 @@ Status: Implementation baseline — confirmed rules only; runtime acceptance tra
 
 ## Current implementation evidence (2026-12-27)
 - Branch design/taskbuddy-three-app-experience-20261227 contains first role-specific CSS theme layer for maintained app sources and www mirrors; it is not a complete screen redesign.
+- Customer booking-for-someone-else flow stores a recipient snapshot; Customer history shows the recipient, and assigned Partner sees recipient contact only after assignment. Pending Partner offer payload omits recipient contact.
+- New dispatch offers use a 10-second default; Partner UI countdown disables expired actions; timed-out offers are recorded as expired/no-response separately from rejection. Admin-configurable timeout remains pending until schema and Founder control are added.
 - PR #56 is Draft/Open and must not be merged as a complete product release.
-- Android workflow run 52112728411: Customer debug APK build SUCCESS; Partner debug APK build SUCCESS; Founder/Admin debug APK build IN PROGRESS at last inspection.
+- Latest workflow run 52114556343 has TaskBuddy Doctor PASS and Customer APK Gradle build IN PROGRESS; Partner and Founder jobs are queued. Run predates only later documentation commits, if any; verify its head SHA before treating it as final.
 - APK build success is not emulator/device acceptance or booking-flow E2E acceptance.
 - All unchecked acceptance items remain PENDING until backed by test evidence.
 
