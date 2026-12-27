@@ -1098,6 +1098,15 @@ async function loadPartnerAssignedBookings(){
  const categoryIds=[...new Set(data.map(x=>x.service_category_id).filter(Boolean))];
  const {data:serviceCategories,error:categoryError}=await supabase.from("service_categories").select("id,slug").in("id",categoryIds);
  if(categoryError)throw categoryError;
+ const activePickupBookings=data.filter(b=>["assigned","partner_en_route","in_progress"].includes(b.booking_status));
+ await Promise.all(activePickupBookings.map(async booking=>{
+  try{
+   const {data:pickup,error:pickupError}=await supabase.rpc("taskbuddy_get_assigned_booking_pickup",{p_booking_id:booking.id});
+   if(pickupError)throw pickupError;
+   const row=Array.isArray(pickup)?pickup[0]:pickup;
+   if(row)booking.address_snapshot={...(booking.address_snapshot||{}),...row};
+  }catch(error){console.warn("[TaskBuddy Maps] Assigned pickup pin unavailable for booking",booking.id,error);}
+ }));
  void syncPartnerLiveLocationTracking(data,flags.maps_provider===true && flags.live_location_tracking===true && flags.partner_live_updates===true);
  const serviceSlugs=new Map((serviceCategories||[]).map(x=>[x.id,x.slug]));
  const otpStatuses=new Map();for(const b of data){if(b.booking_status==="partner_en_route"){try{otpStatuses.set(b.id,await getPartnerBookingOtpStatus({supabase,bookingId:b.id}));}catch(error){console.warn("[TaskBuddy] Booking OTP status unavailable",error);}}}

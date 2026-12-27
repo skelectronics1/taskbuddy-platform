@@ -35,7 +35,7 @@ Deno.serve(async (req: Request) => {
     const body = await req.json().catch(() => ({}));
     const bookingId = String(body.booking_id ?? "");
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(bookingId)) return json({ success: false, error: "A valid booking ID is required." }, 400);
-    const { data: booking, error: bookingError } = await admin.from("bookings").select("id,customer_user_id,partner_user_id,booking_status,service_category_id,address_snapshot").eq("id", bookingId).maybeSingle();
+    const { data: booking, error: bookingError } = await admin.from("bookings").select("id,customer_user_id,customer_address_id,partner_user_id,booking_status,service_category_id,address_snapshot").eq("id", bookingId).maybeSingle();
     if (bookingError || !booking) return json({ success: false, error: "Booking not found." }, 404);
     if (booking.customer_user_id !== user.id) return json({ success: false, error: "This booking does not belong to this Customer." }, 403);
     if (!booking.partner_user_id || !["assigned", "partner_en_route", "in_progress"].includes(booking.booking_status)) return json({ success: false, error: "A live route is available only after a Partner is assigned and the booking is active." }, 409);
@@ -47,8 +47,18 @@ Deno.serve(async (req: Request) => {
       return json({ success: false, error: "Live maps and Customer tracking are disabled by Founder Admin." }, 403);
     }
     const address = booking.address_snapshot && typeof booking.address_snapshot === "object" ? booking.address_snapshot as Record<string, unknown> : {};
-    const destination = { latitude: Number(address.latitude), longitude: Number(address.longitude) };
-    if (!Number.isFinite(destination.latitude) || destination.latitude < -90 || destination.latitude > 90 || !Number.isFinite(destination.longitude) || destination.longitude < -180 || destination.longitude > 180) return json({ success: false, error: "This booking has no verified pickup coordinates. Update the booking pin before routing." }, 409);
+    let savedAddress: { latitude: number | null; longitude: number | null } | null = null;
+    if (booking.customer_address_id) {
+      const { data: customerAddress, error: addressError } = await admin.from("customer_addresses")
+        .select("latitude,longitude").eq("id", booking.customer_address_id).eq("customer_user_id", user.id).maybeSingle();
+      if (addressError) throw addressError;
+      if (customerAddress) savedAddress = { latitude: customerAddress.latitude, longitude: customerAddress.longitude };
+    }
+    const destination = {
+      latitude: Number(savedAddress?.latitude ?? address.latitude),
+      longitude: Number(savedAddress?.longitude ?? address.longitude),
+    };
+    if (!Number.isFinite(destination.latitude) || destination.latitude < -90 || destination.latitude > 90 || !Number.isFinite(destination.longitude) || destination.longitude < -180 || destination.longitude > 180) return json({ success: false, error: "This booking has no verified pickup coordinates. Update the saved pickup pin before routing." }, 409);
     const { data: live, error: liveError } = await admin.from("booking_live_locations").select("partner_user_id,latitude,longitude,captured_at").eq("booking_id", bookingId).eq("partner_user_id", booking.partner_user_id).maybeSingle();
     if (liveError) throw liveError;
     if (!live) return json({ success: false, error: "Waiting for the assigned Partner's first GPS update." }, 409);

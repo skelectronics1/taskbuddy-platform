@@ -251,3 +251,11 @@ This is a code implementation checkpoint, not release or visual acceptance. CI r
 - A persistent Android notification makes active location sharing visible to the Partner. Tracking stops when the app receives booking closure/assignment changes or the server rejects an inactive/unassigned booking.
 - This foreground service supports backgrounding while Android keeps the service alive. Force-stop, device reboot/process-death recovery, battery-optimization behavior and real-device lifecycle tests remain release gates.
 - Partner app version advanced to 0.1.31 / versionCode 32.
+
+
+## Verified assigned pickup pin — implementation checkpoint (2026-12-27)
+
+- Added a SECURITY DEFINER RPC that returns a booking's saved Customer pickup coordinates/address only to the authenticated Partner currently assigned to that active booking.
+- Partner app now requests this pin through the RPC and uses it as the only navigation destination; missing or invalid coordinates block navigation rather than falling back to a guessed address.
+- Customer road-route Edge Function now resolves the booking's saved customer_addresses row using both customer_address_id and the authenticated Customer ID, with address_snapshot only as a backward-compatible fallback.
+- The additive SQL migration must be applied before Partner navigation can resolve saved pickup pins in production.
