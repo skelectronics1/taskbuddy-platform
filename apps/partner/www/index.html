@@ -885,20 +885,26 @@ $("basicSkillsForm").addEventListener("submit",async e=>{
 $("skillDocumentForm").addEventListener("submit",async e=>{
  e.preventDefault();clearStatus();busy($("submitSkillDocument"),true);
  try{
-  const user=await currentPartnerUser(),flags=await loadPartnerFeatureFlags();
-  if(!flags.partner_app||!flags.partner_skills||!flags.partner_skill_documents)throw new Error("Skill document uploads are currently unavailable.");
+  const flags=await loadPartnerFeatureFlags();
+  if(!flags.partner_app||!flags.partner_skills||!flags.partner_skill_documents)throw new Error("Skill document verification is currently unavailable.");
+  const profile=await supabase.from("partner_profiles").select("onboarding_status").eq("user_id",(await currentPartnerUser()).id).maybeSingle();
+  if(profile.error)throw profile.error;
+  if(profile.data?.onboarding_status!=="verified")throw new Error("Core Partner account approval is required before Skills verification.");
   if(!$("skillName").value.trim())throw new Error("Enter the skilled service name.");
-  // Skill documents are independent of optional provider KYC; Admin reviews each skill before matching.
-  const path=await uploadPrivatePartnerFile("partner-skills-private",$("skillFile").files[0],15*1024*1024,user.id);
-  const {error}=await supabase.from("partner_skill_documents").insert({
-   partner_user_id:user.id,skill_name:$("skillName").value.trim(),document_type:$("skillDocType").value,object_path:path,status:"pending"
+  const selectedType=$("skillDocType").value;
+  const sessionType=selectedType==="qualification"?"marksheet":"skill_certificate";
+  const result=await submitPartnerCapturedEvidence({
+   documentType:sessionType,
+   blob:partnerSkillCamera.blob,
+   skillName:$("skillName").value.trim(),
+   skillDocumentType:selectedType
   });
-  if(error)throw error;
-  $("skillName").value="";$("skillFile").value="";
-  setStatus("Skill document uploaded. Review is pending.","ok");
+  partnerSkillCamera.clear();
+  $("skillName").value="";
+  setStatus(result.message||"Skill document captured securely. OCR/source verification and Admin review are pending.","ok");
   await loadPartnerOnboarding();
- }catch(err){setStatus(err.message||"Skill document could not be uploaded.");}
- finally{busy($("submitSkillDocument"),false,"Upload Skill Document");}
+ }catch(err){setStatus(err.message||"Skill document could not be submitted.");}
+ finally{busy($("submitSkillDocument"),false,"Submit Skill Document");}
 });
 
 
