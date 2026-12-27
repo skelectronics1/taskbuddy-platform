@@ -220,7 +220,9 @@ if (partnerHtml.includes("data-google-maps-fallback") && partnerHtml.includes("o
 }
 const partnerNativePlugin = read("apps/partner/native/android/com/taskbuddy/partner/TaskBuddyNavigationPlugin.java");
 const partnerOverlayService = read("apps/partner/native/android/com/taskbuddy/partner/TaskBuddyOverlayService.java");
-if (partnerNativePlugin.includes("Settings.canDrawOverlays") && partnerNativePlugin.includes("ACTION_MANAGE_OVERLAY_PERMISSION") && partnerNativePlugin.includes("TaskBuddyOverlayService.ACTION_SHOW") && partnerOverlayService.includes("TYPE_APPLICATION_OVERLAY") && partnerOverlayService.includes("Back to TaskBuddy")) ok("Google Maps backup requests overlay permission and displays a return-to-TaskBuddy floating card");
+const partnerNavigationActivity = read("apps/partner/native/android/com/taskbuddy/partner/TaskBuddyNavigationActivity.java");
+
+if (partnerNativePlugin.includes("Settings.canDrawOverlays") && partnerNativePlugin.includes("ACTION_MANAGE_OVERLAY_PERMISSION") && partnerNativePlugin.includes("TaskBuddyOverlayService.ACTION_SHOW") && partnerOverlayService.includes("TYPE_APPLICATION_OVERLAY") && partnerOverlayService.includes("Back to TaskBuddy") && partnerNavigationActivity.includes("fallbackToGoogleMaps") && partnerNavigationActivity.includes("launchGoogleMapsBackup")) ok("Google Maps backup requests overlay permission and displays a return-to-TaskBuddy floating card");
 else fail("Partner Google Maps floating overlay permission/service integration is incomplete");
 const partnerAndroidWorkflow = read(".github/workflows/android-debug-build.yml");
 if (partnerAndroidWorkflow.includes("android.permission.SYSTEM_ALERT_WINDOW") && partnerAndroidWorkflow.includes("android.permission.FOREGROUND_SERVICE_SPECIAL_USE") && partnerAndroidWorkflow.includes('android:name=".TaskBuddyOverlayService"') && partnerAndroidWorkflow.includes("PROPERTY_SPECIAL_USE_FGS_SUBTYPE") && partnerAndroidWorkflow.includes("com.google.android.apps.maps")) ok("Partner Android build injects overlay and Android 14+ foreground-service manifest declarations");
