@@ -202,7 +202,7 @@ else fail("Partner offer countdown/expiry UI is incomplete");
 const customerBookingForSource = read("apps/customer/index.html");
 const partnerAssignedSource = read("apps/partner/index.html");
 const partnerOfferEdgeSource = read("supabase/functions/taskbuddy-partner-offers/index.ts");
-if (customerBookingForSource.includes('id="bookingFor"') && customerBookingForSource.includes('id="bookingRecipientName"') && customerBookingForSource.includes('id="bookingRecipientPhone"') && customerBookingForSource.includes("service_recipient: bookingForSelect.value")) ok("Customer can book a service for another person and stores a booking-scoped recipient snapshot");
+if (customerBookingForSource.includes('id="bookingFor"') && customerBookingForSource.includes('id="bookingRecipientName"') && customerBookingForSource.includes('id="bookingRecipientPhone"') && customerBookingForSource.includes("service_recipient: bookingForSelect.value") && customerBookingForSource.includes("Service for: ")) ok("Customer can book a service for another person and see the recipient in booking history");
 else fail("Customer booking-for-someone-else flow is incomplete");
 if (partnerAssignedSource.includes("b.scope_snapshot?.service_recipient") && partnerAssignedSource.includes('href="tel:') && partnerAssignedSource.includes("recipientPhone")) ok("Assigned Partner can see the service recipient contact for that booking");
 else fail("Assigned Partner recipient contact display is missing");
