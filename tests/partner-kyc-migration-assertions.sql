@@ -1,0 +1,88 @@
+\set ON_ERROR_STOP on
+insert into auth.users(id) values
+ ('00000000-0000-4000-8000-000000000001'),
+ ('00000000-0000-4000-8000-000000000002');
+
+-- Partner creates a draft profile; KYC identity values are not client-supplied.
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"app_metadata":{"taskbuddy_role":"partner"}}',false);
+insert into public.partner_profiles(user_id,display_name,city,state,date_of_birth)
+values ('00000000-0000-4000-8000-000000000001','Client supplied name','Client city','Client state','1990-01-01');
+do $$ begin
+ if exists(select 1 from public.partner_profiles where user_id='00000000-0000-4000-8000-000000000001'
+   and (display_name<>'' or city<>'' or state<>'' or date_of_birth is not null)) then
+  raise exception 'Partner profile accepted unverified identity fields';
+ end if;
+end $$;
+
+insert into public.partner_kyc_enrollments(partner_user_id,consent_version,consent_at)
+values ('00000000-0000-4000-8000-000000000001','v1',now());
+
+do $$ begin
+ update public.partner_profiles set display_name='forged name'
+ where user_id='00000000-0000-4000-8000-000000000001';
+ raise exception 'Direct Partner identity update was allowed';
+exception when raise_exception then
+ if sqlerrm='Direct Partner identity update was allowed' then raise; end if;
+end $$;
+
+-- Required documents must all be human-verified before enrollment approval.
+insert into public.partner_kyc_review_cases(partner_user_id,document_type,review_status)
+values
+ ('00000000-0000-4000-8000-000000000001','aadhaar','verified'),
+ ('00000000-0000-4000-8000-000000000001','pan','verified'),
+ ('00000000-0000-4000-8000-000000000001','driving_license','verified');
+
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
+select set_config('request.jwt.claims','{"app_metadata":{"taskbuddy_role":"admin"}}',false);
+update public.partner_kyc_enrollments
+set status='approved',workflow_stage='completed',
+    legal_name='Verified Partner',father_name='Verified Father',gender='female',
+    date_of_birth='1994-05-06',
+    residential_address='{"line1":"Verified address","city":"Patna","state":"Bihar","pincode":"800001"}'::jsonb,
+    face_liveness_status='passed',face_match_status='matched',
+    reviewed_by='00000000-0000-4000-8000-000000000002',
+    reviewed_at=now(),approved_at=now()
+where partner_user_id='00000000-0000-4000-8000-000000000001';
+
+do $$ begin
+ if not exists(select 1 from public.partner_profiles where user_id='00000000-0000-4000-8000-000000000001'
+   and display_name='Verified Partner' and legal_name='Verified Partner'
+   and date_of_birth='1994-05-06' and gender='female'
+   and city='Patna' and state='Bihar'
+   and residential_address->>'pincode'='800001'
+   and kyc_verified_at is not null) then
+  raise exception 'Approved KYC did not sync to Partner profile';
+ end if;
+end $$;
+
+-- A mismatch is permitted only after an explicit Admin review note.
+do $$ begin
+ insert into public.partner_kyc_enrollments(partner_user_id,face_attempts,face_liveness_status,status,face_match_status)
+ values ('00000000-0000-4000-8000-000000000002',3,'failed','submitted','mismatch');
+ raise exception 'Three failed face attempts/mismatch were not gated';
+exception when check_violation then null;
+end $$;
+
+-- Skill documents cannot be submitted until the Partner account is approved.
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"app_metadata":{"taskbuddy_role":"partner"}}',false);
+set role authenticated;
+do $$ begin
+ insert into public.partner_skill_documents(partner_user_id,skill_name,document_type,object_path,capture_method)
+ values ('00000000-0000-4000-8000-000000000001','Electrical','certificate','partner/skill-1','in_app_camera');
+ raise exception 'Skill submission was allowed before account approval';
+exception when insufficient_privilege then null;
+end $$;
+reset role;
+
+update public.partner_profiles set onboarding_status='verified'
+where user_id='00000000-0000-4000-8000-000000000001';
+set role authenticated;
+insert into public.partner_skill_documents(partner_user_id,skill_name,document_type,object_path,capture_method)
+values ('00000000-0000-4000-8000-000000000001','Electrical','certificate','partner/skill-2','in_app_camera');
+reset role;
+
+-- DigiLocker is a supported future provider identifier, without storing credentials/tokens.
+insert into public.partner_kyc_provider_events(partner_user_id,provider_key,document_type,event_type,status,provider_reference,metadata)
+values ('00000000-0000-4000-8000-000000000001','digilocker','aadhaar','document_received','received','dl-test-ref','{"consent":"test"}');
