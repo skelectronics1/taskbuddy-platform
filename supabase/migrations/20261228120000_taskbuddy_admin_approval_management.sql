@@ -37,6 +37,9 @@ drop policy if exists "taskbuddy approvals admin insert" on public.taskbuddy_fou
 drop policy if exists "taskbuddy approvals admin update" on public.taskbuddy_founder_approvals;
 revoke insert, update, delete on public.taskbuddy_founder_approvals from anon, authenticated;
 
+create index if not exists taskbuddy_founder_approvals_archive_cursor_idx
+  on public.taskbuddy_founder_approvals (created_at desc, id desc);
+
 create index if not exists taskbuddy_founder_approvals_category_status_created_idx
   on public.taskbuddy_founder_approvals (approval_category, status, created_at desc);
 create index if not exists taskbuddy_founder_approvals_assigned_status_idx
