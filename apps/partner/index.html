@@ -452,7 +452,7 @@ import { initTaskBuddyOnboarding, showTaskBuddyStatus } from "./onboarding-ui.js
 import { verifyPartnerBookingStartOtp, getPartnerBookingOtpStatus } from "./modules/booking/booking-start-otp.js";
 import { startPartnerBookingLocationTracking } from "./packages/booking-location/live-booking-location.js";
 document.documentElement.classList.toggle("tb-app-shell", !!window.Capacitor?.isNativePlatform?.() || window.matchMedia?.("(display-mode: standalone)")?.matches === true);
-const TaskBuddyNavigation = registerPlugin("TaskBuddyNavigation");
+window.TaskBuddyNavigation = registerPlugin("TaskBuddyNavigation");
 const supabase = createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG",{
   auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
 });
@@ -1027,14 +1027,14 @@ async function openPartnerBookingMap(button){
  }
  const flags=await loadPartnerFeatureFlags();
  if(flags.maps_provider!==true){setStatus("In-app maps are disabled by TaskBuddy Admin. Navigation has not started.");return;}
- if(!window.Capacitor?.isNativePlatform?.()||!TaskBuddyNavigation?.startNavigation){
+ if(!window.Capacitor?.isNativePlatform?.()||!window.TaskBuddyNavigation?.startNavigation){
   setStatus("Turn-by-turn navigation is available in the TaskBuddy Partner Android app. This session cannot provide live in-app navigation.");return;
  }
  const slug=String(button.dataset.serviceSlug||"").toLowerCase();
  const travelMode=/(pickup|drop|parcel|delivery|bike-ride)/.test(slug)?"TWO_WHEELER":"DRIVING";
  button.disabled=true;
  try{
-  await TaskBuddyNavigation.startNavigation({latitude,longitude,title:button.dataset.address||"TaskBuddy assigned service location",travelMode});
+  await window.TaskBuddyNavigation.startNavigation({latitude,longitude,title:button.dataset.address||"TaskBuddy assigned service location",travelMode});
   setStatus("Google in-app navigation started. Follow the live route and voice instructions. TaskBuddy booking status remains controlled by booking verification.","ok");
  }catch(error){
   setStatus(error?.message||"Google Navigation could not start. Check precise location permission, Navigation SDK API access, billing and network.");

@@ -47,6 +47,22 @@ export async function startPartnerBookingLocationTracking({
   supabase, bookingId, geolocation, onPublished, onError, minimumIntervalMs = 5000
 }) {
   const id = requireBookingId(bookingId);
+  if (globalThis.Capacitor?.isNativePlatform?.() && globalThis.TaskBuddyNavigation?.startLocationTracking) {
+    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!session?.access_token || !session?.refresh_token) throw new Error("A signed-in Partner session is required for native background GPS.");
+    if (!supabase.supabaseUrl || !supabase.supabaseKey) throw new Error("TaskBuddy location service configuration is unavailable.");
+    await globalThis.TaskBuddyNavigation.startLocationTracking({
+      bookingId: id, accessToken: session.access_token, refreshToken: session.refresh_token,
+      supabaseUrl: supabase.supabaseUrl, publishableKey: supabase.supabaseKey
+    });
+    let nativeStopped = false;
+    return async () => {
+      if (nativeStopped) return;
+      nativeStopped = true;
+      await globalThis.TaskBuddyNavigation.stopLocationTracking({ bookingId: id });
+    };
+  }
   let stopped = false;
   let watchId = null;
   let lastSentAt = 0;
