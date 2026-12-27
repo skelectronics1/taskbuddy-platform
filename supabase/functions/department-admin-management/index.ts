@@ -632,18 +632,33 @@ Deno.serve(async (req: Request) => {
     if (action === "approvals_list") {
       const category = String(body.category ?? "").trim();
       const status = String(body.status ?? "").trim();
+      const approvalType = String(body.approval_type ?? "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0,80);
       const query = String(body.query ?? "").trim().replace(/[^\p{L}\p{N} _-]/gu, "").slice(0,100);
+      const limit = Math.min(100, Math.max(1, Number.isInteger(body.limit) ? body.limit : 100));
+      const cursorCreatedAt = String(body.cursor_created_at ?? "");
+      const cursorId = String(body.cursor_id ?? "");
       if (category && !["customer","partner","platform"].includes(category)) return response({ error: "Invalid approval category." }, 400, c.headers);
       if (status && !["pending","under_review","approved","rejected","on_hold","completed","cancelled"].includes(status)) return response({ error: "Invalid approval status." }, 400, c.headers);
+      if ((cursorCreatedAt || cursorId) && (!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(cursorCreatedAt) || !/^[0-9a-f-]{36}$/i.test(cursorId))) {
+        return response({ error: "Invalid approval archive cursor." }, 400, c.headers);
+      }
       let request = admin.from("taskbuddy_founder_approvals")
         .select("id,action_key,title,details,target_type,target_id,proposed_payload,approval_category,approval_type,linked_records,assigned_to,status,requested_by,decided_by,decision_note,decided_at,created_at,updated_at")
-        .order("created_at", { ascending: false }).limit(500);
+        .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(limit + 1);
       if (category) request = request.eq("approval_category", category);
       if (status) request = request.eq("status", status);
+      if (approvalType) request = request.eq("approval_type", approvalType);
       if (query) request = request.or("title.ilike.%"+query+"%,details.ilike.%"+query+"%,action_key.ilike.%"+query+"%,target_id.ilike.%"+query+"%");
+      if (cursorCreatedAt && cursorId) request = request.or("created_at.lt."+cursorCreatedAt+",and(created_at.eq."+cursorCreatedAt+",id.lt."+cursorId+")");
       const { data, error } = await request;
       if (error) throw error;
-      return response({ success: true, approvals: data ?? [], limit: 500 }, 200, c.headers);
+      const rows = data ?? [];
+      const hasMore = rows.length > limit;
+      const page = hasMore ? rows.slice(0, limit) : rows;
+      const last = page[page.length - 1];
+      return response({ success: true, approvals: page, has_more: hasMore,
+        next_cursor: hasMore && last ? { created_at: last.created_at, id: last.id } : null,
+        page_size: limit }, 200, c.headers);
     }
 
     if (action === "approvals_create") {
