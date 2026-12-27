@@ -3,8 +3,10 @@ import android.Manifest;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.view.View;
+import android.view.Gravity;
 import android.widget.FrameLayout;
 import android.widget.Toast;
+import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
 import androidx.fragment.app.FragmentActivity;
@@ -22,7 +24,12 @@ public class TaskBuddyNavigationActivity extends FragmentActivity {
  @Override protected void onCreate(Bundle state){
   super.onCreate(state);lat=getIntent().getDoubleExtra(EXTRA_LATITUDE,Double.NaN);lng=getIntent().getDoubleExtra(EXTRA_LONGITUDE,Double.NaN);title=getIntent().getStringExtra(EXTRA_TITLE);mode=getIntent().getStringExtra(EXTRA_MODE);
   if(!Double.isFinite(lat)||lat < -90||lat > 90||!Double.isFinite(lng)||lng < -180||lng > 180){finish();return;}
-  FrameLayout root=new FrameLayout(this);int id=View.generateViewId();root.setId(id);setContentView(root);
+  FrameLayout root=new FrameLayout(this);int id=View.generateViewId();root.setId(id);
+  if("TWO_WHEELER".equals(mode)){
+   TextView caution=new TextView(this);caution.setText("Two-wheeler route guidance is beta and may miss local restrictions. Follow road signs and use your judgement.");caution.setTextColor(0xFFFFFFFF);caution.setTextSize(12);caution.setPadding(18,12,18,12);caution.setBackgroundColor(0xDD102B46);
+   FrameLayout.LayoutParams warningParams=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);warningParams.setMargins(12,0,12,18);root.addView(caution,warningParams);
+  }
+  setContentView(root);
   fragment=new SupportNavigationFragment();getSupportFragmentManager().beginTransaction().replace(id,fragment).commitNow();
   if(ActivityCompat.checkSelfPermission(this,Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){ActivityCompat.requestPermissions(this,new String[]{Manifest.permission.ACCESS_FINE_LOCATION},LOCATION_REQUEST);return;}
   initializeNavigation();
@@ -31,7 +38,7 @@ public class TaskBuddyNavigationActivity extends FragmentActivity {
   NavigationApi.getNavigator(this,new NavigationApi.NavigatorListener(){
    @Override public void onNavigatorReady(@NonNull Navigator ready){
     navigator=ready;
-    fragment.getMapAsync(map->map.followMyLocation(com.google.android.gms.maps.GoogleMap.CameraPerspective.TILTED));
+    fragment.getMapAsync(map->{map.setBuildingsEnabled(true);map.setTrafficEnabled(true);map.followMyLocation(com.google.android.gms.maps.GoogleMap.CameraPerspective.TILTED);});
     RoutingOptions options=new RoutingOptions();options.travelMode("TWO_WHEELER".equals(mode)?RoutingOptions.TravelMode.TWO_WHEELER:RoutingOptions.TravelMode.DRIVING);
     Waypoint destination=Waypoint.builder().setLatLng(lat,lng).setTitle(title==null?"TaskBuddy destination":title).build();
     ListenableResultFuture<Navigator.RouteStatus> route=navigator.setDestination(destination,options);

@@ -83,7 +83,7 @@ Deno.serve(async (req: Request) => {
     const durationSeconds = Number.parseInt(String(route?.duration ?? "").replace(/s$/, ""), 10);
     const distanceMeters = Number(route?.distanceMeters);
     if (typeof encodedPolyline !== "string" || encodedPolyline.length < 2 || !Number.isFinite(durationSeconds) || durationSeconds <= 0 || !Number.isFinite(distanceMeters) || distanceMeters <= 0) return json({ success: false, error: "Google Routes returned no usable road route. No estimated straight-line route will be shown." }, 502);
-    const result = { encoded_polyline: encodedPolyline, duration_seconds: durationSeconds, distance_meters: distanceMeters, travel_mode: travelMode, partner_captured_at: live.captured_at, computed_at: new Date().toISOString() };
+    const result = { encoded_polyline: encodedPolyline, duration_seconds: durationSeconds, distance_meters: distanceMeters, travel_mode: travelMode, two_wheeler_beta_warning: travelMode === "TWO_WHEELER", partner_captured_at: live.captured_at, computed_at: new Date().toISOString() };
     cache.set(bookingId, { capturedAt: live.captured_at, cachedAt: Date.now(), result });
     if (cache.size > 500) for (const [key, value] of cache) if (Date.now() - value.cachedAt > 60000) cache.delete(key);
     return json({ success: true, ...result, cached: false });

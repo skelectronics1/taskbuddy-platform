@@ -1293,7 +1293,7 @@ body :is(svg,[class*="icon"],[class*="Icon"],i.material-icons,i.fa){font-weight:
               routePolylineIds=await map.addPolylines([{path,strokeColor:"#1688e8",strokeOpacity:.95,strokeWeight:7,geodesic:false}]);
               const eta=Math.max(1,Math.ceil(Number(routeData.duration_seconds)/60));
               const distance=Number(routeData.distance_meters);
-              status.textContent="Live road route · ETA "+eta+" min · "+(Number.isFinite(distance)?(distance>=1000?(distance/1000).toFixed(1)+" km":Math.round(distance)+" m"):"Distance unavailable")+" · GPS "+captured.toLocaleTimeString();
+              status.textContent=(routeData.two_wheeler_beta_warning?"Two-wheeler route (beta) · Follow road signs · ":"")+"Live road route · ETA "+eta+" min · "+(Number.isFinite(distance)?(distance>=1000?(distance/1000).toFixed(1)+" km":Math.round(distance)+" m"):"Distance unavailable")+" · GPS "+captured.toLocaleTimeString();
             }catch(routeError){
               status.textContent="Partner GPS is live. Road route/ETA unavailable: "+(routeError?.message||"Routes service unavailable");
             }finally{routeRefreshPending=false;}
