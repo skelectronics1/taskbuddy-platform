@@ -1,6 +1,8 @@
 package com.taskbuddy.partner;
 import android.Manifest;
 import android.content.Intent;
+import android.provider.Settings;
+import android.os.Build;
 import android.net.Uri;
 import android.content.pm.PackageManager;
 import androidx.core.content.ContextCompat;
@@ -28,6 +30,16 @@ public class TaskBuddyNavigationPlugin extends Plugin {
  @PluginMethod public void openGoogleMapsDirections(PluginCall call) {
   Double lat=call.getDouble("latitude"),lng=call.getDouble("longitude");
   if(lat==null||lng==null||lat < -90||lat > 90||lng < -180||lng > 180){call.reject("A verified booking destination is required for Google Maps backup.");return;}
+  if(Build.VERSION.SDK_INT>=23&&!Settings.canDrawOverlays(getContext())){
+   Intent permission=new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getContext().getPackageName()));
+   permission.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+   getActivity().startActivity(permission);
+   call.reject("Enable TaskBuddy's Display over other apps permission, return to TaskBuddy, then tap Google Maps backup again.");
+   return;
+  }
+  Intent overlay=new Intent(getContext(),TaskBuddyOverlayService.class);overlay.setAction(TaskBuddyOverlayService.ACTION_SHOW);
+  try{if(Build.VERSION.SDK_INT>=26)ContextCompat.startForegroundService(getContext(),overlay);else getContext().startService(overlay);}
+  catch(Exception error){call.reject("TaskBuddy floating overlay could not start. Google Maps backup was not opened.",error);return;}
   Uri navigationUri=Uri.parse("google.navigation:q="+lat+","+lng+"&mode=d");
   Intent intent=new Intent(Intent.ACTION_VIEW,navigationUri);intent.setPackage("com.google.android.apps.maps");
   try{
