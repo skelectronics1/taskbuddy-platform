@@ -261,7 +261,18 @@ async function loadPartnerKyc(focusSection="all"){
     const {error}=await supabase.from("partner_kyc_enrollments").update(update).eq("id",id);
     if(error)throw error;
     await writeKycAudit(partnerId,"partner_kyc_enrollment",id,decision);
-    moduleStatus.textContent=decision==="approve"?"KYC approved. Verified identity has been synchronized into the read-only Partner Profile; operational activation remains separate.":"KYC rejected with Admin reason. Partner must follow the controlled re-capture/review path.";
+    if(decision==="approve"){
+     const {data:retention,error:retentionError}=await supabase.functions.invoke("partner-kyc-workflow",{
+      body:{action:"process_retention_queue",enrollment_id:id}
+     });
+     if(retentionError||!retention?.success){
+      moduleStatus.textContent="KYC approved and Profile identity synchronized. Evidence deletion is queued for retry; do not treat document images as deleted yet.";
+     }else{
+      moduleStatus.textContent="KYC approved and Profile identity synchronized. Private KYC/face images deleted: "+retention.deleted+"; held: "+retention.held+"; failed: "+retention.failed+". Operational activation remains separate.";
+     }
+    }else{
+     moduleStatus.textContent="KYC rejected with Admin reason. Partner must follow the controlled re-capture/review path.";
+    }
     await loadPartnerKyc();
    }catch(error){moduleStatus.textContent="KYC enrollment decision failed: "+(error.message||"Unknown error");}
    finally{btn.disabled=false;}
