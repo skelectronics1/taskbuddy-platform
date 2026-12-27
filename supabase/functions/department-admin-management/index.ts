@@ -672,6 +672,9 @@ Deno.serve(async (req: Request) => {
       const targetId = String(body.target_id ?? "").trim().slice(0,120) || null;
       const payload = body.proposed_payload && typeof body.proposed_payload === "object" && !Array.isArray(body.proposed_payload) ? body.proposed_payload : {};
       const linked = Array.isArray(body.linked_records) ? body.linked_records.slice(0,30) : [];
+      if (["kyc","skills","skill","identity","personal_kyc","compliance_kyc","skill_verification"].includes(approvalType)) {
+        return response({ error: "KYC and Skills are managed only in their separate specialized workflows." }, 400, c.headers);
+      }
       if (!actionKey || !title || !details || !["customer","partner","platform"].includes(category) || approvalType.length < 2) {
         return response({ error: "Action key, title, details, category and approval type are required." }, 400, c.headers);
       }
