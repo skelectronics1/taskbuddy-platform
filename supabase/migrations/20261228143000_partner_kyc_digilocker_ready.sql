@@ -161,23 +161,6 @@ using ((select public.taskbuddy_app_role()) = 'admin'
 
 -- Skill and certificate verification is a separate stage after account approval.
 drop policy if exists "Partners submit own skill documents" on public.partner_skill_documents;
-create policy "Partners submit own skill documents"
-on public.partner_skill_documents for insert to authenticated
-with check (
-  partner_user_id = (select auth.uid())
-  and (select public.taskbuddy_app_role()) = 'partner'
-  and status = 'pending'
-  and reviewed_by is null
-  and capture_method = 'in_app_camera'
-  and exists (select 1 from public.partner_profiles p
-    where p.user_id = (select auth.uid()) and p.onboarding_status = 'verified')
-  and exists (select 1 from public.taskbuddy_feature_controls
-    where feature_key = 'partner_app' and enabled)
-  and exists (select 1 from public.taskbuddy_feature_controls
-    where feature_key = 'partner_skills' and enabled)
-  and exists (select 1 from public.taskbuddy_feature_controls
-    where feature_key = 'partner_skill_documents' and enabled)
-);
 
 -- Enforce the required Aadhaar -> PAN -> Driving Licence -> Face -> Admin sequence.
 drop policy if exists "Partner creates own draft KYC enrollment" on public.partner_kyc_enrollments;
@@ -288,6 +271,30 @@ create table if not exists public.partner_kyc_capture_sessions (
 );
 create index if not exists partner_kyc_capture_sessions_partner_idx
   on public.partner_kyc_capture_sessions(partner_user_id, issued_at desc);
+alter table public.partner_skill_documents
+  add column if not exists capture_session_id uuid references public.partner_kyc_capture_sessions(id);
+
+create policy "Partners submit own skill documents"
+on public.partner_skill_documents for insert to authenticated
+with check (
+  partner_user_id=(select auth.uid())
+  and (select public.taskbuddy_app_role())='partner'
+  and status='pending'
+  and reviewed_by is null
+  and capture_method='in_app_camera'
+  and capture_session_id is not null
+  and exists(select 1 from public.partner_kyc_capture_sessions s
+    where s.id=capture_session_id
+      and s.partner_user_id=(select auth.uid())
+      and s.document_type in ('skill_certificate','marksheet')
+      and s.status='uploaded'
+      and s.object_path=object_path)
+  and exists(select 1 from public.partner_profiles p
+    where p.user_id=(select auth.uid()) and p.onboarding_status='verified')
+  and exists(select 1 from public.taskbuddy_feature_controls where feature_key='partner_app' and enabled)
+  and exists(select 1 from public.taskbuddy_feature_controls where feature_key='partner_skills' and enabled)
+  and exists(select 1 from public.taskbuddy_feature_controls where feature_key='partner_skill_documents' and enabled)
+);
 alter table public.partner_kyc_capture_sessions enable row level security;
 grant select on public.partner_kyc_capture_sessions to authenticated;
 drop policy if exists "Partner reads own KYC capture sessions" on public.partner_kyc_capture_sessions;
@@ -301,38 +308,8 @@ using ((select public.taskbuddy_app_role())='admin'
   or (select public.taskbuddy_admin_has_permission('kyc.read')));
 
 drop policy if exists "Partners upload own KYC documents" on storage.objects;
-create policy "Partners upload own KYC documents"
-on storage.objects for insert to authenticated
-with check (
-  bucket_id='partner-kyc-private'
-  and (storage.foldername(name))[1]=(select auth.uid())::text
-  and (storage.foldername(name))[2] in ('aadhaar','pan','driving_license')
-  and (select public.taskbuddy_app_role())='partner'
-  and exists(select 1 from public.partner_kyc_enrollments e
-    where e.partner_user_id=(select auth.uid())
-      and e.status in ('draft','in_progress')
-      and e.workflow_stage=(storage.foldername(name))[2])
-  and exists(select 1 from public.taskbuddy_feature_controls
-    where feature_key='partner_app' and enabled)
-  and exists(select 1 from public.taskbuddy_feature_controls
-    where feature_key='partner_kyc_provider' and enabled)
-);
 
 drop policy if exists "Partners upload own live camera photo" on storage.objects;
-create policy "Partners upload own live camera photo"
-on storage.objects for insert to authenticated
-with check (
-  bucket_id='partner-live-photos-private'
-  and (storage.foldername(name))[1]=(select auth.uid())::text
-  and (select public.taskbuddy_app_role())='partner'
-  and exists(select 1 from public.partner_kyc_enrollments e
-    where e.partner_user_id=(select auth.uid())
-      and e.workflow_stage='face_enrollment'
-      and e.face_attempts < 3
-      and e.status in ('draft','in_progress','manual_review'))
-  and exists(select 1 from public.taskbuddy_feature_controls
-    where feature_key='partner_app' and enabled)
-);
 
 drop policy if exists "Partners and admins read personal KYC documents" on storage.objects;
 create policy "Partners and admins read personal KYC documents"
@@ -370,23 +347,8 @@ using (
   )
 );
 
--- Prevent the Skill Storage bucket from bypassing the post-account-approval gate.
+-- Direct authenticated uploads are disabled; the Edge Function issues one-time signed upload URLs.
 drop policy if exists "Partners upload own skill documents" on storage.objects;
-create policy "Partners upload own skill documents"
-on storage.objects for insert to authenticated
-with check (
-  bucket_id='partner-skills-private'
-  and (storage.foldername(name))[1]=(select auth.uid())::text
-  and (select public.taskbuddy_app_role())='partner'
-  and exists(select 1 from public.partner_profiles p
-    where p.user_id=(select auth.uid()) and p.onboarding_status='verified')
-  and exists(select 1 from public.taskbuddy_feature_controls
-    where feature_key='partner_app' and enabled)
-  and exists(select 1 from public.taskbuddy_feature_controls
-    where feature_key='partner_skills' and enabled)
-  and exists(select 1 from public.taskbuddy_feature_controls
-    where feature_key='partner_skill_documents' and enabled)
-);
 
 -- Partner account activation always requires the new canonical KYC approval.
 -- The legacy optional provider switch must never bypass the required KYC workflow.
