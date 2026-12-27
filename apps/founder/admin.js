@@ -274,10 +274,33 @@ async function loadPartnerKyc(focusSection="all"){
       throw new Error("Face mismatch must be explicitly reviewed and documented before approval.");
     }
     const now=new Date().toISOString();
-    const update=decision==="approve"
-      ? {status:"approved",workflow_stage:"completed",reviewed_by:user.id,reviewed_at:now,approved_at:now,
-         ...(mismatch?{face_match_admin_reviewed:true,face_match_admin_note:note}:{})}
-      : {status:"rejected",reviewed_by:user.id,reviewed_at:now,face_match_admin_note:note};
+    let update;
+    if(decision==="approve"){
+     const legalName=card.querySelector("[data-kyc-legal-name]").value.trim();
+     const fatherName=card.querySelector("[data-kyc-father-name]").value.trim();
+     const dob=card.querySelector("[data-kyc-dob]").value;
+     const gender=card.querySelector("[data-kyc-gender]").value;
+     const address={
+      line1:card.querySelector("[data-kyc-address-line1]").value.trim(),
+      line2:card.querySelector("[data-kyc-address-line2]").value.trim(),
+      landmark:card.querySelector("[data-kyc-address-landmark]").value.trim(),
+      city:card.querySelector("[data-kyc-address-city]").value.trim(),
+      state:card.querySelector("[data-kyc-address-state]").value.trim(),
+      pincode:card.querySelector("[data-kyc-address-pincode]").value.trim()
+     };
+     if(legalName.length<2||!dob||!gender||!address.line1||!address.city||!address.state||!address.pincode){
+      throw new Error("Legal name, DOB, gender and complete address must be confirmed from the submitted documents.");
+     }
+     update={
+      status:"approved",workflow_stage:"completed",legal_name:legalName,father_name:fatherName||null,
+      date_of_birth:dob,gender,residential_address:address,
+      identity_fields_confidence:{verification_mode:"admin_manual_review",reviewed_at:now},
+      reviewed_by:user.id,reviewed_at:now,approved_at:now,
+      ...(mismatch?{face_match_admin_reviewed:true,face_match_admin_note:note}:{})
+     };
+    }else{
+     update={status:"rejected",reviewed_by:user.id,reviewed_at:now,face_match_admin_note:note};
+    }
     const {error}=await supabase.from("partner_kyc_enrollments").update(update).eq("id",id);
     if(error)throw error;
     await writeKycAudit(partnerId,"personal_kyc",id,decision);
