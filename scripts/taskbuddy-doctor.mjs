@@ -86,6 +86,7 @@ for (const fn of ["bootstrap-founder-admin","saarthi-chat","saarthi-alert-ingest
 
 const jsFiles = [
   "apps/customer/saarthi-widget.js", "apps/partner/saarthi-widget.js", "apps/founder/saarthi-widget.js",
+  "apps/customer/rules-guide.js", "apps/partner/rules-guide.js",
   "apps/customer/diagnostics.js", "apps/partner/diagnostics.js", "apps/founder/diagnostics.js",
   "apps/customer/notifications.js", "apps/partner/notifications.js", "apps/founder/notifications.js",
   "apps/customer/onboarding-ui.js", "apps/partner/onboarding-ui.js", "apps/founder/onboarding-ui.js",
@@ -250,6 +251,15 @@ for (const app of ["customer","partner","founder"]) {
     else fail(app + " inline module script " + (i+1) + " syntax error: " + (checked.stderr || checked.stdout));
   }
 }
+for (const app of ["customer","partner"]) {
+  const source = "apps/" + app + "/rules-guide.js";
+  const web = "apps/" + app + "/www/rules-guide.js";
+  const html = read("apps/" + app + "/index.html");
+  if (exists(source) && exists(web) && read(source) === read(web) && html.includes('from "./rules-guide.js"') && html.includes('mountTaskBuddyRulesGuide("' + app + '")')) ok(app + " in-app rules guide is bundled, source/www-synced and mounted");
+  else fail(app + " in-app rules guide is missing, not mounted or source/www copies differ");
+}
+if (read("scripts/write-web-version.mjs").includes('"rules-guide.js"')) ok("Pages and Android builds copy the in-app rules guide");
+else fail("Pages/Android build script does not copy the in-app rules guide");
 if (!exists("node_modules")) warn("node_modules absent; JavaScript syntax checks ran, dependency checks were not run");
 console.log(`\nResult: ${failed} failure(s), ${warned} warning(s).`);
 if (failed) process.exitCode = 1;
