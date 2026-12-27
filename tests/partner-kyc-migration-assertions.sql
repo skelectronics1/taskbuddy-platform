@@ -27,9 +27,9 @@ exception when raise_exception then
 end $$;
 
 -- Required documents must all be human-verified before enrollment approval.
-insert into public.partner_kyc_capture_sessions(partner_user_id,document_type,document_side,nonce_hash,status,expires_at,object_path)
+insert into public.partner_kyc_capture_sessions(partner_user_id,document_type,document_side,nonce_hash,status,expires_at,consumed_at,object_path)
 select '00000000-0000-4000-8000-000000000001',d.document_type,d.document_side,
- 'test-'||d.document_type||'-'||d.document_side,'uploaded',now()+interval '10 minutes',
+ 'test-'||d.document_type||'-'||d.document_side,'uploaded',now()+interval '10 minutes',now(),
  '00000000-0000-4000-8000-000000000001/'||d.document_type||'/'||d.document_side||'/test.jpg'
 from (values ('aadhaar','front'),('aadhaar','back'),('pan','front'),('driving_license','front')) as d(document_type,document_side);
 
@@ -117,8 +117,8 @@ end $assert$;
 
 insert into public.partner_basic_skill_declarations(partner_user_id,skill_key,can_perform)
 select '00000000-0000-4000-8000-000000000001', 'skill_'||n, true from generate_series(1,5) n;
-insert into public.partner_kyc_capture_sessions(partner_user_id,document_type,document_side,nonce_hash,status,expires_at,object_path,mime_type)
-values ('00000000-0000-4000-8000-000000000001','face','single','face-test','uploaded',now()+interval '10 minutes',
+insert into public.partner_kyc_capture_sessions(partner_user_id,document_type,document_side,nonce_hash,status,expires_at,consumed_at,object_path,mime_type)
+values ('00000000-0000-4000-8000-000000000001','face','single','face-test','uploaded',now()+interval '10 minutes',now(),
  '00000000-0000-4000-8000-000000000001/face/single/live.jpg','image/jpeg');
 insert into public.partner_live_photos(partner_user_id,object_path,mime_type,captured_at,status,capture_session_id)
 select '00000000-0000-4000-8000-000000000001',s.object_path,'image/jpeg',now(),'reviewed',s.id
@@ -145,8 +145,8 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002'
 select set_config('request.jwt.claims','{"app_metadata":{"taskbuddy_role":"admin"}}',false);
 update public.partner_profiles set onboarding_status='verified'
 where user_id='00000000-0000-4000-8000-000000000001';
-insert into public.partner_kyc_capture_sessions(partner_user_id,document_type,nonce_hash,status,expires_at,object_path)
-values ('00000000-0000-4000-8000-000000000001','skill_certificate','test-hash','uploaded',now()+interval '10 minutes',
+insert into public.partner_kyc_capture_sessions(partner_user_id,document_type,nonce_hash,status,expires_at,consumed_at,object_path)
+values ('00000000-0000-4000-8000-000000000001','skill_certificate','test-hash','uploaded',now()+interval '10 minutes',now(),
  '00000000-0000-4000-8000-000000000001/skill_certificate/approved.jpg');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
 select set_config('request.jwt.claims','{"app_metadata":{"taskbuddy_role":"partner"}}',false);
