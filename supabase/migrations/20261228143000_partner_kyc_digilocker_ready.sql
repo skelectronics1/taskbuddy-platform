@@ -548,7 +548,7 @@ begin
     end if;
 
     if not exists(select 1 from public.partner_live_photos p
-      where p.partner_user_id=new.user_id and p.status='reviewed' and p.capture_session_id is not null and exists(select 1 from public.partner_kyc_capture_sessions s where s.id=p.capture_session_id and s.partner_user_id=p.partner_user_id and s.document_type='face' and s.status='uploaded' and s.object_path=p.object_path)) then
+      where p.partner_user_id=new.user_id and p.status='reviewed' and p.capture_session_id is not null and exists(select 1 from public.partner_kyc_capture_sessions s where s.id=p.capture_session_id and s.partner_user_id=p.partner_user_id and s.enrollment_id=new.kyc_enrollment_id and s.document_type='face' and s.status='uploaded' and s.object_path=p.object_path)) then
       raise exception 'PARTNER_LIVE_PHOTO_NOT_REVIEWED';
     end if;
 
