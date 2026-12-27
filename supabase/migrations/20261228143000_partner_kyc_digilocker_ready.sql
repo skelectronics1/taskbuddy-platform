@@ -35,6 +35,7 @@ alter table public.partner_kyc_review_cases
   add column if not exists source_provider text not null default 'manual_review',
   add column if not exists provider_reference text,
   add column if not exists field_confidence jsonb not null default '{}'::jsonb,
+  add column if not exists masked_identifier text,
   add column if not exists face_comparison_status text not null default 'not_compared',
   add column if not exists face_comparison_confidence numeric(5,4),
   add column if not exists face_comparison_details jsonb not null default '{}'::jsonb,
@@ -49,6 +50,13 @@ alter table public.partner_kyc_review_cases
     check (ocr_validation_status in ('not_checked','passed','low_confidence','mismatch','failed','manual_review')),
   add constraint partner_kyc_review_source_provider_check
     check (source_provider in ('camera_ocr','digilocker','authorized_provider','manual_review','legacy'));
+  add constraint partner_kyc_no_full_aadhaar_or_pan_check
+    check (
+      extracted_fields::text !~ '[0-9]{12}'
+      and extracted_fields::text !~ '[A-Z]{5}[0-9]{4}[A-Z]'
+      and issuer_verification::text !~ '[0-9]{12}'
+      and issuer_verification::text !~ '[A-Z]{5}[0-9]{4}[A-Z]'
+    );
 
 create table if not exists public.partner_kyc_enrollments (
   id uuid primary key default gen_random_uuid(),
@@ -639,6 +647,8 @@ comment on table public.partner_kyc_enrollments is
   'Canonical Partner KYC workflow envelope. Document evidence stays in partner_kyc_review_cases; provider-neutral metadata supports future DigiLocker and authorized verifiers.';
 comment on table public.partner_kyc_provider_events is
   'Append-only provider-neutral KYC integration events. Store references/digests only; never store OAuth tokens or raw identity documents.';
+comment on column public.partner_kyc_review_cases.masked_identifier is
+  'Masked document identifier only; full Aadhaar and PAN identifiers must never be stored in review JSON or logs.';
 comment on column public.partner_profiles.father_name is
   'Auto-populated from approved Partner KYC where the issuing document contains the field; immutable to client-side writes.';
 comment on column public.partner_profiles.legal_name is
