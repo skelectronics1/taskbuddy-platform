@@ -230,12 +230,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <div id="partner-work-status" class="notice">Connecting secure Partner workspace…</div>
  <div class="home-card" id="partner-profile-card"><strong>My Partner Profile</strong><p class="hint">Keep your service city, vehicle and preferences up to date. Activation is completed after verification.</p>
   <form id="partner-profile-edit-form">
-   <label for="partnerProfileName">Full name</label><input id="partnerProfileName" maxlength="120" required>
-   <label for="partnerProfileCity">City</label><input id="partnerProfileCity" maxlength="100" required>
-   <label for="partnerProfileState">State</label><input id="partnerProfileState" maxlength="100" required>
+   <label for="partnerProfileName">KYC-verified full name (read-only)</label><input id="partnerProfileName" maxlength="120" readonly>
+   <label for="partnerProfileFatherName">Father's name (read-only, when present on source document)</label><input id="partnerProfileFatherName" maxlength="120" readonly>
+   <label for="partnerProfileDob">Date of birth (read-only)</label><input id="partnerProfileDob" type="date" readonly>
+   <label for="partnerProfileGender">Gender (read-only)</label><input id="partnerProfileGender" maxlength="40" readonly>
+   <label for="partnerProfileAddress">KYC residential address (read-only)</label><textarea id="partnerProfileAddress" rows="3" readonly></textarea>
+   <label for="partnerProfileCity">KYC city (read-only)</label><input id="partnerProfileCity" maxlength="100" readonly>
+   <label for="partnerProfileState">KYC state (read-only)</label><input id="partnerProfileState" maxlength="100" readonly>
+   <p class="hint" id="partnerProfileKycStatus">Identity fields are populated after Founder/Admin approves Partner KYC. Corrections require re-verification.</p>
    <label for="partnerProfileVehicle">Vehicle available for eligible tasks</label><select id="partnerProfileVehicle"><option value="none">No vehicle</option><option value="cycle">Cycle</option><option value="two_wheeler">Two-wheeler</option></select>
    <label class="check"><input id="partnerProfilePet" type="checkbox"> Opt in to eligible pet-care tasks</label>
-   <button type="submit" id="savePartnerProfile">Save profile</button>
+   <button type="submit" id="savePartnerProfile">Save operational preferences</button>
   </form>
 
  <div class="home-card" id="partner-account-details">
@@ -733,7 +738,7 @@ async function loadPartnerOnboarding(){
  const [{data:identity,error:identityError},{data:docs,error:docsError},{data:profile,error:profileError},{data:basicSkills,error:basicSkillsError}]=await Promise.all([
   supabase.from("partner_identity_verifications").select("id,identity_type,status,masked_identifier,provider_message,provider_reference,verified_at,admin_note,created_at").eq("partner_user_id",user.id).order("created_at",{ascending:false}).limit(30),
   supabase.from("partner_skill_documents").select("id,skill_name,document_type,status,admin_note,created_at").eq("partner_user_id",user.id).order("created_at",{ascending:false}).limit(30),
-  supabase.from("partner_profiles").select("vehicle_type").eq("user_id",user.id).maybeSingle(),
+  supabase.from("partner_profiles").select("display_name,legal_name,father_name,date_of_birth,gender,residential_address,city,state,kyc_verified_at,vehicle_type").eq("user_id",user.id).maybeSingle(),
   supabase.from("partner_basic_skill_declarations").select("skill_key,can_perform").eq("partner_user_id",user.id)
  ]);
  if(identityError)throw identityError;if(docsError)throw docsError;if(profileError)throw profileError;if(basicSkillsError)throw basicSkillsError;
@@ -908,8 +913,7 @@ $("partner-profile-edit-form").addEventListener("submit",async e=>{
  try{
   const user=await currentPartnerUser(),flags=await loadPartnerFeatureFlags();
   if(!flags.partner_app||!flags.partner_profile_setup)throw new Error("Profile editing is currently unavailable.");
-  const payload={display_name:$("partnerProfileName").value.trim(),city:$("partnerProfileCity").value.trim(),state:$("partnerProfileState").value.trim(),vehicle_type:$("partnerProfileVehicle").value,pet_care_opt_in:$("partnerProfilePet").checked,updated_at:new Date().toISOString()};
-  if(!payload.display_name||!payload.city||!payload.state)throw new Error("Name, city and state are required.");
+  const payload={vehicle_type:$("partnerProfileVehicle").value,pet_care_opt_in:$("partnerProfilePet").checked,updated_at:new Date().toISOString()};
   const {error}=await supabase.from("partner_profiles").update(payload).eq("user_id",user.id);
   if(error)throw error;
   setStatus("Partner profile saved to Supabase.", "ok");
@@ -921,7 +925,13 @@ function renderPartnerProfileEditor(profile,flags){
  const card=$("partner-profile-card"),form=$("partner-profile-edit-form");
  card.hidden=!flags.partner_app||!flags.partner_profile_setup;
  if(!profile||card.hidden)return;
- $("partnerProfileName").value=profile.display_name||"";
+ $("partnerProfileName").value=profile.legal_name||profile.display_name||"";
+ $("partnerProfileFatherName").value=profile.father_name||"";
+ $("partnerProfileDob").value=profile.date_of_birth||"";
+ $("partnerProfileGender").value=profile.gender||"";
+ const address=profile.residential_address||{};
+ $("partnerProfileAddress").value=[address.line1,address.line2,address.landmark,address.city,address.state,address.pincode].filter(Boolean).join(", ");
+ $("partnerProfileKycStatus").textContent=profile.kyc_verified_at?"Identity verified · "+new Date(profile.kyc_verified_at).toLocaleDateString():"Identity fields will appear after KYC approval.";
  $("partnerProfileCity").value=profile.city||"";
  $("partnerProfileState").value=profile.state||"";
  $("partnerProfileVehicle").value=profile.vehicle_type||"none";
