@@ -659,7 +659,7 @@ Deno.serve(async (req: Request) => {
       if (!actionKey || !title || !details || !["customer","partner","platform"].includes(category) || approvalType.length < 2) {
         return response({ error: "Action key, title, details, category and approval type are required." }, 400, c.headers);
       }
-      const { data, error } = await admin.rpc("taskbuddy_admin_create_approval", {
+      const { data, error } = await auth.rpc("taskbuddy_admin_create_approval", {
         p_action_key: actionKey, p_title: title, p_details: details,
         p_approval_category: category, p_approval_type: approvalType,
         p_target_type: targetType, p_target_id: targetId,
@@ -677,7 +677,7 @@ Deno.serve(async (req: Request) => {
         return response({ error: "Invalid approval transition." }, 400, c.headers);
       }
       if (decision === "rejected" && !note) return response({ error: "A decision note is required when rejecting." }, 400, c.headers);
-      const { data, error } = await admin.rpc("taskbuddy_admin_transition_approval", {
+      const { data, error } = await auth.rpc("taskbuddy_admin_transition_approval", {
         p_approval_id: id, p_next_status: decision, p_decision_note: note || null,
       });
       if (error) {
