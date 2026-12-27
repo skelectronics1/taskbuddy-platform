@@ -596,6 +596,12 @@ body :is(svg,[class*="icon"],[class*="Icon"],i.material-icons,i.fa){font-weight:
       clearStatus();
       if (step === "dashboard") {
         void refreshCustomerLocationControl();
+        // Request foreground location immediately on the first authenticated Customer home entry.
+        // Android shows the OS permission prompt here; after approval, resolve and display GPS coordinates.
+        if(!window.__taskbuddyCustomerStartupLocationRequested){
+          window.__taskbuddyCustomerStartupLocationRequested=true;
+          void requestCustomerStartupLocationPermission();
+        }
     const exploreServicesButton=$("tbExploreServices");
         if(exploreServicesButton&&!exploreServicesButton.dataset.bound){exploreServicesButton.dataset.bound="1";exploreServicesButton.addEventListener("click",()=> $("serviceGrid")?.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"}));}
         void loadCustomerCatalog().catch(error => {
@@ -762,14 +768,17 @@ body :is(svg,[class*="icon"],[class*="Icon"],i.material-icons,i.fa){font-weight:
           let permission=await Geolocation.checkPermissions();
           if(permission.location!=="granted"&&permission.coarseLocation!=="granted")permission=await Geolocation.requestPermissions();
           const granted=permission.location==="granted"||permission.coarseLocation==="granted";
-          $("customerLocationPermission").textContent=granted
-            ?"Location permission allowed. You can choose a service location when the feature is available."
-            :"Location permission was not granted. You can continue with manual address entry.";
-          return granted;
+          if(!granted)throw new Error("Location permission was not granted. Enable it in Android app settings or enter your address manually.");
+          $("customerLocationPermission").textContent="Location allowed. Detecting your current position…";
+          const position=await Geolocation.getCurrentPosition({enableHighAccuracy:true,timeout:20000,maximumAge:15000});
+          setSelectedLocation(position.coords.latitude,position.coords.longitude,"gps");
+          $("customerLocationPermission").textContent="Current location detected and selected. You can adjust it on the in-app map.";
+          return true;
         }
         if(navigator.geolocation){
-          await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(()=>resolve(true),reject,{enableHighAccuracy:false,timeout:12000,maximumAge:60000}));
-          $("customerLocationPermission").textContent="Location permission allowed. You can choose a service location when the feature is available.";
+          const position=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:20000,maximumAge:15000}));
+          setSelectedLocation(position.coords.latitude,position.coords.longitude,"gps");
+          $("customerLocationPermission").textContent="Current location detected and selected. You can adjust it on the in-app map.";
           return true;
         }
         $("customerLocationPermission").textContent="Location is unavailable on this device. You can continue with manual address entry.";
