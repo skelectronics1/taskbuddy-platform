@@ -28,6 +28,7 @@ alter table public.partner_kyc_review_cases
   add column if not exists face_comparison_details jsonb not null default '{}'::jsonb,
   add column if not exists retention_status text not null default 'pending_review',
   add column if not exists deleted_at timestamptz,
+  add constraint partner_kyc_review_document_side_check check (document_side in ('front','back','single')),
   add constraint partner_kyc_review_capture_method_check
     check (capture_method in ('in_app_camera','digilocker','authorized_provider','manual_review','legacy_upload')),
   add constraint partner_kyc_review_qr_status_check
@@ -85,6 +86,7 @@ create index if not exists partner_kyc_enrollments_partner_idx
   on public.partner_kyc_enrollments(partner_user_id, updated_at desc);
 alter table public.partner_kyc_review_cases
   add column if not exists enrollment_id uuid references public.partner_kyc_enrollments(id) on delete cascade,
+  add column if not exists document_side text not null default 'single',
   add column if not exists capture_session_id uuid;
 
 
@@ -235,17 +237,21 @@ begin
     select * into v_enrollment from public.partner_kyc_enrollments
     where id=new.enrollment_id and partner_user_id=new.partner_user_id for update;
     if found and v_enrollment.status in ('draft','in_progress','submitted','under_review') then
-      if lower(new.document_type)='aadhaar' and v_enrollment.workflow_stage='aadhaar' then
+      if lower(new.document_type)='aadhaar' and v_enrollment.workflow_stage='aadhaar'
+        and exists(select 1 from public.partner_kyc_review_cases c where c.enrollment_id=new.enrollment_id and c.partner_user_id=new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='front' and c.review_status='verified')
+        and exists(select 1 from public.partner_kyc_review_cases c where c.enrollment_id=new.enrollment_id and c.partner_user_id=new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='back' and c.review_status='verified') then
         update public.partner_kyc_enrollments set workflow_stage='pan',status='in_progress',updated_at=now()
         where id=v_enrollment.id;
-      elsif lower(new.document_type)='pan' and v_enrollment.workflow_stage='pan'
-        and exists(select 1 from public.partner_kyc_review_cases c where c.enrollment_id=new.enrollment_id and c.partner_user_id=new.partner_user_id and lower(c.document_type)='aadhaar' and c.review_status='verified') then
+      elsif lower(new.document_type)='pan' and new.document_side='front' and v_enrollment.workflow_stage='pan'
+        and exists(select 1 from public.partner_kyc_review_cases c where c.enrollment_id=new.enrollment_id and c.partner_user_id=new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='front' and c.review_status='verified')
+        and exists(select 1 from public.partner_kyc_review_cases c where c.enrollment_id=new.enrollment_id and c.partner_user_id=new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='back' and c.review_status='verified') then
         update public.partner_kyc_enrollments set workflow_stage='driving_license',status='in_progress',updated_at=now()
         where id=v_enrollment.id;
-      elsif lower(new.document_type) in ('driving_license','driving licence','dl')
+      elsif lower(new.document_type) in ('driving_license','driving licence','dl') and new.document_side='front'
         and v_enrollment.workflow_stage='driving_license'
-        and exists(select 1 from public.partner_kyc_review_cases c where c.enrollment_id=new.enrollment_id and c.partner_user_id=new.partner_user_id and lower(c.document_type)='aadhaar' and c.review_status='verified')
-        and exists(select 1 from public.partner_kyc_review_cases c where c.enrollment_id=new.enrollment_id and c.partner_user_id=new.partner_user_id and lower(c.document_type)='pan' and c.review_status='verified') then
+        and exists(select 1 from public.partner_kyc_review_cases c where c.enrollment_id=new.enrollment_id and c.partner_user_id=new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='front' and c.review_status='verified')
+        and exists(select 1 from public.partner_kyc_review_cases c where c.enrollment_id=new.enrollment_id and c.partner_user_id=new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='back' and c.review_status='verified')
+        and exists(select 1 from public.partner_kyc_review_cases c where c.enrollment_id=new.enrollment_id and c.partner_user_id=new.partner_user_id and lower(c.document_type)='pan' and c.document_side='front' and c.review_status='verified') then
         update public.partner_kyc_enrollments set workflow_stage='face_enrollment',status='in_progress',updated_at=now()
         where id=v_enrollment.id;
       end if;
@@ -265,6 +271,7 @@ create table if not exists public.partner_kyc_capture_sessions (
   id uuid primary key default gen_random_uuid(),
   partner_user_id uuid not null references auth.users(id) on delete cascade,
   document_type text not null check (document_type in ('aadhaar','pan','driving_license','face','skill_certificate','marksheet')),
+  document_side text not null default 'single' check (document_side in ('front','back','single')),
   nonce_hash text not null,
   status text not null default 'issued' check (status in ('issued','uploaded','consumed','expired','cancelled')),
   issued_at timestamptz not null default now(),
@@ -549,21 +556,28 @@ begin
     if not (
       exists(select 1 from public.partner_kyc_review_cases c
         where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id
-          and lower(c.document_type) = 'aadhaar' and c.review_status = 'verified'
+          and lower(c.document_type) = 'aadhaar' and c.document_side='front' and c.review_status = 'verified'
           and c.capture_method in ('in_app_camera','digilocker','authorized_provider')
           and c.ocr_validation_status in ('passed','manual_review')
           and c.qr_validation_status in ('valid','not_present','not_supported','unavailable','manual_review')
           and (c.capture_method <> 'in_app_camera' or (c.storage_bucket='partner-kyc-private' and c.storage_object_path is not null)))
       and exists(select 1 from public.partner_kyc_review_cases c
         where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id
-          and lower(c.document_type) = 'pan' and c.review_status = 'verified'
+          and lower(c.document_type) = 'aadhaar' and c.document_side='back' and c.review_status = 'verified'
           and c.capture_method in ('in_app_camera','digilocker','authorized_provider')
           and c.ocr_validation_status in ('passed','manual_review')
           and c.qr_validation_status in ('valid','not_present','not_supported','unavailable','manual_review')
           and (c.capture_method <> 'in_app_camera' or (c.storage_bucket='partner-kyc-private' and c.storage_object_path is not null)))
       and exists(select 1 from public.partner_kyc_review_cases c
         where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id
-          and lower(c.document_type) in ('driving_license','driving licence','dl') and c.review_status = 'verified'
+          and lower(c.document_type) = 'pan' and c.document_side='front' and c.review_status = 'verified'
+          and c.capture_method in ('in_app_camera','digilocker','authorized_provider')
+          and c.ocr_validation_status in ('passed','manual_review')
+          and c.qr_validation_status in ('valid','not_present','not_supported','unavailable','manual_review')
+          and (c.capture_method <> 'in_app_camera' or (c.storage_bucket='partner-kyc-private' and c.storage_object_path is not null)))
+      and exists(select 1 from public.partner_kyc_review_cases c
+        where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id
+          and lower(c.document_type) in ('driving_license','driving licence','dl') and c.document_side='front' and c.review_status = 'verified'
           and c.capture_method in ('in_app_camera','digilocker','authorized_provider')
           and c.ocr_validation_status in ('passed','manual_review')
           and c.qr_validation_status in ('valid','not_present','not_supported','unavailable','manual_review')
