@@ -1,78 +1,50 @@
 # TaskBuddy SAARTHI AI Provider and Rollout
 
-**Decision:** OpenAI API, with a cost-tiered model route.
-**Status:** SAARTHI schema and authenticated chat Edge Function are deployed to Supabase. OpenAI API key is still pending, so live model responses are not active. Founder/Admin login bootstrap is deployed; the updated UI is in the review branch pending build and production release.
+**Provider decision:** Google Gemini Developer API (server-side only).  
+**Primary model:** `gemini-3.8-flash` for Customer, Partner and Founder/Admin chat.  
+**Status:** SAARTHI authenticated chat foundation is deployed to Supabase, but live provider responses require a valid `GEMINI_API_KEY` in Supabase Edge Function Secrets and a verified deployment of the Gemini-backed function.
 
-## Model routing
+## Gemini API configuration
 
-- Customer and Partner assistants: `gpt-6-luna` for routine, bounded, high-volume conversations and text/image-capable document field extraction after privacy controls are approved.
-- Founder/Admin assistant for Rahul Kumar: `gpt-6.2-sol` for operational analysis, multi-step reasoning and management conversations.
-- Escalation is based on role and task class, not on an AI-generated claim of urgency.
-- Official current pricing is published at https://developers.openai.com/api/docs/pricing. Prices change; re-check before launch. Current published standard rates show Luna at USD $0.10 input / $0.50 output per 1M tokens and Sol at USD $2 input / $10 output per 1M tokens.
+Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/app/apikey). Google documents the key creation and server-side environment-variable setup in its [Gemini API getting-started guide](https://ai.google.dev/gemini-api/docs/get-started).
 
-## Secrets (never commit)
+Add this secret in Supabase Dashboard → Project Settings → Edge Functions → Secrets:
 
-Configure in Supabase Edge Function Secrets:
-- `OPENAI_API_KEY`: OpenAI project API key.
-- `TASKBUDDY_ADMIN_USER_ID`: exact Supabase Auth UUID for Rahul Kumar's private Admin account.
+- `GEMINI_API_KEY`: Gemini Developer API key.
 
-The function also uses Supabase-provided `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Do not put an OpenAI key in an Android app, browser bundle, GitHub file, or chat message.
+Do not put this key in GitHub source, Cloudflare Pages variables, Android assets, browser JavaScript, or chat. Do not commit it. If a key is ever exposed, revoke it in Google AI Studio and create a replacement.
 
-## Founder/Admin bootstrap (implemented in production)
+Supabase-provided `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` remain server-managed Edge Function environment variables. `TASKBUDDY_ADMIN_USER_ID` remains required for private Admin assistant access.
 
-- A one-time, private allowlist table is created with RLS enabled and no access for anon/authenticated clients.
-- The existing Founder Google account was verified by the owner and its allowlist row was inserted directly into the production database; the account identifier is intentionally not committed to this public repository.
-- The authenticated `bootstrap-founder-admin` Edge Function validates the caller's Supabase JWT, checks the private allowlist using the service role, adds only `app_metadata.taskbuddy_role=admin`, then removes the one-time allowlist row.
-- The function is deployed with JWT verification enabled. The private Founder/Admin Android app calls it after authorized sign-in when required.
-- This bootstrap does not create Partner/customer roles and does not replace the full permission/RLS review. The Admin workspace remains a foundation until the remaining business modules are connected and tested.
+## Request architecture
 
-## Authorization prerequisite
+- The authenticated `saarthi-chat` Edge Function validates Supabase JWT, trusted `app_metadata` role, Admin UUID allowlist, Founder feature switches, role switches and per-user rate limits before contacting Gemini.
+- Gemini calls use the `x-goog-api-key` header from Edge Function Secrets.
+- Conversation history remains in TaskBuddy's existing `saarthi_conversations` / `saarthi_messages` records; the provider is not the source of truth for TaskBuddy data.
+- The server passes role-specific TaskBuddy policy and the Customer language preference to Gemini.
+- User-owned image and PDF attachments are read only through short-lived Supabase signed URLs, validated against the authenticated user's storage prefix and MIME type, and passed as inline media data. No public attachment URLs are exposed to Gemini or clients.
+- Provider model identifier is stored with each assistant message for traceability.
+- AI output is advisory only. It cannot bypass TaskBuddy server permissions or human approval gates for refunds, payouts, KYC, suspensions, safety decisions, pricing, policy or production actions.
+- If the Gemini key is absent or the provider fails, SAARTHI returns a clear unavailable response; core app workflows remain independent of AI.
 
-The Edge Function expects a trusted server-provisioned Auth app-metadata claim:
-`app_metadata.taskbuddy_role` = `customer`, `partner`, or `admin`.
-Users must never be able to set this claim through editable user metadata or signup input. Admin calls additionally require the authenticated UUID to match `TASKBUDDY_ADMIN_USER_ID`. Until the trusted role provisioning/RLS foundation is implemented and tested, the function must fail closed.
+## Model and cost controls
 
-## Deployment status (12 December 2026)
+- `gemini-3.8-flash` is the initial shared model for bounded chat to keep model routing simple and measurable.
+- Output is capped at 700 tokens per response.
+- Existing rate limits remain 12 requests/minute and 120/hour per user.
+- Review actual Google AI Studio usage and pricing before enabling broad production traffic. Model availability, quotas and prices can change; check the official [Gemini models](https://ai.google.dev/gemini-api/docs/models) and [pricing](https://ai.google.dev/gemini-api/docs/pricing) pages before launch.
+- Do not automatically enable paid billing or raise quota without Founder approval.
 
-- Production Supabase schema: SAARTHI conversations, messages, alerts and Partner KYC review metadata tables are created with RLS enabled.
-- Production RLS verification: all five SAARTHI/allowlist tables have RLS enabled; anon has no SELECT privilege; the one-time Founder allowlist table has no SELECT privilege for authenticated clients.
-- Production Edge Functions: `bootstrap-founder-admin` and `saarthi-chat` are active with JWT verification enabled.
-- Founder/Admin bootstrap: one account is allowlisted in a private table. The function can promote only the signed-in allowlisted account, preserves existing app metadata, then removes the one-time allowlist entry.
-- Admin Google sign-in and bootstrap UI are implemented in the private Founder/Admin Android app; Android build/release verification remains required.
-- OpenAI API billing/key is not configured. `saarthi-chat` will return a clear provider-not-configured response until the key is added to Supabase Edge Function Secrets.
-- Alert ingestion and KYC review functions are not yet deployed because their private ingestion secrets and trusted OCR/issuer worker are not configured.
+## Previous provider
 
-## What this foundation provides
+The earlier implementation expected `OPENAI_API_KEY` and used OpenAI Responses API. The Gemini migration removes that runtime dependency from `saarthi-chat`. Existing OpenAI secrets, if any, are not read by the new function and can be removed separately after confirming no other function uses them.
 
-- One authenticated, role-scoped chat endpoint shared by all three apps.
-- Per-user conversation and message history protected by RLS.
-- Customer, Partner and Rahul/Admin system instructions with approval boundaries.
-- Separate cost tiers for routine vs Admin reasoning.
-- Admin-only alert records and KYC review metadata tables as backend foundations.
+## Deployment and acceptance
 
-## Not yet implemented by this foundation
+1. Set `GEMINI_API_KEY` in Supabase Edge Function Secrets.
+2. Deploy the tested Gemini-backed `saarthi-chat` Edge Function with JWT verification enabled.
+3. Verify a text-only request for Customer, Partner and allowlisted Admin roles.
+4. Verify image and PDF attachment handling, role isolation, language preference, rate limits, feature-switch OFF behavior, invalid JWT, and provider-key missing/error behavior.
+5. Confirm usage and latency in Google AI Studio and Supabase logs before enabling broader usage.
 
-- Production activation of role-specific chat UIs: Customer and Partner require trusted role provisioning; Founder/Admin sign-in UI is part of the private Android app and awaits successful build/release.
-- Trusted role provisioning and full Admin permission model.
-- Event ingestion from booking, payments, refunds, support, safety, app telemetry and Partner lifecycle.
-- Real-time alert generation and push notification delivery to Rahul.
-- KYC upload/consent flow, OCR/image review, duplicate detection, authoritative issuer/QR/DigiLocker verification, human review queue and retention/deletion workflow.
-- Native Android build, release signing, APK/AAB and end-to-end testing.
-
-## KYC safety and correctness
-
-AI extraction/mismatch detection is advisory. A QR scan alone is not proof of authenticity. Use issuer/DigiLocker verification only through approved APIs and consented flows. Do not store raw Aadhaar/PAN images or full document numbers in the review metadata tables. Minimize extracted fields, encrypt any separately approved document storage, record access, and define retention/deletion before onboarding. AI must not automatically approve/reject a Partner or make safety decisions.
-
-## Admin alerts
-
-Alerts must be evidence-backed and generated from connected authoritative events. Every alert should include category, severity, source record, time window, affected role/module, confidence, recommendation and status. In-app alerts can be stored in `saarthi_alerts`; push delivery requires a separate verified notification provider/device-token implementation. No alerts should be fabricated when a module is not connected.
-
-## Rollout order
-
-1. Finish the queued Android/Admin asset build and resolve any failures.
-2. Add the OpenAI API key through Supabase Edge Function Secrets; never expose it to clients.
-3. Verify Founder Google sign-in and one-time Admin bootstrap from the live app, then confirm the refreshed JWT contains the trusted Admin claim.
-4. Add trusted Customer and Partner role provisioning, then test cross-role RLS isolation.
-5. Connect authoritative business events, alert ingestion, push notifications and the trusted KYC OCR/issuer review pipeline.
-6. Complete the Admin modules, audit logs, app telemetry and approval-gated controls.
-7. Run the owner's app testing plus independent security/privacy review before production activation.
+No live model request should be enabled until the secret exists and the authenticated smoke tests pass.
