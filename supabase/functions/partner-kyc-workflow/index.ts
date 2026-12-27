@@ -1,0 +1,320 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const ALLOWED_ORIGINS = new Set([
+  "https://taskbuddy-partner.pages.dev",
+  "https://taskbuddy-founder-private.pages.dev",
+  "https://taskbuddy-customer.pages.dev",
+  "https://taskbuddy-platform.pages.dev",
+  "https://localhost",
+  "capacitor://localhost",
+  "http://localhost",
+]);
+
+const BUCKETS: Record<string, string> = {
+  aadhaar: "partner-kyc-private",
+  pan: "partner-kyc-private",
+  driving_license: "partner-kyc-private",
+  face: "partner-live-photos-private",
+  skill_certificate: "partner-skills-private",
+  marksheet: "partner-skills-private",
+};
+
+const MIME_EXTENSIONS: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+function response(body: unknown, status: number, origin: string | null) {
+  const headers = new Headers({
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store",
+    "Vary": "Origin",
+  });
+  if (origin && ALLOWED_ORIGINS.has(origin)) headers.set("Access-Control-Allow-Origin", origin);
+  return new Response(JSON.stringify(body), { status, headers });
+}
+
+async function sha256(value: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function randomToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+}
+
+async function enabled(db: any, key: string) {
+  const { data, error } = await db.from("taskbuddy_feature_controls")
+    .select("enabled").eq("feature_key", key).maybeSingle();
+  if (error) throw new Error("FEATURE_CONTROL_LOOKUP_FAILED:" + key);
+  return data?.enabled === true;
+}
+
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("Origin");
+  if (req.method === "OPTIONS") {
+    const headers = new Headers({
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+      "Access-Control-Max-Age": "86400",
+      "Vary": "Origin",
+    });
+    if (origin && ALLOWED_ORIGINS.has(origin)) headers.set("Access-Control-Allow-Origin", origin);
+    return new Response(null, { status: 204, headers });
+  }
+  if (req.method !== "POST") return response({ error: "Method not allowed" }, 405, origin);
+  if (origin && !ALLOWED_ORIGINS.has(origin)) return response({ error: "Origin not allowed" }, 403, null);
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
+    return response({ error: "Secure KYC workflow is not configured" }, 503, origin);
+  }
+
+  const authorization = req.headers.get("Authorization") ?? "";
+  const token = authorization.replace(/^Bearer\s+/i, "");
+  if (!token) return response({ error: "Sign in is required" }, 401, origin);
+
+  const auth = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: authData, error: authError } = await auth.auth.getUser(token);
+  const user = authData?.user;
+  if (authError || !user) return response({ error: "Session is invalid" }, 401, origin);
+
+  const metadata = user.app_metadata ?? {};
+  const roles = Array.isArray(metadata.taskbuddy_roles) ? metadata.taskbuddy_roles : [metadata.taskbuddy_role];
+  const role = String(metadata.taskbuddy_role ?? "");
+  const db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  try {
+    const body = await req.json();
+    const action = String(body.action ?? "");
+
+    if (action === "start_capture") {
+      if (!roles.includes("partner")) return response({ error: "Partner role required" }, 403, origin);
+      if (!await enabled(db, "partner_app")) return response({ error: "Partner app is currently disabled" }, 503, origin);
+
+      const documentType = String(body.document_type ?? "");
+      if (!Object.hasOwn(BUCKETS, documentType)) return response({ error: "Unsupported document type" }, 400, origin);
+
+      const isSkill = documentType === "skill_certificate" || documentType === "marksheet";
+      let enrollment: any = null;
+
+      if (isSkill) {
+        if (!await enabled(db, "partner_skills") || !await enabled(db, "partner_skill_documents")) {
+          return response({ error: "Partner skill verification is currently disabled" }, 503, origin);
+        }
+        const { data: profile, error } = await db.from("partner_profiles")
+          .select("onboarding_status").eq("user_id", user.id).maybeSingle();
+        if (error || profile?.onboarding_status !== "verified") {
+          return response({ error: "Core Partner account approval is required before Skills verification" }, 403, origin);
+        }
+      } else {
+        if (!await enabled(db, "partner_kyc_provider")) return response({ error: "Partner KYC capture is currently disabled" }, 503, origin);
+        if (body.consent !== true || typeof body.consent_version !== "string" || !body.consent_version.trim()) {
+          return response({ error: "Explicit KYC consent and consent version are required" }, 400, origin);
+        }
+
+        const { data: current, error: currentError } = await db.from("partner_kyc_enrollments")
+          .select("*").eq("partner_user_id", user.id).eq("is_current", true).maybeSingle();
+        if (currentError) throw currentError;
+        enrollment = current;
+
+        if (!enrollment || enrollment.status === "approved" || enrollment.status === "rejected") {
+          if (enrollment?.is_current) {
+            const { error } = await db.from("partner_kyc_enrollments")
+              .update({ is_current: false, updated_at: new Date().toISOString() }).eq("id", enrollment.id);
+            if (error) throw error;
+          }
+          const { data: previous } = await db.from("partner_kyc_enrollments")
+            .select("enrollment_version").eq("partner_user_id", user.id)
+            .order("enrollment_version", { ascending: false }).limit(1).maybeSingle();
+          const { data: created, error } = await db.from("partner_kyc_enrollments").insert({
+            partner_user_id: user.id,
+            enrollment_version: Number(previous?.enrollment_version ?? 0) + 1,
+            is_current: true,
+            workflow_stage: "aadhaar",
+            status: "draft",
+            consent_version: body.consent_version.trim().slice(0, 80),
+            consent_at: new Date().toISOString(),
+          }).select("*").single();
+          if (error || !created) throw error ?? new Error("KYC_ENROLLMENT_CREATE_FAILED");
+          enrollment = created;
+        }
+
+        const expectedStage: Record<string, string> = {
+          aadhaar: "aadhaar",
+          pan: "pan",
+          driving_license: "driving_license",
+          face: "face_enrollment",
+        };
+        if (enrollment.workflow_stage !== expectedStage[documentType]) {
+          return response({ error: "KYC document is out of order", required_stage: enrollment.workflow_stage }, 409, origin);
+        }
+        if (documentType === "face" && Number(enrollment.face_attempts ?? 0) >= 3) {
+          return response({ error: "Face verification attempts exhausted; Admin review is required" }, 409, origin);
+        }
+      }
+
+      const captureToken = randomToken();
+      const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+      const { data: session, error: sessionError } = await db.from("partner_kyc_capture_sessions").insert({
+        partner_user_id: user.id,
+        document_type: documentType,
+        nonce_hash: await sha256(captureToken),
+        status: "issued",
+        expires_at: expiresAt,
+        capture_platform: ["android", "ios", "web"].includes(String(body.platform)) ? body.platform : "android",
+        capture_attestation: { mode: "native_camera_required", verification: "client_capture_not_cryptographically_attested" },
+      }).select("id,document_type,expires_at").single();
+      if (sessionError || !session) throw sessionError ?? new Error("CAPTURE_SESSION_CREATE_FAILED");
+      return response({
+        success: true,
+        capture_session_id: session.id,
+        capture_token: captureToken,
+        document_type: session.document_type,
+        expires_at: session.expires_at,
+        upload_source: "in_app_camera_only",
+      }, 200, origin);
+    }
+
+    if (action === "create_upload_url") {
+      if (!roles.includes("partner")) return response({ error: "Partner role required" }, 403, origin);
+      const sessionId = String(body.capture_session_id ?? "");
+      const captureToken = String(body.capture_token ?? "");
+      const mimeType = String(body.mime_type ?? "");
+      const extension = MIME_EXTENSIONS[mimeType];
+      if (!sessionId || !captureToken || !extension) return response({ error: "Valid capture session, token and image MIME type are required" }, 400, origin);
+
+      const { data: session, error } = await db.from("partner_kyc_capture_sessions")
+        .select("*").eq("id", sessionId).eq("partner_user_id", user.id).maybeSingle();
+      if (error || !session) return response({ error: "Capture session not found" }, 404, origin);
+      if (session.status !== "issued" || new Date(session.expires_at).getTime() <= Date.now()) {
+        return response({ error: "Capture session expired or already used" }, 409, origin);
+      }
+      if (await sha256(captureToken) !== session.nonce_hash) return response({ error: "Capture token is invalid" }, 403, origin);
+      if (session.object_path) return response({ error: "Upload URL was already issued for this session" }, 409, origin);
+
+      const bucket = BUCKETS[session.document_type];
+      const path = user.id + "/" + session.document_type + "/" + session.id + "." + extension;
+      const { data: signed, error: signedError } = await db.storage.from(bucket).createSignedUploadUrl(path, { upsert: false });
+      if (signedError || !signed) throw signedError ?? new Error("SIGNED_UPLOAD_URL_FAILED");
+      const { error: updateError } = await db.from("partner_kyc_capture_sessions")
+        .update({ object_path: path, capture_attestation: { mode: "native_camera_required", upload_url_issued_at: new Date().toISOString() } })
+        .eq("id", session.id).eq("status", "issued");
+      if (updateError) throw updateError;
+      return response({ success: true, bucket, path, signed_upload_url: signed.signedUrl, token: signed.token }, 200, origin);
+    }
+
+    if (action === "complete_capture") {
+      if (!roles.includes("partner")) return response({ error: "Partner role required" }, 403, origin);
+      const sessionId = String(body.capture_session_id ?? "");
+      const captureToken = String(body.capture_token ?? "");
+      if (!sessionId || !captureToken) return response({ error: "Capture session and token are required" }, 400, origin);
+      const { data: session, error } = await db.from("partner_kyc_capture_sessions")
+        .select("*").eq("id", sessionId).eq("partner_user_id", user.id).maybeSingle();
+      if (error || !session) return response({ error: "Capture session not found" }, 404, origin);
+      if (session.status !== "issued" || !session.object_path || new Date(session.expires_at).getTime() <= Date.now()) {
+        return response({ error: "Capture session is not ready to complete" }, 409, origin);
+      }
+      if (await sha256(captureToken) !== session.nonce_hash) return response({ error: "Capture token is invalid" }, 403, origin);
+
+      const bucket = BUCKETS[session.document_type];
+      const folder = user.id + "/" + session.document_type;
+      const filename = session.object_path.split("/").pop();
+      const { data: files, error: listError } = await db.storage.from(bucket).list(folder, { search: filename, limit: 10 });
+      if (listError || !files?.some((file: any) => file.name === filename)) {
+        return response({ error: "Uploaded evidence was not found in private storage" }, 409, origin);
+      }
+
+      const now = new Date().toISOString();
+      const { error: sessionUpdateError } = await db.from("partner_kyc_capture_sessions")
+        .update({ status: "uploaded", consumed_at: now, capture_attestation: { mode: "native_camera_required", integrity: "not_provider_attested", completed_at: now } })
+        .eq("id", session.id).eq("status", "issued");
+      if (sessionUpdateError) throw sessionUpdateError;
+
+      if (session.document_type === "aadhaar" || session.document_type === "pan" || session.document_type === "driving_license") {
+        const { data: enrollment, error: enrollmentError } = await db.from("partner_kyc_enrollments")
+          .select("id").eq("partner_user_id", user.id).eq("is_current", true).maybeSingle();
+        if (enrollmentError || !enrollment) throw enrollmentError ?? new Error("CURRENT_KYC_ENROLLMENT_NOT_FOUND");
+        const { error: caseError } = await db.from("partner_kyc_review_cases").insert({
+          partner_user_id: user.id,
+          enrollment_id: enrollment.id,
+          capture_session_id: session.id,
+          document_type: session.document_type,
+          review_status: "pending",
+          capture_method: "in_app_camera",
+          storage_bucket: bucket,
+          storage_object_path: session.object_path,
+          source_provider: "camera_ocr",
+          ocr_validation_status: "not_checked",
+          qr_validation_status: "not_checked",
+          extracted_fields: {},
+          field_confidence: {},
+        });
+        if (caseError) throw caseError;
+      } else if (session.document_type === "face") {
+        const { data: enrollment, error: enrollmentError } = await db.from("partner_kyc_enrollments")
+          .select("id,face_attempts").eq("partner_user_id", user.id).eq("is_current", true).maybeSingle();
+        if (enrollmentError || !enrollment) throw enrollmentError ?? new Error("CURRENT_KYC_ENROLLMENT_NOT_FOUND");
+        const { error: photoError } = await db.from("partner_live_photos").insert({
+          partner_user_id: user.id,
+          object_path: session.object_path,
+          mime_type: "image/jpeg",
+          captured_at: now,
+          capture_method: "in_app_camera",
+          capture_session_id: session.id,
+          status: "pending",
+        });
+        if (photoError) throw photoError;
+        const { error: faceUpdateError } = await db.from("partner_kyc_enrollments")
+          .update({ face_liveness_status: "pending", face_attempts: Number(enrollment.face_attempts ?? 0) + 1, updated_at: now })
+          .eq("id", enrollment.id);
+        if (faceUpdateError) throw faceUpdateError;
+        return response({
+          success: true,
+          status: "pending_liveness_provider",
+          message: "Face capture saved privately. No liveness or identity match is claimed until an approved verifier returns a result.",
+        }, 200, origin);
+      } else {
+        const { data: profile, error: profileError } = await db.from("partner_profiles")
+          .select("onboarding_status").eq("user_id", user.id).maybeSingle();
+        if (profileError || profile?.onboarding_status !== "verified") {
+          return response({ error: "Partner account approval is required before Skills submission" }, 403, origin);
+        }
+        const { error: skillError } = await db.from("partner_skill_documents").insert({
+          partner_user_id: user.id,
+          skill_name: String(body.skill_name ?? "Skill document").slice(0, 120),
+          document_type: session.document_type === "marksheet" ? "qualification" : "certificate",
+          object_path: session.object_path,
+          status: "pending",
+          capture_method: "in_app_camera",
+          source_provider: "camera_ocr",
+          capture_session_id: session.id,
+          capture_attestation: { capture_session_id: session.id, integrity: "not_provider_attested" },
+          extracted_fields: {},
+          qr_validation_status: "not_checked",
+          source_verification_status: "not_checked",
+        });
+        if (skillError) throw skillError;
+      }
+
+      return response({
+        success: true,
+        status: "pending_admin_review",
+        message: "Private evidence saved. OCR, QR/source verification and Admin review are still pending.",
+      }, 200, origin);
+    }
+
+    return response({ error: "Unsupported KYC workflow action" }, 400, origin);
+  } catch (error) {
+    console.error("Partner KYC workflow failed", error instanceof Error ? error.message : "unknown error");
+    return response({ error: "KYC workflow could not be completed safely" }, 500, origin);
+  }
+});
