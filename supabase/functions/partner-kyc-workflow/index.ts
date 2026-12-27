@@ -206,7 +206,7 @@ Deno.serve(async (req: Request) => {
       const { data: signed, error: signedError } = await db.storage.from(bucket).createSignedUploadUrl(path, { upsert: false });
       if (signedError || !signed) throw signedError ?? new Error("SIGNED_UPLOAD_URL_FAILED");
       const { error: updateError } = await db.from("partner_kyc_capture_sessions")
-        .update({ object_path: path, capture_attestation: { mode: "native_camera_required", upload_url_issued_at: new Date().toISOString() } })
+        .update({ object_path: path, mime_type: mimeType, capture_attestation: { mode: "native_camera_required", upload_url_issued_at: new Date().toISOString() } })
         .eq("id", session.id).eq("status", "issued");
       if (updateError) throw updateError;
       return response({ success: true, bucket, path, signed_upload_url: signed.signedUrl, token: signed.token }, 200, origin);
@@ -266,7 +266,7 @@ Deno.serve(async (req: Request) => {
         const { error: photoError } = await db.from("partner_live_photos").insert({
           partner_user_id: user.id,
           object_path: session.object_path,
-          mime_type: "image/jpeg",
+          mime_type: session.mime_type ?? "image/jpeg",
           captured_at: now,
           capture_method: "in_app_camera",
           capture_session_id: session.id,
