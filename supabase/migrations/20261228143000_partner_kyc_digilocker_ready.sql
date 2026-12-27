@@ -271,6 +271,7 @@ create table if not exists public.partner_kyc_capture_sessions (
   expires_at timestamptz not null,
   consumed_at timestamptz,
   capture_platform text check (capture_platform in ('android','ios','web')),
+  mime_type text check (mime_type in ('image/jpeg','image/png','image/webp')),
   capture_attestation jsonb not null default '{}'::jsonb,
   object_path text,
   created_at timestamptz not null default now(),
