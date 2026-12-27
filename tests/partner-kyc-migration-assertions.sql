@@ -99,6 +99,21 @@ do $$ begin
  end if;
 end $$;
 
+do $retention$ begin
+ if (select count(*) from public.partner_kyc_retention_jobs
+     where enrollment_id=(select id from public.partner_kyc_enrollments where partner_user_id='00000000-0000-4000-8000-000000000001')) <> 5 then
+  raise exception 'Approved KYC did not queue all four document images and live face image for deletion';
+ end if;
+ if exists(select 1 from public.partner_kyc_review_cases
+   where partner_user_id='00000000-0000-4000-8000-000000000001' and retention_status<>'pending_delete') then
+  raise exception 'KYC document images were not queued for deletion';
+ end if;
+ if not exists(select 1 from public.partner_live_photos
+   where partner_user_id='00000000-0000-4000-8000-000000000001' and retention_status='pending_delete') then
+  raise exception 'Live face image was not queued for deletion';
+ end if;
+end $retention$;
+
 -- A mismatch is permitted only after an explicit Admin review note.
 do $$ begin
  insert into public.partner_profiles(user_id) values ('00000000-0000-4000-8000-000000000002');
