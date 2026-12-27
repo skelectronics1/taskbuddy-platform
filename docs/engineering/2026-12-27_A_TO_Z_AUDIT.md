@@ -49,8 +49,8 @@ Confirmed gaps:
 
 Security findings:
 - Supabase security checks report leaked-password protection disabled (warning).
-- Two public SECURITY DEFINER functions are executable by authenticated users: `taskbuddy_get_assigned_booking_pickup(uuid)` and `taskbuddy_publish_booking_location(...)`. Both inspected bodies check authenticated identity, Partner role and assigned/active booking; this is not by itself proof of an exploitable vulnerability. Review function ownership, search_path, grants and intended client calls before changing execution privileges.
-- Ten RLS-enabled tables have no policies. Read-privilege checks showed neither `anon` nor `authenticated` has SELECT on those tables; these appear intentionally server-only. Keep this invariant and verify all other privileges, not just SELECT.
+- Two public SECURITY DEFINER functions are executable by `authenticated` but not `anon`: `taskbuddy_get_assigned_booking_pickup(uuid)` and `taskbuddy_publish_booking_location(...)`. Both inspected bodies check authenticated identity, Partner role and assigned/active booking; this is not by itself proof of an exploitable vulnerability. Both currently set `search_path=public`; review function ownership, search_path, grants and intended client calls before changing execution privileges.
+- Ten RLS-enabled tables have no policies. Explicit privilege checks show neither `anon` nor `authenticated` has SELECT, INSERT, UPDATE or DELETE on those tables; they are server-only under the inspected privileges. Preserve this invariant.
 - No Production security change was made.
 
 ## 4. PR #56 additive migration boundary
