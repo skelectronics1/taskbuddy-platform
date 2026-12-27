@@ -332,6 +332,7 @@ button:active,.service-card:active,.category-card:active{transform:scale(.975) t
   </script>
   <script type="module">
     import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm";
+    import { mountTaskBuddyRulesGuide } from "../../shared/rules-guide.js";
     import { mountSaarthi } from "./saarthi-widget.js";
     import { mountCustomerWorkspace } from "./modules/profile/customer-workspace.js";
     import { initTaskBuddyDiagnostics } from "./diagnostics.js";
@@ -349,6 +350,7 @@ button:active,.service-card:active,.category-card:active{transform:scale(.975) t
     const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
       auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
     });
+    mountTaskBuddyRulesGuide("customer");
     const taskBuddyPhoneOtp = createPhoneOtpClient(supabase);
     initTaskBuddyDiagnostics({ supabase, appId: "customer", appVersion: document.querySelector(".foot")?.textContent.match(/Version\s+([0-9.]+)/)?.[1] || "0.1.20" });
     initTaskBuddyOnboarding({ supabase, role: "customer" });
