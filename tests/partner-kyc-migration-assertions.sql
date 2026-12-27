@@ -71,15 +71,26 @@ where partner_user_id='00000000-0000-4000-8000-000000000001' and document_type='
 update public.partner_kyc_review_cases set review_status='verified'
 where partner_user_id='00000000-0000-4000-8000-000000000001' and document_type='driving_license';
 
+-- Three failed liveness attempts route to Admin Review, never automatic rejection.
+update public.partner_kyc_enrollments
+set face_liveness_status='failed',face_attempts=3
+where partner_user_id='00000000-0000-4000-8000-000000000001';
+do $face_review$ begin
+ if not exists(select 1 from public.partner_kyc_enrollments
+   where partner_user_id='00000000-0000-4000-8000-000000000001'
+     and workflow_stage='admin_review' and status='manual_review') then
+  raise exception 'Third failed face attempt did not route to Admin Review';
+ end if;
+end $face_review$;
+
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
 select set_config('request.jwt.claims','{"app_metadata":{"taskbuddy_role":"admin"}}',false);
 update public.partner_kyc_enrollments
-set status='under_review',workflow_stage='admin_review',
-    legal_name='Verified Partner',father_name='Verified Father',gender='female',
+set legal_name='Verified Partner',father_name='Verified Father',gender='female',
     date_of_birth='1994-05-06',
     residential_address='{"line1":"Verified address","city":"Patna","state":"Bihar","pincode":"800001"}'::jsonb,
-    face_liveness_status='passed',face_match_status='matched',
-    face_attempts=1,face_reference_id='provider-face-reference',
+    face_liveness_status='manual_verified',face_match_status='matched',
+    face_reference_id='provider-face-reference',
     face_match_results='{"aadhaar":"matched","pan":"matched","driving_license":"matched"}'::jsonb
 where partner_user_id='00000000-0000-4000-8000-000000000001';
 update public.partner_kyc_enrollments
