@@ -134,3 +134,5 @@ These entries are owner-confirmed in the project conversation history. They supp
 - Current production schema inspection found no dedicated coupons/promotions, reward-points ledger, referral ledger or partner leaderboard tables. These features remain implementation-pending until secure schema, server-side calculations, role access, admin controls, client UI and tests are added.
 - Existing payment-order schema is Cashfree-oriented sandbox groundwork. It must not be treated as a production Razorpay integration.
 - No production data, schema, payment, refund, payout or booking activation was changed while recording this section.
+
+- Partner offer timeout: current branch now explicitly applies the approved 10-second default to newly created offers in `taskbuddy-booking-dispatch`; Partner app shows a live countdown and disables expired actions. Admin-configurable timeout remains PENDING because the current production schema has no timeout setting and must be added through a reviewed migration before it can be exposed safely.
