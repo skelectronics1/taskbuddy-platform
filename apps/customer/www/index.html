@@ -248,6 +248,18 @@ button:active,.service-card:active,.category-card:active{transform:scale(.975) t
             <input id="bookingRequiredSkill" list="taskbuddySkillSuggestions" maxlength="120" placeholder="Leave blank for general/basic tasks">
             <datalist id="taskbuddySkillSuggestions"><option value="Electrician"><option value="Plumber"><option value="Carpenter"><option value="AC Technician"><option value="Appliance Repair"><option value="Computer Support"><option value="Driving"></datalist>
             <p class="hint">If you enter a specialist skill, TaskBuddy only sends the request to Partners whose matching skill document has been approved.</p>
+            <label for="bookingFor">Booking for</label>
+            <select id="bookingFor">
+              <option value="self">Myself</option>
+              <option value="someone_else">Someone else</option>
+            </select>
+            <div id="bookingRecipientFields" class="hidden">
+              <label for="bookingRecipientName">Person receiving the service</label>
+              <input id="bookingRecipientName" maxlength="120" autocomplete="name" placeholder="Recipient full name">
+              <label for="bookingRecipientPhone">Recipient mobile number</label>
+              <input id="bookingRecipientPhone" type="tel" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" autocomplete="tel-national" placeholder="10-digit mobile number">
+              <p class="hint">Recipient details are shared only with the assigned Partner for this booking.</p>
+            </div>
             <label for="bookingAddress">Complete service address</label>
             <input id="bookingAddress" maxlength="300" required autocomplete="street-address" placeholder="House / building, street, area, city, PIN code">
             <div class="location-actions">
@@ -675,6 +687,19 @@ button:active,.service-card:active,.category-card:active{transform:scale(.975) t
         $("bookingReview").textContent = "";
       });
     });
+    const bookingForSelect = $("bookingFor");
+    const recipientFields = $("bookingRecipientFields");
+    const recipientNameInput = $("bookingRecipientName");
+    const recipientPhoneInput = $("bookingRecipientPhone");
+    const syncRecipientFields = () => {
+      const someoneElse = bookingForSelect.value === "someone_else";
+      recipientFields.classList.toggle("hidden", !someoneElse);
+      recipientNameInput.required = someoneElse;
+      recipientPhoneInput.required = someoneElse;
+      if (!someoneElse) { recipientNameInput.value = ""; recipientPhoneInput.value = ""; }
+    };
+    bookingForSelect.addEventListener("change", syncRecipientFields);
+    syncRecipientFields();
     $("bookingDate").min = new Date().toISOString().slice(0,10);
     $("bookingRequestForm").addEventListener("submit", async event => {
       event.preventDefault();
@@ -723,7 +748,7 @@ button:active,.service-card:active,.category-card:active{transform:scale(.975) t
             longitude: selectedLocation?.lng ?? null,
             location_source: selectedLocation?.source ?? "manual_address"
           },
-          scope_snapshot: { service_name: selectedBookingCategory.name, pricing_mode: "scope", otp_workflow: "two_stage", required_skill_name: $("bookingRequiredSkill").value.trim() || null, customer_name: [profile?.first_name,profile?.last_name].filter(Boolean).join(" ") },
+          scope_snapshot: { service_name: selectedBookingCategory.name, pricing_mode: "scope", otp_workflow: "two_stage", required_skill_name: $("bookingRequiredSkill").value.trim() || null, customer_name: [profile?.first_name,profile?.last_name].filter(Boolean).join(" "), booking_for: bookingForSelect.value, service_recipient: bookingForSelect.value === "someone_else" ? { name: recipientNameInput.value.trim(), phone_e164: "+91" + recipientPhoneInput.value.trim() } : null },
           estimated_subtotal: 0,
           platform_fee: 0,
           gst_amount: 0,
