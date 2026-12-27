@@ -519,6 +519,7 @@ body :is(svg,[class*="icon"],[class*="Icon"],i.material-icons,i.fa){font-weight:
     import { createOtpRequestId, createPhoneOtpClient } from "./modules/auth/otp-client.js";
     import { getCustomerBookingStartOtp } from "./modules/booking/booking-start-otp.js";
     import { initCustomerMapsWeb } from "./modules/location/customer-maps-web.js";
+    import { subscribeBookingLiveLocation } from "./packages/booking-location/live-booking-location.js";
 
     const isNativeCustomerApp = !!window.Capacitor?.isNativePlatform?.();
     document.documentElement.classList.toggle("tb-app-shell", isNativeCustomerApp || window.matchMedia?.("(display-mode: standalone)")?.matches === true);
@@ -1231,11 +1232,49 @@ body :is(svg,[class*="icon"],[class*="Icon"],i.material-icons,i.fa){font-weight:
       if(!session?.user || !isTaskBuddyAppRole(session.user,"customer"))throw new Error("Please sign in with your TaskBuddy Customer account.");
       return session.user;
     }
+    const customerBookingLiveLocationCleanups = new Map();
+    async function clearCustomerBookingLiveLocationMaps(){
+      for(const cleanup of customerBookingLiveLocationCleanups.values()){try{await cleanup();}catch(error){console.warn("[TaskBuddy Maps] Customer live-map cleanup failed:",error);}}
+      customerBookingLiveLocationCleanups.clear();
+    }
+    async function mountCustomerBookingLiveLocation({booking,item}){
+      const panel=document.createElement("section");panel.className="notice";panel.style.marginTop="10px";
+      const heading=document.createElement("strong");heading.textContent="Partner live location";
+      const status=document.createElement("small");status.className="hint";status.textContent="Connecting to secure live GPS…";
+      const mapHost=document.createElement("div");mapHost.style.cssText="width:100%;height:250px;min-height:220px;border-radius:14px;overflow:hidden;background:#eaf1f7;margin-top:9px";
+      panel.append(heading,status,mapHost);item.appendChild(panel);
+      let map=null,markerId=null,closed=false;
+      const apiKey=window.TASKBUDDY_MAPS_API_KEY||"";
+      async function renderPoint(point){
+        if(closed)return;
+        if(!point){status.textContent="Partner live location is not available yet. It appears after the Partner GPS sends its first update.";return;}
+        const captured=new Date(point.captured_at||Date.now());
+        const age=Math.max(0,Date.now()-captured.getTime());
+        status.textContent=age>45000?"Last GPS update "+Math.round(age/1000)+" seconds ago · Waiting for a fresh position.":"Partner location updated "+captured.toLocaleTimeString()+" · Accuracy "+(Number.isFinite(Number(point.accuracy_m))?Math.round(point.accuracy_m)+" m":"not reported")+".";
+        const coordinate={lat:Number(point.latitude),lng:Number(point.longitude)};
+        if(!Number.isFinite(coordinate.lat)||!Number.isFinite(coordinate.lng))return;
+        if(!apiKey){status.textContent+=" Map key is unavailable in this build; coordinates are still protected and received.";mapHost.hidden=true;return;}
+        try{
+          if(!map){
+            const {GoogleMap}=await import("https://cdn.jsdelivr.net/npm/@capacitor/google-maps@9.0.1/+esm");
+            map=await GoogleMap.create({id:"taskbuddy-customer-live-"+booking.id,element:mapHost,apiKey,config:{center:coordinate,zoom:16,disableDefaultUI:true}});
+          }
+          if(markerId){try{await map.removeMarker(markerId);}catch{}markerId=null;}
+          markerId=await map.addMarker({coordinate,title:"TaskBuddy Partner",snippet:"Live GPS · "+captured.toLocaleTimeString()});
+          await map.setCamera({coordinate,zoom:16,animate:true});
+        }catch(error){status.textContent="Live GPS received, but the in-app map could not render: "+(error?.message||"Maps unavailable");}
+      }
+      try{
+        const stop=await subscribeBookingLiveLocation({supabase,bookingId:booking.id,onLocation:point=>void renderPoint(point),onError:error=>{status.textContent=error?.message||"Live location connection interrupted."; }});
+        customerBookingLiveLocationCleanups.set(booking.id,async()=>{closed=true;await stop();try{if(map)await map.destroy();}catch{}});
+      }catch(error){closed=true;status.textContent=error?.message||"Could not connect to Partner live location.";}
+    }
+
     async function loadMyBookings() {
-      const host=$("myBookingsList"); host.textContent="Loading your bookings…";
+      const host=$("myBookingsList"); await clearCustomerBookingLiveLocationMaps(); host.textContent="Loading your bookings…";
       try {
         const user=await getCustomerSession();
-        const {data,error}=await supabase.from("bookings").select("id,booking_number,partner_user_id,service_category_id,task_description,required_skill_name,requested_date,requested_time,booking_status,payment_status,estimated_subtotal,platform_fee,gst_amount,estimated_total,advance_percent,quote_approved_at,scope_snapshot,created_at").eq("customer_user_id",user.id).order("created_at",{ascending:false}).limit(50);
+        const {data,error}=await supabase.from("bookings").select("id,booking_number,partner_user_id,service_category_id,task_description,required_skill_name,requested_date,requested_time,booking_status,payment_status,estimated_subtotal,platform_fee,gst_amount,estimated_total,advance_percent,quote_approved_at,scope_snapshot,address_snapshot,created_at").eq("customer_user_id",user.id).order("created_at",{ascending:false}).limit(50);
         if(error)throw error;
         const rows=data||[];
         const {data:cashfreeSwitch,error:cashfreeSwitchError}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","cashfree_payments").maybeSingle();if(cashfreeSwitchError)throw cashfreeSwitchError;const cashfreeEnabled=cashfreeSwitch?.enabled===true;
@@ -1277,9 +1316,9 @@ body :is(svg,[class*="icon"],[class*="Icon"],i.material-icons,i.fa){font-weight:
           const stages=["requested","matching","assigned","partner_en_route","in_progress","awaiting_customer_approval","completed"],stageIndex=stages.indexOf(row.booking_status);
           for(let i=0;i<stages.length;i++){const step=document.createElement("span");if(stageIndex>=i)step.className="done";progress.appendChild(step);}
           item.appendChild(progress);
-          if(["partner_en_route","in_progress","awaiting_customer_approval"].includes(row.booking_status)){
-            const live=document.createElement("div");live.className="tb-live-route";live.innerHTML='<span class="tb-route-node">⌂</span><span class="tb-route-label">You</span><span class="tb-route-node">●</span><span class="tb-route-label">Partner status: '+String(row.booking_status).replaceAll("_"," ")+'</span>';
-            const mapNote=document.createElement("small");mapNote.className="hint";mapNote.textContent="Live booking status is connected. Live map, route and moving Partner marker will activate after Maps API setup.";item.append(live,mapNote);
+          if(["assigned","partner_en_route","in_progress"].includes(row.booking_status)&&row.partner_user_id){
+            const live=document.createElement("div");live.className="tb-live-route";live.innerHTML='<span class="tb-route-node">⌂</span><span class="tb-route-label">You</span><span class="tb-route-node">●</span><span class="tb-route-label">Partner: '+String(row.booking_status).replaceAll("_"," ")+'</span>';item.appendChild(live);
+            void mountCustomerBookingLiveLocation({booking:row,item});
           }
           if(row.booking_status==="awaiting_customer_approval" && slugs.get(row.service_category_id)!=="bike-ride"){
             const deliveryFlow=["pickup-drop","parcel-item-delivery","parcel-delivery","item-delivery"].includes(slugs.get(row.service_category_id));const codeButton=document.createElement("button");codeButton.type="button";codeButton.textContent=deliveryFlow?"Generate delivery confirmation OTP":"Generate completion OTP";codeButton.style.marginTop="8px";
