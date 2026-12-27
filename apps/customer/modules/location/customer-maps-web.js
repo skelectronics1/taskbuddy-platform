@@ -17,7 +17,7 @@ function loadMaps(key) {
 export function initCustomerMapsWeb(o) {
   const {apiKey,dialog,closeButton,searchInput,suggestions,mapElement,status,confirmButton,onPlaceSelected,onPinSelected,beforeOpen}=o;
   const mapButtons = o.mapButtons || (o.mapButton ? [o.mapButton] : []);
-  let enabled=false,map=null,marker=null,markerDragListener=null,point=null,places=null,timer=null,selectedAddress="",geocodeRequest=0;
+  let enabled=false,map=null,marker=null,markerDragListener=null,point=null,places=null,timer=null,selectedAddress="",geocodeRequest=0,locationBiasCenter=null;
   const close=()=>{dialog.classList.add("hidden");document.body.style.overflow="";};
   const fail=e=>{status.textContent=e?.message||"Maps unavailable. Enter your address manually.";};
   async function loadPlaces(){const g=await loadMaps(apiKey);if(!places)places=await g.importLibrary("places");return places;}
@@ -48,7 +48,7 @@ export function initCustomerMapsWeb(o) {
         if(q.length<3){suggestions.replaceChildren();return;}
         timer=setTimeout(async()=>{
           try{
-            const result=await p.AutocompleteSuggestion.fetchAutocompleteSuggestions({input:q,includedRegionCodes:["in"],locationBias:{circle:{center:{lat:25.5941,lng:85.0876},radius:18000}}});
+            const result=await p.AutocompleteSuggestion.fetchAutocompleteSuggestions({input:q,includedRegionCodes:["in"],...(locationBiasCenter?{locationBias:{circle:{center:locationBiasCenter,radius:18000}}}:{})});
             if(searchInput.value.trim()!==q)return;
             suggestions.replaceChildren();
             for(const item of (result.suggestions||[]).slice(0,5)){
@@ -88,7 +88,7 @@ export function initCustomerMapsWeb(o) {
   async function revealMap(centerPoint){
     try{
       const g=await loadMaps(apiKey);const lib=await g.importLibrary("maps");await g.importLibrary("marker");
-      const center=centerPoint||{lat:25.5941,lng:85.0876};
+      const center=centerPoint||locationBiasCenter||{lat:20.5937,lng:78.9629};
       mapElement.hidden=false;dialog.classList.add("map-visible");dialog.style.gridTemplateRows="auto auto minmax(0,1fr) auto";
       if(!map){
         map=new lib.Map(mapElement,{center,zoom:centerPoint?16:14,mapTypeControl:false,streetViewControl:false,fullscreenControl:false,clickableIcons:false});
