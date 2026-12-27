@@ -1239,13 +1239,30 @@ body :is(svg,[class*="icon"],[class*="Icon"],i.material-icons,i.fa){font-weight:
       for(const cleanup of customerBookingLiveLocationCleanups.values()){try{await cleanup();}catch(error){console.warn("[TaskBuddy Maps] Customer live-map cleanup failed:",error);}}
       customerBookingLiveLocationCleanups.clear();
     }
+    function decodeTaskBuddyRoutePolyline(encoded){
+      if(typeof encoded!=="string"||!encoded.length)throw new Error("Google Routes returned no route geometry.");
+      const points=[];let index=0,lat=0,lng=0;
+      while(index<encoded.length){
+        let result=0,shift=0,byte;
+        do{if(index>=encoded.length)throw new Error("Route geometry is truncated.");byte=encoded.charCodeAt(index++)-63;if(byte<0||byte>63)throw new Error("Route geometry is invalid.");result|=(byte&0x1f)<<shift;shift+=5;}while(byte>=0x20&&shift<35);
+        lat+=(result&1)?~(result>>1):(result>>1);
+        result=0;shift=0;
+        do{if(index>=encoded.length)throw new Error("Route geometry is truncated.");byte=encoded.charCodeAt(index++)-63;if(byte<0||byte>63)throw new Error("Route geometry is invalid.");result|=(byte&0x1f)<<shift;shift+=5;}while(byte>=0x20&&shift<35);
+        lng+=(result&1)?~(result>>1):(result>>1);
+        const point={lat:lat/1e5,lng:lng/1e5};
+        if(!Number.isFinite(point.lat)||point.lat < -90||point.lat > 90||!Number.isFinite(point.lng)||point.lng < -180||point.lng > 180)throw new Error("Route geometry contains invalid coordinates.");
+        points.push(point);
+      }
+      if(points.length<2)throw new Error("Google Routes returned an incomplete route.");
+      return points;
+    }
     async function mountCustomerBookingLiveLocation({booking,item}){
       const panel=document.createElement("section");panel.className="notice";panel.style.marginTop="10px";
       const heading=document.createElement("strong");heading.textContent="Partner live location";
       const status=document.createElement("small");status.className="hint";status.textContent="Connecting to secure live GPS…";
       const mapHost=document.createElement("div");mapHost.style.cssText="width:100%;height:250px;min-height:220px;border-radius:14px;overflow:hidden;background:#eaf1f7;margin-top:9px";
       panel.append(heading,status,mapHost);item.appendChild(panel);
-      let map=null,markerId=null,closed=false;
+      let map=null,markerId=null,routePolylineIds=[],closed=false,lastRouteRefreshAt=0,routeRefreshPending=false;
       const apiKey=window.TASKBUDDY_MAPS_API_KEY||"";
       async function renderPoint(point){
         if(closed)return;
@@ -1264,11 +1281,28 @@ body :is(svg,[class*="icon"],[class*="Icon"],i.material-icons,i.fa){font-weight:
           if(markerId){try{await map.removeMarker(markerId);}catch{}markerId=null;}
           markerId=await map.addMarker({coordinate,title:"TaskBuddy Partner",snippet:"Live GPS · "+captured.toLocaleTimeString()});
           await map.setCamera({coordinate,zoom:16,animate:true});
+          const now=Date.now();
+          if(now-lastRouteRefreshAt>=20000&&!routeRefreshPending){
+            routeRefreshPending=true;lastRouteRefreshAt=now;
+            try{
+              const {data:routeData,error:routeError}=await supabase.functions.invoke("taskbuddy-booking-route",{body:{booking_id:booking.id}});
+              if(routeError)throw routeError;
+              if(!routeData?.success||!routeData?.encoded_polyline)throw new Error(routeData?.error||"Road route is not available yet.");
+              const path=decodeTaskBuddyRoutePolyline(routeData.encoded_polyline);
+              if(routePolylineIds.length){try{await map.removePolylines(routePolylineIds);}catch{}routePolylineIds=[];}
+              routePolylineIds=await map.addPolylines([{path,strokeColor:"#1688e8",strokeOpacity:.95,strokeWeight:7,geodesic:false}]);
+              const eta=Math.max(1,Math.ceil(Number(routeData.duration_seconds)/60));
+              const distance=Number(routeData.distance_meters);
+              status.textContent="Live road route · ETA "+eta+" min · "+(Number.isFinite(distance)?(distance>=1000?(distance/1000).toFixed(1)+" km":Math.round(distance)+" m"):"Distance unavailable")+" · GPS "+captured.toLocaleTimeString();
+            }catch(routeError){
+              status.textContent="Partner GPS is live. Road route/ETA unavailable: "+(routeError?.message||"Routes service unavailable");
+            }finally{routeRefreshPending=false;}
+          }
         }catch(error){status.textContent="Live GPS received, but the in-app map could not render: "+(error?.message||"Maps unavailable");}
       }
       try{
         const stop=await subscribeBookingLiveLocation({supabase,bookingId:booking.id,onLocation:point=>void renderPoint(point),onError:error=>{status.textContent=error?.message||"Live location connection interrupted."; }});
-        customerBookingLiveLocationCleanups.set(booking.id,async()=>{closed=true;await stop();try{if(map)await map.destroy();}catch{}});
+        customerBookingLiveLocationCleanups.set(booking.id,async()=>{closed=true;await stop();try{if(routePolylineIds.length&&map)await map.removePolylines(routePolylineIds);}catch{}try{if(map)await map.destroy();}catch{}});
       }catch(error){closed=true;status.textContent=error?.message||"Could not connect to Partner live location.";}
     }
 

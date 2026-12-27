@@ -225,3 +225,12 @@ This is a code implementation checkpoint, not release or visual acceptance. CI r
 - Pinned Partner to Navigation SDK 7.9.0 and its compatible SupportNavigationFragment API to avoid forcing an unverified Android Gradle Plugin 9 / Gradle 9.1 toolchain migration into the Capacitor 9 app.
 - Navigation SDK 8.0+ requires AGP 9.0.1, Gradle 9.1.0 and Kotlin 2.3.0; this is a separate toolchain migration and must not be smuggled into a feature build without its own validation.
 - The 7.9.0 line still requires minSdk 24 and targetSdk 36+, which the generated Partner app is configured to meet.
+
+
+## Customer live road route and ETA — source implementation checkpoint (2026-12-27)
+
+- Added JWT-protected taskbuddy-booking-route Edge Function. It verifies Customer app role and booking ownership, requires an assigned active Partner, checks Admin maps-provider switch, validates saved Customer pickup pin and fresh assigned-Partner GPS, then requests a traffic-aware Google Routes API route.
+- Google Routes key is read only from server environment variable GOOGLE_MAPS_ROUTES_API_KEY; it is never exposed to Customer or Partner APKs.
+- Pickup/drop and parcel workflows request TWO_WHEELER; other service categories request DRIVE.
+- Customer live map draws returned encoded road polyline and displays provider ETA/distance. It refreshes at most every 20 seconds and reports stale GPS, missing pin, disabled provider, missing server key, quota or no-route conditions without inventing straight-line directions.
+- Deployment requires setting GOOGLE_MAPS_ROUTES_API_KEY as a Supabase Edge Function secret and enabling Routes API with billing in Google Cloud. Until then, live GPS marker remains separate from route/ETA and route is not falsely displayed.
