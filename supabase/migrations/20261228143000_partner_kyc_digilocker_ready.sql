@@ -297,6 +297,7 @@ for each row execute function public.advance_partner_kyc_after_document_review()
 create table if not exists public.partner_kyc_capture_sessions (
   id uuid primary key default gen_random_uuid(),
   partner_user_id uuid not null references auth.users(id) on delete cascade,
+  enrollment_id uuid references public.partner_kyc_enrollments(id) on delete cascade,
   document_type text not null check (document_type in ('aadhaar','pan','driving_license','face','skill_certificate','marksheet')),
   document_side text not null default 'single' check (document_side in ('front','back','single')),
   nonce_hash text not null,
