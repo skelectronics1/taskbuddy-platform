@@ -46,18 +46,47 @@ function languagePicker(supabase,force=false){
 async function savePreference(supabase,userId,code,name){
  try{await supabase.from("taskbuddy_user_preferences").upsert({user_id:userId,preferred_language:code,language_name:name,updated_at:new Date().toISOString()},{onConflict:"user_id"});}catch(_){}
 }
-function permissionIntro(role){
- if(role==="customer")localStorage.setItem("taskbuddy_permission_intro_seen_v1","yes");
- if(localStorage.getItem("tb-permission-intro-seen-v2")==="yes")return;
+async function permissionIntro(role){
+ const native=!!window.Capacitor?.isNativePlatform?.();
+ if(role==="customer"){
+  if(!native)return;
+  try{
+   const {Geolocation}=await import("https://cdn.jsdelivr.net/npm/@capacitor/geolocation@9.0.0/+esm");
+   const current=await Geolocation.checkPermissions();
+   if(current.location==="granted"||current.coarseLocation==="granted"){
+    const status=document.getElementById("customerLocationPermission");
+    if(status)status.textContent="Location permission is enabled. Tap Use current location to choose your service location.";
+    return;
+   }
+  }catch(error){console.warn("[TaskBuddy Permissions] Could not read Customer location permission:",error);}
+ }else if(localStorage.getItem("tb-permission-intro-seen-v2")==="yes")return;
  addStyles();const overlay=document.createElement("div");overlay.className="tb-permission-overlay";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
  const card=document.createElement("div");card.className="tb-permission-card";
  const h=document.createElement("h2");h.textContent="Set up app permissions";
- const p=document.createElement("p");p.textContent=role==="admin"?"TaskBuddy uses notifications for important account and operational updates. Microphone access remains optional and is requested only when you use SAARTHI voice.":"TaskBuddy uses notifications for booking and account updates. Location is used for address selection and Partner job navigation only when you allow it; live sharing still requires the separate approved booking consent flow.";
+ const pText=role==="admin"?"TaskBuddy uses notifications for important account and operational updates. Microphone access remains optional and is requested only when you use SAARTHI voice.":"TaskBuddy uses location for service-address selection and job navigation, and notifications for booking updates. It never starts background location tracking. Sharing a live booking location still requires separate consent.";
+ const p=document.createElement("p");p.textContent=pText;
  const ul=document.createElement("ul");
- (role==="admin"?[["Notifications","Booking, account and security updates."]]:[["Notifications","Booking, account and security updates."],["Location","Customer address selection or Partner job navigation; no background tracking."]]).forEach(([a,b])=>{const li=document.createElement("li");li.textContent=a+": "+b;ul.appendChild(li)});
- const note=document.createElement("p");note.textContent="Android will show the official permission prompts one at a time. You can deny either permission; location sharing between Customer and Partner still requires both users’ consent." ;
- const btn=document.createElement("button");btn.textContent="Continue and allow";btn.addEventListener("click",async()=>{btn.disabled=true;btn.textContent="Checking permissions…";try{const outcome=await requestTaskBuddyStartupPermissions(role);note.textContent="Notifications: "+outcome.notifications+". "+(role==="admin"?"":("Location: "+outcome.location+". "))+"You can change permissions later in Android Settings. Live booking location sharing still requires both users’ consent.";localStorage.setItem("tb-permission-intro-seen-v2","yes");if(role==="customer")localStorage.setItem("taskbuddy_permission_intro_seen_v1","yes");}catch(error){note.textContent="Permission request could not be completed. You can enable permissions in Android Settings.";console.warn("[TaskBuddy Permissions]",error);}finally{overlay.remove();}});
- card.append(h,p,ul,note,btn);overlay.appendChild(card);document.body.appendChild(overlay);
+ (role==="admin"?[["Notifications","Booking, account and security updates."]]:[["Location","Choose your service address and navigate to an assigned job."],["Notifications","Receive booking and account updates."]]).forEach(([a,b])=>{const li=document.createElement("li");li.textContent=a+": "+b;ul.appendChild(li)});
+ const note=document.createElement("p");note.setAttribute("role","status");note.setAttribute("aria-live","polite");note.textContent="Android will ask for each permission separately. You can choose Not now; enable access later in Android Settings.";
+ const btn=document.createElement("button");btn.textContent="Continue and allow";
+ btn.addEventListener("click",async()=>{
+  btn.disabled=true;btn.textContent="Requesting permissions…";
+  try{
+   const outcome=await requestTaskBuddyStartupPermissions(role);
+   note.textContent="Location: "+outcome.location+". Notifications: "+outcome.notifications+". No background tracking is started.";
+   if(role==="customer"){
+    const status=document.getElementById("customerLocationPermission");
+    if(status)status.textContent=outcome.location==="granted"?"Location permission enabled. Tap Use current location when you need it.":"Location permission not granted. Enable it in Android Settings or enter your address manually.";
+   }
+   if(role!=="customer")localStorage.setItem("tb-permission-intro-seen-v2","yes");
+   btn.textContent="Continue";btn.disabled=false;btn.onclick=()=>overlay.remove();
+  }catch(error){
+   note.textContent="Permission request could not be completed. Enable access in Android Settings or continue without it.";
+   console.warn("[TaskBuddy Permissions]",error);btn.textContent="Close";btn.disabled=false;btn.onclick=()=>overlay.remove();
+  }
+ });
+ const skip=document.createElement("button");skip.type="button";skip.className="secondary";skip.textContent="Not now";skip.addEventListener("click",()=>overlay.remove());
+ card.append(h,p,ul,note,btn,skip);overlay.appendChild(card);document.body.appendChild(overlay);
 }
 export function showTaskBuddyWelcome(name,role,mode="login"){
  const clean=(name||"").trim()||"there";
@@ -70,8 +99,8 @@ export function initTaskBuddyOnboarding({supabase,role}){
  if(!supabase||!role)return;
  if(role==="customer"){
   languagePicker(supabase);
-  if(localStorage.getItem("tb-language-selected")==="yes")permissionIntro(role);
-  else window.addEventListener("taskbuddy:language-selected",()=>permissionIntro(role),{once:true});
+  if(localStorage.getItem("tb-language-selected")==="yes")void permissionIntro(role);
+  else window.addEventListener("taskbuddy:language-selected",()=>void permissionIntro(role),{once:true});
   const brand=document.querySelector(".brand");
   if(brand&&!$("tb-language-switch")){const b=document.createElement("button");b.id="tb-language-switch";b.type="button";b.textContent="Language";b.style.cssText="width:auto;min-height:34px;margin:0 0 0 auto;padding:6px 10px;font-size:11px;border-radius:10px;background:linear-gradient(110deg,#f6dc91,#c18a2c) !important;color:#2d200c !important;border:1px solid #ffe5a0 !important;font-weight:800";b.addEventListener("click",()=>languagePicker(supabase,true));brand.appendChild(b);}
  }
