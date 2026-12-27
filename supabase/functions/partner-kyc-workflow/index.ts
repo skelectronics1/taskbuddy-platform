@@ -350,20 +350,20 @@ Deno.serve(async (req: Request) => {
       let objectPath = "";
       if (recordType === "kyc_case") {
         const { data: record, error } = await db.from("partner_kyc_review_cases")
-          .select("storage_bucket,storage_object_path").eq("id", recordId).maybeSingle();
+          .select("partner_user_id,storage_bucket,storage_object_path").eq("id", recordId).maybeSingle();
         if (error || !record) return response({ error: "KYC evidence record not found" }, 404, origin);
         bucket = String(record.storage_bucket ?? "");
         objectPath = String(record.storage_object_path ?? "");
         if (bucket !== "partner-kyc-private") return response({ error: "KYC evidence bucket is not permitted" }, 403, origin);
       } else if (recordType === "skill_document") {
         const { data: record, error } = await db.from("partner_skill_documents")
-          .select("object_path").eq("id", recordId).maybeSingle();
+          .select("partner_user_id,object_path").eq("id", recordId).maybeSingle();
         if (error || !record) return response({ error: "Skill evidence record not found" }, 404, origin);
         bucket = "partner-skills-private";
         objectPath = String(record.object_path ?? "");
       } else if (recordType === "live_face") {
         const { data: record, error } = await db.from("partner_live_photos")
-          .select("object_path").eq("id", recordId).maybeSingle();
+          .select("partner_user_id,object_path").eq("id", recordId).maybeSingle();
         if (error || !record) return response({ error: "Face evidence record not found" }, 404, origin);
         bucket = "partner-live-photos-private";
         objectPath = String(record.object_path ?? "");
@@ -373,6 +373,15 @@ Deno.serve(async (req: Request) => {
       if (!objectPath || objectPath.startsWith("/") || objectPath.includes("..")) {
         return response({ error: "Evidence path is invalid" }, 400, origin);
       }
+      const partnerUserId = recordType === "kyc_case"
+        ? String((await db.from("partner_kyc_review_cases").select("partner_user_id").eq("id", recordId).single()).data?.partner_user_id ?? "")
+        : String((await db.from(recordType === "skill_document" ? "partner_skill_documents" : "partner_live_photos").select("partner_user_id").eq("id", recordId).single()).data?.partner_user_id ?? "");
+      if (!partnerUserId) return response({ error: "Evidence owner could not be verified" }, 403, origin);
+      const { error: auditError } = await db.from("partner_kyc_access_audit").insert({
+        actor_user_id: user.id, partner_user_id: partnerUserId,
+        resource_type: recordType, resource_id: recordId, action: "open_document"
+      });
+      if (auditError) throw auditError;
       const { data: signed, error: signedError } = await db.storage.from(bucket).createSignedUrl(objectPath, 60);
       if (signedError || !signed?.signedUrl) throw signedError ?? new Error("ADMIN_EVIDENCE_SIGN_URL_FAILED");
       return response({ success: true, signed_url: signed.signedUrl, expires_in_seconds: 60 }, 200, origin);
