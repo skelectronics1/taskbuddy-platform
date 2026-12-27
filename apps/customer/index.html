@@ -858,7 +858,7 @@ body :is(svg,[class*="icon"],[class*="Icon"],i.material-icons,i.fa){font-weight:
     async function openCustomerMapPicker(){
       if(!isNativeCustomerApp)throw new Error("The native map picker is available in the TaskBuddy Android app.");
       if(!(await isMapsProviderEnabled()))throw new Error("Location services are currently unavailable. Enter your address manually.");
-      const apiKey=window.TASKBUDDY_MAPS_API_KEY||"";
+      const apiKey=window.TASKBUDDY_MAPS_API_KEY||document.querySelector('meta[name="taskbuddy-maps-web-key"]')?.content||"";
       if(!apiKey)throw new Error("Google Maps key is not configured in this Android build. Use GPS or enter your address manually.");
       $("customerMapPicker").classList.remove("hidden");
       document.documentElement.classList.add("tb-map-open");
