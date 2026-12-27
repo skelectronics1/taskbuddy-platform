@@ -69,6 +69,30 @@ window.addEventListener("online",refreshAdminLive);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshAdminLive();});
 setInterval(refreshAdminLive,30000);
 const say=m=>statusEl.textContent=m;
+// Persistent, visible feedback for every Admin save/change. Existing module handlers
+// continue to write to moduleStatus; this observer surfaces those outcomes consistently.
+let adminFeedbackTimer=null;
+function showAdminFeedback(message){
+ if(!message)return;
+ let toast=document.getElementById("admin-action-feedback");
+ if(!toast){
+  toast=document.createElement("div");toast.id="admin-action-feedback";
+  toast.setAttribute("role","status");toast.setAttribute("aria-live","polite");
+  Object.assign(toast.style,{position:"fixed",left:"12px",right:"12px",bottom:"calc(18px + env(safe-area-inset-bottom, 0px))",zIndex:"99999",padding:"13px 16px",borderRadius:"12px",fontWeight:"700",fontSize:"14px",lineHeight:"1.4",boxShadow:"0 8px 28px rgba(0,0,0,.35)",display:"none",whiteSpace:"normal"});
+  document.body.appendChild(toast);
+ }
+ const failed=/\b(fail|failed|error|blocked|denied|could not|not saved)\b/i.test(message);
+ const pending=/\b(load|loading|syncing|saving|sending|connecting)\b/i.test(message);
+ toast.textContent=(failed?"✕ ":pending?"… ":"✓ ")+message;
+ toast.style.background=failed?"#7f1d1d":pending?"#34465b":"#14532d";
+ toast.style.color="#fff";toast.style.display="block";
+ clearTimeout(adminFeedbackTimer);
+ adminFeedbackTimer=setTimeout(()=>{toast.style.display="none";},failed?10000:6500);
+}
+if(moduleStatus){
+ new MutationObserver(()=>showAdminFeedback(moduleStatus.textContent.trim())).observe(moduleStatus,{childList:true,subtree:true,characterData:true});
+}
+
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function showLoginView(view="login"){
  loginPanel.hidden=false;workspace.hidden=true;
@@ -398,7 +422,7 @@ async function loadFeatureControls(){
  if(error)throw error;
  const groups={apps:"Apps & Access",operations:"Operations",partner_controls:"Partner Controls",ai_controls:"SAARTHI AI Permissions",integrations:"Pending Integrations",platform:"Platform"};
  content.innerHTML='<h3>Platform Feature Control Center</h3><p class="admin-muted">All controls use the shared Supabase backend. Customer and Partner app access can be managed separately. Booking limits apply by service area and category. AI, Cashfree, Partner KYC and Maps remain OFF until provider credentials and end-to-end tests are complete.</p><label style="display:block;margin:12px 0">Admin action note <input id="feature-control-note" maxlength="300" placeholder="Reason for this change (required)" style="width:100%;padding:11px;margin-top:6px;border-radius:9px;border:1px solid #52708b;background:#081a2a;color:#fff"></label>'+Object.entries(groups).map(([key,label])=>{const list=(data||[]).filter(x=>x.category===key);return list.length?'<h4 style="margin:18px 0 8px">'+label+'</h4>'+list.map(x=>'<article data-feature="'+esc(x.feature_key)+'" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px;margin:8px 0;border:1px solid #31536e;border-radius:13px;background:#102d48"><div style="flex:1;min-width:190px"><strong>'+esc(x.display_name)+'</strong><div class="admin-muted">'+esc(x.description)+'</div><small class="admin-muted">Key: '+esc(x.feature_key)+' · Updated: '+esc(x.updated_at||"—")+'</small></div><label style="display:flex;align-items:center;gap:8px;color:#fff"><input type="checkbox" data-feature-toggle '+(x.enabled?'checked':'')+' style="width:20px;height:20px" '+(x.is_locked?'disabled':'')+'><b>'+(x.enabled?'ON':'OFF')+'</b></label></article>').join(""):''}).join("")+'<h4 style="margin-top:20px">Recent switch audit</h4><div id="feature-audit-list" class="admin-muted">Loading audit…</div>';
- content.querySelectorAll("[data-feature-toggle]").forEach(toggle=>toggle.addEventListener("change",async()=>{const card=toggle.closest("[data-feature]"),key=card.dataset.feature,row=(data||[]).find(x=>x.feature_key===key),next=toggle.checked,note=$("feature-control-note").value.trim();if(!note){toggle.checked=!next;moduleStatus.textContent="Enter an action note before changing a feature switch.";return;}if(row?.is_locked){toggle.checked=!next;return;}toggle.disabled=true;try{const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error("Admin session expired.");const {data:change,error:changeError}=await supabase.rpc("admin_set_taskbuddy_feature_control",{p_feature_key:key,p_enabled:next,p_note:note});if(changeError)throw changeError;if(!change?.success)throw new Error("Feature switch was not saved.");moduleStatus.textContent=row.display_name+" "+(next?"enabled":"disabled")+". Change and audit saved atomically.";await loadFeatureControls();}catch(e){toggle.checked=!next;moduleStatus.textContent="Feature control update failed: "+e.message;}finally{toggle.disabled=false;}}));
+ content.querySelectorAll("[data-feature-toggle]").forEach(toggle=>toggle.addEventListener("change",async()=>{const card=toggle.closest("[data-feature]"),key=card.dataset.feature,row=(data||[]).find(x=>x.feature_key===key),next=toggle.checked,note=$("feature-control-note").value.trim();if(!note){toggle.checked=!next;moduleStatus.textContent="Enter an action note before changing a feature switch.";return;}if(row?.is_locked){toggle.checked=!next;return;}toggle.disabled=true;try{const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error("Admin session expired.");const {data:change,error:changeError}=await supabase.rpc("admin_set_taskbuddy_feature_control",{p_feature_key:key,p_enabled:next,p_note:note});if(changeError)throw changeError;if(!change?.success)throw new Error("Feature switch was not saved.");moduleStatus.textContent="SUCCESSFULLY SAVED: "+row.display_name+" "+(next?"ON":"OFF")+". Supabase update and audit log committed.";await loadFeatureControls();}catch(e){toggle.checked=!next;moduleStatus.textContent="SAVE FAILED: "+e.message+". Previous switch state restored; no success recorded.";}finally{toggle.disabled=false;}}));
  const audit=await supabase.from("taskbuddy_feature_control_audit").select("feature_key,old_enabled,new_enabled,note,actor_user_id,created_at").order("created_at",{ascending:false}).limit(30);
  if(audit.error)throw audit.error;
  $("feature-audit-list").innerHTML=table(audit.data||[],[["created_at","Time"],["feature_key","Feature"],["old_enabled","Old"],["new_enabled","New"],["note","Admin note"],["actor_user_id","Admin"]].map(([key,label])=>({key,label})));
