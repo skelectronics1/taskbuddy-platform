@@ -233,7 +233,7 @@ else fail("Customer/Partner location permission is missing native support, app-o
 const routeFunction = read("supabase/functions/taskbuddy-booking-route/index.ts");
 if (routeFunction.includes("GOOGLE_MAPS_ROUTES_API_KEY") && routeFunction.includes("taskbuddy_roles") && routeFunction.includes("booking_live_locations") && routeFunction.includes("routes.googleapis.com/directions/v2:computeRoutes")) ok("Customer road-route API uses a server-only Google Routes key and validates Customer booking ownership/live GPS");
 else fail("Customer road-route API is missing secure key handling, participant validation or Google Routes API integration");
-if (read("supabase/config.toml").includes("[functions.taskbuddy-booking-route]\\nverify_jwt = true")) ok("Customer road-route Edge Function requires JWT verification");
+if (read("supabase/config.toml").includes("[functions.taskbuddy-booking-route]\nverify_jwt = true")) ok("Customer road-route Edge Function requires JWT verification");
 else fail("Customer road-route Edge Function JWT verification is not configured");
 if (customerHtml.includes("decodeTaskBuddyRoutePolyline") && customerHtml.includes("addPolylines([{path")) ok("Customer live map decodes and draws real Google road-route geometry");
 else fail("Customer live map route polyline rendering is missing");
