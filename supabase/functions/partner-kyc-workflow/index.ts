@@ -334,6 +334,46 @@ Deno.serve(async (req: Request) => {
       }, 200, origin);
     }
 
+    if (action === "admin_signed_evidence_url") {
+      if (!roles.includes("admin")) return response({ error: "Authorized Admin role required" }, 403, origin);
+      const recordType = String(body.record_type ?? "");
+      const recordId = String(body.record_id ?? "");
+      if (!recordId) return response({ error: "Evidence record ID is required" }, 400, origin);
+      let bucket = "";
+      let objectPath = "";
+      if (recordType === "kyc_case") {
+        const { data: record, error } = await db.from("partner_kyc_review_cases")
+          .select("storage_bucket,storage_object_path").eq("id", recordId).maybeSingle();
+        if (error || !record) return response({ error: "KYC evidence record not found" }, 404, origin);
+        bucket = String(record.storage_bucket ?? "");
+        objectPath = String(record.storage_object_path ?? "");
+        if (bucket !== "partner-kyc-private") return response({ error: "KYC evidence bucket is not permitted" }, 403, origin);
+      } else if (recordType === "skill_document") {
+        const { data: record, error } = await db.from("partner_skill_documents")
+          .select("object_path").eq("id", recordId).maybeSingle();
+        if (error || !record) return response({ error: "Skill evidence record not found" }, 404, origin);
+        bucket = "partner-skills-private";
+        objectPath = String(record.object_path ?? "");
+      } else if (recordType === "live_face") {
+        const { data: record, error } = await db.from("partner_live_photos")
+          .select("object_path").eq("id", recordId).maybeSingle();
+        if (error || !record) return response({ error: "Face evidence record not found" }, 404, origin);
+        bucket = "partner-live-photos-private";
+        objectPath = String(record.object_path ?? "");
+      } else {
+        return response({ error: "Unsupported evidence record type" }, 400, origin);
+      }
+      if (!objectPath || !objectPath.startsWith("/") === false) {
+        // Object paths must be relative to the private bucket; absolute paths are never accepted.
+      }
+      if (!objectPath || objectPath.startsWith("/") || objectPath.includes("..")) {
+        return response({ error: "Evidence path is invalid" }, 400, origin);
+      }
+      const { data: signed, error: signedError } = await db.storage.from(bucket).createSignedUrl(objectPath, 60);
+      if (signedError || !signed?.signedUrl) throw signedError ?? new Error("ADMIN_EVIDENCE_SIGN_URL_FAILED");
+      return response({ success: true, signed_url: signed.signedUrl, expires_in_seconds: 60 }, 200, origin);
+    }
+
     return response({ error: "Unsupported KYC workflow action" }, 400, origin);
   } catch (error) {
     console.error("Partner KYC workflow failed", error instanceof Error ? error.message : "unknown error");
