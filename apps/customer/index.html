@@ -1457,23 +1457,32 @@ body :is(svg,[class*="icon"],[class*="Icon"],i.material-icons,i.fa){font-weight:
       finally{busy(button,false,"Create account");}
     });;
 
+    function customerEmailErrorMessage(error) {
+      const code=String(error?.code||error?.error_code||"").toLowerCase();
+      const message=String(error?.message||"").toLowerCase();
+      if(code.includes("rate")||/rate.?limit|too many requests/.test(message))return "A verification email was requested recently. Wait a few minutes before requesting another one.";
+      if(/already.*confirm|already.*verified/.test(message))return "This email may already be verified. Refresh your account status or sign in again.";
+      if(/invalid.*email|email.*invalid/.test(message))return "The registered email address is invalid. Update it in your profile or contact Support.";
+      if(/network|fetch/.test(message))return "Network connection failed. Check your internet and try again.";
+      return error?.message||"Verification email could not be sent. Please try again.";
+    }
     async function resendCustomerVerificationEmail() {
       const { data: { user }, error: userError } = await supabase.auth.getUser();
       if (userError) throw userError;
       const email = pendingCustomerEmail || user?.new_email || user?.email;
       if (!email) throw new Error("The registered email address could not be found. Please contact support.");
       const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: customerEmailRedirect } });
-      if (error) throw error;
-      status("A new verification email has been requested. You can continue using your dashboard.", "ok");
+      if (error) throw new Error(customerEmailErrorMessage(error));
+      status("Verification email requested for " + email + ". Check your inbox and spam folder, then open the newest link.", "ok");
     }
     $("resendCustomerVerification").addEventListener("click", async () => {
       try { await resendCustomerVerificationEmail(); }
-      catch (error) { status(error.message || "Verification email could not be resent."); }
+      catch (error) { status(customerEmailErrorMessage(error)); }
     });
     $("customerVerifyEmailButton").addEventListener("click", async () => {
       const button = $("customerVerifyEmailButton"); busy(button, true, "Sending…");
       try { await resendCustomerVerificationEmail(); }
-      catch (error) { status(error.message || "Verification email could not be resent."); }
+      catch (error) { status(customerEmailErrorMessage(error)); }
       finally { busy(button, false, "Resend verification email"); }
     });
 
@@ -1615,7 +1624,7 @@ body :is(svg,[class*="icon"],[class*="Icon"],i.material-icons,i.fa){font-weight:
         status(friendly);
       }
     }
-    if (window.location.search.includes("token_hash=")) await completeCustomerEmailCallback(window.location.href);
+    if (window.location.search.includes("token_hash=") || window.location.search.includes("code=")) await completeCustomerEmailCallback(window.location.href);
     if (isNativeCustomerApp) {
       try {
         const { App } = await import("https://cdn.jsdelivr.net/npm/@capacitor/app@9.0.0/+esm");
