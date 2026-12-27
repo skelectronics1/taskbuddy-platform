@@ -66,3 +66,5 @@ create policy "Partners submit own skill documents" on public.partner_skill_docu
 grant select,insert,update on public.partner_skill_documents to authenticated;
 grant usage on schema auth, public to authenticated;
 grant execute on function auth.uid(),auth.jwt(),public.taskbuddy_app_role(),public.taskbuddy_admin_has_permission(text) to authenticated;
+
+grant select on public.partner_profiles, public.taskbuddy_feature_controls to authenticated;
