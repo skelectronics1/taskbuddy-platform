@@ -32,6 +32,11 @@ alter table public.taskbuddy_founder_approvals
   add constraint taskbuddy_founder_approvals_linked_records_check
   check (jsonb_typeof(linked_records) = 'array');
 
+-- Prevent authenticated clients from bypassing the atomic RPC/audit path.
+drop policy if exists "taskbuddy approvals admin insert" on public.taskbuddy_founder_approvals;
+drop policy if exists "taskbuddy approvals admin update" on public.taskbuddy_founder_approvals;
+revoke insert, update, delete on public.taskbuddy_founder_approvals from anon, authenticated;
+
 create index if not exists taskbuddy_founder_approvals_category_status_created_idx
   on public.taskbuddy_founder_approvals (approval_category, status, created_at desc);
 create index if not exists taskbuddy_founder_approvals_assigned_status_idx
