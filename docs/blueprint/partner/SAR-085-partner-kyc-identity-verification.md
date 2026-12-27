@@ -1,0 +1,76 @@
+# SAR-085 — Partner KYC & Identity Verification
+
+**Status:** Confirmed  
+**Implementation status:** Backend foundation in PR #61; end-to-end acceptance pending  
+**Workflow owner:** Founder Admin / authorized KYC reviewers
+
+## Required sequence
+
+1. Aadhaar front capture.
+2. Aadhaar back capture.
+3. PAN front capture.
+4. Driving Licence front capture.
+5. Live face enrollment with liveness.
+6. Cross-document photo comparison against the live face.
+7. Admin review and final approval.
+8. On approval, server synchronizes verified identity into the Partner Profile.
+
+A document stage must not be skipped. Aadhaar front and back must both be reviewed and verified before PAN; PAN before Driving Licence; all three documents before face enrollment; face enrollment before Admin review.
+
+## Capture and extraction
+
+- New identity evidence is captured from the in-app mobile camera. Gallery/file-picker upload is not an accepted KYC path.
+- Use private storage and server-issued, short-lived, one-time upload sessions.
+- Aadhaar: extract legal name, father's name only when present, gender, date of birth and full address. Compare OCR with QR data where the document QR supports it.
+- PAN: extract legal name, father's name only when present, date of birth and masked identifier. QR is checked only when supported by that PAN document version.
+- Driving Licence: extract name, father's name/address/date of birth where visible, masked licence number, issue/expiry dates and vehicle classes.
+- Never invent missing fields. Low-confidence, illegible, unavailable, unsupported or conflicting evidence is explicitly flagged for re-capture or human review.
+- Aadhaar full number and full PAN are not to be stored in application logs or extracted JSON. Store masked identifiers and minimum required verification metadata only.
+
+## Face verification
+
+- Compare the live face with Aadhaar, PAN and Driving Licence portraits separately.
+- Liveness and face similarity are distinct results.
+- Mismatch is a review signal, not an automatic rejection.
+- Initial attempt plus two retries (three total). After the third unsuccessful attempt, route to Admin Review; never auto-reject or deactivate.
+- Final approval requires a valid liveness result, a face reference from an approved verifier, and a result for each document portrait. A mismatch requires an explicit Admin review note.
+- Raw biometric images/templates must not be retained longer than legally and operationally necessary. Do not store a biometric template in plaintext. Provider-backed reference/token only.
+
+## Partner Profile identity fields
+
+After final approval, the server populates the Partner Profile from the approved KYC record:
+- Display/legal name
+- Father's name when present in the source
+- Date of birth
+- Gender
+- Full residential address, city and state
+
+These fields are read-only for the Partner and cannot be changed through client API updates. Corrections require a controlled re-capture/re-verification and Admin review. The profile must not accept user-entered values as verified identity.
+
+## Admin review
+
+Admin review must expose per-document OCR fields, masked identifiers, QR/source status, confidence, mismatch flags, face comparison results, liveness result, capture/session references, timestamps and audit history. Sensitive documents are visible only to authorized KYC reviewers and the Founder/Admin according to least-privilege policy.
+
+## Retention and privacy
+
+After final approval, document images should be deleted from operational storage when the applicable legal retention schedule permits. Retain only approved extracted fields, masked identifiers, provider references/digests, review decisions and necessary audit metadata. Legal holds and statutory retention override automated deletion. Re-verification requires fresh capture; deleted document images are not recovered.
+
+## DigiLocker / future verifier integration
+
+The workflow is provider-neutral. A future DigiLocker integration must use:
+- A provider adapter behind the same KYC enrollment workflow.
+- Explicit, purpose-specific consent and versioned consent records.
+- OAuth/state/nonce validation, PKCE where supported, strict redirect allowlists and short-lived server-side token handling.
+- Provider document references and verification digests only; never commit or persist OAuth access/refresh tokens in application tables.
+- Normalized field mapping into the same OCR/source/QR/face review model.
+- Provider unavailable/unsupported/mismatch states that route to retry or human review, never false verification.
+
+DigiLocker API availability, permitted scopes, issuer/document coverage and provider terms must be confirmed when the integration is contracted. The current schema is an adapter foundation, not an active DigiLocker connection.
+
+## Non-negotiable gates
+
+- Core Partner account remains pending until Founder/Admin approves KYC and all current activation checks pass.
+- No direct client write to verified identity fields.
+- No automatic rejection based solely on OCR/face mismatch or AI confidence.
+- Bank account and UPI ID are configured later in Profile after account approval; they are not part of initial KYC and do not block KYC approval.
+- Payout activation may separately require a verified payout method.
