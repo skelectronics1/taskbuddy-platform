@@ -157,26 +157,26 @@ jobs:
           if not variables.exists():
               raise SystemExit("Partner variables.gradle is missing; cannot configure Navigation SDK")
           variables_text = variables.read_text()
-          variables_text = re.sub(r"minSdkVersion\\s*=\\s*\\d+", "minSdkVersion = 24", variables_text)
-          if not re.search(r"minSdkVersion\\s*=\\s*24", variables_text):
+          variables_text = re.sub(r"minSdkVersion\s*=\s*\d+", "minSdkVersion = 24", variables_text)
+          if not re.search(r"minSdkVersion\s*=\s*24", variables_text):
               raise SystemExit("Could not safely set Navigation SDK minimum Android API to 24")
-          variables_text = re.sub(r"kotlin_version\\s*=\\s*'[^']+'", "kotlin_version = '2.3.0'", variables_text)
-          variables_text = re.sub(r'kotlin_version\\s*=\\s*"[^"]+"', "kotlin_version = '2.3.0'", variables_text)
+          variables_text = re.sub(r"kotlin_version\s*=\s*'[^']+'", "kotlin_version = '2.3.0'", variables_text)
+          variables_text = re.sub(r'kotlin_version\s*=\s*"[^"]+"', "kotlin_version = '2.3.0'", variables_text)
           variables.write_text(variables_text)
 
           app_text = gradle.read_text()
           if "coreLibraryDesugaringEnabled true" not in app_text:
-              match = re.search(r"compileOptions\\s*\\{", app_text)
+              match = re.search(r"compileOptions\s*\{", app_text)
               if not match: raise SystemExit("Partner compileOptions block missing for Navigation SDK desugaring")
-              app_text = app_text[:match.end()] + "\\n        coreLibraryDesugaringEnabled true" + app_text[match.end():]
+              app_text = app_text[:match.end()] + "\n        coreLibraryDesugaringEnabled true" + app_text[match.end():]
           desugar = "coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_nio:2.1.5'"
           if desugar not in app_text:
-              match = re.search(r"dependencies\\s*\\{", app_text)
+              match = re.search(r"dependencies\s*\{", app_text)
               if not match: raise SystemExit("Partner dependencies block missing for Navigation SDK desugaring")
-              app_text = app_text[:match.end()] + "\\n    " + desugar + app_text[match.end():]
+              app_text = app_text[:match.end()] + "\n    " + desugar + app_text[match.end():]
           if "configurations.configureEach" not in app_text:
-              match = re.search(r"dependencies\\s*\\{", app_text)
-              app_text = app_text[:match.start()] + "configurations.configureEach { exclude group: 'com.google.android.gms', module: 'play-services-maps' }\\n" + app_text[match.start():]
+              match = re.search(r"dependencies\s*\{", app_text)
+              app_text = app_text[:match.start()] + "configurations.configureEach { exclude group: 'com.google.android.gms', module: 'play-services-maps' }\n" + app_text[match.start():]
           gradle.write_text(app_text)
           manifest = Path("apps/partner/android/app/src/main/AndroidManifest.xml")
           text = manifest.read_text()
