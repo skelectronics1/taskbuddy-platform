@@ -205,3 +205,112 @@ This specification does not mark implementation complete. Build in controlled st
 - Not an unrestricted “show every secret” Admin screen.
 - Not a flat, scattered activity feed replacing domain-specific modules.
 - Not permission to change production data, migrate schema, enable payment/refund flows or deploy without separate approval.
+
+## 13. Admin Approval Management — owner-approved extension (2026-12-28)
+
+**Status:** Owner approved the example structure on 2026-12-28. This section is an architecture requirement; runtime implementation remains pending.
+
+### 13.1 Shared approval workspace
+
+Provide one Founder/Admin entry point:
+
+Admin Master
+→ Approval Management
+→ Customer Approvals / Partner Approvals / Platform Approvals
+
+Each branch is a dedicated approval workspace with its own contextual search, filters, counts, pagination and case-file navigation. The folder/file hierarchy is a logical view over canonical approval and domain records; it must not duplicate the underlying requests or evidence.
+
+### 13.2 Approval folder map
+
+**Customer Approvals** — show only approval types that actually exist:
+- Refund Approvals
+- Booking / Scope / Fare Exceptions
+- Customer Account or Profile Requests, only where an approved rule requires Admin review
+- Support / Complaint Escalations, only where an approved rule requires a decision
+
+**Partner Approvals**:
+- KYC & Identity Verification
+- Skill / Qualification / Vehicle / Compliance Verification
+- Training & Activation
+- Profile Change Requests, only for fields governed by an approval rule
+- Finance & Payout Exceptions
+- Complaints / Disputes and safety escalations requiring a decision
+
+**Platform Approvals**:
+- Pricing / Fare / Service-Area Exceptions
+- Refund-Policy Exceptions
+- Campaign / Coupon / Reward approvals
+- Security / Access / Critical Configuration actions
+
+The above is a logical taxonomy, not permission to invent new approval requirements. Each approval type must map to an owner-confirmed rule, an existing workflow, or an explicitly pending decision. Do not create unused folders or treat every routine action as an approval.
+
+### 13.3 Individual approval case file
+
+Opening a request must resolve its immutable Approval Request ID and canonical target record. The case file should group, as applicable:
+- Request Overview: request ID, approval category/type, status, created/submitted time, requester and assigned reviewer.
+- Customer / Partner / Platform Context: authorized master record and relevant profile or platform details.
+- Related Domain Records: booking public reference and internal ID, payment, wallet, refund request, payout, KYC submission/review case, support ticket or configuration record.
+- Eligibility & Rule Check: exact rule/policy reference, required conditions, computed checks and any unmet condition.
+- Supporting Evidence: securely referenced attachments and provenance; no duplicated file blobs.
+- Decision & Audit History: reviewer, role, decision, reason, timestamp, prior state and outcome.
+- Execution / Completion: linked server-side action result, transaction/reference ID and reconciliation state where applicable.
+
+Only relevant sections appear. Sensitive KYC, identity, bank/provider references, private chat and attachments remain field- and action-permission protected.
+
+### 13.4 Lifecycle and decision semantics
+
+The approval lifecycle must distinguish decision from execution:
+- Pending
+- Under Review
+- Approved
+- Rejected
+- On Hold
+- Completed (only after the required downstream action is verified)
+- Cancelled / Withdrawn where the request type permits it
+
+A status transition must be validated server-side against the current state and the request type's allowed transition graph. Approval alone must never imply payment, refund, payout, account activation, suspension, profile mutation or policy activation. Those effects require their own authorized, idempotent backend operation and verified result.
+
+For a Customer refund, retain the approved two-step rule: Admin accepts the refund request first; then the separate final Wallet Refill confirmation performs the atomic, idempotent wallet credit. Accepted-but-not-refilled remains Approved / Awaiting Refill, not Completed. External gateway refunds remain a separate workflow.
+
+### 13.5 Authorization and audit controls
+
+- Founder retains the authority for high-impact and financial approvals according to existing owner-approved controls.
+- Department Admin access is limited to explicitly assigned module/action permissions. Read permission does not imply decision permission.
+- The backend derives actor identity and authorization from trusted server-verified session/app metadata and active Admin membership; never trust caller-supplied role, permission, actor ID, status or target ownership.
+- Enforce separation of duties where the approval type requires it; requester and approver must not be the same actor for designated high-risk approvals.
+- Every create, assignment, open/reveal of sensitive data, hold, approve, reject, cancel, execute, completion, export and failed privileged attempt must be auditable as required by the security policy.
+- Decision state, audit event and any required outbox/action record must be committed atomically where they form one logical operation. Do not leave a successful decision without its required audit event.
+- Use immutable request identity, idempotency keys, optimistic concurrency/state predicates and unique constraints to prevent duplicate decisions or downstream execution.
+- Approval evidence and related files use private storage and short-lived authorized access. Never reveal OTP values, passwords, access tokens or API secrets.
+
+### 13.6 Reuse-first integration with the existing system
+
+The audit identified existing Production components:
+- `taskbuddy_founder_approvals`: generic Founder approval request/decision record.
+- `admin_audit_log`: existing administrative before/after audit log.
+- `taskbuddy_admin_memberships` and `taskbuddy_admin_has_permission(...)`: Department Admin membership/permission foundation.
+- `partner_kyc_submissions`, `partner_kyc_review_cases`, `partner_kyc_access_audit`, `partner_identity_verifications`, `partner_skill_documents` and `partner_compliance_documents`: existing specialized Partner verification records.
+- `support_tickets` and `support_ticket_messages`: existing support case records.
+- Existing `department-admin-management` Edge Function: generic Founder approval list/create/decision actions.
+
+These are reuse candidates, not proof of complete implementation. Before schema changes, inspect the full live definitions, grants, RLS, triggers, indexes, Edge Function call sites and all current branch migrations. Extend existing records and workflows where possible. Do not create a second generic approval table, duplicate KYC case table, shadow audit log or duplicate financial ledger.
+
+### 13.7 Known gaps from the 2026-12-28 read-only audit
+
+The current generic approval table supports only `pending`, `approved`, `rejected` and `cancelled`; it does not yet represent the full lifecycle above. The current Founder Admin queue is flat, loads at most 100 records, and its create handler does not populate the existing `proposed_payload` column. Current approval decisions are restricted to Super Admin in the Edge Function. The decision update and its audit insert are separate requests, not one atomic database transaction.
+
+Partner KYC has its own review states and audit records, but no verified integration into the shared approval case-file navigation was found. Customer refund, wallet and payout structures are not present in the audited Production schema; a draft PR contains proposed foundations, but they must not be treated as live Production capabilities.
+
+### 13.8 Approval-specific acceptance gates
+
+- Every approval folder maps to an explicit approved rule/workflow; unknown rule status remains Pending and cannot be activated.
+- Customer, Partner and Platform requests resolve to the correct master record and immutable target ID.
+- Exact lookup by Approval Request ID and relevant linked record IDs opens the correct case, with ambiguity handling.
+- Department Admin read/decision permissions are independently tested for every approval type; no permission escalation from module read access.
+- Requester/approver separation is enforced for configured high-risk types.
+- Invalid, repeated, stale and concurrent transitions are rejected safely.
+- Approval and required audit event are atomic; downstream execution is idempotent and independently verified.
+- Approved-but-not-executed requests remain visibly incomplete.
+- Sensitive evidence access is permission-checked, short-lived and audited.
+- Folder navigation, breadcrumbs, contextual filters, stable IDs, pagination and empty states pass Customer/Partner/Platform case tests.
+- No Production migration, deployment, financial action, merge or APK distribution occurs without separate explicit release approval.
