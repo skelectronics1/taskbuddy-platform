@@ -308,10 +308,12 @@ Deno.serve(async (req: Request) => {
         if (profileError || profile?.onboarding_status !== "verified") {
           return response({ error: "Partner account approval is required before Skills submission" }, 403, origin);
         }
+        const skillDocumentType = ["certificate", "license", "qualification", "experience", "other"].includes(String(body.skill_document_type))
+          ? String(body.skill_document_type) : (session.document_type === "marksheet" ? "qualification" : "certificate");
         const { error: skillError } = await db.from("partner_skill_documents").insert({
           partner_user_id: user.id,
           skill_name: String(body.skill_name ?? "Skill document").slice(0, 120),
-          document_type: session.document_type === "marksheet" ? "qualification" : "certificate",
+          document_type: skillDocumentType,
           object_path: session.object_path,
           status: "pending",
           capture_method: "in_app_camera",
