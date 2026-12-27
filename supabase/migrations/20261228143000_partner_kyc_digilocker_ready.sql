@@ -57,7 +57,7 @@ alter table public.partner_kyc_review_cases
   add constraint partner_kyc_review_ocr_status_check
     check (ocr_validation_status in ('not_checked','passed','low_confidence','mismatch','failed','manual_review')),
   add constraint partner_kyc_review_source_provider_check
-    check (source_provider in ('camera_ocr','digilocker','authorized_provider','manual_review','legacy'));
+    check (source_provider in ('camera_ocr','digilocker','authorized_provider','manual_review','legacy')),
   add constraint partner_kyc_no_full_aadhaar_or_pan_check
     check (
       extracted_fields::text !~ '[0-9]{12}'
