@@ -251,6 +251,51 @@ async function loadProfitLoss(){
  moduleStatus.textContent="Profit & Loss and Founder expense register loaded from Supabase.";
 }
 
+
+async function renderWalletRefundCredit(){
+ if(currentAdminRole!=="admin")return;
+ const section=document.createElement("section");
+ section.id="tb-wallet-refund-admin";
+ section.style.cssText="margin-top:22px;padding:16px;border:1px solid #31536e;border-radius:14px;background:#0b2238";
+ section.innerHTML='<h3>Customer Wallet — Refund Credit</h3><p class="admin-muted">Founder-only control. Look up the booking, verify the customer and approved refund amount, then create one auditable wallet credit. This does not send money to a bank or payment gateway.</p><label>Customer Booking Number<input id="tb-wallet-booking-number" inputmode="numeric" type="number" min="1" step="1" placeholder="Enter the booking number" style="width:100%;padding:10px;margin:6px 0"></label><button type="button" id="tb-wallet-lookup">Find booking</button><div id="tb-wallet-booking-result" class="admin-muted" role="status" style="margin:10px 0">No booking selected.</div><form id="tb-wallet-refund-form" style="display:none;gap:9px"><label>Refund amount (INR)<input name="amount" type="number" min="0.01" max="1000000" step="0.01" required style="width:100%;padding:10px;margin:6px 0"></label><label>Approved refund reference<input name="refund_reference" maxlength="120" minlength="4" required placeholder="Approved refund/request reference" style="width:100%;padding:10px;margin:6px 0"></label><label>Refund reason / approval note<textarea name="reason" minlength="5" maxlength="500" required style="width:100%;padding:10px;margin:6px 0"></textarea></label><button type="submit">Credit Customer Wallet</button></form><div id="tb-wallet-credit-result" role="status" class="admin-muted" style="margin-top:10px"></div>';
+ content.append(section);
+ const lookup=section.querySelector("#tb-wallet-lookup"),number=section.querySelector("#tb-wallet-booking-number"),result=section.querySelector("#tb-wallet-booking-result"),form=section.querySelector("#tb-wallet-refund-form"),creditResult=section.querySelector("#tb-wallet-credit-result");
+ let selected=null;
+ lookup.addEventListener("click",async()=>{
+  lookup.disabled=true;form.style.display="none";selected=null;result.textContent="Looking up booking…";creditResult.textContent="";
+  try{
+   const value=Number(number.value);if(!Number.isSafeInteger(value)||value<=0)throw new Error("Enter a valid booking number.");
+   const {data,error}=await supabase.rpc("taskbuddy_admin_lookup_booking_for_refund",{p_booking_number:value});if(error)throw error;if(!data?.booking_id||!data?.customer_user_id)throw new Error("Booking/customer mapping could not be verified.");
+   selected=data;
+   result.textContent="Booking #"+data.booking_number+" · Customer: "+(data.customer_name||"Customer")+
+    " · Status: "+data.booking_status+" · Payment: "+data.payment_status+" · Booking total: ₹"+Number(data.booking_total||0).toFixed(2)+
+    " · Customer ID: "+data.customer_user_id;
+   form.style.display="grid";
+   form.querySelector('[name="amount"]').max=String(Math.max(0,Number(data.booking_total||0)));
+  }catch(err){result.textContent="Lookup failed: "+(err.message||"Unknown error");}
+  finally{lookup.disabled=false;}
+ });
+ form.addEventListener("submit",async e=>{
+  e.preventDefault();const button=e.submitter;if(!selected){creditResult.textContent="Look up and verify a booking first.";return;}
+  const fd=new FormData(form),amount=Number(fd.get("amount")),refundReference=String(fd.get("refund_reference")||"").trim(),reason=String(fd.get("reason")||"").trim();
+  if(!Number.isFinite(amount)||amount<=0||amount>Number(selected.booking_total||0)){creditResult.textContent="Refund amount must be positive and cannot exceed the booking total. Verify the actual amount paid before crediting.";return;}
+  if(!refundReference||refundReference.length<4||reason.length<5){creditResult.textContent="A valid refund reference and reason are required.";return;}
+  if(!window.confirm("Credit ₹"+amount.toFixed(2)+" to "+(selected.customer_name||"this Customer")+"'s TaskBuddy wallet? This action creates a permanent refund transaction and Admin audit record."))return;
+  button.disabled=true;creditResult.textContent="Recording audited wallet refund credit…";
+  try{
+   const {data,error}=await supabase.rpc("taskbuddy_admin_credit_customer_wallet_refund",{
+    p_customer_user_id:selected.customer_user_id,p_amount:amount,p_refund_reference:refundReference,
+    p_reason:reason,p_booking_id:selected.booking_id,p_idempotency_key:"admin-refund:"+refundReference
+   });
+   if(error)throw error;
+   if(!data?.success||!data?.transaction_id)throw new Error("Backend did not confirm the wallet credit.");
+   creditResult.textContent=(data.duplicate?"Existing refund transaction confirmed: ":"Wallet refund credited successfully. Transaction ID: ")+data.transaction_id+" · ₹"+Number(data.amount||amount).toFixed(2)+". Customer Refund History and Admin Audit are updated.";
+   form.reset();
+  }catch(err){creditResult.textContent="Wallet credit failed: "+(err.message||"Unknown error");}
+  finally{button.disabled=false;}
+ });
+}
+
 async function loadFinance(){
  moduleStatus.textContent="Loading the secure Finance ledger…";
  const {data,error}=await supabase.functions.invoke("department-admin-management",{body:{action:"finance"}});
@@ -265,6 +310,7 @@ async function loadFinance(){
  const rowsLive=data.entries||[];
  content.innerHTML='<h3>Finance & Ledger</h3><p class="admin-muted">Verified ledger entries from the secure backend. This screen does not transfer money or initiate payouts. No sample transactions are generated.</p><div class="admin-kpis">'+cards.map(x=>'<div class="admin-kpi"><strong>'+esc(x[1])+'</strong><span>'+esc(x[0])+'</span></div>').join("")+'</div><h4 style="margin-top:18px">Recent ledger entries</h4>'+table(rowsLive,[["created_at","Date"],["entry_type","Entry"],["direction","Direction"],["amount","Amount"],["currency","Currency"],["status","Status"],["booking_id","Booking"],["partner_user_id","Partner"],["external_reference","Reference"],["description","Description"]].map(([key,label])=>({key,label})))+'<p class="admin-muted">Gateway and bank transfers remain disconnected until provider credentials and reconciliation flow are configured.</p>';
  moduleStatus.textContent="Secure Finance ledger connected · "+rowsLive.length+" recent entries loaded.";
+ await renderWalletRefundCredit();
 }
 
 async function loadReports(){
