@@ -27,13 +27,13 @@ exception when raise_exception then
 end $$;
 
 -- Required documents must all be human-verified before enrollment approval.
-insert into public.partner_kyc_review_cases(partner_user_id,enrollment_id,document_type,review_status,
+insert into public.partner_kyc_review_cases(partner_user_id,enrollment_id,document_type,document_side,review_status,
  capture_method,storage_bucket,storage_object_path,ocr_validation_status,qr_validation_status)
-select '00000000-0000-4000-8000-000000000001',e.id,d.document_type,'pending',
+select '00000000-0000-4000-8000-000000000001',e.id,d.document_type,d.document_side,'pending',
  'in_app_camera','partner-kyc-private',
- '00000000-0000-4000-8000-000000000001/'||d.document_type||'/test.jpg','passed','not_present'
+ '00000000-0000-4000-8000-000000000001/'||d.document_type||'/'||d.document_side||'/test.jpg','passed','not_present'
 from public.partner_kyc_enrollments e
-cross join (values ('aadhaar'),('pan'),('driving_license')) as d(document_type)
+cross join (values ('aadhaar','front'),('aadhaar','back'),('pan','front'),('driving_license','front')) as d(document_type,document_side)
 where e.partner_user_id='00000000-0000-4000-8000-000000000001';
 
 do $assert$ begin
@@ -45,7 +45,14 @@ exception when raise_exception then
 end $assert$;
 
 update public.partner_kyc_review_cases set review_status='verified'
-where partner_user_id='00000000-0000-4000-8000-000000000001' and document_type='aadhaar';
+where partner_user_id='00000000-0000-4000-8000-000000000001' and document_type='aadhaar' and document_side='front';
+do $assert$ begin
+ if (select workflow_stage from public.partner_kyc_enrollments where partner_user_id='00000000-0000-4000-8000-000000000001') <> 'aadhaar' then
+  raise exception 'KYC advanced before Aadhaar back was verified';
+ end if;
+end $assert$;
+update public.partner_kyc_review_cases set review_status='verified'
+where partner_user_id='00000000-0000-4000-8000-000000000001' and document_type='aadhaar' and document_side='back';
 do $assert$ begin
  if not exists(select 1 from public.partner_kyc_enrollments
   where partner_user_id='00000000-0000-4000-8000-000000000001' and workflow_stage='pan') then
