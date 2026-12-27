@@ -285,6 +285,15 @@ alter table public.partner_kyc_review_cases
   add column if not exists capture_session_id uuid references public.partner_kyc_capture_sessions(id);
 alter table public.partner_live_photos
   add column if not exists capture_session_id uuid references public.partner_kyc_capture_sessions(id);
+do $fk$
+begin
+  if not exists(select 1 from pg_constraint where conname='partner_kyc_review_cases_capture_session_id_fkey') then
+    alter table public.partner_kyc_review_cases
+      add constraint partner_kyc_review_cases_capture_session_id_fkey
+      foreign key (capture_session_id) references public.partner_kyc_capture_sessions(id);
+  end if;
+end;
+$fk$;
 
 create policy "Partners submit own skill documents"
 on public.partner_skill_documents for insert to authenticated
