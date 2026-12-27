@@ -1,7 +1,7 @@
 create table if not exists public.taskbuddy_phone_otp_challenges (
   id uuid primary key default gen_random_uuid(),
   phone_e164 text not null,
-  purpose text not null check (purpose in ('customer_signup','partner_signup')),
+  purpose text not null check (purpose in ('customer_signup','partner_signup','customer_login','partner_login')),
   otp_hash text not null check (otp_hash ~ '^[0-9a-f]{64}$'),
   created_at timestamptz not null default now(),
   expires_at timestamptz not null,

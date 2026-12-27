@@ -1,16 +1,26 @@
+## Partner assigned-booking in-app map — implementation checkpoint (2026-12-19)
+
+- Partner assigned-booking query already retrieves `address_snapshot`; Customer booking creation stores the selected map pin as `address_snapshot.latitude` and `address_snapshot.longitude`. The Partner UI now exposes an in-app map action only when both finite coordinates are present.
+- The map uses the existing Capacitor Google Maps plugin, centers on the persisted booking pin, and shows the assigned service location. It does not fabricate a road route, distance, travel time or ETA.
+- The optional “Show my location” action requests/uses device location only after a Partner tap, adds a one-time position to the map, and explicitly does not start background tracking or share coordinates with Customer/Admin.
+- The existing `maps_provider` Admin feature control is checked before opening the map. Missing coordinates, disabled feature control, missing key, denied permission or map SDK failure retain the textual assigned-address fallback.
+- Android build workflow now supports a separate Android-restricted `TASKBUDDY_MAPS_ANDROID_PARTNER` secret; it is injected into the generated Partner manifest and runtime config without committing the key.
+- Release gate: add/verify a Google Maps Android key restricted to package `com.taskbuddy.partner` and the Partner signing certificate fingerprint, then rerun CI and verify map rendering on a physical Android device. Until that secret is configured, the Partner map intentionally reports that Maps is unavailable.
+- Live road routing/ETA, navigation guidance, and Rule 198 live sharing remain separate unimplemented/disabled capabilities; do not represent the two-pin map as live tracking.
+
 # TaskBuddy Technical Architecture
 
 **Status:** Proposed foundation; implementation decisions are recorded as Architecture Decision Records (ADRs) when validated.
 
 ## 1. System shape
 
-One Git monorepo hosts three distinct Android apps—Customer, Partner, and private Founder/Admin—plus shared domain packages. No website or browser dashboard is part of the product. All apps use one TaskBuddy Supabase project with strict role- and resource-level authorization. Customer and Partner distribution is Google Play Store + direct APK; Admin app distribution remains private/restricted.
+One Git monorepo hosts Customer Android + the owner-approved public Customer Website, Partner Android only, and private Founder/Admin Android + private Admin Website, plus shared domain packages. There is no public Partner Website. The Customer Website and APK share one canonical Customer source wherever technically possible. All apps use one TaskBuddy Supabase project with strict role- and resource-level authorization. Customer and Partner distribution is Google Play Store + direct APK; Admin app distribution remains private/restricted.
 
 ```
-Customer Android   Partner Android   Private Founder/Admin Android
-      App               App                    App
-       |                 |                    |
-       +-----------------+--------------------+
+Customer Android   Customer Website   Partner Android   Private Founder/Admin Android + Admin Website
+      App              Public             App                  Private
+       |                 |                 |                       |
+       +-----------------+-----------------+-----------------------+
                        |
              Supabase Auth / API
                        |
@@ -90,7 +100,14 @@ Every release must pass type/lint/build checks, automated unit/integration tests
 
 ## 11. Private Founder/Admin Android delivery
 
-- The private Founder/Admin Android app is the only Admin interface; no web interface is permitted.
+- Founder/Admin has a private Android app and a private browser-based Admin Website behind Cloudflare Access; both use the same backend, data, reports and authorization model.
 - Every protected resource and action must be authorized server-side. Client-side screen hiding is not an access-control mechanism.
 - Admin staff receive only explicitly granted role/resource permissions; Founder/Super Admin privileges are separately protected and auditable.
 - Admin distribution is restricted. Do not publish the Admin app as a publicly discoverable consumer app; validate private Play distribution and controlled APK release options before release.
+
+
+## 12. Shared Android navigation and app lifecycle
+
+All three installed Android roles use the canonical `packages/app-lifecycle/app-lifecycle.js` bridge. Role-specific screen routers remain the source of truth for Customer Home/Bookings/Support/Profile, Partner Home/Jobs/Bookings/Earnings/Profile/Support, and authorized Founder/Admin modules. The shared bridge connects native Back and app-state events to those routers, snapshots the safe current route and scroll offsets on background/pagehide, restores them on resume, and emits a foreground-resume event so each role can refresh authorized live data without replacing the current screen.
+
+Android Home/minimize is intentionally left to the operating system. When Android retains the process, in-memory forms and drafts remain intact. A process-restart restoration may recover only the safe route and scroll position; passwords, OTPs, payment secrets and file contents must never be persisted by this convenience layer. Native Back, Home/minimize, Recent Apps resume, keyboard/safe-area handling and form retention remain release acceptance tests on emulator and physical devices.

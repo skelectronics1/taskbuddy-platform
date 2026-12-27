@@ -30,3 +30,12 @@ This app uses one Supabase project/backend for the Customer, Partner and Founder
 - Add new UI in its owning module and expose a small function contract. Avoid global DOM handlers and duplicate event listeners.
 - Keep root and `www/` entrypoints in parity until the build pipeline is changed to generate one from the other.
 - Do not activate services, change prices, alter matching rules, or deploy provider credentials as part of a UI-only change without explicit approval.
+
+
+## Customer map-first home presentation
+
+- The canonical `modules/dashboard/customer-dashboard.js` module owns the Customer Home composition. It promotes the existing service-location controls into the first home surface: typed pickup/service address, explicit Set action, in-app map search, one-time current-location action, selected-location summary and permission status.
+- The module reuses existing element IDs and handlers in `index.html`; it does not create a second map adapter, request location permission on its own, draw a fake map, or choose/rank Partners.
+- Website Places search and native Android Capacitor map picker remain separate platform adapters. Both retain manual-address fallback and depend on the existing Admin-controlled Maps provider flag and correctly restricted provider keys.
+- `index.html` and `www/index.html` must remain byte-identical. Customer Android and Website must be verified against the same canonical source and regression suite.
+- Visual acceptance requires real key/provider tests, physical Android review, responsive viewport checks, permission-denied/fallback tests and reduced-motion checks. A successful APK build is not map or visual acceptance.

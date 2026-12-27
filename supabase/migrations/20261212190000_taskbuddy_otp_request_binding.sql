@@ -29,10 +29,10 @@ as $$
 declare v_id uuid;
 begin
   if p_phone !~ ('^' || chr(92) || '+91[6-9][0-9]{9}$')
-     or p_purpose not in ('customer_signup','partner_signup')
+     or p_purpose not in ('customer_signup','partner_signup','customer_login','partner_login')
      or p_app_name not in ('customer','partner')
-     or (p_app_name='customer' and p_purpose<>'customer_signup')
-     or (p_app_name='partner' and p_purpose<>'partner_signup')
+     or (p_app_name='customer' and p_purpose not in ('customer_signup','customer_login'))
+     or (p_app_name='partner' and p_purpose not in ('partner_signup','partner_login'))
      or p_request_id !~ '^TB-(CUST|PART)-[a-zA-Z0-9-]{8,80}$'
      or (p_app_name='customer' and p_request_id not like 'TB-CUST-%')
      or (p_app_name='partner' and p_request_id not like 'TB-PART-%')
@@ -110,10 +110,10 @@ grant execute on function public.verify_taskbuddy_phone_otp_challenge(uuid,text,
 
 create or replace function public.taskbuddy_lookup_auth_user_by_phone(p_phone text)
 returns table(user_id uuid, phone_confirmed_at timestamptz, app_metadata jsonb)
-language sql security definer set search_path = auth, pg_temp
+language sql security definer set search_path = auth, public, pg_temp
 as $$
   select u.id, u.phone_confirmed_at, coalesce(u.raw_app_meta_data, '{}'::jsonb)
-  from auth.users u where u.phone = p_phone limit 1;
+  from auth.users u where regexp_replace(coalesce(u.phone, ''), '[^0-9]', '', 'g') = regexp_replace(coalesce(p_phone, ''), '[^0-9]', '', 'g') limit 1;
 $$;
 revoke all on function public.taskbuddy_lookup_auth_user_by_phone(text) from public, anon, authenticated;
 grant execute on function public.taskbuddy_lookup_auth_user_by_phone(text) to service_role;

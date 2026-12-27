@@ -1,0 +1,1 @@
+drop policy if exists "taskbuddy finance admin insert" on public.taskbuddy_finance_ledger; drop policy if exists "taskbuddy finance admin update" on public.taskbuddy_finance_ledger;

@@ -1,12 +1,12 @@
 # TaskBuddy Platform Delivery Decision
 
-**Owner-confirmed:** 2026-12-13  
+**Owner-confirmed:** 2026-12-13; delivery boundary clarified 2026-12-19  
 **Status:** Approved product direction; implementation and deployment remain in progress.
 
 ## 1. Customer and Partner
 - Customer experience is an Android app distributed through Google Play Store/direct APK, plus a public Customer website.
-- Partner experience is an Android app distributed through Google Play Store/direct APK, plus a public Partner website.
-- The web experiences should use the same role-specific workflows and shared TaskBuddy Supabase backend as their corresponding Android apps; do not create disconnected demo products.
+- Partner experience is an Android app distributed through Google Play Store/direct APK only. No public Partner website is approved.
+- The public Customer Website and Customer Android app must use one canonical Customer source wherever technically possible and the same TaskBuddy Supabase backend; do not create a disconnected demo product.
 - Each app has its own role-scoped personal SAARTHI AI assistant.
 
 ## 2. Founder/Admin
@@ -18,12 +18,12 @@
 - Admin app distribution remains private/restricted; do not publish it as a publicly discoverable consumer app.
 
 ## 3. Web hosting
-- Use three separate Cloudflare Pages projects connected to the same GitHub repository:
+- Use separate Cloudflare Pages projects only for approved web experiences:
   - Customer output directory: `apps/customer/www` (public)
-  - Partner output directory: `apps/partner/www` (public)
   - Founder/Admin output directory: `apps/founder/www` (private behind Cloudflare Access)
+  - Do not create or deploy a public Partner Pages site unless separately approved.
 - No custom domain is required for initial Pages testing; use the assigned `pages.dev` hostnames. Connect an owned domain later.
-- The existing `taskbuddy-platform` Cloudflare Worker is a separate deployment target; do not assume it automatically publishes the three Pages sites.
+- The existing `taskbuddy-platform` Cloudflare Worker is a separate deployment target; do not assume it automatically publishes the approved Customer and private Admin Pages sites.
 - A directory being deployable as static files does not mean its features are complete. Verify parity with the Android apps before claiming completion.
 - Google OAuth can be tested with authorized test users before domain ownership, but public production verification/branding must wait for an owned and verified domain.
 

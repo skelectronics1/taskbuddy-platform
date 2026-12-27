@@ -4,6 +4,7 @@ const config: CapacitorConfig = {
   appId: 'com.taskbuddy.customer',
   appName: 'TaskBuddy',
   webDir: 'www',
+  android: { backgroundColor: '#00000000' },
   plugins: {
     CapacitorUpdater: {
       version: '0.1.24',

@@ -154,32 +154,65 @@ Deno.serve(async (req: Request) => {
       });
       if (createError || !challengeId) return json({ error: "Could not safely create OTP challenge." }, 503, origin);
 
-      const params = new URLSearchParams({
-        authkey: providerKey, mobile: phone.slice(3), country: "91", otp, channel: "sms",
-      });
-      if (templateId) params.set("template_id", templateId);
+      // APITxT's published OTP example uses a JSON body, an international
+      // mobile number (country code included), and an Authorization Bearer header.
+      // Keep the provider auth key out of logs and allow a separately provisioned
+      // API key where the APITxT workspace issues two credentials.
+      const apiKey = Deno.env.get("APITXT_API_KEY")?.trim() || providerKey;
+      const providerPayload: Record<string, string> = {
+        authkey: providerKey, mobile: phone.slice(1), otp, channel: "sms",
+      };
+      if (templateId) providerPayload.template_id = templateId;
       let providerResponse: Response;
+      let providerRaw = "";
       try {
         providerResponse = await fetch("https://apitxt.com/api/sendOTP", {
           method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: params.toString(),
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "Authorization": "Bearer " + apiKey,
+          },
+          body: JSON.stringify(providerPayload),
           signal: AbortSignal.timeout(12_000),
         });
-      } catch {
-        await supabase.rpc("set_taskbuddy_phone_otp_delivery", {
+        providerRaw = await providerResponse.text();
+      } catch (error) {
+        const failure = await supabase.rpc("set_taskbuddy_phone_otp_delivery", {
           p_challenge_id: challengeId, p_delivered: false, p_provider_request_id: null,
+        });
+        console.error("APITxT OTP transport failure", {
+          error_name: error instanceof Error ? error.name : "unknown",
+          delivery_rpc_error: failure.error?.code ?? null,
+          delivery_activated: failure.data === true,
         });
         return json({ error: "OTP provider could not be reached. Request a new code later." }, 502, origin);
       }
-      const providerBody = await providerResponse.json().catch(() => ({}));
-      const providerStatus = String(providerBody?.status ?? "").trim().toLowerCase();
-      const accepted = providerResponse.ok && providerStatus === "success" && !providerBody?.error;
+      let providerBody: Record<string, any> = {};
+      try {
+        const parsed = JSON.parse(providerRaw);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) providerBody = parsed;
+      } catch {
+        // A non-JSON provider response is recorded below as an unconfirmed send.
+      }
+      const providerStatus = String(providerBody.status ?? "").trim().toLowerCase();
+      const providerMessage = String(providerBody.message ?? "").trim().slice(0, 160);
+      const accepted = providerResponse.ok && providerStatus === "success" && !providerBody.error;
       const providerRequestId = String(
-        providerBody?.data?.request_id ?? providerBody?.request_id ?? providerBody?.requestId ?? ""
+        providerBody.data?.request_id ?? providerBody.request_id ?? providerBody.requestId ?? ""
       ).slice(0, 120);
       const { data: activated, error: deliveryError } = await supabase.rpc("set_taskbuddy_phone_otp_delivery", {
         p_challenge_id: challengeId, p_delivered: accepted, p_provider_request_id: providerRequestId || null,
+      });
+      console.info("APITxT OTP provider result", {
+        http_status: providerResponse.status,
+        provider_status: providerStatus || "missing",
+        provider_message: providerMessage || "missing",
+        provider_request_id_present: !!providerRequestId,
+        response_is_json: Object.keys(providerBody).length > 0,
+        delivery_rpc_error: deliveryError?.code ?? null,
+        delivery_activated: activated === true,
+        accepted,
       });
       if (deliveryError || activated !== true || !accepted) {
         return json({ error: "OTP provider did not confirm delivery. Request a new code." }, 502, origin);
