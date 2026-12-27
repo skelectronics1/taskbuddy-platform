@@ -13,10 +13,10 @@
       "releaseNotes": "Customer v0.1.26: video-referenced separate Home/Bookings/Support/Profile screens, history-aware Back and resume-state preservation."
     },
     "partner": {
-      "version": "0.1.31",
-      "versionCode": 32,
+      "version": "0.1.32",
+      "versionCode": 33,
       "platform": "Android",
-      "releaseNotes": "Partner v0.1.31: native Google Navigation SDK with tilted 3D buildings/traffic and Android foreground-service live GPS during active bookings."
+      "releaseNotes": "Partner v0.1.32: Google Maps backup now requests Android overlay permission and displays a floating TaskBuddy return card over external navigation; retains native in-app guidance and active-booking GPS."
     },
     "founderAdmin": {
       "version": "0.2.27",
