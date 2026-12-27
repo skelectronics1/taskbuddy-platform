@@ -29,18 +29,42 @@ end $$;
 -- Required documents must all be human-verified before enrollment approval.
 insert into public.partner_kyc_review_cases(partner_user_id,document_type,review_status)
 values
- ('00000000-0000-4000-8000-000000000001','aadhaar','verified'),
- ('00000000-0000-4000-8000-000000000001','pan','verified'),
- ('00000000-0000-4000-8000-000000000001','driving_license','verified');
+ ('00000000-0000-4000-8000-000000000001','aadhaar','pending'),
+ ('00000000-0000-4000-8000-000000000001','pan','pending'),
+ ('00000000-0000-4000-8000-000000000001','driving_license','pending');
+
+do $ begin
+ update public.partner_kyc_enrollments set workflow_stage='pan'
+ where partner_user_id='00000000-0000-4000-8000-000000000001';
+ raise exception 'KYC workflow skipped Aadhaar verification';
+exception when raise_exception then
+ if sqlerrm='KYC workflow skipped Aadhaar verification' then raise; end if;
+end $;
+
+update public.partner_kyc_review_cases set review_status='verified'
+where partner_user_id='00000000-0000-4000-8000-000000000001' and document_type='aadhaar';
+do $ begin
+ if not exists(select 1 from public.partner_kyc_enrollments
+  where partner_user_id='00000000-0000-4000-8000-000000000001' and workflow_stage='pan') then
+  raise exception 'Aadhaar approval did not advance KYC to PAN';
+ end if;
+end $;
+update public.partner_kyc_review_cases set review_status='verified'
+where partner_user_id='00000000-0000-4000-8000-000000000001' and document_type='pan';
+update public.partner_kyc_review_cases set review_status='verified'
+where partner_user_id='00000000-0000-4000-8000-000000000001' and document_type='driving_license';
 
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
 select set_config('request.jwt.claims','{"app_metadata":{"taskbuddy_role":"admin"}}',false);
 update public.partner_kyc_enrollments
-set status='approved',workflow_stage='completed',
+set status='under_review',workflow_stage='admin_review',
     legal_name='Verified Partner',father_name='Verified Father',gender='female',
     date_of_birth='1994-05-06',
     residential_address='{"line1":"Verified address","city":"Patna","state":"Bihar","pincode":"800001"}'::jsonb,
-    face_liveness_status='passed',face_match_status='matched',
+    face_liveness_status='passed',face_match_status='matched'
+where partner_user_id='00000000-0000-4000-8000-000000000001';
+update public.partner_kyc_enrollments
+set status='approved',workflow_stage='completed',
     reviewed_by='00000000-0000-4000-8000-000000000002',
     reviewed_at=now(),approved_at=now()
 where partner_user_id='00000000-0000-4000-8000-000000000001';
