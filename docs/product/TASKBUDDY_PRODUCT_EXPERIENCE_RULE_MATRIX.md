@@ -179,3 +179,13 @@ Status: Implementation baseline — confirmed rules only; runtime acceptance tra
 ### Backend and release status
 - These are approved product/display rules and implementation requirements, not evidence that the features are already live. Coins/rewards, promotions, membership, referral and leaderboard require authoritative server-side ledgers/calculations, Founder/Admin controls, RLS/role checks, idempotency and automated tests before release.
 - Status remains PENDING until schema/functions/UI are implemented and verified end-to-end. No production DB mutation, live campaign, money movement, deployment or merge is authorized by this documentation update.
+
+## 27 December 2026 — owner-confirmed experience acceptance addendum
+
+- The approved visual direction is **Premium Hybrid 3D** across Customer, Partner and Founder/Admin. 3D loading/waiting states and branded offline/network-recovery states are included.
+- Customer Home must be large-map-first. Customer Light Mode and Dark Mode are both required. Overall Customer visual quality is premium.
+- The user explicitly required design discussion before further visual coding. Exact palette, final component tokens and detailed screen composition remain design-review items; do not infer them from an assistant proposal or an unreviewed CSS theme.
+- Event sounds and haptics were proposed but are not confirmed; keep Pending.
+- Founder Admin Feature Switch behavior: update only the selected switch immediately; no background/global refresh; do not rerender unrelated switches; show only SUCCESS or FAILED as the final action result.
+- Existing PR #56 role-specific theme CSS and 3D-styled Rules & Examples guide are branch implementations, not proof of final visual acceptance or runtime verification. Preserve source/www parity and reduced-motion support while completing review.
+- Confirmed delivery boundary: Customer Android and public Customer Website share the canonical Customer source; Partner remains Android-only with no public Partner website; Founder/Admin remains a private Android app and private Admin Website. No duplicate Customer web-app implementation.
