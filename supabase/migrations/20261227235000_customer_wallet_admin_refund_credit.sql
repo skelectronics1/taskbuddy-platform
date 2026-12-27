@@ -46,6 +46,8 @@ declare
   v_entry_id uuid;
   v_existing public.customer_wallet_transactions%rowtype;
   v_booking_customer uuid;
+  v_paid_total numeric(12,2) := 0;
+  v_prior_refunds numeric(12,2) := 0;
 begin
   if v_actor is null then raise exception 'AUTHENTICATION_REQUIRED'; end if;
   if not public.taskbuddy_admin_has_permission('finance.refund_wallet_credit') then
@@ -67,13 +69,20 @@ begin
   if not exists (select 1 from auth.users u where u.id = p_customer_user_id) then
     raise exception 'CUSTOMER_NOT_FOUND';
   end if;
-  if p_booking_id is not null then
-    select b.customer_user_id into v_booking_customer
-      from public.bookings b where b.id = p_booking_id for update;
-    if not found or v_booking_customer <> p_customer_user_id then
-      raise exception 'BOOKING_CUSTOMER_MISMATCH';
-    end if;
+  if p_booking_id is null then raise exception 'BOOKING_REQUIRED_FOR_REFUND_CREDIT'; end if;
+  select b.customer_user_id into v_booking_customer
+    from public.bookings b where b.id = p_booking_id for update;
+  if not found or v_booking_customer <> p_customer_user_id then
+    raise exception 'BOOKING_CUSTOMER_MISMATCH';
   end if;
+  select coalesce(sum(amount),0)::numeric(12,2) into v_paid_total
+    from public.taskbuddy_payment_orders
+   where booking_id=p_booking_id and customer_user_id=p_customer_user_id
+     and status='paid' and purpose <> 'gateway_test';
+  if v_paid_total <= 0 then raise exception 'NO_VERIFIED_PAYMENT_TO_REFUND'; end if;
+  select coalesce(sum(amount),0)::numeric(12,2) into v_prior_refunds
+    from public.customer_wallet_transactions
+   where booking_id=p_booking_id and transaction_type='refund_credit';
 
   perform pg_advisory_xact_lock(hashtextextended(p_customer_user_id::text, 0));
   select * into v_existing from public.customer_wallet_transactions
@@ -89,6 +98,10 @@ begin
         'transaction_id',v_existing.transaction_id,'entry_id',v_existing.id);
     end if;
     raise exception 'REFUND_ALREADY_CREDITED_OR_IDEMPOTENCY_CONFLICT';
+  end if;
+
+  if v_prior_refunds + round(p_amount,2) > v_paid_total then
+    raise exception 'REFUND_EXCEEDS_VERIFIED_PAID_AMOUNT';
   end if;
 
   v_entry_id := gen_random_uuid();
@@ -129,6 +142,8 @@ set search_path = ''
 as $function$
 declare
   v_booking record;
+  v_paid_total numeric(12,2) := 0;
+  v_prior_refunds numeric(12,2) := 0;
 begin
   if not public.taskbuddy_admin_has_permission('finance.refund_wallet_credit') then
     raise exception 'ADMIN_FINANCE_PERMISSION_REQUIRED';
@@ -144,6 +159,13 @@ begin
    where b.booking_number=p_booking_number
    limit 1;
   if not found then raise exception 'BOOKING_NOT_FOUND'; end if;
+  select coalesce(sum(amount),0)::numeric(12,2) into v_paid_total
+    from public.taskbuddy_payment_orders
+   where booking_id=v_booking.id and customer_user_id=v_booking.customer_user_id
+     and status='paid' and purpose <> 'gateway_test';
+  select coalesce(sum(amount),0)::numeric(12,2) into v_prior_refunds
+    from public.customer_wallet_transactions
+   where booking_id=v_booking.id and transaction_type='refund_credit';
   return jsonb_build_object(
     'booking_id',v_booking.id,
     'booking_number',v_booking.booking_number,
@@ -151,7 +173,10 @@ begin
     'customer_name',trim(coalesce(v_booking.first_name,'')||' '||coalesce(v_booking.last_name,'')),
     'booking_status',v_booking.booking_status,
     'payment_status',v_booking.payment_status,
-    'booking_total',v_booking.estimated_total
+    'booking_total',v_booking.estimated_total,
+    'verified_paid_total',v_paid_total,
+    'prior_wallet_refunds',v_prior_refunds,
+    'refundable_remaining',greatest(0,v_paid_total-v_prior_refunds)
   );
 end;
 $function$;
