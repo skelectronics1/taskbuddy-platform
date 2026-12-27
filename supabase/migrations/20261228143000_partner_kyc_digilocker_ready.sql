@@ -186,23 +186,23 @@ create or replace function public.guard_partner_kyc_stage_transition()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $stageguard$
 declare v_allowed boolean := false;
 begin
   if new.workflow_stage is not distinct from old.workflow_stage then return new; end if;
   if old.workflow_stage = 'aadhaar' and new.workflow_stage = 'pan' then
     v_allowed := exists(select 1 from public.partner_kyc_review_cases c
-      where c.partner_user_id = new.partner_user_id and lower(c.document_type)='aadhaar' and c.review_status='verified');
+      where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type)='aadhaar' and c.review_status='verified');
   elsif old.workflow_stage = 'pan' and new.workflow_stage = 'driving_license' then
     v_allowed := exists(select 1 from public.partner_kyc_review_cases c
-      where c.partner_user_id = new.partner_user_id and lower(c.document_type)='aadhaar' and c.review_status='verified')
+      where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type)='aadhaar' and c.review_status='verified')
       and exists(select 1 from public.partner_kyc_review_cases c
-      where c.partner_user_id = new.partner_user_id and lower(c.document_type)='pan' and c.review_status='verified');
+      where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type)='pan' and c.review_status='verified');
   elsif old.workflow_stage = 'driving_license' and new.workflow_stage = 'face_enrollment' then
     v_allowed := exists(select 1 from public.partner_kyc_review_cases c
-      where c.partner_user_id = new.partner_user_id and lower(c.document_type)='aadhaar' and c.review_status='verified')
+      where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type)='aadhaar' and c.review_status='verified')
       and exists(select 1 from public.partner_kyc_review_cases c
-      where c.partner_user_id = new.partner_user_id and lower(c.document_type)='pan' and c.review_status='verified')
+      where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type)='pan' and c.review_status='verified')
       and exists(select 1 from public.partner_kyc_review_cases c
       where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type) in ('driving_license','driving licence','dl') and c.review_status='verified');
   elsif old.workflow_stage = 'face_enrollment' and new.workflow_stage = 'admin_review' then
@@ -216,7 +216,7 @@ begin
   end if;
   return new;
 end;
-$;
+$stageguard$;
 
 drop trigger if exists guard_partner_kyc_stage_transition on public.partner_kyc_enrollments;
 create trigger guard_partner_kyc_stage_transition
