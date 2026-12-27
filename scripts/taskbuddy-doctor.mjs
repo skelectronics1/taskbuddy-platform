@@ -246,3 +246,7 @@ if (!exists("node_modules")) warn("node_modules absent; JavaScript syntax checks
 console.log(`\nResult: ${failed} failure(s), ${warned} warning(s).`);
 if (failed) process.exitCode = 1;
 else console.log("Repository-level checks passed. Run live provider/device tests separately as documented.");
+
+const walletRefundMigration = read("supabase/migrations/20261227235000_customer_wallet_admin_refund_credit.sql");
+if (walletRefundMigration.includes("taskbuddy_admin_credit_customer_wallet_refund") && walletRefundMigration.includes("taskbuddy_admin_has_permission('finance.refund_wallet_credit')") && walletRefundMigration.includes("customer_wallet_transactions_owner_read") && walletRefundMigration.includes("REFUND_ALREADY_CREDITED_OR_IDEMPOTENCY_CONFLICT") && walletRefundMigration.includes("admin_audit_log") && walletRefundMigration.includes("guard_customer_wallet_transaction_immutable") && walletRefundMigration.includes("customer_wallet_balances")) ok("Customer wallet refund credits are Admin-permission gated, idempotent, append-only, auditable and customer-readable");
+else fail("Customer wallet refund-credit ledger/RPC is missing a required security or audit control");
