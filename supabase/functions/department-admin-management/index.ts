@@ -631,7 +631,7 @@ Deno.serve(async (req: Request) => {
     if (action === "approvals_list") {
       const category = String(body.category ?? "").trim();
       const status = String(body.status ?? "").trim();
-      const query = String(body.query ?? "").trim().slice(0,100);
+      const query = String(body.query ?? "").trim().replace(/[^\\p{L}\\p{N} _@.+-]/gu, "").slice(0,100);
       if (category && !["customer","partner","platform"].includes(category)) return response({ error: "Invalid approval category." }, 400, c.headers);
       if (status && !["pending","under_review","approved","rejected","on_hold","completed","cancelled"].includes(status)) return response({ error: "Invalid approval status." }, 400, c.headers);
       let request = admin.from("taskbuddy_founder_approvals")
