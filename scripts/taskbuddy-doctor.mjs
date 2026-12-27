@@ -250,3 +250,14 @@ else console.log("Repository-level checks passed. Run live provider/device tests
 const walletRefundMigration = read("supabase/migrations/20261227235000_customer_wallet_admin_refund_credit.sql");
 if (walletRefundMigration.includes("taskbuddy_admin_credit_customer_wallet_refund") && walletRefundMigration.includes("taskbuddy_admin_has_permission('finance.refund_wallet_credit')") && walletRefundMigration.includes("customer_wallet_transactions_owner_read") && walletRefundMigration.includes("REFUND_ALREADY_CREDITED_OR_IDEMPOTENCY_CONFLICT") && walletRefundMigration.includes("admin_audit_log") && walletRefundMigration.includes("guard_customer_wallet_transaction_immutable") && walletRefundMigration.includes("customer_wallet_balances")) ok("Customer wallet refund credits are Admin-permission gated, idempotent, append-only, auditable and customer-readable");
 else fail("Customer wallet refund-credit ledger/RPC is missing a required security or audit control");
+
+const customerWalletModule = read("apps/customer/modules/profile/customer-workspace.js");
+if (customerWalletModule.includes('data-tab="wallet"') && customerWalletModule.includes("async function loadWallet()") && customerWalletModule.includes("transaction_id") && customerWalletModule.includes("Refund reference:") && customerWalletModule.includes("loadWallet().catch")) ok("Customer Wallet shows balance and transaction/refund history without blocking other Centre features");
+else fail("Customer Wallet UI/history integration is incomplete");
+if (read("apps/founder/admin.js").includes("taskbuddy_admin_lookup_booking_for_refund") && read("apps/founder/admin.js").includes("taskbuddy_admin_credit_customer_wallet_refund") && read("apps/founder/admin.js").includes("Founder-only control") && read("apps/founder/admin.js") === read("apps/founder/www/admin.js")) ok("Founder Admin refund-credit UI uses booking lookup, audited RPC and identical Android/web source");
+else fail("Founder Admin wallet refund-credit UI or source/www parity is incomplete");
+if (customerWalletModule === read("apps/customer/www/modules/profile/customer-workspace.js")) ok("Customer wallet module source and Android www copy match");
+else fail("Customer wallet module source/www parity mismatch");
+const walletRefundMigrationFull = read("supabase/migrations/20261227235000_customer_wallet_admin_refund_credit.sql");
+if (walletRefundMigrationFull.includes("taskbuddy_admin_lookup_booking_for_refund") && walletRefundMigrationFull.includes("finance.refund_wallet_credit")) ok("Admin wallet refund booking lookup is permission-gated");
+else fail("Admin wallet refund booking lookup permission contract is missing");
