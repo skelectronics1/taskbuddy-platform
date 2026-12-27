@@ -26,8 +26,12 @@ create table public.taskbuddy_feature_controls(
  updated_by uuid references auth.users(id),
  updated_at timestamptz not null default now()
 );
-insert into public.taskbuddy_feature_controls values
- ('partner_app',true),('partner_skills',true),('partner_skill_documents',true),('partner_profile_setup',true);
+insert into public.taskbuddy_feature_controls(feature_key,display_name,enabled) values
+ ('partner_app','Partner App',true),
+ ('partner_skills','Partner Skills',true),
+ ('partner_skill_documents','Partner Skill Documents',true),
+ ('partner_profile_setup','Partner Profile Setup',true),
+ ('partner_kyc_provider','Partner KYC Provider',true);
 create table public.partner_profiles(
  user_id uuid primary key references auth.users(id), display_name text not null default '',
  city text not null default '', state text not null default '',
