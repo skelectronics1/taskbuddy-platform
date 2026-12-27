@@ -266,3 +266,12 @@ This is a code implementation checkpoint, not release or visual acceptance. CI r
 - The Partner GPS publishing RPC now independently checks maps_provider, live_location_tracking and partner_live_updates before accepting a coordinate.
 - A client cannot bypass disabled Founder controls by calling the RPC directly.
 - Production migration applied and the corresponding versioned SQL is committed with the maps feature branch.
+
+
+## Partner Google Maps emergency navigation fallback — implementation checkpoint (2026-12-27)
+
+- Every assigned booking with verified coordinates now exposes a separate "Open in Google Maps (backup)" action.
+- If TaskBuddy's native in-app Navigation SDK launch throws an error, Partner UI automatically attempts to open Google Maps for the same verified booking destination.
+- Android uses the Google Maps navigation URI when installed and falls back to Google Maps web directions if it is not installed.
+- Browser sessions open Google Maps web directions. The fallback is independent of the TaskBuddy in-app maps feature switch, but never uses estimated or unverified coordinates.
+- External Google Maps routing is a continuity fallback; it does not replace TaskBuddy booking status, OTP checks, or live-location sharing. The web URL requests driving directions; Google Maps may choose its available route mode.

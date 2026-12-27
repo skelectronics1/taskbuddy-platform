@@ -209,6 +209,8 @@ else fail("Partner native foreground GPS service is missing secure RPC publishin
 const partnerPackage = JSON.parse(read("apps/partner/package.json"));
 const partnerHtml = read("apps/partner/index.html");
 if (!partnerPackage.dependencies?.["@capacitor/google-maps"] && partnerHtml.includes("TaskBuddyNavigation.startNavigation") && partnerHtml.includes("window.TaskBuddyNavigation")) ok("Partner uses native Google Navigation SDK bridge and does not bundle Capacitor Maps SDK");
+if (partnerHtml.includes("data-google-maps-fallback") && partnerHtml.includes("openGoogleMapsDirections") && partnerHtml.includes("Switching to Google Maps backup")) ok("Partner Google Maps backup button and automatic fallback are present");
+else fail("Partner Google Maps backup or automatic fallback is missing");
 else fail("Partner Navigation SDK integration conflicts with Maps SDK or the native bridge is missing");
 if (read("apps/partner/capacitor.config.ts").includes("version: '" + partnerPackage.version + "'")) ok("Partner Capacitor OTA version matches its package version");
 else fail("Partner Capacitor OTA version is stale");

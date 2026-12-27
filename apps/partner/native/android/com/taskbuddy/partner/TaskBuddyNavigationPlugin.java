@@ -1,6 +1,7 @@
 package com.taskbuddy.partner;
 import android.Manifest;
 import android.content.Intent;
+import android.net.Uri;
 import android.content.pm.PackageManager;
 import androidx.core.content.ContextCompat;
 import com.getcapacitor.Plugin;
@@ -23,6 +24,16 @@ public class TaskBuddyNavigationPlugin extends Plugin {
   intent.putExtra(TaskBuddyNavigationActivity.EXTRA_MODE,mode);
   getActivity().runOnUiThread(()->getActivity().startActivity(intent));
   call.resolve();
+ }
+ @PluginMethod public void openGoogleMapsDirections(PluginCall call) {
+  Double lat=call.getDouble("latitude"),lng=call.getDouble("longitude");
+  if(lat==null||lng==null||lat < -90||lat > 90||lng < -180||lng > 180){call.reject("A verified booking destination is required for Google Maps backup.");return;}
+  Uri navigationUri=Uri.parse("google.navigation:q="+lat+","+lng+"&mode=d");
+  Intent intent=new Intent(Intent.ACTION_VIEW,navigationUri);intent.setPackage("com.google.android.apps.maps");
+  try{
+   if(intent.resolveActivity(getContext().getPackageManager())==null){Uri webUri=Uri.parse("https://www.google.com/maps/dir/?api=1&destination="+lat+","+lng+"&travelmode=driving");intent=new Intent(Intent.ACTION_VIEW,webUri);}
+   intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);getContext().startActivity(intent);call.resolve();
+  }catch(Exception error){call.reject("Google Maps could not be opened. Install Google Maps or use its web directions link.",error);}
  }
  @PluginMethod public void startLocationTracking(PluginCall call) {
   String id=call.getString("bookingId"),access=call.getString("accessToken"),refresh=call.getString("refreshToken");
