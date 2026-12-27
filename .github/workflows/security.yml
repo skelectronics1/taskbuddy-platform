@@ -63,6 +63,8 @@ jobs:
       - name: Run TaskBuddy repository diagnostics
         run: node scripts/taskbuddy-doctor.mjs
       - name: Build all static web bundles
+        env:
+          TASKBUDDY_MAPS_WEB_CUSTOMER: ${{ secrets.TASKBUDDY_MAPS_WEB_CUSTOMER }}
         run: npm run build:customer && npm run build:partner && npm run build:admin
         env:
           CF_PAGES_COMMIT_SHA: ${{ github.sha }}
