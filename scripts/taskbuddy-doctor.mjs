@@ -233,6 +233,29 @@ for (const app of ["customer","partner","founder"]) {
   }
 }
 if (!exists("node_modules")) warn("node_modules absent; JavaScript syntax checks ran, dependency checks were not run");
+const saarthiFunction = read("supabase/functions/saarthi-chat/index.ts");
+if (saarthiFunction.includes('Deno.env.get("GEMINI_API_KEY")') &&
+    saarthiFunction.includes("generativelanguage.googleapis.com/v1beta/models/") &&
+    saarthiFunction.includes("classificationSchema") &&
+    saarthiFunction.includes("STRICT SCOPE") &&
+    saarthiFunction.includes("TaskBuddy's own business") &&
+    !saarthiFunction.includes("OPENAI_API_KEY") &&
+    !saarthiFunction.includes("api.openai.com")) ok("Saarthi uses server-side Gemini with TaskBuddy-only topic classification and no OpenAI dependency");
+else fail("Saarthi Gemini provider or TaskBuddy-only topic boundary is incomplete");
+for (const widgetPath of [
+  "packages/saarthi-widget/saarthi-widget.js",
+  "apps/customer/saarthi-widget.js",
+  "apps/customer/www/saarthi-widget.js",
+  "apps/partner/saarthi-widget.js",
+  "apps/partner/www/saarthi-widget.js",
+  "apps/founder/saarthi-widget.js",
+  "apps/founder/www/saarthi-widget.js"
+]) {
+  const widget = read(widgetPath);
+  if (widget.includes("Saarthi") && !widget.includes("SAARTHI") &&
+      !widget.includes("Personal Assistant") && !widget.includes("personal assistant")) ok(widgetPath + " displays the Saarthi name and TaskBuddy-only assistant wording");
+  else fail(widgetPath + " has inconsistent Saarthi naming or general personal-assistant wording");
+}
 console.log(`\nResult: ${failed} failure(s), ${warned} warning(s).`);
 if (failed) process.exitCode = 1;
 else console.log("Repository-level checks passed. Run live provider/device tests separately as documented.");
