@@ -150,7 +150,10 @@ alter table public.partner_skill_documents
   add constraint partner_skill_qr_status_check
     check (qr_validation_status in ('not_checked','not_present','not_supported','valid','invalid','mismatch','unavailable','manual_review')),
   add constraint partner_skill_source_status_check
-    check (source_verification_status in ('not_checked','verified','mismatch','unavailable','manual_review'));
+    check (source_verification_status in ('not_checked','verified','mismatch','unavailable','manual_review')),
+  add column if not exists retention_status text not null default 'pending_review'
+    check (retention_status in ('pending_review','pending_delete','deleted','held','failed')),
+  add column if not exists deleted_at timestamptz;
 
 -- The Partner can read own enrollment status. Only Admin can make review decisions.
 alter table public.partner_kyc_enrollments enable row level security;
@@ -373,9 +376,9 @@ create table if not exists public.partner_kyc_retention_jobs (
   id uuid primary key default gen_random_uuid(),
   enrollment_id uuid not null references public.partner_kyc_enrollments(id) on delete cascade,
   partner_user_id uuid not null references auth.users(id) on delete cascade,
-  storage_bucket text not null check (storage_bucket in ('partner-kyc-private','partner-live-photos-private')),
+  storage_bucket text not null check (storage_bucket in ('partner-kyc-private','partner-live-photos-private','partner-skills-private')),
   storage_object_path text not null,
-  evidence_type text not null check (evidence_type in ('identity_document','live_face')),
+  evidence_type text not null check (evidence_type in ('identity_document','live_face','skill_document')),
   status text not null default 'pending' check (status in ('pending','processing','deleted','held','failed')),
   legal_hold boolean not null default false,
   delete_after timestamptz not null default now(),
@@ -717,6 +720,40 @@ drop trigger if exists sync_approved_partner_kyc_to_profile on public.partner_ky
 create trigger sync_approved_partner_kyc_to_profile
 after update of status on public.partner_kyc_enrollments
 for each row execute function public.sync_approved_partner_kyc_to_profile();
+
+create or replace function public.enqueue_partner_skill_retention_job()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $skill_retention$
+declare v_enrollment_id uuid;
+begin
+  if new.status='approved' and old.status is distinct from new.status and new.capture_session_id is not null then
+    select s.enrollment_id into v_enrollment_id
+    from public.partner_kyc_capture_sessions s
+    where s.id=new.capture_session_id and s.partner_user_id=new.partner_user_id
+      and s.document_type in ('skill_certificate','marksheet') and s.status='uploaded';
+    if v_enrollment_id is not null then
+      insert into public.partner_kyc_retention_jobs(
+        enrollment_id,partner_user_id,storage_bucket,storage_object_path,evidence_type
+      ) values (
+        v_enrollment_id,new.partner_user_id,'partner-skills-private',new.object_path,'skill_document'
+      ) on conflict (enrollment_id,storage_bucket,storage_object_path) do nothing;
+      update public.partner_skill_documents set retention_status='pending_delete'
+      where id=new.id;
+    end if;
+  end if;
+  return new;
+end;
+$skill_retention$;
+
+drop trigger if exists enqueue_partner_skill_retention_job on public.partner_skill_documents;
+create trigger enqueue_partner_skill_retention_job
+after update of status on public.partner_skill_documents
+for each row execute function public.enqueue_partner_skill_retention_job();
+
+revoke all on function public.enqueue_partner_skill_retention_job() from public, anon, authenticated;
 
 create or replace function public.enqueue_partner_kyc_retention_jobs()
 returns trigger
