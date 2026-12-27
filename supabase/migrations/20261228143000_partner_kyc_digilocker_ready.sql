@@ -517,16 +517,47 @@ begin
     if new.face_liveness_status not in ('passed','manual_verified') then
       raise exception 'PARTNER_KYC_FACE_LIVENESS_NOT_VERIFIED';
     end if;
+    if new.face_attempts < 1 or new.face_reference_id is null then
+      raise exception 'PARTNER_KYC_FACE_ENROLLMENT_REFERENCE_REQUIRED';
+    end if;
+    if new.face_match_status not in ('matched','mismatch') then
+      raise exception 'PARTNER_KYC_FACE_COMPARISON_NOT_COMPLETED';
+    end if;
+    if not (
+      new.face_match_results ? 'aadhaar'
+      and new.face_match_results ? 'pan'
+      and new.face_match_results ? 'driving_license'
+      and new.face_match_results->>'aadhaar' in ('matched','mismatch','manual_review')
+      and new.face_match_results->>'pan' in ('matched','mismatch','manual_review')
+      and new.face_match_results->>'driving_license' in ('matched','mismatch','manual_review')
+    ) then
+      raise exception 'PARTNER_KYC_DOCUMENT_FACE_COMPARISON_INCOMPLETE';
+    end if;
     if new.face_match_status = 'mismatch' and not (new.face_match_admin_reviewed and nullif(btrim(new.face_match_admin_note),'') is not null) then
       raise exception 'PARTNER_KYC_FACE_MISMATCH_REQUIRES_ADMIN_REVIEW';
     end if;
     if not (
       exists(select 1 from public.partner_kyc_review_cases c
-        where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type) = 'aadhaar' and c.review_status = 'verified')
+        where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id
+          and lower(c.document_type) = 'aadhaar' and c.review_status = 'verified'
+          and c.capture_method in ('in_app_camera','digilocker','authorized_provider')
+          and c.ocr_validation_status in ('passed','manual_review')
+          and c.qr_validation_status in ('valid','not_present','not_supported','unavailable','manual_review')
+          and (c.capture_method <> 'in_app_camera' or (c.storage_bucket='partner-kyc-private' and c.storage_object_path is not null)))
       and exists(select 1 from public.partner_kyc_review_cases c
-        where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type) = 'pan' and c.review_status = 'verified')
+        where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id
+          and lower(c.document_type) = 'pan' and c.review_status = 'verified'
+          and c.capture_method in ('in_app_camera','digilocker','authorized_provider')
+          and c.ocr_validation_status in ('passed','manual_review')
+          and c.qr_validation_status in ('valid','not_present','not_supported','unavailable','manual_review')
+          and (c.capture_method <> 'in_app_camera' or (c.storage_bucket='partner-kyc-private' and c.storage_object_path is not null)))
       and exists(select 1 from public.partner_kyc_review_cases c
-        where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type) in ('driving_license','driving licence','dl') and c.review_status = 'verified')
+        where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id
+          and lower(c.document_type) in ('driving_license','driving licence','dl') and c.review_status = 'verified'
+          and c.capture_method in ('in_app_camera','digilocker','authorized_provider')
+          and c.ocr_validation_status in ('passed','manual_review')
+          and c.qr_validation_status in ('valid','not_present','not_supported','unavailable','manual_review')
+          and (c.capture_method <> 'in_app_camera' or (c.storage_bucket='partner-kyc-private' and c.storage_object_path is not null)))
     ) then
       raise exception 'PARTNER_KYC_REQUIRED_DOCUMENTS_NOT_VERIFIED';
     end if;
