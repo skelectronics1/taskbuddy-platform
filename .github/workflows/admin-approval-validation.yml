@@ -58,6 +58,8 @@ jobs:
         run: node --check --input-type=module < apps/founder/admin.js
       - name: Type-check Admin management Edge Function
         run: deno check --node-modules-dir=auto supabase/functions/department-admin-management/index.ts
+      - name: Type-check Gemini-backed SAARTHI Edge Function
+        run: deno check --node-modules-dir=auto supabase/functions/saarthi-chat/index.ts
       - name: Run TaskBuddy Doctor
         run: node scripts/taskbuddy-doctor.mjs
       - name: Replay migration and test audited approval lifecycle on disposable PostgreSQL
