@@ -104,6 +104,11 @@ Deno.serve(async (req: Request) => {
       if (!roles.includes("partner")) return response({ error: "Partner role required" }, 403, origin);
       if (!await enabled(db, "partner_app")) return response({ error: "Partner app is currently disabled" }, 503, origin);
 
+      if (body.consent !== true || typeof body.consent_version !== "string" || !body.consent_version.trim()) {
+        return response({ error: "Explicit, versioned consent is required for every KYC, face and Skills capture" }, 400, origin);
+      }
+      const consentVersion = body.consent_version.trim().slice(0, 80);
+      const consentAt = new Date().toISOString();
       const documentType = String(body.document_type ?? "");
       if (!Object.hasOwn(BUCKETS, documentType)) return response({ error: "Unsupported document type" }, 400, origin);
       const documentSide = String(body.document_side ?? (documentType === "aadhaar" || documentType === "pan" || documentType === "driving_license" ? "front" : "single"));
@@ -156,8 +161,8 @@ Deno.serve(async (req: Request) => {
             is_current: true,
             workflow_stage: "aadhaar",
             status: "draft",
-            consent_version: body.consent_version.trim().slice(0, 80),
-            consent_at: new Date().toISOString(),
+            consent_version: consentVersion,
+            consent_at: consentAt,
           }).select("*").single();
           if (error || !created) throw error ?? new Error("KYC_ENROLLMENT_CREATE_FAILED");
           enrollment = created;
@@ -187,6 +192,8 @@ Deno.serve(async (req: Request) => {
         nonce_hash: await sha256(captureToken),
         status: "issued",
         expires_at: expiresAt,
+        consent_version: consentVersion,
+        consent_at: consentAt,
         capture_platform: ["android", "ios", "web"].includes(String(body.platform)) ? body.platform : "android",
         capture_attestation: { mode: "native_camera_required", verification: "client_capture_not_cryptographically_attested" },
       }).select("id,document_type,document_side,expires_at").single();
