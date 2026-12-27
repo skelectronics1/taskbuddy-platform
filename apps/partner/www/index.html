@@ -1170,7 +1170,7 @@ $("partner-live-photo-submit").addEventListener("click",async()=>{
 });
 
 async function loadPartnerLivePhotoStatus(user){
- const [{data,error},{data:enrollment,enrollmentError}]=await Promise.all([
+ const [{data,error},{data:enrollment,error:enrollmentError}]=await Promise.all([
   supabase.from("partner_live_photos").select("status,captured_at").eq("partner_user_id",user.id).order("captured_at",{ascending:false}).limit(1).maybeSingle(),
   supabase.from("partner_kyc_enrollments").select("workflow_stage,face_attempts,face_liveness_status").eq("partner_user_id",user.id).eq("is_current",true).maybeSingle()
  ]);
