@@ -231,7 +231,7 @@ const partnerLocationSafe = partnerPackage.dependencies?.["@capacitor/geolocatio
 if (customerLocationSafe && partnerLocationSafe) ok("Customer and Partner request notification and foreground location permissions during first-launch onboarding; GPS is not auto-shared and live sharing remains consent-gated");
 else fail("Customer/Partner location permission is missing native support, app-open status checks or explicit user-initiated capture");
 const routeFunction = read("supabase/functions/taskbuddy-booking-route/index.ts");
-if (routeFunction.includes("GOOGLE_MAPS_ROUTES_API_KEY") && routeFunction.includes("taskbuddy_app") && routeFunction.includes("booking_live_locations") && routeFunction.includes("routes.googleapis.com/directions/v2:computeRoutes")) ok("Customer road-route API uses a server-only Google Routes key and validates Customer booking ownership/live GPS");
+if (routeFunction.includes("GOOGLE_MAPS_ROUTES_API_KEY") && routeFunction.includes("taskbuddy_roles") && routeFunction.includes("booking_live_locations") && routeFunction.includes("routes.googleapis.com/directions/v2:computeRoutes")) ok("Customer road-route API uses a server-only Google Routes key and validates Customer booking ownership/live GPS");
 else fail("Customer road-route API is missing secure key handling, participant validation or Google Routes API integration");
 if (read("supabase/config.toml").includes("[functions.taskbuddy-booking-route]\\nverify_jwt = true")) ok("Customer road-route Edge Function requires JWT verification");
 else fail("Customer road-route Edge Function JWT verification is not configured");
