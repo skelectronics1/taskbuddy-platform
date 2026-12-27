@@ -199,6 +199,15 @@ if (partnerDispatchSource.includes("Date.now() + 10_000") && partnerDispatchSour
 else fail("Partner dispatch does not enforce the approved 10-second offer response window");
 if (partnerOfferUi.includes("data-offer-countdown") && partnerOfferUi.includes("data-expires-at") && partnerOfferUi.includes("Offer expired") && partnerOfferUi.includes("setInterval(updateCountdown,1000)")) ok("Partner app displays a live countdown and disables expired offers");
 else fail("Partner offer countdown/expiry UI is incomplete");
+const customerBookingForSource = read("apps/customer/index.html");
+const partnerAssignedSource = read("apps/partner/index.html");
+const partnerOfferEdgeSource = read("supabase/functions/taskbuddy-partner-offers/index.ts");
+if (customerBookingForSource.includes('id="bookingFor"') && customerBookingForSource.includes('id="bookingRecipientName"') && customerBookingForSource.includes('id="bookingRecipientPhone"') && customerBookingForSource.includes("service_recipient: bookingForSelect.value")) ok("Customer can book a service for another person and stores a booking-scoped recipient snapshot");
+else fail("Customer booking-for-someone-else flow is incomplete");
+if (partnerAssignedSource.includes("b.scope_snapshot?.service_recipient") && partnerAssignedSource.includes('href="tel:') && partnerAssignedSource.includes("recipientPhone")) ok("Assigned Partner can see the service recipient contact for that booking");
+else fail("Assigned Partner recipient contact display is missing");
+if (!partnerOfferEdgeSource.includes("service_recipient") && !partnerOfferEdgeSource.includes("phone_e164")) ok("Pending Partner offers do not expose the service recipient's private contact details");
+else fail("Pending Partner offer payload exposes service recipient contact details before assignment");
 const bookingOtpMigration = read("supabase/migrations/20261214150000_service_specific_non_expiring_booking_otp.sql");
 const bookingStartOtp = read("supabase/functions/taskbuddy-booking-start-v2/index.ts");
 const bookingCompletionOtp = read("supabase/functions/taskbuddy-booking-completion-v2/index.ts");
