@@ -24,7 +24,8 @@ alter table public.taskbuddy_founder_approvals
   drop constraint if exists taskbuddy_founder_approvals_type_check;
 alter table public.taskbuddy_founder_approvals
   add constraint taskbuddy_founder_approvals_type_check
-  check (char_length(approval_type) between 2 and 80);
+  check (char_length(approval_type) between 2 and 80
+    and lower(approval_type) not in ('kyc','skills','skill','identity','personal_kyc','compliance_kyc','skill_verification'));
 
 alter table public.taskbuddy_founder_approvals
   drop constraint if exists taskbuddy_founder_approvals_linked_records_check;
