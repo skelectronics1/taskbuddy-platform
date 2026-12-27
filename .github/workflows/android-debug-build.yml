@@ -84,6 +84,8 @@ jobs:
         run: npm run doctor
 
       - name: Prepare maintained app web assets
+        env:
+          TASKBUDDY_MAPS_WEB_CUSTOMER: ${{ secrets.TASKBUDDY_MAPS_WEB_CUSTOMER }}
         run: node scripts/write-web-version.mjs ${{ matrix.app }}
 
       - name: Install Playwright Chromium for browser smoke
