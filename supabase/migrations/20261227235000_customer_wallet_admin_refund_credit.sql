@@ -120,6 +120,44 @@ $function$;
 revoke all on function public.taskbuddy_admin_credit_customer_wallet_refund(uuid,numeric,text,text,uuid,text) from public, anon;
 grant execute on function public.taskbuddy_admin_credit_customer_wallet_refund(uuid,numeric,text,text,uuid,text) to authenticated;
 
+
+create or replace function public.taskbuddy_admin_lookup_booking_for_refund(p_booking_number bigint)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_booking record;
+begin
+  if not public.taskbuddy_admin_has_permission('finance.refund_wallet_credit') then
+    raise exception 'ADMIN_FINANCE_PERMISSION_REQUIRED';
+  end if;
+  if p_booking_number is null or p_booking_number <= 0 then
+    raise exception 'BOOKING_REFERENCE_REQUIRED';
+  end if;
+  select b.id,b.booking_number,b.customer_user_id,b.booking_status,b.payment_status,
+         b.estimated_total,cp.first_name,cp.last_name
+    into v_booking
+    from public.bookings b
+    left join public.customer_profiles cp on cp.user_id=b.customer_user_id
+   where b.booking_number=p_booking_number
+   limit 1;
+  if not found then raise exception 'BOOKING_NOT_FOUND'; end if;
+  return jsonb_build_object(
+    'booking_id',v_booking.id,
+    'booking_number',v_booking.booking_number,
+    'customer_user_id',v_booking.customer_user_id,
+    'customer_name',trim(coalesce(v_booking.first_name,'')||' '||coalesce(v_booking.last_name,'')),
+    'booking_status',v_booking.booking_status,
+    'payment_status',v_booking.payment_status,
+    'booking_total',v_booking.estimated_total
+  );
+end;
+$function$;
+revoke all on function public.taskbuddy_admin_lookup_booking_for_refund(bigint) from public, anon;
+grant execute on function public.taskbuddy_admin_lookup_booking_for_refund(bigint) to authenticated;
+
 create or replace view public.customer_wallet_balances
 with (security_invoker = true) as
 select customer_user_id,
