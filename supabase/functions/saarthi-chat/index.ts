@@ -175,6 +175,7 @@ Deno.serve(async (req: Request) => {
     if (rawAttachments.length > 3) return json({ error: "Maximum 3 attachments per message" }, 400, origin);
     const attachmentInputs: any[] = [];
     const attachmentLabels: string[] = [];
+    let totalAttachmentBytes = 0;
     for (const item of rawAttachments) {
       const path = typeof item?.path === "string" ? item.path : "";
       const name = typeof item?.name === "string" ? item.name.slice(0, 160) : "attachment";
@@ -189,7 +190,10 @@ Deno.serve(async (req: Request) => {
       const attachmentResponse = await fetch(signed.signedUrl);
       if (!attachmentResponse.ok) return json({ error: "Attachment could not be read securely" }, 422, origin);
       const attachmentBytes = new Uint8Array(await attachmentResponse.arrayBuffer());
-      if (attachmentBytes.byteLength > 5 * 1024 * 1024) return json({ error: "Each SAARTHI attachment must be 5 MB or smaller" }, 413, origin);
+      totalAttachmentBytes += attachmentBytes.byteLength;
+      if (attachmentBytes.byteLength > 5 * 1024 * 1024 || totalAttachmentBytes > 10 * 1024 * 1024) {
+        return json({ error: "SAARTHI attachments must be 5 MB each and 10 MB total or smaller" }, 413, origin);
+      }
       const actualMime = attachmentResponse.headers.get("content-type")?.split(";")[0].trim() || mime;
       if (actualMime !== mime) return json({ error: "Attachment content type does not match its recorded type" }, 422, origin);
       attachmentInputs.push({ inlineData: { mimeType: mime, data: bytesToBase64(attachmentBytes) } });
@@ -237,13 +241,17 @@ Deno.serve(async (req: Request) => {
       content: item.content,
     }));
     const model = "gemini-3.8-flash";
-    const contents = [
-      ...orderedHistory.map((item) => ({
-        role: item.role === "assistant" ? "model" : "user",
-        parts: [{ text: item.content }],
-      })),
-      { role: "user", parts: [{ text: [message, ...attachmentLabels].join("\n") }, ...attachmentInputs] },
-    ];
+    const contents: Array<{ role: "user" | "model"; parts: Array<Record<string, unknown>> }> = [];
+    for (const item of orderedHistory) {
+      const roleForGemini = item.role === "assistant" ? "model" : "user";
+      const lastTurn = contents[contents.length - 1];
+      if (lastTurn?.role === roleForGemini) lastTurn.parts.push({ text: item.content });
+      else contents.push({ role: roleForGemini, parts: [{ text: item.content }] });
+    }
+    const currentParts = [{ text: [message, ...attachmentLabels].join("\n") }, ...attachmentInputs];
+    const lastTurn = contents[contents.length - 1];
+    if (lastTurn?.role === "user") lastTurn.parts.push(...currentParts);
+    else contents.push({ role: "user", parts: currentParts });
     const aiResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
       method: "POST",
       headers: {
