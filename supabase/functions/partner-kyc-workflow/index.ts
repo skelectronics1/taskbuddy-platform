@@ -363,9 +363,6 @@ Deno.serve(async (req: Request) => {
       } else {
         return response({ error: "Unsupported evidence record type" }, 400, origin);
       }
-      if (!objectPath || !objectPath.startsWith("/") === false) {
-        // Object paths must be relative to the private bucket; absolute paths are never accepted.
-      }
       if (!objectPath || objectPath.startsWith("/") || objectPath.includes("..")) {
         return response({ error: "Evidence path is invalid" }, 400, origin);
       }
