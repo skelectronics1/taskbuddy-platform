@@ -445,7 +445,7 @@ begin
     end if;
 
     if not exists(select 1 from public.partner_live_photos p
-      where p.partner_user_id=new.user_id and p.status='reviewed') then
+      where p.partner_user_id=new.user_id and p.status='reviewed' and p.capture_session_id is not null and exists(select 1 from public.partner_kyc_capture_sessions s where s.id=p.capture_session_id and s.partner_user_id=p.partner_user_id and s.document_type='face' and s.status='uploaded' and s.object_path=p.object_path)) then
       raise exception 'PARTNER_LIVE_PHOTO_NOT_REVIEWED';
     end if;
 
@@ -566,28 +566,28 @@ begin
           and c.capture_method in ('in_app_camera','digilocker','authorized_provider')
           and c.ocr_validation_status in ('passed','manual_review')
           and c.qr_validation_status in ('valid','not_present','not_supported','unavailable','manual_review')
-          and (c.capture_method <> 'in_app_camera' or (c.storage_bucket='partner-kyc-private' and c.storage_object_path is not null)))
+          and (c.capture_method <> 'in_app_camera' or (c.storage_bucket='partner-kyc-private' and c.storage_object_path is not null and exists(select 1 from public.partner_kyc_capture_sessions s where s.id=c.capture_session_id and s.partner_user_id=c.partner_user_id and s.document_type=c.document_type and s.document_side=c.document_side and s.status='uploaded' and s.object_path=c.storage_object_path))))
       and exists(select 1 from public.partner_kyc_review_cases c
         where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id
           and lower(c.document_type) = 'aadhaar' and c.document_side='back' and c.review_status = 'verified'
           and c.capture_method in ('in_app_camera','digilocker','authorized_provider')
           and c.ocr_validation_status in ('passed','manual_review')
           and c.qr_validation_status in ('valid','not_present','not_supported','unavailable','manual_review')
-          and (c.capture_method <> 'in_app_camera' or (c.storage_bucket='partner-kyc-private' and c.storage_object_path is not null)))
+          and (c.capture_method <> 'in_app_camera' or (c.storage_bucket='partner-kyc-private' and c.storage_object_path is not null and exists(select 1 from public.partner_kyc_capture_sessions s where s.id=c.capture_session_id and s.partner_user_id=c.partner_user_id and s.document_type=c.document_type and s.document_side=c.document_side and s.status='uploaded' and s.object_path=c.storage_object_path))))
       and exists(select 1 from public.partner_kyc_review_cases c
         where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id
           and lower(c.document_type) = 'pan' and c.document_side='front' and c.review_status = 'verified'
           and c.capture_method in ('in_app_camera','digilocker','authorized_provider')
           and c.ocr_validation_status in ('passed','manual_review')
           and c.qr_validation_status in ('valid','not_present','not_supported','unavailable','manual_review')
-          and (c.capture_method <> 'in_app_camera' or (c.storage_bucket='partner-kyc-private' and c.storage_object_path is not null)))
+          and (c.capture_method <> 'in_app_camera' or (c.storage_bucket='partner-kyc-private' and c.storage_object_path is not null and exists(select 1 from public.partner_kyc_capture_sessions s where s.id=c.capture_session_id and s.partner_user_id=c.partner_user_id and s.document_type=c.document_type and s.document_side=c.document_side and s.status='uploaded' and s.object_path=c.storage_object_path))))
       and exists(select 1 from public.partner_kyc_review_cases c
         where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id
           and lower(c.document_type) in ('driving_license','driving licence','dl') and c.document_side='front' and c.review_status = 'verified'
           and c.capture_method in ('in_app_camera','digilocker','authorized_provider')
           and c.ocr_validation_status in ('passed','manual_review')
           and c.qr_validation_status in ('valid','not_present','not_supported','unavailable','manual_review')
-          and (c.capture_method <> 'in_app_camera' or (c.storage_bucket='partner-kyc-private' and c.storage_object_path is not null)))
+          and (c.capture_method <> 'in_app_camera' or (c.storage_bucket='partner-kyc-private' and c.storage_object_path is not null and exists(select 1 from public.partner_kyc_capture_sessions s where s.id=c.capture_session_id and s.partner_user_id=c.partner_user_id and s.document_type=c.document_type and s.document_side=c.document_side and s.status='uploaded' and s.object_path=c.storage_object_path))))
     ) then
       raise exception 'PARTNER_KYC_REQUIRED_DOCUMENTS_NOT_VERIFIED';
     end if;
