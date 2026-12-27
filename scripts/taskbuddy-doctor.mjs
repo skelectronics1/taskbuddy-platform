@@ -24,6 +24,7 @@ const required = [
   "apps/customer/index.html", "apps/partner/index.html", "apps/founder/index.html",
   "apps/customer/www/index.html", "apps/partner/www/index.html", "apps/founder/www/index.html",
   "supabase/config.toml",
+  "supabase/migrations/20261227230000_cus092_immutable_booking_identity.sql",
   "supabase/migrations/20261213120000_partner_live_photo_and_face_auth_control.sql",
   "supabase/migrations/20261213120100_require_reviewed_partner_live_photo_for_activation.sql",
   "supabase/migrations/20261213130000_taskbuddy_shared_user_preferences.sql",
@@ -232,6 +233,10 @@ for (const app of ["customer","partner","founder"]) {
     else fail(app + " inline module script " + (i+1) + " syntax error: " + (checked.stderr || checked.stdout));
   }
 }
+const cus092Migration = read("supabase/migrations/20261227230000_cus092_immutable_booking_identity.sql");
+if (cus092Migration.includes("private.guard_booking_identity_immutable") && cus092Migration.includes("new.id is distinct from old.id") && cus092Migration.includes("new.booking_number is distinct from old.booking_number") && cus092Migration.includes("before update of id, booking_number") && cus092Migration.includes("security invoker")) ok("CUS-092 internal Booking ID and customer-facing Booking Reference have an immutable database guard");
+else fail("CUS-092 immutable Booking ID / Booking Reference database guard is incomplete");
+
 if (!exists("node_modules")) warn("node_modules absent; JavaScript syntax checks ran, dependency checks were not run");
 console.log(`\nResult: ${failed} failure(s), ${warned} warning(s).`);
 if (failed) process.exitCode = 1;
