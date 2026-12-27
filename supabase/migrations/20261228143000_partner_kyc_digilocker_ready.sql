@@ -269,6 +269,107 @@ create trigger advance_partner_kyc_after_document_review
 after update of review_status on public.partner_kyc_review_cases
 for each row execute function public.advance_partner_kyc_after_document_review();
 
+-- Reuse existing private buckets; enforce ordered KYC uploads and scoped review access.
+create table if not exists public.partner_kyc_capture_sessions (
+  id uuid primary key default gen_random_uuid(),
+  partner_user_id uuid not null references auth.users(id) on delete cascade,
+  document_type text not null check (document_type in ('aadhaar','pan','driving_license','face','skill_certificate','marksheet')),
+  nonce_hash text not null,
+  status text not null default 'issued' check (status in ('issued','uploaded','consumed','expired','cancelled')),
+  issued_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  consumed_at timestamptz,
+  capture_platform text check (capture_platform in ('android','ios','web')),
+  capture_attestation jsonb not null default '{}'::jsonb,
+  object_path text,
+  created_at timestamptz not null default now(),
+  check (expires_at > issued_at),
+  check (status not in ('uploaded','consumed') or object_path is not null)
+);
+create index if not exists partner_kyc_capture_sessions_partner_idx
+  on public.partner_kyc_capture_sessions(partner_user_id, issued_at desc);
+alter table public.partner_kyc_capture_sessions enable row level security;
+grant select on public.partner_kyc_capture_sessions to authenticated;
+drop policy if exists "Partner reads own KYC capture sessions" on public.partner_kyc_capture_sessions;
+create policy "Partner reads own KYC capture sessions"
+on public.partner_kyc_capture_sessions for select to authenticated
+using (partner_user_id=(select auth.uid()) and (select public.taskbuddy_app_role())='partner');
+drop policy if exists "Admin reads KYC capture sessions" on public.partner_kyc_capture_sessions;
+create policy "Admin reads KYC capture sessions"
+on public.partner_kyc_capture_sessions for select to authenticated
+using ((select public.taskbuddy_app_role())='admin'
+  or (select public.taskbuddy_admin_has_permission('kyc.read')));
+
+drop policy if exists "Partners upload own KYC documents" on storage.objects;
+create policy "Partners upload own KYC documents"
+on storage.objects for insert to authenticated
+with check (
+  bucket_id='partner-kyc-private'
+  and (storage.foldername(name))[1]=(select auth.uid())::text
+  and (storage.foldername(name))[2] in ('aadhaar','pan','driving_license')
+  and (select public.taskbuddy_app_role())='partner'
+  and exists(select 1 from public.partner_kyc_enrollments e
+    where e.partner_user_id=(select auth.uid())
+      and e.status in ('draft','in_progress')
+      and e.workflow_stage=(storage.foldername(name))[2])
+  and exists(select 1 from public.taskbuddy_feature_controls
+    where feature_key='partner_app' and enabled)
+  and exists(select 1 from public.taskbuddy_feature_controls
+    where feature_key='partner_kyc_provider' and enabled)
+);
+
+drop policy if exists "Partners upload own live camera photo" on storage.objects;
+create policy "Partners upload own live camera photo"
+on storage.objects for insert to authenticated
+with check (
+  bucket_id='partner-live-photos-private'
+  and (storage.foldername(name))[1]=(select auth.uid())::text
+  and (select public.taskbuddy_app_role())='partner'
+  and exists(select 1 from public.partner_kyc_enrollments e
+    where e.partner_user_id=(select auth.uid())
+      and e.workflow_stage='face_enrollment'
+      and e.face_attempts < 3
+      and e.status in ('draft','in_progress','manual_review'))
+  and exists(select 1 from public.taskbuddy_feature_controls
+    where feature_key='partner_app' and enabled)
+);
+
+drop policy if exists "Partners and admins read personal KYC documents" on storage.objects;
+create policy "Partners and admins read personal KYC documents"
+on storage.objects for select to authenticated
+using (
+  bucket_id='partner-kyc-private'
+  and (
+    ((storage.foldername(name))[1]=(select auth.uid())::text and (select public.taskbuddy_app_role())='partner')
+    or (select public.taskbuddy_app_role())='admin'
+    or (select public.taskbuddy_admin_has_permission('kyc.read'))
+  )
+);
+
+drop policy if exists "Partners and admins read private live photos" on storage.objects;
+create policy "Partners and admins read private live photos"
+on storage.objects for select to authenticated
+using (
+  bucket_id='partner-live-photos-private'
+  and (
+    ((storage.foldername(name))[1]=(select auth.uid())::text and (select public.taskbuddy_app_role())='partner')
+    or (select public.taskbuddy_app_role())='admin'
+    or (select public.taskbuddy_admin_has_permission('kyc.read'))
+  )
+);
+
+drop policy if exists "Partners and admins read skill documents" on storage.objects;
+create policy "Partners and admins read skill documents"
+on storage.objects for select to authenticated
+using (
+  bucket_id='partner-skills-private'
+  and (
+    ((storage.foldername(name))[1]=(select auth.uid())::text and (select public.taskbuddy_app_role())='partner')
+    or (select public.taskbuddy_app_role())='admin'
+    or (select public.taskbuddy_admin_has_permission('kyc.read'))
+  )
+);
+
 -- Prevent the Skill Storage bucket from bypassing the post-account-approval gate.
 drop policy if exists "Partners upload own skill documents" on storage.objects;
 create policy "Partners upload own skill documents"
