@@ -70,7 +70,7 @@ grant execute on function auth.uid(),auth.jwt(),public.taskbuddy_app_role(),publ
 grant select on public.partner_profiles, public.taskbuddy_feature_controls to authenticated;
 create schema if not exists storage;
 create table storage.objects(bucket_id text not null, name text not null, primary key(bucket_id,name));
-create or replace function storage.foldername(p_name text) returns text[] language sql immutable as 'select case when position(''/'' in p_name)>0 then string_to_array(regexp_replace(p_name,''/[^/]*
+create or replace function storage.foldername(p_name text) returns text[] language sql immutable as 'select array(select part from unnest(string_to_array(p_name,''/'')) with ordinality as f(part,ord) where ord < cardinality(string_to_array(p_name,''/'')) order by ord)';
 alter table storage.objects enable row level security;
 grant usage on schema storage to authenticated;
 grant execute on function storage.foldername(text) to authenticated;
