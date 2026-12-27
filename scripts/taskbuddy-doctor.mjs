@@ -96,6 +96,7 @@ const jsFiles = [
   "apps/customer/modules/booking/booking-start-otp.js", "apps/customer/modules/matching/partner-matching.js",
   "apps/customer/modules/auth/otp-client.js", "apps/customer/modules/location/customer-maps-web.js",
   "apps/partner/modules/booking/booking-start-otp.js",
+  "packages/booking-location/live-booking-location.js",
   "apps/founder/admin.js", "packages/platform-permissions/startup-permissions.js", "packages/app-lifecycle/app-lifecycle.js"
 ].filter(exists);
 for (const file of jsFiles) {
@@ -135,6 +136,12 @@ for (const app of ["customer","partner","founder"]) {
   const os = "apps/" + app + "/onboarding-ui.js", ow = "apps/" + app + "/www/onboarding-ui.js";
   if (exists(os) && exists(ow) && read(os) === read(ow)) ok(app + " onboarding source and web/Android copy match");
   else fail(app + " onboarding source/www copy missing or out of sync");
+}
+for (const app of ["customer","partner"]) {
+  const source = "packages/booking-location/live-booking-location.js";
+  const web = "apps/" + app + "/www/packages/booking-location/live-booking-location.js";
+  if (exists(source) && exists(web) && read(source) === read(web)) ok(app + " booking live-location module is synchronized into web/Android assets");
+  else fail(app + " booking live-location module is missing or out of sync");
 }
 const customerModulePairs = [
   "modules/profile/customer-workspace.js", "modules/services/service-guides.js", "modules/services/catalog.js",
