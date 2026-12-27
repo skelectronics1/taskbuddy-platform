@@ -229,7 +229,7 @@ begin
     into v_booking
     from public.bookings b where b.id=p_booking_id for update;
   if not found or v_booking.customer_user_id <> v_user then raise exception 'BOOKING_NOT_FOUND_FOR_CUSTOMER'; end if;
-  if v_booking.booking_status in ('cancelled','canceled','completed') then raise exception 'BOOKING_NOT_PAYABLE'; end if;
+  if v_booking.booking_status in ('cancelled','canceled') then raise exception 'BOOKING_NOT_PAYABLE'; end if;
   if v_booking.quote_approved_at is null then raise exception 'FINAL_QUOTE_NOT_APPROVED'; end if;
   v_total := coalesce(v_booking.estimated_total,0);
   if v_total <= 0 then raise exception 'INVALID_BOOKING_TOTAL'; end if;
