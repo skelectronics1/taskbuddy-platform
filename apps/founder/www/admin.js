@@ -12,7 +12,7 @@ const statusEl=$("admin-status"),loginBtn=$("admin-login"),logoutBtn=$("admin-lo
 let widget=null,adminNotifications=null,recoveryMode=false,activeModule="overview",verifyInFlight=false,currentAdminRole="",emailSetupVerified=new URLSearchParams(location.search).get("department_admin_setup")==="1",recoveredLoginIdMessage="";
 let adminLiveChannel=null,adminRefreshBusy=false,visibleAdminModules=new Set();
 async function refreshAdminLive(){
- if(adminRefreshBusy||workspace.hidden||!navigator.onLine)return;
+ if(adminRefreshBusy||workspace.hidden||!navigator.onLine||activeModule==="feature-controls"||content.querySelector("[data-feature-toggle][data-saving=\"1\"]"))return;
  const active=document.activeElement;
  if(active&&content.contains(active)&&/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)){
   moduleStatus.textContent="Live data received · Current Admin screen and unsaved form values are being preserved.";
@@ -39,8 +39,7 @@ async function refreshAdminLive(){
    if(saved.value!==undefined)el.value=saved.value;
    if(saved.checked!==undefined)el.checked=saved.checked;
    if(saved.selectedIndex!==undefined)el.selectedIndex=saved.selectedIndex;
-   el.dispatchEvent(new Event("input",{bubbles:true}));
-   el.dispatchEvent(new Event("change",{bubbles:true}));
+   if(el.type!=="checkbox"&&el.type!=="radio")el.dispatchEvent(new Event("input",{bubbles:true}));
   });
   [...content.querySelectorAll("details")].forEach((el,i)=>{if(details[i]!==undefined)el.open=details[i];});
   content.scrollTop=scrollTop;
@@ -55,7 +54,7 @@ async function refreshAdminLive(){
 }
 function startAdminLiveSync(){
  if(adminLiveChannel)supabase.removeChannel(adminLiveChannel);
- const tables=["customer_profiles","partner_profiles","bookings","booking_events","partner_kyc_review_cases","partner_kyc_submissions","partner_identity_verifications","partner_skill_documents","partner_basic_skill_declarations","partner_kyc_access_audit","support_tickets","app_feedback","saarthi_alerts","service_categories","service_areas","booking_control_settings","booking_area_controls","booking_area_service_controls","partner_service_areas","partner_service_categories","admin_audit_log","taskbuddy_error_events","taskbuddy_feature_controls","taskbuddy_feature_control_audit","taskbuddy_ota_releases","taskbuddy_ota_device_events","booking_partner_offers"];
+ const tables=["customer_profiles","partner_profiles","bookings","booking_events","partner_kyc_review_cases","partner_kyc_submissions","partner_identity_verifications","partner_skill_documents","partner_basic_skill_declarations","partner_kyc_access_audit","support_tickets","app_feedback","saarthi_alerts","service_categories","service_areas","booking_control_settings","booking_area_controls","booking_area_service_controls","partner_service_areas","partner_service_categories","admin_audit_log","taskbuddy_error_events","taskbuddy_ota_releases","taskbuddy_ota_device_events","booking_partner_offers"];
  let channel=supabase.channel("founder-admin-live");
  for(const tableName of tables)channel=channel.on("postgres_changes",{event:"*",schema:"public",table:tableName},refreshAdminLive);
  adminLiveChannel=channel.subscribe(state=>{
@@ -391,7 +390,7 @@ async function loadFeatureControls(){
   if(row?.is_locked){restore("FAILED");return;}
   let note=noteEl?.value.trim()||"";
   if(!note){const entered=window.prompt("Why are you changing "+(row?.display_name||key)+"? This reason is recorded in the Admin audit log.","Enable/disable "+(row?.display_name||key));if(entered===null||!entered.trim()){restore("FAILED");noteEl?.focus();return;}note=entered.trim();if(noteEl)noteEl.value=note;}
-  toggle.dataset.saving="1";toggle.disabled=true;if(stateLabel)stateLabel.textContent="…";if(feedback){feedback.textContent="…";feedback.style.color="#fcd34d";}
+  toggle.dataset.saving="1";toggle.disabled=true;if(stateLabel)stateLabel.textContent=next?"ON":"OFF";if(feedback){feedback.textContent="…";feedback.style.color="#fcd34d";}
   try{
    const {data:change,error:changeError}=await supabase.rpc("admin_set_taskbuddy_feature_control",{p_feature_key:key,p_enabled:next,p_note:note});
    if(changeError||!change?.success||change.enabled!==next)throw changeError||new Error("Not confirmed");
