@@ -1792,7 +1792,7 @@ body :is(svg,[class*="icon"],[class*="Icon"],i.material-icons,i.fa){font-weight:
       if (!user) { customerSyncChannel = null; return; }
       customerSyncChannel = supabase.channel("customer-live-" + user.id)
         .on("postgres_changes", { event: "*", schema: "public", table: "customer_profiles", filter: "user_id=eq." + user.id }, syncCustomerNow)
-        .on("postgres_changes", { event: "*", schema: "public", table: "bookings", filter: "customer_user_id=eq." + user.id }, syncCustomerNow)
+        .on("postgres_changes", { event: "*", schema: "public", table: "bookings", filter: "customer_user_id=eq." + user.id }, () => { syncCustomerNow(); if (!$("myBookingsPanel")?.classList.contains("hidden")) void loadMyBookings(); })
         .on("postgres_changes", { event: "*", schema: "public", table: "service_categories" }, syncCustomerNow)
         .on("postgres_changes", { event: "*", schema: "public", table: "service_areas" }, syncCustomerNow)
         .on("postgres_changes", { event: "*", schema: "public", table: "booking_control_settings" }, syncCustomerNow)
