@@ -8,6 +8,7 @@ on:
       - 'scripts/taskbuddy-doctor.mjs'
       - 'supabase/functions/department-admin-management/**'
       - 'supabase/migrations/*admin_approval_management*.sql'
+      - 'tests/admin-approval-migration-*.sql'
       - '.github/workflows/admin-approval-validation.yml'
   push:
     paths:
@@ -16,6 +17,7 @@ on:
       - 'scripts/taskbuddy-doctor.mjs'
       - 'supabase/functions/department-admin-management/**'
       - 'supabase/migrations/*admin_approval_management*.sql'
+      - 'tests/admin-approval-migration-*.sql'
       - '.github/workflows/admin-approval-validation.yml'
 
 permissions:
