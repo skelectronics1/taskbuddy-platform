@@ -194,25 +194,25 @@ begin
   if new.workflow_stage is not distinct from old.workflow_stage then return new; end if;
   if old.workflow_stage = 'aadhaar' and new.workflow_stage = 'pan' then
     v_allowed := exists(select 1 from public.partner_kyc_review_cases c
-      where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='front' and c.review_status='verified')
+      where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='front' and c.review_status='verified' and c.ocr_validation_status in ('passed','manual_review') and c.qr_validation_status in ('valid','not_present','not_supported','unavailable','manual_review'))
       and exists(select 1 from public.partner_kyc_review_cases c
-      where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='back' and c.review_status='verified');
+      where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='back' and c.review_status='verified' and c.ocr_validation_status in ('passed','manual_review') and c.qr_validation_status in ('valid','not_present','not_supported','unavailable','manual_review'));
   elsif old.workflow_stage = 'pan' and new.workflow_stage = 'driving_license' then
     v_allowed := exists(select 1 from public.partner_kyc_review_cases c
-      where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='front' and c.review_status='verified')
+      where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='front' and c.review_status='verified' and c.ocr_validation_status in ('passed','manual_review') and c.qr_validation_status in ('valid','not_present','not_supported','unavailable','manual_review'))
       and exists(select 1 from public.partner_kyc_review_cases c
-      where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='back' and c.review_status='verified')
+      where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='back' and c.review_status='verified' and c.ocr_validation_status in ('passed','manual_review') and c.qr_validation_status in ('valid','not_present','not_supported','unavailable','manual_review'))
       and exists(select 1 from public.partner_kyc_review_cases c
-      where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type)='pan' and c.document_side='front' and c.review_status='verified');
+      where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type)='pan' and c.document_side='front' and c.review_status='verified' and c.ocr_validation_status in ('passed','manual_review') and c.qr_validation_status in ('valid','not_present','not_supported','unavailable','manual_review'));
   elsif old.workflow_stage = 'driving_license' and new.workflow_stage = 'face_enrollment' then
     v_allowed := exists(select 1 from public.partner_kyc_review_cases c
-      where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='front' and c.review_status='verified')
+      where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='front' and c.review_status='verified' and c.ocr_validation_status in ('passed','manual_review') and c.qr_validation_status in ('valid','not_present','not_supported','unavailable','manual_review'))
       and exists(select 1 from public.partner_kyc_review_cases c
-      where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='back' and c.review_status='verified')
+      where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='back' and c.review_status='verified' and c.ocr_validation_status in ('passed','manual_review') and c.qr_validation_status in ('valid','not_present','not_supported','unavailable','manual_review'))
       and exists(select 1 from public.partner_kyc_review_cases c
-      where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type)='pan' and c.document_side='front' and c.review_status='verified')
+      where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type)='pan' and c.document_side='front' and c.review_status='verified' and c.ocr_validation_status in ('passed','manual_review') and c.qr_validation_status in ('valid','not_present','not_supported','unavailable','manual_review'))
       and exists(select 1 from public.partner_kyc_review_cases c
-      where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type) in ('driving_license','driving licence','dl') and c.document_side='front' and c.review_status='verified');
+      where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type) in ('driving_license','driving licence','dl') and c.document_side='front' and c.review_status='verified' and c.ocr_validation_status in ('passed','manual_review') and c.qr_validation_status in ('valid','not_present','not_supported','unavailable','manual_review'));
   elsif old.workflow_stage = 'face_enrollment' and new.workflow_stage = 'admin_review' then
     v_allowed := new.face_liveness_status in ('passed','manual_review','manual_verified')
       or (new.face_liveness_status='failed' and new.face_attempts=3);
@@ -244,20 +244,20 @@ begin
     where id=new.enrollment_id and partner_user_id=new.partner_user_id for update;
     if found and v_enrollment.status in ('draft','in_progress','submitted','under_review') then
       if lower(new.document_type)='aadhaar' and v_enrollment.workflow_stage='aadhaar'
-        and exists(select 1 from public.partner_kyc_review_cases c where c.enrollment_id=new.enrollment_id and c.partner_user_id=new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='front' and c.review_status='verified')
-        and exists(select 1 from public.partner_kyc_review_cases c where c.enrollment_id=new.enrollment_id and c.partner_user_id=new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='back' and c.review_status='verified') then
+        and exists(select 1 from public.partner_kyc_review_cases c where c.enrollment_id=new.enrollment_id and c.partner_user_id=new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='front' and c.review_status='verified' and c.ocr_validation_status in ('passed','manual_review') and c.qr_validation_status in ('valid','not_present','not_supported','unavailable','manual_review'))
+        and exists(select 1 from public.partner_kyc_review_cases c where c.enrollment_id=new.enrollment_id and c.partner_user_id=new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='back' and c.review_status='verified' and c.ocr_validation_status in ('passed','manual_review') and c.qr_validation_status in ('valid','not_present','not_supported','unavailable','manual_review')) then
         update public.partner_kyc_enrollments set workflow_stage='pan',status='in_progress',updated_at=now()
         where id=v_enrollment.id;
       elsif lower(new.document_type)='pan' and new.document_side='front' and v_enrollment.workflow_stage='pan'
-        and exists(select 1 from public.partner_kyc_review_cases c where c.enrollment_id=new.enrollment_id and c.partner_user_id=new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='front' and c.review_status='verified')
-        and exists(select 1 from public.partner_kyc_review_cases c where c.enrollment_id=new.enrollment_id and c.partner_user_id=new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='back' and c.review_status='verified') then
+        and exists(select 1 from public.partner_kyc_review_cases c where c.enrollment_id=new.enrollment_id and c.partner_user_id=new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='front' and c.review_status='verified' and c.ocr_validation_status in ('passed','manual_review') and c.qr_validation_status in ('valid','not_present','not_supported','unavailable','manual_review'))
+        and exists(select 1 from public.partner_kyc_review_cases c where c.enrollment_id=new.enrollment_id and c.partner_user_id=new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='back' and c.review_status='verified' and c.ocr_validation_status in ('passed','manual_review') and c.qr_validation_status in ('valid','not_present','not_supported','unavailable','manual_review')) then
         update public.partner_kyc_enrollments set workflow_stage='driving_license',status='in_progress',updated_at=now()
         where id=v_enrollment.id;
       elsif lower(new.document_type) in ('driving_license','driving licence','dl') and new.document_side='front'
         and v_enrollment.workflow_stage='driving_license'
-        and exists(select 1 from public.partner_kyc_review_cases c where c.enrollment_id=new.enrollment_id and c.partner_user_id=new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='front' and c.review_status='verified')
-        and exists(select 1 from public.partner_kyc_review_cases c where c.enrollment_id=new.enrollment_id and c.partner_user_id=new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='back' and c.review_status='verified')
-        and exists(select 1 from public.partner_kyc_review_cases c where c.enrollment_id=new.enrollment_id and c.partner_user_id=new.partner_user_id and lower(c.document_type)='pan' and c.document_side='front' and c.review_status='verified') then
+        and exists(select 1 from public.partner_kyc_review_cases c where c.enrollment_id=new.enrollment_id and c.partner_user_id=new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='front' and c.review_status='verified' and c.ocr_validation_status in ('passed','manual_review') and c.qr_validation_status in ('valid','not_present','not_supported','unavailable','manual_review'))
+        and exists(select 1 from public.partner_kyc_review_cases c where c.enrollment_id=new.enrollment_id and c.partner_user_id=new.partner_user_id and lower(c.document_type)='aadhaar' and c.document_side='back' and c.review_status='verified' and c.ocr_validation_status in ('passed','manual_review') and c.qr_validation_status in ('valid','not_present','not_supported','unavailable','manual_review'))
+        and exists(select 1 from public.partner_kyc_review_cases c where c.enrollment_id=new.enrollment_id and c.partner_user_id=new.partner_user_id and lower(c.document_type)='pan' and c.document_side='front' and c.review_status='verified' and c.ocr_validation_status in ('passed','manual_review') and c.qr_validation_status in ('valid','not_present','not_supported','unavailable','manual_review')) then
         update public.partner_kyc_enrollments set workflow_stage='face_enrollment',status='in_progress',updated_at=now()
         where id=v_enrollment.id;
       end if;
