@@ -128,19 +128,22 @@ async function writeKycAudit(partnerId,resourceType,resourceId,action){
 }
 async function loadPartnerKyc(focusSection="all"){
   moduleStatus.textContent="Provider KYC and skill documents are loading…";
-  const [personalRes,identityRes,skillRes,complianceRes,auditRes,livePhotoRes]=await Promise.all([
+  const [personalRes,identityRes,skillRes,complianceRes,auditRes,livePhotoRes,enrollmentRes,kycCaseRes,providerEventRes]=await Promise.all([
    supabase.from("partner_kyc_submissions").select("id,partner_user_id,legal_name,date_of_birth,residential_address,masked_aadhaar,identity_document_type,identity_object_path,status,admin_note,submitted_at").order("submitted_at",{ascending:false}).limit(100),
    supabase.from("partner_identity_verifications").select("id,partner_user_id,identity_type,provider,verification_method,status,provider_reference,masked_identifier,provider_status_code,provider_message,consent_at,verified_at,admin_note,created_at").order("created_at",{ascending:false}).limit(100),
-   supabase.from("partner_skill_documents").select("id,partner_user_id,service_category_id,skill_name,document_type,object_path,status,ai_analysis,admin_note,submitted_at").order("submitted_at",{ascending:false}).limit(100),
+   supabase.from("partner_skill_documents").select("id,partner_user_id,service_category_id,skill_name,document_type,object_path,status,ai_analysis,admin_note,submitted_at,capture_method,extracted_fields,qr_validation_status,source_verification_status,capture_session_id").order("submitted_at",{ascending:false}).limit(100),
    supabase.from("partner_compliance_documents").select("id,partner_user_id,document_kind,document_label,masked_identifier,vehicle_type,object_path,status,verification_method,admin_note,submitted_at").order("submitted_at",{ascending:false}).limit(100),
    supabase.from("partner_kyc_access_audit").select("id,actor_user_id,partner_user_id,resource_type,resource_id,action,created_at").order("created_at",{ascending:false}).limit(50),
-   supabase.from("partner_live_photos").select("id,partner_user_id,object_path,mime_type,captured_at,status,admin_note,created_at").order("created_at",{ascending:false}).limit(100)
+   supabase.from("partner_live_photos").select("id,partner_user_id,object_path,mime_type,captured_at,status,admin_note,created_at,capture_session_id,capture_method").order("created_at",{ascending:false}).limit(100),
+   supabase.from("partner_kyc_enrollments").select("id,partner_user_id,enrollment_version,is_current,workflow_stage,status,legal_name,father_name,gender,date_of_birth,residential_address,verification_provider,face_liveness_status,face_match_status,face_attempts,face_reference_id,face_match_admin_reviewed,face_match_admin_note,face_match_results,submitted_at,reviewed_by,reviewed_at,approved_at,created_at").order("created_at",{ascending:false}).limit(100),
+   supabase.from("partner_kyc_review_cases").select("id,enrollment_id,capture_session_id,partner_user_id,document_type,document_side,review_status,capture_method,source_provider,masked_identifier,extracted_fields,field_confidence,ocr_validation_status,qr_validation_status,face_comparison_status,face_comparison_confidence,face_comparison_details,mismatch_flags,tamper_flags,issuer_verification,storage_bucket,storage_object_path,reviewed_by,reviewed_at,created_at").order("created_at",{ascending:false}).limit(200),
+   supabase.from("partner_kyc_provider_events").select("id,partner_user_id,enrollment_id,provider_key,document_type,event_type,provider_reference,status,response_digest,occurred_at").order("occurred_at",{ascending:false}).limit(100)
   ]);
-  for(const r of [personalRes,identityRes,skillRes,complianceRes,auditRes,livePhotoRes])if(r.error)throw r.error;
-  const all=[...(personalRes.data||[]),...(identityRes.data||[]),...(skillRes.data||[]),...(complianceRes.data||[]),...(livePhotoRes.data||[])];
+  for(const r of [personalRes,identityRes,skillRes,complianceRes,auditRes,livePhotoRes,enrollmentRes,kycCaseRes,providerEventRes])if(r.error)throw r.error;
+  const all=[...(personalRes.data||[]),...(identityRes.data||[]),...(skillRes.data||[]),...(complianceRes.data||[]),...(livePhotoRes.data||[]),...(enrollmentRes.data||[]),...(kycCaseRes.data||[]),...(providerEventRes.data||[])];
   const ids=[...new Set(all.map(x=>x.partner_user_id))];
   let profiles=[];
-  if(ids.length){const p=await supabase.from("partner_profiles").select("user_id,display_name,city,state").in("user_id",ids);if(p.error)throw p.error;profiles=p.data||[];}
+  if(ids.length){const p=await supabase.from("partner_profiles").select("user_id,display_name,legal_name,father_name,date_of_birth,gender,residential_address,city,state,kyc_verified_at").in("user_id",ids);if(p.error)throw p.error;profiles=p.data||[];}
   const byId=new Map(profiles.map(p=>[p.user_id,p]));
   const card=(r,kind)=>{
    const p=byId.get(r.partner_user_id)||{};
