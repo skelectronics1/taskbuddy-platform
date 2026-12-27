@@ -81,7 +81,7 @@ It is **not applied to Production** and is not a complete working financial syst
 | Rewards/membership/referral/coupons | PARTIAL/BLOCKED | Additive schema exists only in un-applied PR migration; server workflows/Admin controls absent. |
 | Partner cash-credit/payout/refund automation | PARTIAL/BLOCKED | Schema foundation only; provider execution and reconciliation absent. |
 | Notifications | PARTIAL | Tables/outbox exist; device registration and delivery acceptance pending. |
-| Maps/Places/Routes/ETA | BLOCKED / PARTIAL | Customer and Partner app markup has no embedded map canvas; Customer only stores GPS coordinates and shows map-status text. Live route/Partner marker is explicitly deferred until Maps API setup. Cloudflare secret/build and device route acceptance remain. |
+| Maps/Places/Routes/ETA | BLOCKED / PARTIAL | Customer and Partner app markup has no embedded map canvas; Customer only stores GPS coordinates and shows map-status text. Live route/Partner marker is explicitly deferred until Maps API setup. No Google Maps external-navigation fallback was found in inspected app source. Cloudflare secret/build and device route acceptance remain. |
 | Founder Admin switches | PARTIAL | Feature Switch is isolated from background/realtime/focus/online/30-second refresh in PR #57; only selected switch is updated and final result is SUCCESS/FAILED. Source/www parity and Doctor static check are present; fresh CI and runtime acceptance remain pending. |
 | Support/SAARTHI | PARTIAL | Foundation exists; complete role-specific escalation/E2E pending. |
 | Safety Center/SOS | PARTIAL | Product rule confirmed; real alert delivery and safety workflow acceptance pending. |
