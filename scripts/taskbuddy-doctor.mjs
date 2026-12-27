@@ -242,11 +242,6 @@ const liveConsentMigration = read("supabase/migrations/20261227233000_booking_li
 if (liveConsentMigration.includes("taskbuddy_set_booking_location_consent") && liveConsentMigration.includes("customer_consented_at is not null") && liveConsentMigration.includes("partner_consented_at is not null") && liveConsentMigration.includes("Mutual Customer and Partner consent is required") && liveConsentMigration.includes("reset_booking_live_location_on_lifecycle_change") && liveConsentMigration.includes("delete from public.booking_live_locations") && liveConsentMigration.includes("captured_at >= now() - interval '5 minutes'") && liveConsentMigration.includes("Booking participants read mutually consented fresh live location")) ok("Live Location requires mutual booking consent and resets on withdrawal/reassignment/completion/cancellation");
 else fail("Live Location mutual-consent/lifecycle migration contract is incomplete");
 
-if (!exists("node_modules")) warn("node_modules absent; JavaScript syntax checks ran, dependency checks were not run");
-console.log(`\nResult: ${failed} failure(s), ${warned} warning(s).`);
-if (failed) process.exitCode = 1;
-else console.log("Repository-level checks passed. Run live provider/device tests separately as documented.");
-
 const walletRefundMigration = read("supabase/migrations/20261227235000_customer_wallet_admin_refund_credit.sql");
 if (walletRefundMigration.includes("taskbuddy_admin_credit_customer_wallet_refund") && walletRefundMigration.includes("taskbuddy_admin_has_permission('finance.refund_wallet_credit')") && walletRefundMigration.includes("customer_wallet_transactions_owner_read") && walletRefundMigration.includes("REFUND_ALREADY_CREDITED_OR_IDEMPOTENCY_CONFLICT") && walletRefundMigration.includes("admin_audit_log") && walletRefundMigration.includes("guard_customer_wallet_transaction_immutable") && walletRefundMigration.includes("customer_wallet_balances")) ok("Customer wallet refund credits are Admin-permission gated, idempotent, append-only, auditable and customer-readable");
 else fail("Customer wallet refund-credit ledger/RPC is missing a required security or audit control");
@@ -271,3 +266,8 @@ if (read("apps/customer/index.html").includes("taskbuddy_customer_pay_booking_fr
 else fail("Customer booking wallet payment UI is not wired to the secure RPC");
 if (read("supabase/functions/taskbuddy-cashfree-payments/index.ts").includes("customer_wallet_transactions?select=amount") && read("supabase/functions/taskbuddy-cashfree-payments/index.ts").includes("walletPaidRows")) ok("Cashfree remaining-due calculation includes prior wallet payments");
 else fail("Cashfree booking balance calculation does not include wallet debits");
+
+if (!exists("node_modules")) warn("node_modules absent; JavaScript syntax checks ran, dependency checks were not run");
+console.log(`\nResult: ${failed} failure(s), ${warned} warning(s).`);
+if (failed) process.exitCode = 1;
+else console.log("Repository-level checks passed. Run live provider/device tests separately as documented.");
