@@ -175,6 +175,114 @@ with check (
     where feature_key = 'partner_skill_documents' and enabled)
 );
 
+-- Enforce the required Aadhaar -> PAN -> Driving Licence -> Face -> Admin sequence.
+drop policy if exists "Partner creates own draft KYC enrollment" on public.partner_kyc_enrollments;
+create policy "Partner creates own draft KYC enrollment"
+on public.partner_kyc_enrollments for insert to authenticated
+with check (partner_user_id = (select auth.uid())
+  and (select public.taskbuddy_app_role()) = 'partner'
+  and status = 'draft'
+  and consent_version is not null
+  and consent_at is not null
+  and reviewed_by is null
+  and approved_at is null);
+
+create or replace function public.guard_partner_kyc_stage_transition()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+declare v_allowed boolean := false;
+begin
+  if new.workflow_stage is not distinct from old.workflow_stage then return new; end if;
+  if old.workflow_stage = 'aadhaar' and new.workflow_stage = 'pan' then
+    v_allowed := exists(select 1 from public.partner_kyc_review_cases c
+      where c.partner_user_id = new.partner_user_id and lower(c.document_type)='aadhaar' and c.review_status='verified');
+  elsif old.workflow_stage = 'pan' and new.workflow_stage = 'driving_license' then
+    v_allowed := exists(select 1 from public.partner_kyc_review_cases c
+      where c.partner_user_id = new.partner_user_id and lower(c.document_type)='aadhaar' and c.review_status='verified')
+      and exists(select 1 from public.partner_kyc_review_cases c
+      where c.partner_user_id = new.partner_user_id and lower(c.document_type)='pan' and c.review_status='verified');
+  elsif old.workflow_stage = 'driving_license' and new.workflow_stage = 'face_enrollment' then
+    v_allowed := exists(select 1 from public.partner_kyc_review_cases c
+      where c.partner_user_id = new.partner_user_id and lower(c.document_type)='aadhaar' and c.review_status='verified')
+      and exists(select 1 from public.partner_kyc_review_cases c
+      where c.partner_user_id = new.partner_user_id and lower(c.document_type)='pan' and c.review_status='verified')
+      and exists(select 1 from public.partner_kyc_review_cases c
+      where c.partner_user_id = new.partner_user_id and lower(c.document_type) in ('driving_license','driving licence','dl') and c.review_status='verified');
+  elsif old.workflow_stage = 'face_enrollment' and new.workflow_stage = 'admin_review' then
+    v_allowed := new.face_liveness_status in ('passed','manual_review','manual_verified')
+      or (new.face_liveness_status='failed' and new.face_attempts=3);
+  elsif old.workflow_stage = 'admin_review' and new.workflow_stage = 'completed' then
+    v_allowed := new.status='approved';
+  end if;
+  if not v_allowed then
+    raise exception 'PARTNER_KYC_STAGE_ORDER_VIOLATION';
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists guard_partner_kyc_stage_transition on public.partner_kyc_enrollments;
+create trigger guard_partner_kyc_stage_transition
+before update of workflow_stage on public.partner_kyc_enrollments
+for each row execute function public.guard_partner_kyc_stage_transition();
+
+create or replace function public.advance_partner_kyc_after_document_review()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare v_enrollment public.partner_kyc_enrollments%rowtype;
+begin
+  if new.review_status='verified' and old.review_status is distinct from new.review_status then
+    select * into v_enrollment from public.partner_kyc_enrollments
+    where partner_user_id=new.partner_user_id for update;
+    if found and v_enrollment.status in ('draft','in_progress','submitted','under_review') then
+      if lower(new.document_type)='aadhaar' and v_enrollment.workflow_stage='aadhaar' then
+        update public.partner_kyc_enrollments set workflow_stage='pan',status='in_progress',updated_at=now()
+        where id=v_enrollment.id;
+      elsif lower(new.document_type)='pan' and v_enrollment.workflow_stage='pan'
+        and exists(select 1 from public.partner_kyc_review_cases c where c.partner_user_id=new.partner_user_id and lower(c.document_type)='aadhaar' and c.review_status='verified') then
+        update public.partner_kyc_enrollments set workflow_stage='driving_license',status='in_progress',updated_at=now()
+        where id=v_enrollment.id;
+      elsif lower(new.document_type) in ('driving_license','driving licence','dl')
+        and v_enrollment.workflow_stage='driving_license'
+        and exists(select 1 from public.partner_kyc_review_cases c where c.partner_user_id=new.partner_user_id and lower(c.document_type)='aadhaar' and c.review_status='verified')
+        and exists(select 1 from public.partner_kyc_review_cases c where c.partner_user_id=new.partner_user_id and lower(c.document_type)='pan' and c.review_status='verified') then
+        update public.partner_kyc_enrollments set workflow_stage='face_enrollment',status='in_progress',updated_at=now()
+        where id=v_enrollment.id;
+      end if;
+    end if;
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists advance_partner_kyc_after_document_review on public.partner_kyc_review_cases;
+create trigger advance_partner_kyc_after_document_review
+after update of review_status on public.partner_kyc_review_cases
+for each row execute function public.advance_partner_kyc_after_document_review();
+
+-- Prevent the Skill Storage bucket from bypassing the post-account-approval gate.
+drop policy if exists "Partners upload own skill documents" on storage.objects;
+create policy "Partners upload own skill documents"
+on storage.objects for insert to authenticated
+with check (
+  bucket_id='partner-skills-private'
+  and (storage.foldername(name))[1]=(select auth.uid())::text
+  and (select public.taskbuddy_app_role())='partner'
+  and exists(select 1 from public.partner_profiles p
+    where p.user_id=(select auth.uid()) and p.onboarding_status='verified')
+  and exists(select 1 from public.taskbuddy_feature_controls
+    where feature_key='partner_app' and enabled)
+  and exists(select 1 from public.taskbuddy_feature_controls
+    where feature_key='partner_skills' and enabled)
+  and exists(select 1 from public.taskbuddy_feature_controls
+    where feature_key='partner_skill_documents' and enabled)
+);
+
 -- Identity fields are server-derived from the approved KYC enrollment.
 create or replace function public.guard_partner_identity_profile()
 returns trigger
