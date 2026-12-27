@@ -141,7 +141,7 @@ Status: Implementation baseline — confirmed rules only; runtime acceptance tra
 - Customer booking-for-someone-else flow stores a recipient snapshot; Customer history shows the recipient, and assigned Partner sees recipient contact only after assignment. Pending Partner offer payload omits recipient contact.
 - New dispatch offers use a 10-second default; Partner UI countdown disables expired actions; timed-out offers are recorded as expired/no-response separately from rejection. Admin-configurable timeout remains pending until schema and Founder control are added.
 - PR #56 is Draft/Open and must not be merged as a complete product release.
-- Latest workflow run 52114556343 has TaskBuddy Doctor PASS and Customer APK Gradle build IN PROGRESS; Partner and Founder jobs are queued. Run predates only later documentation commits, if any; verify its head SHA before treating it as final.
+- Latest workflow run 52114556343: TaskBuddy Doctor PASS; Customer debug APK build SUCCESS; Partner debug APK build IN PROGRESS; Founder/Admin job QUEUED. This run is for code head `244b0b1d0320a919f3d0fecb8f81b6c21d9bee08`; subsequent commits changed documentation only.
 - APK build success is not emulator/device acceptance or booking-flow E2E acceptance.
 - All unchecked acceptance items remain PENDING until backed by test evidence.
 
