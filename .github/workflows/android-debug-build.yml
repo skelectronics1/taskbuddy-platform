@@ -124,7 +124,9 @@ jobs:
           import json, os, re
           from pathlib import Path
           key = os.environ.get("TASKBUDDY_MAPS_ANDROID_CUSTOMER", "").strip()
-          if key and ("\n" in key or "\r" in key):
+          if not key:
+              raise SystemExit("Missing repository secret TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY; refusing Customer APK without restricted Android Maps key.")
+          if "\\n" in key or "\\r" in key:
               raise SystemExit("Customer Maps key secret must be a single-line API key")
           manifest_path = Path("apps/customer/android/app/src/main/AndroidManifest.xml")
           manifest = manifest_path.read_text()
@@ -163,7 +165,9 @@ jobs:
           import json, os, re
           from pathlib import Path
           key = os.environ.get("TASKBUDDY_MAPS_ANDROID_PARTNER", "").strip()
-          if key and ("\n" in key or "\r" in key):
+          if not key:
+              raise SystemExit("Missing repository secret TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY; refusing Partner APK without restricted Android Maps key.")
+          if "\\n" in key or "\\r" in key:
               raise SystemExit("Partner Maps key secret must be a single-line API key")
           manifest_path = Path("apps/partner/android/app/src/main/AndroidManifest.xml")
           manifest = manifest_path.read_text()
