@@ -34,6 +34,7 @@ alter table public.partner_profiles
   add column if not exists kyc_source text;
 
 alter table public.partner_kyc_review_cases
+  add column if not exists document_side text not null default 'single',
   add column if not exists capture_method text not null default 'legacy_upload',
   add column if not exists storage_bucket text,
   add column if not exists storage_object_path text,
