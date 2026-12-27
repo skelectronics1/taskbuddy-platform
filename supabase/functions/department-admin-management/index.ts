@@ -667,7 +667,7 @@ Deno.serve(async (req: Request) => {
       const title = String(body.title ?? "").trim().slice(0,160);
       const details = String(body.details ?? "").trim().slice(0,2000);
       const category = String(body.approval_category ?? "platform");
-      const approvalType = String(body.approval_type ?? "general").trim().slice(0,80);
+      const approvalType = String(body.approval_type ?? "general").trim().toLowerCase().slice(0,80);
       const targetType = String(body.target_type ?? "").trim().slice(0,80) || null;
       const targetId = String(body.target_id ?? "").trim().slice(0,120) || null;
       const payload = body.proposed_payload && typeof body.proposed_payload === "object" && !Array.isArray(body.proposed_payload) ? body.proposed_payload : {};
