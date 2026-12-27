@@ -259,3 +259,10 @@ This is a code implementation checkpoint, not release or visual acceptance. CI r
 - Partner app now requests this pin through the RPC and uses it as the only navigation destination; missing or invalid coordinates block navigation rather than falling back to a guessed address.
 - Customer road-route Edge Function now resolves the booking's saved customer_addresses row using both customer_address_id and the authenticated Customer ID, with address_snapshot only as a backward-compatible fallback.
 - The additive SQL migration must be applied before Partner navigation can resolve saved pickup pins in production.
+
+
+## Server-side live GPS feature-control enforcement — 2026-12-27
+
+- The Partner GPS publishing RPC now independently checks maps_provider, live_location_tracking and partner_live_updates before accepting a coordinate.
+- A client cannot bypass disabled Founder controls by calling the RPC directly.
+- Production migration applied and the corresponding versioned SQL is committed with the maps feature branch.
