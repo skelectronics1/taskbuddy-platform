@@ -128,6 +128,8 @@ These entries are owner-confirmed in the project conversation history. They supp
 | OTP-01 | Booking OTP sequencing | Final | First stage OTP is generated after Partner acceptance. Later required stage OTP is generated only after the prior stage is verified. Completion OTP is issued only after first required verification succeeds. No short countdown timer; invalidation follows used/cancelled/completed stage lifecycle. |
 | PROMO-01 | Profit-validated offers/campaigns | Final | Founder-configured offers/coupons/campaigns must pass profit validation. Do not auto-activate a loss-making offer. Customer must see eligibility and final payable amount before confirming. |
 
+| BOOK-01 | Booking for another person/location | Final | Customer may book a service for another person and/or a different destination. Keep the selected service destination distinct from device GPS; recipient contact is booking-scoped and exposed to the assigned Partner only after assignment. |
+
 ### Implementation status boundary
 
 - The decisions above are confirmed business rules, not proof that the corresponding backend workflows are implemented.
