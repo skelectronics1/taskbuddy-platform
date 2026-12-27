@@ -175,6 +175,7 @@ Deno.serve(async (req: Request) => {
       const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
       const { data: session, error: sessionError } = await db.from("partner_kyc_capture_sessions").insert({
         partner_user_id: user.id,
+        enrollment_id: isSkill ? null : enrollment?.id ?? null,
         document_type: documentType,
         document_side: documentSide,
         nonce_hash: await sha256(captureToken),
