@@ -31,8 +31,7 @@ Deno.serve(async (req: Request) => {
     const user = authData.user;
     if (authError || !user) return json({ success: false, error: "Customer session is invalid." }, 401);
     const roles = Array.isArray(user.app_metadata?.taskbuddy_roles) ? user.app_metadata.taskbuddy_roles : [user.app_metadata?.taskbuddy_role].filter(Boolean);
-    const selectedApp = user.user_metadata?.taskbuddy_app ?? user.app_metadata?.taskbuddy_role;
-    if (!roles.includes("customer") || selectedApp !== "customer") return json({ success: false, error: "Only the signed-in Customer app can request this booking route." }, 403);
+    if (!roles.includes("customer")) return json({ success: false, error: "A verified TaskBuddy Customer role is required." }, 403);
     const body = await req.json().catch(() => ({}));
     const bookingId = String(body.booking_id ?? "");
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(bookingId)) return json({ success: false, error: "A valid booking ID is required." }, 400);
@@ -54,7 +53,7 @@ Deno.serve(async (req: Request) => {
     const origin = { latitude: Number(live.latitude), longitude: Number(live.longitude) };
     if (!Number.isFinite(origin.latitude) || origin.latitude < -90 || origin.latitude > 90 || !Number.isFinite(origin.longitude) || origin.longitude < -180 || origin.longitude > 180) return json({ success: false, error: "Partner GPS coordinates are invalid." }, 409);
     const cached = cache.get(bookingId);
-    if (cached && cached.capturedAt === live.captured_at && Date.now() - cached.cachedAt < 20000) return json({ success: true, ...cached.result, cached: true });
+    if (cached && Date.now() - cached.cachedAt < 15000) return json({ success: true, ...cached.result, cached: true });
     if (!ROUTES_KEY) return json({ success: false, error: "Google Routes server key is not configured. Live GPS remains available without route/ETA." }, 503);
     const { data: category, error: categoryError } = await admin.from("service_categories").select("slug").eq("id", booking.service_category_id).maybeSingle();
     if (categoryError) throw categoryError;
