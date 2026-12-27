@@ -228,7 +228,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <img id="partner-skill-preview" class="hidden" alt="Captured Skill document" style="width:100%;max-height:260px;object-fit:contain;border-radius:14px">
   <div class="demo-actions"><button id="partner-skill-camera" type="button">Open Skill document camera</button><button id="partner-skill-capture" type="button" class="secondary hidden">Capture document</button><button id="partner-skill-retake" type="button" class="secondary hidden">Retake</button></div>
   <p id="partner-skill-capture-status" class="hint">No Skill document captured yet.</p>
-  <button id="submitSkillDocument" type="submit">Submit Skill Document</button>
+  <button id="partner-skill-submit" type="submit">Submit Skill Document</button>
  </form>
  <div id="vehicleRcCard">
   <h4>3. Vehicle RC Verification</h4>
@@ -757,13 +757,13 @@ function setupPartnerCameraCapture(prefix, facingMode="environment") {
   el("-preview").src=state.previewUrl;el("-preview").classList.remove("hidden");
   el("-retake").classList.remove("hidden");el("-capture").classList.add("hidden");
   el("-submit").classList.remove("hidden");
-  el("-status").textContent="Captured from the in-app camera. Review before submitting.";
+  el("-capture-status").textContent="Captured from the in-app camera. Review before submitting.";
   stop();
  };
  el("-camera").addEventListener("click",async()=>{
   try{
    stop();state.blob=null;el("-preview").classList.add("hidden");el("-submit").classList.add("hidden");
-   el("-status").textContent="Opening the camera…";
+   el("-capture-status").textContent="Opening the camera…";
    if(window.Capacitor?.isNativePlatform?.()){
     const {Camera,CameraResultType,CameraSource}=await import("https://cdn.jsdelivr.net/npm/@capacitor/camera@9.0.0/+esm");
     const photo=await Camera.getPhoto({quality:90,width:1600,height:1600,allowEditing:false,resultType:CameraResultType.DataUrl,source:CameraSource.Camera,saveToGallery:false,correctOrientation:true});
@@ -775,8 +775,8 @@ function setupPartnerCameraCapture(prefix, facingMode="environment") {
    if(!navigator.mediaDevices?.getUserMedia)throw new Error("Camera access is unavailable on this device.");
    state.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facingMode},width:{ideal:1600},height:{ideal:1600}}});
    const video=el("-video");video.srcObject=state.stream;video.classList.remove("hidden");
-   el("-capture").classList.remove("hidden");el("-status").textContent="Camera active. Capture a clear document image.";
-  }catch(error){el("-status").textContent=error.message||"Camera could not be opened.";}
+   el("-capture").classList.remove("hidden");el("-capture-status").textContent="Camera active. Capture a clear document image.";
+  }catch(error){el("-capture-status").textContent=error.message||"Camera could not be opened.";}
  });
  el("-capture").addEventListener("click",()=>{
   const video=el("-video"),canvas=el("-canvas");
@@ -784,14 +784,14 @@ function setupPartnerCameraCapture(prefix, facingMode="environment") {
   canvas.width=video.videoWidth;canvas.height=video.videoHeight;
   canvas.getContext("2d").drawImage(video,0,0,canvas.width,canvas.height);
   canvas.toBlob(blob=>{
-   if(!blob){el("-status").textContent="Image capture failed. Please retry.";return;}
-   if(blob.size>15*1024*1024){el("-status").textContent="Captured image exceeds the allowed size. Retake it.";return;}
+   if(!blob){el("-capture-status").textContent="Image capture failed. Please retry.";return;}
+   if(blob.size>15*1024*1024){el("-capture-status").textContent="Captured image exceeds the allowed size. Retake it.";return;}
    showBlob(blob);
   },"image/jpeg",0.9);
  });
  el("-retake").addEventListener("click",()=>{
   stop();state.blob=null;el("-preview").classList.add("hidden");el("-submit").classList.add("hidden");el("-retake").classList.add("hidden");
-  el("-status").textContent="Retake a fresh image using the camera.";el("-camera").click();
+  el("-capture-status").textContent="Retake a fresh image using the camera.";el("-camera").click();
  });
  state.clear=()=>{
   stop();state.blob=null;
@@ -926,7 +926,7 @@ $("basicSkillsForm").addEventListener("submit",async e=>{
 });
 
 $("skillDocumentForm").addEventListener("submit",async e=>{
- e.preventDefault();clearStatus();busy($("submitSkillDocument"),true);
+ e.preventDefault();clearStatus();busy($("partner-skill-submit"),true);
  try{
   const flags=await loadPartnerFeatureFlags();
   if(!flags.partner_app||!flags.partner_skills||!flags.partner_skill_documents)throw new Error("Skill document verification is currently unavailable.");
@@ -947,7 +947,7 @@ $("skillDocumentForm").addEventListener("submit",async e=>{
   setStatus(result.message||"Skill document captured securely. OCR/source verification and Admin review are pending.","ok");
   await loadPartnerOnboarding();
  }catch(err){setStatus(err.message||"Skill document could not be submitted.");}
- finally{busy($("submitSkillDocument"),false,"Submit Skill Document");}
+ finally{busy($("partner-skill-submit"),false,"Submit Skill Document");}
 });
 
 
