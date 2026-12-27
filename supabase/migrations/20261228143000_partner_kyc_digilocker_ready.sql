@@ -228,7 +228,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $stage$
 declare v_enrollment public.partner_kyc_enrollments%rowtype;
 begin
   if new.review_status='verified' and old.review_status is distinct from new.review_status then
@@ -244,7 +244,7 @@ begin
         where id=v_enrollment.id;
       elsif lower(new.document_type) in ('driving_license','driving licence','dl')
         and v_enrollment.workflow_stage='driving_license'
-        and exists(select 1 from public.partner_kyc_review_cases c where c.partner_user_id=new.partner_user_id and lower(c.document_type)='aadhaar' and c.review_status='verified')
+        and exists(select 1 from public.partner_kyc_review_cases c where c.enrollment_id=new.enrollment_id and c.partner_user_id=new.partner_user_id and lower(c.document_type)='aadhaar' and c.review_status='verified')
         and exists(select 1 from public.partner_kyc_review_cases c where c.enrollment_id=new.enrollment_id and c.partner_user_id=new.partner_user_id and lower(c.document_type)='pan' and c.review_status='verified') then
         update public.partner_kyc_enrollments set workflow_stage='face_enrollment',status='in_progress',updated_at=now()
         where id=v_enrollment.id;
@@ -253,7 +253,7 @@ begin
   end if;
   return new;
 end;
-$;
+$stage$;
 
 drop trigger if exists advance_partner_kyc_after_document_review on public.partner_kyc_review_cases;
 create trigger advance_partner_kyc_after_document_review
@@ -368,7 +368,7 @@ create or replace function public.guard_partner_profile_activation_changes()
 returns trigger
 language plpgsql
 set search_path to ''
-as $
+as $activation$
 declare v_role text;
 begin
   v_role := (select public.taskbuddy_app_role());
@@ -432,7 +432,7 @@ begin
   end if;
   return new;
 end;
-$;
+$activation$;
 
 -- Identity fields are server-derived from the approved KYC enrollment.
 create or replace function public.guard_partner_identity_profile()
