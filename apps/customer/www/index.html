@@ -772,6 +772,7 @@ button:active,.service-card:active,.category-card:active{transform:scale(.975) t
         bookingReview.appendChild(detail);
         bookingReview.classList.remove("hidden");
         $("bookingRequestForm").reset();
+        syncRecipientFields();
         const serviceDetailsField=document.getElementById("tbServiceSpecificDetails");
         if(serviceDetailsField)serviceDetailsField.value="";
         selectedLocation=null;
