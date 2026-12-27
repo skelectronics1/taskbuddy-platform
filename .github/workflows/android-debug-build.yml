@@ -142,12 +142,17 @@ jobs:
               main.write_text(code)
           gradle = app / "build.gradle"
           text = gradle.read_text()
-          dep = "implementation 'com.google.android.libraries.navigation:navigation:7.9.0'"
-          if dep not in text:
-              match = re.search(r"dependencies\s*\{", text)
-              if not match: raise SystemExit("Partner app Gradle dependencies block not found")
-              text = text[:match.end()] + "\n    " + dep + text[match.end():]
-              gradle.write_text(text)
+          dependencies = [
+              "implementation 'com.google.android.libraries.navigation:navigation:7.9.0'",
+              "implementation 'com.google.android.gms:play-services-location:21.3.0'"
+          ]
+          match = re.search(r"dependencies\s*\{", text)
+          if not match: raise SystemExit("Partner app Gradle dependencies block not found")
+          for dep in dependencies:
+              if dep not in text:
+                  match = re.search(r"dependencies\s*\{", text)
+                  text = text[:match.end()] + "\n    " + dep + text[match.end():]
+          gradle.write_text(text)
           variables = Path("apps/partner/android/variables.gradle")
           if variables.exists():
               text = variables.read_text()

@@ -204,6 +204,8 @@ for (const path of [
   "apps/partner/native/android/com/taskbuddy/partner/PartnerLocationService.java"
 ]) if (!exists(path)) fail("Native Partner navigation source is missing: " + path);
 if (exists("apps/partner/native/android/com/taskbuddy/partner/TaskBuddyNavigationPlugin.java") && exists("apps/partner/native/android/com/taskbuddy/partner/TaskBuddyNavigationActivity.java") && exists("apps/partner/native/android/com/taskbuddy/partner/PartnerLocationService.java")) ok("Native Partner Navigation SDK bridge and activity sources exist");
+if (read("apps/partner/native/android/com/taskbuddy/partner/TaskBuddyNavigationPlugin.java").includes("startLocationTracking") && read("apps/partner/native/android/com/taskbuddy/partner/PartnerLocationService.java").includes("taskbuddy_publish_booking_location")) ok("Partner native foreground GPS service publishes only through the guarded booking RPC");
+else fail("Partner native foreground GPS service is missing secure RPC publishing");
 const partnerPackage = JSON.parse(read("apps/partner/package.json"));
 const partnerHtml = read("apps/partner/index.html");
 if (!partnerPackage.dependencies?.["@capacitor/google-maps"] && partnerHtml.includes("TaskBuddyNavigation.startNavigation") && partnerHtml.includes("window.TaskBuddyNavigation")) ok("Partner uses native Google Navigation SDK bridge and does not bundle Capacitor Maps SDK");
