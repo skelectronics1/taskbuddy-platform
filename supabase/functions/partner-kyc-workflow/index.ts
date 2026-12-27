@@ -182,7 +182,7 @@ Deno.serve(async (req: Request) => {
         expires_at: expiresAt,
         capture_platform: ["android", "ios", "web"].includes(String(body.platform)) ? body.platform : "android",
         capture_attestation: { mode: "native_camera_required", verification: "client_capture_not_cryptographically_attested" },
-      }).select("id,document_type,expires_at").single();
+      }).select("id,document_type,document_side,expires_at").single();
       if (sessionError || !session) throw sessionError ?? new Error("CAPTURE_SESSION_CREATE_FAILED");
       return response({
         success: true,
