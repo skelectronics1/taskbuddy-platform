@@ -268,17 +268,19 @@ async function renderWalletRefundCredit(){
    const {data,error}=await supabase.rpc("taskbuddy_admin_lookup_booking_for_refund",{p_booking_number:value});if(error)throw error;if(!data?.booking_id||!data?.customer_user_id)throw new Error("Booking/customer mapping could not be verified.");
    selected=data;
    result.textContent="Booking #"+data.booking_number+" · Customer: "+(data.customer_name||"Customer")+
-    " · Status: "+data.booking_status+" · Payment: "+data.payment_status+" · Booking total: ₹"+Number(data.booking_total||0).toFixed(2)+
+    " · Status: "+data.booking_status+" · Payment: "+data.payment_status+" · Verified paid: ₹"+Number(data.verified_paid_total||0).toFixed(2)+
+    " · Already refunded to wallet: ₹"+Number(data.prior_wallet_refunds||0).toFixed(2)+" · Remaining refundable: ₹"+Number(data.refundable_remaining||0).toFixed(2)+
     " · Customer ID: "+data.customer_user_id;
-   form.style.display="grid";
-   form.querySelector('[name="amount"]').max=String(Math.max(0,Number(data.booking_total||0)));
+   form.style.display=Number(data.refundable_remaining||0)>0?"grid":"none";
+   if(Number(data.refundable_remaining||0)<=0)creditResult.textContent="No verified paid booking amount remains available for a wallet refund. Gateway test orders are excluded.";
+   form.querySelector('[name="amount"]').max=String(Math.max(0,Number(data.refundable_remaining||0)));
   }catch(err){result.textContent="Lookup failed: "+(err.message||"Unknown error");}
   finally{lookup.disabled=false;}
  });
  form.addEventListener("submit",async e=>{
   e.preventDefault();const button=e.submitter;if(!selected){creditResult.textContent="Look up and verify a booking first.";return;}
   const fd=new FormData(form),amount=Number(fd.get("amount")),refundReference=String(fd.get("refund_reference")||"").trim(),reason=String(fd.get("reason")||"").trim();
-  if(!Number.isFinite(amount)||amount<=0||amount>Number(selected.booking_total||0)){creditResult.textContent="Refund amount must be positive and cannot exceed the booking total. Verify the actual amount paid before crediting.";return;}
+  if(!Number.isFinite(amount)||amount<=0||amount>Number(selected.refundable_remaining||0)){creditResult.textContent="Refund amount must be positive and cannot exceed the verified paid amount remaining after previous wallet refunds.";return;}
   if(!refundReference||refundReference.length<4||reason.length<5){creditResult.textContent="A valid refund reference and reason are required.";return;}
   if(!window.confirm("Credit ₹"+amount.toFixed(2)+" to "+(selected.customer_name||"this Customer")+"'s TaskBuddy wallet? This action creates a permanent refund transaction and Admin audit record."))return;
   button.disabled=true;creditResult.textContent="Recording audited wallet refund credit…";
