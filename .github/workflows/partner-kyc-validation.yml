@@ -4,7 +4,23 @@ on:
   pull_request:
     paths:
       - 'supabase/migrations/*partner_kyc_digilocker_ready*.sql'
+      - 'supabase/functions/partner-kyc-workflow/**'
+      - 'apps/partner/www/index.html'
+      - 'apps/founder/admin.js'
+      - 'apps/founder/www/admin.js'
+      - 'apps/founder/index.html'
+      - 'apps/founder/www/index.html'
+      - 'docs/blueprint/partner/**'
+      - 'README.md'
       - 'tests/partner-kyc-migration-*.sql'
+      - 'supabase/functions/partner-kyc-workflow/**'
+      - 'apps/partner/www/index.html'
+      - 'apps/founder/admin.js'
+      - 'apps/founder/www/admin.js'
+      - 'apps/founder/index.html'
+      - 'apps/founder/www/index.html'
+      - 'docs/blueprint/partner/**'
+      - 'README.md'
       - '.github/workflows/partner-kyc-validation.yml'
   push:
     paths:
