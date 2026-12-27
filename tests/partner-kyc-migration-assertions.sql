@@ -36,22 +36,22 @@ from public.partner_kyc_enrollments e
 cross join (values ('aadhaar'),('pan'),('driving_license')) as d(document_type)
 where e.partner_user_id='00000000-0000-4000-8000-000000000001';
 
-do $ begin
+do $assert$ begin
  update public.partner_kyc_enrollments set workflow_stage='pan'
  where partner_user_id='00000000-0000-4000-8000-000000000001';
  raise exception 'KYC workflow skipped Aadhaar verification';
 exception when raise_exception then
  if sqlerrm='KYC workflow skipped Aadhaar verification' then raise; end if;
-end $;
+end $assert$;
 
 update public.partner_kyc_review_cases set review_status='verified'
 where partner_user_id='00000000-0000-4000-8000-000000000001' and document_type='aadhaar';
-do $ begin
+do $assert$ begin
  if not exists(select 1 from public.partner_kyc_enrollments
   where partner_user_id='00000000-0000-4000-8000-000000000001' and workflow_stage='pan') then
   raise exception 'Aadhaar approval did not advance KYC to PAN';
  end if;
-end $;
+end $assert$;
 update public.partner_kyc_review_cases set review_status='verified'
 where partner_user_id='00000000-0000-4000-8000-000000000001' and document_type='pan';
 update public.partner_kyc_review_cases set review_status='verified'
@@ -95,13 +95,13 @@ exception when check_violation then null;
 end $$;
 
 -- Admin cannot activate another Partner without approved KYC, even if legacy provider switch is OFF.
-do $ begin
+do $assert$ begin
  update public.partner_profiles set onboarding_status='verified'
  where user_id='00000000-0000-4000-8000-000000000002';
  raise exception 'Partner activation bypassed canonical KYC approval';
 exception when raise_exception then
  if sqlerrm='Partner activation bypassed canonical KYC approval' then raise; end if;
-end $;
+end $assert$;
 
 insert into public.partner_basic_skill_declarations(partner_user_id,skill_key,can_perform)
 select '00000000-0000-4000-8000-000000000001', 'skill_'||n, true from generate_series(1,5) n;
@@ -119,11 +119,11 @@ do $$ begin
  raise exception 'Skill submission was allowed before account approval';
 exception when insufficient_privilege then null;
 end $$;
-do $ begin
+do $assert$ begin
  insert into storage.objects(bucket_id,name) values ('partner-skills-private','00000000-0000-4000-8000-000000000001/preapproval.jpg');
  raise exception 'Skill storage upload was allowed before account approval';
 exception when insufficient_privilege then null;
-end $;
+end $assert$;
 reset role;
 
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
