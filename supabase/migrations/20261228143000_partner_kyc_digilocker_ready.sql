@@ -7,6 +7,7 @@ begin;
 
 alter table public.partner_profiles
   add column if not exists legal_name text,
+  add column if not exists father_name text,
   add column if not exists gender text,
   add column if not exists residential_address jsonb,
   add column if not exists kyc_enrollment_id uuid,
@@ -22,6 +23,9 @@ alter table public.partner_kyc_review_cases
   add column if not exists source_provider text not null default 'manual_review',
   add column if not exists provider_reference text,
   add column if not exists field_confidence jsonb not null default '{}'::jsonb,
+  add column if not exists face_comparison_status text not null default 'not_compared',
+  add column if not exists face_comparison_confidence numeric(5,4),
+  add column if not exists face_comparison_details jsonb not null default '{}'::jsonb,
   add column if not exists retention_status text not null default 'pending_review',
   add column if not exists deleted_at timestamptz,
   add constraint partner_kyc_review_capture_method_check
@@ -61,6 +65,7 @@ create table if not exists public.partner_kyc_enrollments (
   face_reference_id text,
   face_match_admin_reviewed boolean not null default false,
   face_match_admin_note text,
+  face_match_results jsonb not null default '{}'::jsonb,
   submitted_at timestamptz,
   reviewed_by uuid references auth.users(id),
   reviewed_at timestamptz,
@@ -68,7 +73,6 @@ create table if not exists public.partner_kyc_enrollments (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (face_attempts < 3 or face_liveness_status <> 'failed' or status = 'manual_review'),
-  check (face_match_status <> 'mismatch' or (face_match_admin_reviewed and nullif(btrim(face_match_admin_note),'') is not null))
 );
 
 create index if not exists partner_kyc_enrollments_status_idx
@@ -369,6 +373,7 @@ begin
       new.display_name := '';
       new.date_of_birth := null;
       new.legal_name := null;
+      new.father_name := null;
       new.gender := null;
       new.residential_address := null;
       new.kyc_enrollment_id := null;
@@ -383,6 +388,7 @@ begin
   if (new.display_name is distinct from old.display_name
       or new.date_of_birth is distinct from old.date_of_birth
       or new.legal_name is distinct from old.legal_name
+      or new.father_name is distinct from old.father_name
       or new.gender is distinct from old.gender
       or new.residential_address is distinct from old.residential_address
       or new.city is distinct from old.city
@@ -399,6 +405,7 @@ begin
         and e.partner_user_id = new.user_id
         and e.status = 'approved'
         and e.legal_name = new.legal_name
+        and e.father_name is not distinct from new.father_name
         and e.date_of_birth = new.date_of_birth
         and e.gender is not distinct from new.gender
         and e.residential_address = new.residential_address
@@ -435,6 +442,9 @@ begin
     if new.face_liveness_status not in ('passed','manual_verified') then
       raise exception 'PARTNER_KYC_FACE_LIVENESS_NOT_VERIFIED';
     end if;
+    if new.face_match_status = 'mismatch' and not (new.face_match_admin_reviewed and nullif(btrim(new.face_match_admin_note),'') is not null) then
+      raise exception 'PARTNER_KYC_FACE_MISMATCH_REQUIRES_ADMIN_REVIEW';
+    end if;
     if not (
       exists(select 1 from public.partner_kyc_review_cases c
         where c.partner_user_id = new.partner_user_id and lower(c.document_type) = 'aadhaar' and c.review_status = 'verified')
@@ -450,6 +460,7 @@ begin
     update public.partner_profiles
       set display_name = new.legal_name,
           legal_name = new.legal_name,
+          father_name = new.father_name,
           date_of_birth = new.date_of_birth,
           gender = new.gender,
           residential_address = new.residential_address,
@@ -480,6 +491,8 @@ comment on table public.partner_kyc_enrollments is
   'Canonical Partner KYC workflow envelope. Document evidence stays in partner_kyc_review_cases; provider-neutral metadata supports future DigiLocker and authorized verifiers.';
 comment on table public.partner_kyc_provider_events is
   'Append-only provider-neutral KYC integration events. Store references/digests only; never store OAuth tokens or raw identity documents.';
+comment on column public.partner_profiles.father_name is
+  'Auto-populated from approved Partner KYC where the issuing document contains the field; immutable to client-side writes.';
 comment on column public.partner_profiles.legal_name is
   'Auto-populated from approved Partner KYC enrollment; immutable to client-side writes.';
 comment on column public.partner_profiles.residential_address is
