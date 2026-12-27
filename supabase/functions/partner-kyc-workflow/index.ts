@@ -88,6 +88,10 @@ Deno.serve(async (req: Request) => {
   const metadata = user.app_metadata ?? {};
   const roles = Array.isArray(metadata.taskbuddy_roles) ? metadata.taskbuddy_roles : [metadata.taskbuddy_role];
   const role = String(metadata.taskbuddy_role ?? "");
+  const caller = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    global: { headers: { Authorization: "Bearer " + token } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
   const db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
@@ -335,7 +339,10 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "admin_signed_evidence_url") {
-      if (!roles.includes("admin")) return response({ error: "Authorized Admin role required" }, 403, origin);
+      const { data: canReadKyc, error: permissionError } = await caller.rpc("taskbuddy_admin_has_permission", { required_permission: "kyc.read" });
+      if (!roles.includes("admin") && (permissionError || canReadKyc !== true)) {
+        return response({ error: "Authorized KYC reviewer permission required" }, 403, origin);
+      }
       const recordType = String(body.record_type ?? "");
       const recordId = String(body.record_id ?? "");
       if (!recordId) return response({ error: "Evidence record ID is required" }, 400, origin);
