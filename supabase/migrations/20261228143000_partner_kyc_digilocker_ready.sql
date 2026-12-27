@@ -5,6 +5,18 @@
 
 begin;
 
+-- Face authentication is a separate Admin-controlled security feature and ships OFF.
+insert into public.taskbuddy_feature_controls(feature_key,display_name,description,enabled,category,is_locked)
+values (
+  'partner_face_authentication',
+  'Partner Face Authentication',
+  'Require live face match and liveness at supported Partner app entry points. Requires an approved biometric verifier and an accessible fallback.',
+  false,
+  'security',
+  false
+)
+on conflict (feature_key) do nothing;
+
 alter table public.partner_profiles
   add column if not exists legal_name text,
   add column if not exists father_name text,
