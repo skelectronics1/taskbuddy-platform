@@ -245,7 +245,7 @@ for (const app of ["customer","partner","founder"]) {
   const hasHindi = [...interfaceHtml].some(ch => { const cp = ch.codePointAt(0); return cp >= 0x0900 && cp <= 0x097f; });
   if (html.includes('lang="en"') && !hasHindi) ok(app + " source interface is English");
   else fail(app + " source interface contains non-English text or missing English document language");
-  if (app !== "customer" || (read("apps/customer/onboarding-ui.js").includes("function languagePicker") && html.includes("tb-language-selected") && html.includes("taskbuddy:language-selected"))) ok("Customer first-launch language selection is wired to the shared preference table");
+  if (app !== "customer" || (read("apps/customer/onboarding-ui.js").includes("function languagePicker") && read("apps/customer/onboarding-ui.js").includes("taskbuddy:language-selected") && read("apps/customer/onboarding-ui.js").includes("taskbuddy_user_preferences"))) ok("Customer first-launch language selection is wired to the shared preference table");
   else fail("Customer first-launch language selection is missing");
   if (app === "customer") {
     if (html.includes('id="permissionContinue"') && html.includes("requestCustomerStartupLocationPermission") && html.includes('id="permissionNotNow"')) ok("Customer first-open permission explainer requests location only after explicit Allow");
