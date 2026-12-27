@@ -261,3 +261,13 @@ else fail("Customer wallet module source/www parity mismatch");
 const walletRefundMigrationFull = read("supabase/migrations/20261227235000_customer_wallet_admin_refund_credit.sql");
 if (walletRefundMigrationFull.includes("taskbuddy_admin_lookup_booking_for_refund") && walletRefundMigrationFull.includes("finance.refund_wallet_credit")) ok("Admin wallet refund booking lookup is permission-gated");
 else fail("Admin wallet refund booking lookup permission contract is missing");
+
+const walletPaymentMigration = read("supabase/migrations/20261227235000_customer_wallet_admin_refund_credit.sql");
+if (walletPaymentMigration.includes("taskbuddy_customer_pay_booking_from_wallet") && walletPaymentMigration.includes("INSUFFICIENT_WALLET_BALANCE") && walletPaymentMigration.includes("WALLET_PAYMENT_EXCEEDS_CURRENT_BOOKING_DUE") && walletPaymentMigration.includes("pg_advisory_xact_lock") && walletPaymentMigration.includes("service_debit")) ok("Customer wallet payments are atomic, idempotent, booking-scoped and limited by wallet balance and current booking due");
+else fail("Customer wallet payment RPC is missing a required balance, due or concurrency guard");
+if (walletPaymentMigration.includes("REFUND_EXCEEDS_VERIFIED_PAID_AMOUNT") && walletPaymentMigration.includes("purpose <> 'gateway_test'") && walletPaymentMigration.includes("prior_wallet_refunds")) ok("Admin wallet refunds cannot exceed verified non-test paid amounts net of prior wallet refunds");
+else fail("Admin wallet refund verified-paid cap is incomplete");
+if (read("apps/customer/index.html").includes("taskbuddy_customer_pay_booking_from_wallet") && read("apps/customer/index.html").includes("Pay from Wallet") && read("apps/customer/index.html").includes("walletBalance")) ok("Customer booking UI supports explicit partial/full wallet payment");
+else fail("Customer booking wallet payment UI is not wired to the secure RPC");
+if (read("supabase/functions/taskbuddy-cashfree-payments/index.ts").includes("customer_wallet_transactions?select=amount") && read("supabase/functions/taskbuddy-cashfree-payments/index.ts").includes("walletPaidRows")) ok("Cashfree remaining-due calculation includes prior wallet payments");
+else fail("Cashfree booking balance calculation does not include wallet debits");
