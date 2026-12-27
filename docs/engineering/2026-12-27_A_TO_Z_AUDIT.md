@@ -29,8 +29,9 @@ Confirmed:
 - Workflow run `52122575646`: CodeQL, Gitleaks and npm dependency audit jobs succeeded.
 - These are CI/debug APK results only. No physical-device acceptance, signed release build, complete booking E2E, or full map/route acceptance is proven.
 - PR #53 remains Draft and non-mergeable at the inspected point.
+- PR #57 is a Draft stacked PR from `feat/customer-app-readiness-20261227` into the PR #56 design branch. It contains the 27 December register updates and Founder Feature Switch refresh isolation. It is not merged; fresh CI has not yet appeared for its latest head.
 - The Cloudflare Worker build failure for commit `6df3fa9` is recorded in PR #56; inspect its logs before any deployment. No Worker deployment is claimed.
-- Two documentation-only commits were made on the isolated working branch: `e9421c31a4e28491752dba2c9573ecf4b3c20a51` (Rule Register) and `5cfe349b491c5f5782c86d827b61d7de50c88067` (experience matrix). No application source or Production was changed by these commits.
+- Documentation commits: `e9421c31a4e28491752dba2c9573ecf4b3c20a51` (Rule Register), `5cfe349b491c5f5782c86d827b61d7de50c88067` (experience matrix), and `8886006269d6d7edcb484e2c6d55c5baf653386a` (A-to-Z audit). Founder Admin source/www and TaskBuddy Doctor were then updated in isolated commits to implement and statically check Feature Switch refresh isolation. No Production system was changed.
 
 ## 3. Production Supabase read-only findings
 
@@ -81,7 +82,7 @@ It is **not applied to Production** and is not a complete working financial syst
 | Partner cash-credit/payout/refund automation | PARTIAL/BLOCKED | Schema foundation only; provider execution and reconciliation absent. |
 | Notifications | PARTIAL | Tables/outbox exist; device registration and delivery acceptance pending. |
 | Maps/Places/Routes/ETA | PARTIAL | Existing map/location foundation; Cloudflare secret/build and physical-device route acceptance pending. |
-| Founder Admin switches | PARTIAL | Existing feature controls/audit tables; exact UI isolation and SUCCESS/FAILED behavior need regression tests. |
+| Founder Admin switches | PARTIAL | Feature Switch is isolated from background/realtime/focus/online/30-second refresh in PR #57; only selected switch is updated and final result is SUCCESS/FAILED. Source/www parity and Doctor static check are present; fresh CI and runtime acceptance remain pending. |
 | Support/SAARTHI | PARTIAL | Foundation exists; complete role-specific escalation/E2E pending. |
 | Safety Center/SOS | PARTIAL | Product rule confirmed; real alert delivery and safety workflow acceptance pending. |
 | APK CI | PASS (debug only) | Run 52122575661; not signed release or device acceptance. |
@@ -103,4 +104,4 @@ It is **not applied to Production** and is not a complete working financial syst
 
 ## 7. Non-negotiable safety boundary
 
-This audit and the two documentation commits are read-only with respect to Production. No Production migration, RLS edit, Edge Function deployment, Auth setting change, payment activation, refund, payout, feature activation, PR merge, deployment or APK distribution has been performed. Continue on the isolated feature branch and test environment only. Request explicit Founder approval before any of those Production actions.
+This audit, documentation commits and isolated Founder Admin source change are read-only with respect to Production. No Production migration, RLS edit, Edge Function deployment, Auth setting change, payment activation, refund, payout, feature activation, PR merge, deployment or APK distribution has been performed. Continue on the isolated feature branch and test environment only. Request explicit Founder approval before any of those Production actions.
