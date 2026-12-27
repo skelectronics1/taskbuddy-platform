@@ -48,7 +48,7 @@ export function initCustomerMapsWeb(o) {
         if(q.length<3){suggestions.replaceChildren();return;}
         timer=setTimeout(async()=>{
           try{
-            const result=await p.AutocompleteSuggestion.fetchAutocompleteSuggestions({input:q,includedRegionCodes:["in"]});
+            const result=await p.AutocompleteSuggestion.fetchAutocompleteSuggestions({input:q,includedRegionCodes:["in"],locationBias:{circle:{center:{lat:25.5941,lng:85.0876},radius:18000}}});
             if(searchInput.value.trim()!==q)return;
             suggestions.replaceChildren();
             for(const item of (result.suggestions||[]).slice(0,5)){
@@ -88,10 +88,10 @@ export function initCustomerMapsWeb(o) {
   async function revealMap(centerPoint){
     try{
       const g=await loadMaps(apiKey);const lib=await g.importLibrary("maps");await g.importLibrary("marker");
-      const center=centerPoint||{lat:20.5937,lng:78.9629};
+      const center=centerPoint||{lat:25.5941,lng:85.0876};
       mapElement.hidden=false;dialog.classList.add("map-visible");dialog.style.gridTemplateRows="auto auto minmax(0,1fr) auto";
       if(!map){
-        map=new lib.Map(mapElement,{center,zoom:centerPoint?16:12,mapTypeControl:false,streetViewControl:false,fullscreenControl:false,clickableIcons:false});
+        map=new lib.Map(mapElement,{center,zoom:centerPoint?16:14,mapTypeControl:false,streetViewControl:false,fullscreenControl:false,clickableIcons:false});
         map.addListener("click",e=>{
           if(!e.latLng)return;
           point={lat:e.latLng.lat(),lng:e.latLng.lng()};setMarker(point);
