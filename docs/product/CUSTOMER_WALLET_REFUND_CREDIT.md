@@ -25,5 +25,6 @@ Migration: `20261227235000_customer_wallet_admin_refund_credit.sql`
 ## Release gates
 - This migration is committed to the feature branch only; it has not been applied to Production.
 - Customer and Founder Admin UI wiring is committed. Browser runtime, SQL migration validation in a disposable database, authenticated role tests, duplicate/idempotency tests, balance concurrency tests, and end-to-end refund tests remain required before launch.
-- Wallet debit/checkout integration remains separate; the current UI reports the balance and refund ledger but does not yet allow spending wallet funds.
+- Customer can explicitly choose Wallet for a booking and enter a partial or full amount. The server atomically debits the append-only ledger, validates the approved quote, Customer ownership, wallet balance and current advance/balance due, then updates booking payment status. Cashfree's remaining-due calculation includes prior wallet debits.
+- Wallet funds cannot be withdrawn. Gateway settlement and payment/refund reconciliation beyond the existing Cashfree verified-paid records remain provider-specific release gates.
 - No refund is issued to a payment provider by this wallet-credit action; it is an internal wallet credit only.
