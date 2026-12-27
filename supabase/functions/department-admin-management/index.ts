@@ -648,7 +648,8 @@ Deno.serve(async (req: Request) => {
       if (category) request = request.eq("approval_category", category);
       if (status) request = request.eq("status", status);
       if (approvalType) request = request.eq("approval_type", approvalType);
-      if (query) request = request.or("title.ilike.%"+query+"%,details.ilike.%"+query+"%,action_key.ilike.%"+query+"%,target_id.ilike.%"+query+"%");
+      if (query && /^[0-9a-f-]{36}$/i.test(query)) request = request.eq("id", query);
+      else if (query) request = request.or("title.ilike.%"+query+"%,details.ilike.%"+query+"%,action_key.ilike.%"+query+"%,target_id.ilike.%"+query+"%");
       if (cursorCreatedAt && cursorId) request = request.or("created_at.lt."+cursorCreatedAt+",and(created_at.eq."+cursorCreatedAt+",id.lt."+cursorId+")");
       const { data, error } = await request;
       if (error) throw error;
