@@ -65,10 +65,10 @@ It is **not applied to Production** and is not a complete working financial syst
 
 | Module | Status | Evidence / blocker |
 |---|---|---|
-| Role-specific theme layer | PARTIAL | CSS layer exists in PR #56; detailed visual design acceptance remains pending. |
-| Premium Hybrid 3D across all screens | PENDING | Current CSS uses depth/micro-motion; complete screen coverage and runtime performance not proven. |
-| Customer map-first home, Light/Dark | PENDING | Owner-confirmed design requirement; design review and browser/device acceptance remain. |
-| 3D loading/waiting + offline recovery | PENDING | Owner-confirmed; full states/runtime tests not proven. |
+| Role-specific theme layer | PARTIAL | Customer/Partner CSS theme layers exist in PR #56; exact palette/design acceptance remains pending. Founder has a dark gold/cyan style but no comparable 3D depth system was found. |
+| Premium Hybrid 3D across all screens | PARTIAL | Customer and Partner have CSS depth/micro-motion; Founder/Admin lacks comparable perspective/depth treatment. Full-screen coverage and runtime performance are not proven. |
+| Customer map-first home, Light/Dark | BLOCKED / NOT IMPLEMENTED | Customer markup has address + GPS status text only; no Google Map canvas/Places map or theme toggle. Light/dark CSS tokens exist in conflicting/overridden blocks but no user-facing mode switch or system preference handling was found. Design discussion is required before coding. |
+| 3D loading/waiting + offline recovery | PARTIAL | Splash/loading UI exists; no complete branded 3D offline/recovery states were found across all three apps. |
 | Customer/Partner Rules Guide | PARTIAL | Branch implementation exists; verify rule parity and runtime. |
 | Founder/Admin Rules Guide | PENDING | Not established by inspected PR #56 changed-file list. |
 | CUS-092 public Booking Reference | BLOCKED — SECURITY | Numeric identity `booking_number` is unique but not proven immutable; authenticated UPDATE is granted and the participant guard omits both identifiers. Formatted-reference contract also differs. Add a reviewed DB immutability guard and regression tests before release. |
@@ -81,7 +81,7 @@ It is **not applied to Production** and is not a complete working financial syst
 | Rewards/membership/referral/coupons | PARTIAL/BLOCKED | Additive schema exists only in un-applied PR migration; server workflows/Admin controls absent. |
 | Partner cash-credit/payout/refund automation | PARTIAL/BLOCKED | Schema foundation only; provider execution and reconciliation absent. |
 | Notifications | PARTIAL | Tables/outbox exist; device registration and delivery acceptance pending. |
-| Maps/Places/Routes/ETA | PARTIAL | Existing map/location foundation; Cloudflare secret/build and physical-device route acceptance pending. |
+| Maps/Places/Routes/ETA | BLOCKED / PARTIAL | Customer and Partner app markup has no embedded map canvas; Customer only stores GPS coordinates and shows map-status text. Live route/Partner marker is explicitly deferred until Maps API setup. Cloudflare secret/build and device route acceptance remain. |
 | Founder Admin switches | PARTIAL | Feature Switch is isolated from background/realtime/focus/online/30-second refresh in PR #57; only selected switch is updated and final result is SUCCESS/FAILED. Source/www parity and Doctor static check are present; fresh CI and runtime acceptance remain pending. |
 | Support/SAARTHI | PARTIAL | Foundation exists; complete role-specific escalation/E2E pending. |
 | Safety Center/SOS | PARTIAL | Product rule confirmed; real alert delivery and safety workflow acceptance pending. |
