@@ -1139,25 +1139,18 @@ $("partner-live-photo-submit").addEventListener("click",async()=>{
  const btn=$("partner-live-photo-submit");btn.disabled=true;
  try{
   if(!partnerLivePhotoBlob||!partnerLivePhotoCapturedAt)throw new Error("Take a live camera photo first.");
-  const user=await currentPartnerUser();
-  const {data:existing,error:existingError}=await supabase.from("partner_live_photos").select("id,status").eq("partner_user_id",user.id).maybeSingle();
-  if(existingError)throw existingError;
-  if(existing&&existing.status!=="rejected")throw new Error("Your live photo is already submitted. Contact Support if it needs correction.");
-  const path=user.id+"/"+crypto.randomUUID()+".jpg";
-  const {data:uploaded,error:uploadError}=await supabase.storage.from("partner-live-photos-private").upload(path,partnerLivePhotoBlob,{contentType:"image/jpeg",upsert:false});
-  if(uploadError)throw uploadError;
-  const payload={partner_user_id:user.id,object_path:uploaded.path,mime_type:"image/jpeg",captured_at:partnerLivePhotoCapturedAt,capture_method:"in_app_camera",status:"pending",admin_note:null,reviewed_at:null,reviewed_by:null,updated_at:new Date().toISOString()};
-  const result=existing
-   ? await supabase.from("partner_live_photos").update(payload).eq("id",existing.id)
-   : await supabase.from("partner_live_photos").insert(payload);
-  if(result.error)throw result.error;
+  const result=await submitPartnerCapturedEvidence({
+   documentType:"face",documentSide:"single",blob:partnerLivePhotoBlob,consent:true
+  });
   partnerLivePhotoBlob=null;
-  $("partner-live-photo-status").textContent="Your live photo has been submitted. Waiting for approval.";
-  showTaskBuddyStatus("KYC Submitted Successfully","Your documents and live photo are submitted. Waiting for approval — usually up to 3 days.");
+  $("partner-live-photo-status").textContent=result.message||"Live face image saved privately. Liveness and face comparison are pending approved verifier results.";
   btn.classList.add("hidden");$("partner-live-photo-retake").classList.add("hidden");
- }catch(error){$("partner-live-photo-status").textContent=error.message||"Live photo submission failed.";}
+  showTaskBuddyStatus("Face capture submitted","Your face image is securely submitted. KYC approval remains pending liveness and document-photo comparison.");
+  await loadPartnerOnboarding();
+ }catch(error){$("partner-live-photo-status").textContent=error.message||"Live face capture submission failed.";}
  finally{btn.disabled=false;}
 });
+
 async function loadPartnerLivePhotoStatus(user){
  const {data,error}=await supabase.from("partner_live_photos").select("status,captured_at").eq("partner_user_id",user.id).maybeSingle();
  if(error)throw error;
