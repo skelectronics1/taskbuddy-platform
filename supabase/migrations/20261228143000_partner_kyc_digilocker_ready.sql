@@ -64,6 +64,8 @@ alter table public.partner_kyc_review_cases
       and extracted_fields::text !~ '[A-Z]{5}[0-9]{4}[A-Z]'
       and issuer_verification::text !~ '[0-9]{12}'
       and issuer_verification::text !~ '[A-Z]{5}[0-9]{4}[A-Z]'
+      and coalesce(masked_identifier,'') !~ '[0-9]{12}'
+      and coalesce(masked_identifier,'') !~ '[A-Z]{5}[0-9]{4}[A-Z]'
     );
 
 create table if not exists public.partner_kyc_enrollments (
