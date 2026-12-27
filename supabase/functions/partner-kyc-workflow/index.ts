@@ -370,21 +370,29 @@ Deno.serve(async (req: Request) => {
           continue;
         }
         const now = new Date().toISOString();
+        let metadataError: any = null;
+        if (job.evidence_type === "identity_document") {
+          const result = await db.from("partner_kyc_review_cases")
+            .update({ retention_status: "deleted", deleted_at: now })
+            .eq("storage_bucket", job.storage_bucket).eq("storage_object_path", job.storage_object_path);
+          metadataError = result.error;
+        } else if (job.evidence_type === "live_face") {
+          const result = await db.from("partner_live_photos")
+            .update({ retention_status: "deleted", deleted_at: now })
+            .eq("object_path", job.storage_object_path);
+          metadataError = result.error;
+        }
+        if (metadataError) {
+          await db.from("partner_kyc_retention_jobs").update({
+            status: "failed", last_error: String(metadataError.message ?? "Retention metadata update failed").slice(0, 500)
+          }).eq("id", job.id);
+          failed++;
+          continue;
+        }
         const { error: jobUpdateError } = await db.from("partner_kyc_retention_jobs").update({
           status: "deleted", processed_at: now, last_error: null
         }).eq("id", job.id);
         if (jobUpdateError) throw jobUpdateError;
-        if (job.evidence_type === "identity_document") {
-          const { error } = await db.from("partner_kyc_review_cases")
-            .update({ retention_status: "deleted", deleted_at: now })
-            .eq("storage_bucket", job.storage_bucket).eq("storage_object_path", job.storage_object_path);
-          if (error) throw error;
-        } else if (job.evidence_type === "live_face") {
-          const { error } = await db.from("partner_live_photos")
-            .update({ retention_status: "deleted", deleted_at: now })
-            .eq("object_path", job.storage_object_path);
-          if (error) throw error;
-        }
         await db.from("partner_kyc_access_audit").insert({
           actor_user_id: user.id, partner_user_id: job.partner_user_id,
           resource_type: "kyc_retention_job", resource_id: job.id, action: "delete_evidence"
