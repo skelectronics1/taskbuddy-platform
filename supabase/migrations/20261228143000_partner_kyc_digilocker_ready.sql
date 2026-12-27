@@ -20,7 +20,7 @@ values (
   'Require live face match and liveness at supported Partner app entry points. Requires an approved biometric verifier and an accessible fallback.',
   false,
   'partner_controls',
-  false
+  true
 )
 on conflict (feature_key) do nothing;
 
