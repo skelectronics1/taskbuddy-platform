@@ -16,7 +16,16 @@ $$;
 create or replace function public.taskbuddy_admin_has_permission(text) returns boolean language sql stable as $$
   select public.taskbuddy_app_role()='admin'
 $$;
-create table public.taskbuddy_feature_controls(feature_key text primary key, enabled boolean not null default false);
+create table public.taskbuddy_feature_controls(
+ feature_key text primary key,
+ display_name text not null,
+ description text not null default '',
+ enabled boolean not null default false,
+ category text not null default 'platform',
+ is_locked boolean not null default false,
+ updated_by uuid references auth.users(id),
+ updated_at timestamptz not null default now()
+);
 insert into public.taskbuddy_feature_controls values
  ('partner_app',true),('partner_skills',true),('partner_skill_documents',true),('partner_profile_setup',true);
 create table public.partner_profiles(
