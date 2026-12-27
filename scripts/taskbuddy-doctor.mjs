@@ -24,6 +24,7 @@ const required = [
   "apps/customer/index.html", "apps/partner/index.html", "apps/founder/index.html",
   "apps/customer/www/index.html", "apps/partner/www/index.html", "apps/founder/www/index.html",
   "supabase/config.toml",
+  "supabase/migrations/20261227140000_taskbuddy_growth_and_partner_finance_ledgers.sql",
   "supabase/migrations/20261213120000_partner_live_photo_and_face_auth_control.sql",
   "supabase/migrations/20261213120100_require_reviewed_partner_live_photo_for_activation.sql",
   "supabase/migrations/20261213130000_taskbuddy_shared_user_preferences.sql",
@@ -258,8 +259,26 @@ for (const app of ["customer","partner"]) {
   if (exists(source) && exists(web) && read(source) === read(web) && html.includes('from "./rules-guide.js"') && html.includes('mountTaskBuddyRulesGuide("' + app + '")')) ok(app + " in-app rules guide is bundled, source/www-synced and mounted");
   else fail(app + " in-app rules guide is missing, not mounted or source/www copies differ");
 }
-if (read("scripts/write-web-version.mjs").includes('"rules-guide.js"')) ok("Pages and Android builds copy the in-app rules guide");
-else fail("Pages/Android build script does not copy the in-app rules guide");
+const buildCopySource = read("scripts/write-web-version.mjs");
+if (buildCopySource.includes('customer: { directory: "apps/customer/www"') && buildCopySource.includes('partner: { directory: "apps/partner/www"') && buildCopySource.includes('"onboarding-ui.js","rules-guide.js"')) ok("Customer and Partner Pages/Android builds copy the in-app rules guide");
+else fail("Customer or Partner Pages/Android build source list omits the in-app rules guide");
+const growthLedgerMigration = read("supabase/migrations/20261227140000_taskbuddy_growth_and_partner_finance_ledgers.sql");
+const growthLedgerTables = [
+  "taskbuddy_loyalty_accounts","taskbuddy_loyalty_points_ledger","taskbuddy_membership_tiers",
+  "taskbuddy_customer_memberships","taskbuddy_campaigns","taskbuddy_coupons",
+  "taskbuddy_coupon_redemptions","taskbuddy_referral_codes","taskbuddy_referral_attributions",
+  "taskbuddy_referral_profit_ledger","taskbuddy_partner_cash_credit_accounts",
+  "taskbuddy_partner_cash_credit_ledger","taskbuddy_partner_payout_requests",
+  "taskbuddy_refund_requests","taskbuddy_partner_offer_settings"
+];
+for (const table of growthLedgerTables) {
+  if (growthLedgerMigration.includes("create table if not exists public." + table)) ok("Growth/finance migration defines " + table);
+  else fail("Growth/finance migration is missing " + table);
+}
+if (growthLedgerMigration.includes("enable row level security") && growthLedgerMigration.includes("to authenticated using (user_id = (select auth.uid()))") && growthLedgerMigration.includes("to service_role")) ok("Growth/finance migration enables RLS and separates owner read from server-only writes");
+else fail("Growth/finance migration RLS or service-role-only write controls are incomplete");
+if (growthLedgerMigration.includes("1500") && growthLedgerMigration.includes("verified_net_profit") && growthLedgerMigration.includes("interval") === false && growthLedgerMigration.includes("response_timeout_seconds")) ok("Approved cash-credit default, net-profit referral basis and offer timeout setting are represented");
+else fail("Growth/finance migration is missing an approved rule invariant");
 if (!exists("node_modules")) warn("node_modules absent; JavaScript syntax checks ran, dependency checks were not run");
 console.log(`\nResult: ${failed} failure(s), ${warned} warning(s).`);
 if (failed) process.exitCode = 1;
