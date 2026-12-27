@@ -242,3 +242,12 @@ This is a code implementation checkpoint, not release or visual acceptance. CI r
 - Customer live-map subscription and route computation require maps_provider, live_location_tracking and customer_live_updates.
 - If any control is off, the app displays a disabled state and does not start location publishing/subscription. No feature flag is silently enabled by client code.
 - Partner Capacitor OTA version was synchronized with package version 0.1.30.
+
+
+## Android Partner foreground GPS service — implementation checkpoint (2026-12-27)
+
+- Native Partner GPS now starts an Android location foreground service while an active assigned booking is eligible and Founder controls permit tracking.
+- The service publishes precise GPS, accuracy, heading, speed and capture timestamp through the existing server-guarded Supabase RPC, using the authenticated Partner access token and refresh flow. No service-role credential is shipped to the app.
+- A persistent Android notification makes active location sharing visible to the Partner. Tracking stops when the app receives booking closure/assignment changes or the server rejects an inactive/unassigned booking.
+- This foreground service supports backgrounding while Android keeps the service alive. Force-stop, device reboot/process-death recovery, battery-optimization behavior and real-device lifecycle tests remain release gates.
+- Partner app version advanced to 0.1.31 / versionCode 32.

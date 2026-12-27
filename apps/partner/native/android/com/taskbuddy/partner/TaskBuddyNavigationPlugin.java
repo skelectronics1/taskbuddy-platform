@@ -24,4 +24,31 @@ public class TaskBuddyNavigationPlugin extends Plugin {
   getActivity().runOnUiThread(()->getActivity().startActivity(intent));
   call.resolve();
  }
+ @PluginMethod public void startLocationTracking(PluginCall call) {
+  String id=call.getString("bookingId"),access=call.getString("accessToken"),refresh=call.getString("refreshToken");
+  String url=call.getString("supabaseUrl"),key=call.getString("publishableKey");
+  if(id==null||!id.matches("(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")||access==null||access.isEmpty()||refresh==null||refresh.isEmpty()||url==null||!url.startsWith("https://")||key==null||key.isEmpty()){
+   call.reject("Secure Partner GPS session details are incomplete.");return;
+  }
+  if(ContextCompat.checkSelfPermission(getContext(),Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){
+   call.reject("Precise location permission is required for live booking tracking.");return;
+  }
+  Intent intent=new Intent(getContext(),PartnerLocationService.class);
+  intent.setAction(PartnerLocationService.ACTION_START);
+  intent.putExtra(PartnerLocationService.EXTRA_BOOKING_ID,id);
+  intent.putExtra(PartnerLocationService.EXTRA_ACCESS_TOKEN,access);
+  intent.putExtra(PartnerLocationService.EXTRA_REFRESH_TOKEN,refresh);
+  intent.putExtra(PartnerLocationService.EXTRA_SUPABASE_URL,url);
+  intent.putExtra(PartnerLocationService.EXTRA_PUBLISHABLE_KEY,key);
+  try{ContextCompat.startForegroundService(getContext(),intent);call.resolve();}
+  catch(Exception error){call.reject("Android could not start foreground GPS sharing.",error);}
+ }
+ @PluginMethod public void stopLocationTracking(PluginCall call) {
+  String id=call.getString("bookingId");
+  if(id==null||id.trim().isEmpty()){call.reject("Booking ID is required.");return;}
+  Intent intent=new Intent(getContext(),PartnerLocationService.class);
+  intent.setAction(PartnerLocationService.ACTION_STOP);intent.putExtra(PartnerLocationService.EXTRA_BOOKING_ID,id);
+  try{getContext().startService(intent);call.resolve();}
+  catch(Exception error){call.reject("Could not stop live GPS sharing.",error);}
+ }
 }

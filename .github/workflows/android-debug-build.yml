@@ -159,15 +159,23 @@ jobs:
           text = manifest.read_text()
           for perm in [
               '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
-              '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />'
+              '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
+              '<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />',
+              '<uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />'
           ]:
               if perm not in text:
                   text = text.replace("    <application", "    " + perm + "\n    <application", 1)
           declaration = '<activity android:name=".TaskBuddyNavigationActivity" android:exported="false" android:screenOrientation="portrait" />'
           if "TaskBuddyNavigationActivity" not in text:
               text = text.replace("</application>", "        " + declaration + "\n    </application>", 1)
+          service = '<service android:name=".PartnerLocationService" android:exported="false" android:foregroundServiceType="location" android:stopWithTask="false" />'
+          if "PartnerLocationService" not in text:
+              text = text.replace("</application>", "        " + service + "\n    </application>", 1)
+          variables = Path("apps/partner/android/variables.gradle")
+          if not variables.exists():
+              raise SystemExit("Partner variables.gradle is missing; cannot verify Navigation SDK minSdk")
           manifest.write_text(text)
-          print("Partner Navigation SDK 8.1.0 injected; Maps SDK plugin is intentionally excluded.")
+          print("Partner Navigation SDK 7.9.0 and foreground GPS service injected; Maps SDK plugin excluded.")
           PY
 
       - name: Verify Partner Navigation SDK dependency graph
