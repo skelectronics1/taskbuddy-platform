@@ -13,6 +13,12 @@ on:
       - 'tests/admin-approval-migration-*.sql'
       - 'supabase/migrations/*partner_kyc_digilocker_ready*.sql'
       - 'tests/partner-kyc-migration-*.sql'
+      - 'supabase/functions/partner-kyc-workflow/**'
+      - 'apps/partner/www/index.html'
+      - 'apps/founder/index.html'
+      - 'apps/founder/www/index.html'
+      - 'docs/blueprint/partner/**'
+      - 'README.md'
       - '.github/workflows/admin-approval-validation.yml'
   push:
     paths:
@@ -24,6 +30,12 @@ on:
       - 'tests/admin-approval-migration-*.sql'
       - 'supabase/migrations/*partner_kyc_digilocker_ready*.sql'
       - 'tests/partner-kyc-migration-*.sql'
+      - 'supabase/functions/partner-kyc-workflow/**'
+      - 'apps/partner/www/index.html'
+      - 'apps/founder/index.html'
+      - 'apps/founder/www/index.html'
+      - 'docs/blueprint/partner/**'
+      - 'README.md'
       - '.github/workflows/admin-approval-validation.yml'
 
 permissions:
