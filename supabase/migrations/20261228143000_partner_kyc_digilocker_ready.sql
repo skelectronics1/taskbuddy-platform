@@ -663,6 +663,15 @@ begin
     if new.face_match_status = 'mismatch' and not (new.face_match_admin_reviewed and nullif(btrim(new.face_match_admin_note),'') is not null) then
       raise exception 'PARTNER_KYC_FACE_MISMATCH_REQUIRES_ADMIN_REVIEW';
     end if;
+    if not exists(
+      select 1 from public.partner_live_photos p
+      join public.partner_kyc_capture_sessions s on s.id=p.capture_session_id
+      where p.partner_user_id=new.partner_user_id and p.status='reviewed'
+        and s.enrollment_id=new.id and s.document_type='face'
+        and s.status='uploaded' and s.object_path=p.object_path
+    ) then
+      raise exception 'PARTNER_KYC_LIVE_FACE_EVIDENCE_NOT_REVIEWED';
+    end if;
     if not (
       exists(select 1 from public.partner_kyc_review_cases c
         where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id
