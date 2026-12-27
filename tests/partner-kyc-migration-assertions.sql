@@ -174,9 +174,10 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002'
 select set_config('request.jwt.claims','{"app_metadata":{"taskbuddy_role":"admin"}}',false);
 update public.partner_profiles set onboarding_status='verified'
 where user_id='00000000-0000-4000-8000-000000000001';
-insert into public.partner_kyc_capture_sessions(partner_user_id,document_type,nonce_hash,status,expires_at,consumed_at,object_path)
-values ('00000000-0000-4000-8000-000000000001','skill_certificate','test-hash','uploaded',now()+interval '10 minutes',now(),
- '00000000-0000-4000-8000-000000000001/skill_certificate/approved.jpg');
+insert into public.partner_kyc_capture_sessions(partner_user_id,enrollment_id,document_type,nonce_hash,status,expires_at,consumed_at,object_path)
+select '00000000-0000-4000-8000-000000000001',id,'skill_certificate','test-hash','uploaded',now()+interval '10 minutes',now(),
+ '00000000-0000-4000-8000-000000000001/skill_certificate/approved.jpg'
+from public.partner_kyc_enrollments where partner_user_id='00000000-0000-4000-8000-000000000001' and status='approved';
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
 select set_config('request.jwt.claims','{"app_metadata":{"taskbuddy_role":"partner"}}',false);
 set role authenticated;
@@ -194,6 +195,17 @@ insert into public.partner_skill_documents(partner_user_id,skill_name,document_t
 select '00000000-0000-4000-8000-000000000001','Electrical','certificate',s.object_path,'in_app_camera',s.id
 from public.partner_kyc_capture_sessions s where s.nonce_hash='test-hash';
 reset role;
+
+update public.partner_skill_documents
+set status='approved',reviewed_by='00000000-0000-4000-8000-000000000002',reviewed_at=now()
+where partner_user_id='00000000-0000-4000-8000-000000000001';
+do $skill_retention$ begin
+ if not exists(select 1 from public.partner_kyc_retention_jobs
+   where evidence_type='skill_document' and storage_bucket='partner-skills-private'
+     and storage_object_path='00000000-0000-4000-8000-000000000001/skill_certificate/approved.jpg') then
+  raise exception 'Approved Skill evidence was not queued for deletion';
+ end if;
+end $skill_retention$;
 
 -- DigiLocker is a supported future provider identifier, without storing credentials/tokens.
 insert into public.partner_kyc_provider_events(partner_user_id,provider_key,document_type,event_type,status,provider_reference,metadata)
