@@ -151,6 +151,16 @@ values ('00000000-0000-4000-8000-000000000001','skill_certificate','test-hash','
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
 select set_config('request.jwt.claims','{"app_metadata":{"taskbuddy_role":"partner"}}',false);
 set role authenticated;
+do $assert$ begin
+ insert into storage.objects(bucket_id,name)
+ values ('partner-skills-private','00000000-0000-4000-8000-000000000001/skill_certificate/direct.jpg');
+ raise exception 'Direct skill bucket upload bypassed signed capture workflow';
+exception when insufficient_privilege then null;
+end $assert$;
+reset role;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"app_metadata":{"taskbuddy_role":"partner"}}',false);
+set role authenticated;
 insert into public.partner_skill_documents(partner_user_id,skill_name,document_type,object_path,capture_method,capture_session_id)
 select '00000000-0000-4000-8000-000000000001','Electrical','certificate',s.object_path,'in_app_camera',s.id
 from public.partner_kyc_capture_sessions s where s.nonce_hash='test-hash';
