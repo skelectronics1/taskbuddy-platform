@@ -156,7 +156,7 @@ async function loadPartnerKyc(focusSection="all"){
      ? '<div><b>DOB:</b> '+esc(r.date_of_birth)+' · <b>Masked Aadhaar:</b> '+esc(r.masked_aadhaar||"Not supplied")+'</div><div><b>Address:</b> '+fmt(r.residential_address)+'</div><div><b>Identity type:</b> '+esc(r.identity_document_type)+'</div>'
      : compliance
       ? '<div><b>Document:</b> '+esc(r.document_label)+' · <b>Kind:</b> '+esc(r.document_kind)+'</div><div><b>Masked ID:</b> '+esc(r.masked_identifier||"Not provided")+' · <b>Vehicle:</b> '+esc(r.vehicle_type||"N/A")+'</div><div><b>Verification method:</b> '+esc(r.verification_method||"admin_review")+'</div>'
-      : '<div><b>Skill:</b> '+esc(r.skill_name)+' · <b>Document:</b> '+esc(r.document_type)+'</div><div><b>AI pre-check:</b> '+fmt(r.ai_analysis||{})+'</div>';
+      : '<div><b>Skill:</b> '+esc(r.skill_name)+' · <b>Document:</b> '+esc(r.document_type)+'</div><div><b>Capture:</b> '+esc(r.capture_method||"legacy")+' · <b>QR:</b> '+esc(r.qr_validation_status||"—")+' · <b>Source:</b> '+esc(r.source_verification_status||"—")+'</div><div><b>Extracted fields:</b> '+fmt(r.extracted_fields||{})+' · <b>Capture session:</b> '+esc(r.capture_session_id||"—")+'</div><div><b>AI pre-check:</b> '+fmt(r.ai_analysis||{})+'</div><div><b>Evidence retention:</b> '+esc(r.retention_status||"pending_review")+' · <b>Deleted at:</b> '+esc(r.deleted_at||"—")+'</div>';
    const bucket=personal?"partner-kyc-private":"partner-skills-private";
    const documentControls=identity?"":'<button type="button" data-kyc-action="prepare" style="margin:5px 6px 5px 0">View uploaded document</button><a data-kyc-open hidden target="_blank" rel="noopener noreferrer">Open secure document (short-lived link)</a>';
    return '<article class="admin-kpi" style="margin:12px 0;padding:16px" data-kyc-card data-kind="'+kind+'" data-id="'+esc(r.id)+'" data-partner="'+esc(r.partner_user_id)+'" data-bucket="'+bucket+'" data-path="'+esc(r.identity_object_path||r.object_path||"")+'"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><strong style="font-size:16px;color:#f4f8fc">'+esc(title)+'</strong><span>'+esc(r.status)+'</span></div><p style="margin:7px 0"><b>Partner:</b> '+esc(p.display_name||"Partner")+" · "+esc(r.partner_user_id)+'</p>'+details+'<p class="admin-muted">Submitted: '+esc(r.submitted_at||r.created_at)+'</p>'+documentControls+'<label style="display:block;margin-top:8px">Admin review note<textarea data-kyc-note rows="2" style="display:block;width:100%;margin-top:5px;background:#081a2a;color:#fff;border:1px solid #52708b;border-radius:8px;padding:9px">'+esc(r.admin_note||"")+'</textarea></label><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-kyc-action="approve">Approve</button><button type="button" data-kyc-action="reject" style="background:#7d3035;color:#fff">Reject</button></div></article>';
@@ -195,7 +195,14 @@ async function loadPartnerKyc(focusSection="all"){
      const {error}=await supabase.from(tableName).update({status:decision,admin_note:note,reviewed_by:user.id,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",resourceId);
      if(error)throw error;
      if(kind==="identity")await writeKycAudit(partnerId,resourceType,resourceId,decision==="verified"?"approve":"reject");
-     moduleStatus.textContent=(kind==="identity"?"Provider identity verification":kind==="personal"?"Legacy Personal KYC":kind==="compliance"?"Legacy PAN / RC document":"Skill document")+" "+decision+". Partner activation remains a separate Admin action.";
+     if(kind==="skill")await writeKycAudit(partnerId,"skill_document",resourceId,decision==="approved"?"approve":"reject");
+     if(kind==="skill"&&decision==="approved"){
+      const {data:retention,error:retentionError}=await supabase.functions.invoke("partner-kyc-workflow",{body:{action:"process_retention_queue"}});
+      if(retentionError||!retention?.success)moduleStatus.textContent="Skill approved. Its evidence deletion is queued for retry.";
+      else moduleStatus.textContent="Skill approved. Private certificate image deletion: "+retention.deleted+" deleted, "+retention.failed+" failed.";
+     }else{
+      moduleStatus.textContent=(kind==="identity"?"Provider identity verification":kind==="personal"?"Legacy Personal KYC":kind==="compliance"?"Legacy PAN / RC document":"Skill document")+" "+decision+". Partner activation remains a separate Admin action.";
+     }
      await loadPartnerKyc();
     }
    }catch(error){moduleStatus.textContent="KYC action failed: "+(error.message||"Unknown error");}
