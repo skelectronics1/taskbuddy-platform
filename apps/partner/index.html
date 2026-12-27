@@ -805,12 +805,12 @@ function setupPartnerCameraCapture(prefix, facingMode="environment") {
 }
 
 // The server persists capture_method:"in_app_camera" only for this camera-only submission flow.
-async function submitPartnerCapturedEvidence({documentType,documentSide="single",blob,consent=false,skillName="",skillDocumentType=""}) {
+async function submitPartnerCapturedEvidence({documentType,documentSide="single",blob,consent=false,consentVersion="taskbuddy-partner-kyc-v1",skillName="",skillDocumentType=""}) {
  if(!blob||!blob.size)throw new Error("Capture the document with the in-app camera first.");
  const platform=window.Capacitor?.isNativePlatform?.()?"android":"web";
  const {data:started,error:startError}=await supabase.functions.invoke("partner-kyc-workflow",{body:{
   action:"start_capture",document_type:documentType,document_side:documentSide,consent,
-  consent_version:"taskbuddy-partner-kyc-v1",platform
+  consent_version:consentVersion,platform
  }});
  if(startError||!started?.success)throw new Error(started?.error||startError?.message||"Capture session could not be started.");
  const {data:upload,error:uploadError}=await supabase.functions.invoke("partner-kyc-workflow",{body:{
@@ -936,15 +936,17 @@ $("skillDocumentForm").addEventListener("submit",async e=>{
   if(profile.error)throw profile.error;
   if(profile.data?.onboarding_status!=="verified")throw new Error("Core Partner account approval is required before Skills verification.");
   if(!$("skillName").value.trim())throw new Error("Enter the skilled service name.");
+  if(!$("partnerSkillConsent").checked)throw new Error("Please consent to Skills document verification before capture.");
   const selectedType=$("skillDocType").value;
   const sessionType=selectedType==="qualification"?"marksheet":"skill_certificate";
   const result=await submitPartnerCapturedEvidence({
    documentType:sessionType,
-   blob:partnerSkillCamera.blob,
+   blob:partnerSkillCamera.blob,consent:true,consentVersion:"taskbuddy-skill-evidence-v1",
    skillName:$("skillName").value.trim(),
    skillDocumentType:selectedType
   });
   partnerSkillCamera.clear();
+  $("partnerSkillConsent").checked=false;
   $("skillName").value="";
   setStatus(result.message||"Skill document captured securely. OCR/source verification and Admin review are pending.","ok");
   await loadPartnerOnboarding();
@@ -1160,10 +1162,12 @@ $("partner-live-photo-submit").addEventListener("click",async()=>{
  const btn=$("partner-live-photo-submit");btn.disabled=true;
  try{
   if(!partnerLivePhotoBlob||!partnerLivePhotoCapturedAt)throw new Error("Take a live camera photo first.");
+  if(!$("partnerFaceConsent").checked)throw new Error("Please consent to live face verification before submitting.");
   const result=await submitPartnerCapturedEvidence({
-   documentType:"face",documentSide:"single",blob:partnerLivePhotoBlob,consent:true
+   documentType:"face",documentSide:"single",blob:partnerLivePhotoBlob,consent:true,consentVersion:"taskbuddy-face-biometric-v1"
   });
   partnerLivePhotoBlob=null;
+  $("partnerFaceConsent").checked=false;
   $("partner-live-photo-status").textContent=result.message||"Live face image saved privately. Liveness and face comparison are pending approved verifier results.";
   btn.classList.add("hidden");$("partner-live-photo-retake").classList.add("hidden");
   showTaskBuddyStatus("Face capture submitted","Your face image is securely submitted. KYC approval remains pending liveness and document-photo comparison.");
