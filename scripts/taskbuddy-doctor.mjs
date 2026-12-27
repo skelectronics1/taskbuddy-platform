@@ -251,7 +251,7 @@ if (exists(approvalUiPath) && exists("apps/founder/www/admin.js")) {
   if (read(approvalUiPath) === read("apps/founder/www/admin.js")) ok("Founder Admin source and Android/web bundle approval UI are byte-identical");
   else fail("Founder Admin source and Android/web bundle approval UI are out of sync");
   const ui = read(approvalUiPath);
-  if (["Customer Approvals","Partner Approvals","Platform Approvals","Approval Case File","data-approval-type","data-approval-transition","linked_records"].every(token => ui.includes(token))) ok("Founder Admin UI includes three approval folders, case-file details and state-transition controls");
+  if (["Customer Approvals","Partner Approvals","Platform Approvals","Approval Case File","data-approval-type","data-approval-status","data-approval-transition","linked_records"].every(token => ui.includes(token))) ok("Founder Admin UI includes three approval folders, case-file details and state-transition controls");
   else fail("Founder Admin Approval Management folder/case-file UI is incomplete");
 } else fail("Founder Admin Approval Management UI source or www bundle is missing");
 
