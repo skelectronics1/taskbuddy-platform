@@ -68,3 +68,12 @@ grant usage on schema auth, public to authenticated;
 grant execute on function auth.uid(),auth.jwt(),public.taskbuddy_app_role(),public.taskbuddy_admin_has_permission(text) to authenticated;
 
 grant select on public.partner_profiles, public.taskbuddy_feature_controls to authenticated;
+create schema if not exists storage;
+create table storage.objects(bucket_id text not null, name text not null, primary key(bucket_id,name));
+create or replace function storage.foldername(p_name text) returns text[] language sql immutable as $
+ select string_to_array(p_name,'/')[1:greatest(array_length(string_to_array(p_name,'/'),1)-1,0)]
+$;
+alter table storage.objects enable row level security;
+grant usage on schema storage to authenticated;
+grant execute on function storage.foldername(text) to authenticated;
+grant insert,select on storage.objects to authenticated;
