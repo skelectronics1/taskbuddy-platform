@@ -758,6 +758,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         if(error)throw error;
         const rows=data||[];
         const {data:cashfreeSwitch,error:cashfreeSwitchError}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","cashfree_payments").maybeSingle();if(cashfreeSwitchError)throw cashfreeSwitchError;const cashfreeEnabled=cashfreeSwitch?.enabled===true;
+        let walletBalance=0;try{const wb=await supabase.from("customer_wallet_balances").select("balance").eq("customer_user_id",user.id).maybeSingle();if(!wb.error)walletBalance=Number(wb.data?.balance||0);}catch{}
         const ids=[...new Set(rows.map(x=>x.service_category_id).filter(Boolean))];
         let categories=[];
         if(ids.length){const r=await supabase.from("service_categories").select("id,name,slug").in("id",ids);if(r.error)throw r.error;categories=r.data||[];}
@@ -817,7 +818,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
             item.appendChild(quote);
             if(!row.quote_approved_at){
               const approve=document.createElement("button");approve.type="button";approve.textContent="Review & approve final quote";approve.style.marginTop="8px";
-              approve.addEventListener("click",async()=>{if(!window.confirm("I have reviewed and approve the final TaskBuddy scope and price of ₹"+Number(row.estimated_total||0).toFixed(2)+". Continue?"))return;approve.disabled=true;try{const {error}=await supabase.from("bookings").update({quote_approved_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",row.id).is("quote_approved_at",null);if(error)throw error;status("Final quote approved. Payment is not available yet.","ok");await loadMyBookings();}catch(e){status(e.message||"Quote approval could not be saved.");approve.disabled=false;}});
+              approve.addEventListener("click",async()=>{if(!window.confirm("I have reviewed and approve the final TaskBuddy scope and price of ₹"+Number(row.estimated_total||0).toFixed(2)+". Continue?"))return;approve.disabled=true;try{const {error}=await supabase.from("bookings").update({quote_approved_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",row.id).is("quote_approved_at",null);if(error)throw error;status("Final quote approved. Available payment options are shown below.","ok");await loadMyBookings();}catch(e){status(e.message||"Quote approval could not be saved.");approve.disabled=false;}});
               item.appendChild(approve);
             }else{const approved=document.createElement("small");approved.textContent="Quote approved by you on "+new Date(row.quote_approved_at).toLocaleString()+".";item.appendChild(approved);}
           }
@@ -833,6 +834,26 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
               }catch(err){paymentButton.disabled=false;paymentButton.textContent="Retry payment";status(err.message||"Cashfree payment could not start.");}
             });
             item.append(paymentButton);
+          }
+          if(Number(row.estimated_total||0)>0 && row.quote_approved_at && walletBalance>0 && row.payment_status!=="paid" && row.booking_status!=="cancelled"){
+            const walletWrap=document.createElement("div");walletWrap.className="notice";walletWrap.style.marginTop="8px";
+            const walletLabel=document.createElement("label");walletLabel.textContent="Pay partially or fully from Wallet · Available ₹"+walletBalance.toFixed(2);
+            const walletAmount=document.createElement("input");walletAmount.type="number";walletAmount.min="0.01";walletAmount.max=String(walletBalance);walletAmount.step="0.01";walletAmount.inputMode="decimal";walletAmount.placeholder="Enter amount to use from wallet";walletAmount.setAttribute("aria-label","Amount to pay from TaskBuddy wallet");walletAmount.style.width="100%";walletAmount.style.marginTop="6px";
+            const walletButton=document.createElement("button");walletButton.type="button";walletButton.textContent="Pay from Wallet";walletButton.style.marginTop="8px";
+            walletButton.addEventListener("click",async()=>{
+              const amount=Number(walletAmount.value);
+              if(!Number.isFinite(amount)||amount<=0||amount>walletBalance){status("Enter an amount up to your available wallet balance.");return;}
+              if(!window.confirm("Use ₹"+amount.toFixed(2)+" from your TaskBuddy wallet for booking #"+row.booking_number+"?"))return;
+              walletButton.disabled=true;walletButton.textContent="Processing wallet payment…";
+              try{
+                const key="wallet-pay:"+row.id+":"+crypto.randomUUID();
+                const {data:result,error:payError}=await supabase.rpc("taskbuddy_customer_pay_booking_from_wallet",{p_booking_id:row.id,p_amount:amount,p_idempotency_key:key});
+                if(payError)throw payError;if(!result?.success||!result?.transaction_id)throw new Error("Wallet payment was not confirmed by TaskBuddy.");
+                status("Wallet payment successful · "+result.transaction_id+" · ₹"+Number(result.amount||amount).toFixed(2),"ok");
+                await loadMyBookings();
+              }catch(err){status(err.message||"Wallet payment failed.");walletButton.disabled=false;walletButton.textContent="Retry Wallet Payment";}
+            });
+            walletWrap.append(walletLabel,walletAmount,walletButton);item.append(walletWrap);
           }
           host.append(item);
         }

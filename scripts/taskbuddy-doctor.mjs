@@ -24,6 +24,8 @@ const required = [
   "apps/customer/index.html", "apps/partner/index.html", "apps/founder/index.html",
   "apps/customer/www/index.html", "apps/partner/www/index.html", "apps/founder/www/index.html",
   "supabase/config.toml",
+  "supabase/migrations/20261227233000_booking_live_location_mutual_consent.sql",
+  "supabase/migrations/20261227230000_cus092_immutable_booking_identity.sql",
   "supabase/migrations/20261213120000_partner_live_photo_and_face_auth_control.sql",
   "supabase/migrations/20261213120100_require_reviewed_partner_live_photo_for_activation.sql",
   "supabase/migrations/20261213130000_taskbuddy_shared_user_preferences.sql",
@@ -232,6 +234,39 @@ for (const app of ["customer","partner","founder"]) {
     else fail(app + " inline module script " + (i+1) + " syntax error: " + (checked.stderr || checked.stdout));
   }
 }
+const cus092Migration = read("supabase/migrations/20261227230000_cus092_immutable_booking_identity.sql");
+if (cus092Migration.includes("private.guard_booking_identity_immutable") && cus092Migration.includes("new.id is distinct from old.id") && cus092Migration.includes("new.booking_number is distinct from old.booking_number") && cus092Migration.includes("before update of id, booking_number") && cus092Migration.includes("security invoker")) ok("CUS-092 internal Booking ID and customer-facing Booking Reference have an immutable database guard");
+else fail("CUS-092 immutable Booking ID / Booking Reference database guard is incomplete");
+
+const liveConsentMigration = read("supabase/migrations/20261227233000_booking_live_location_mutual_consent.sql");
+if (liveConsentMigration.includes("taskbuddy_set_booking_location_consent") && liveConsentMigration.includes("customer_consented_at is not null") && liveConsentMigration.includes("partner_consented_at is not null") && liveConsentMigration.includes("Mutual Customer and Partner consent is required") && liveConsentMigration.includes("reset_booking_live_location_on_lifecycle_change") && liveConsentMigration.includes("delete from public.booking_live_locations") && liveConsentMigration.includes("captured_at >= now() - interval '5 minutes'") && liveConsentMigration.includes("Booking participants read mutually consented fresh live location")) ok("Live Location requires mutual booking consent and resets on withdrawal/reassignment/completion/cancellation");
+else fail("Live Location mutual-consent/lifecycle migration contract is incomplete");
+
+const walletRefundMigration = read("supabase/migrations/20261227235000_customer_wallet_admin_refund_credit.sql");
+if (walletRefundMigration.includes("taskbuddy_admin_credit_customer_wallet_refund") && walletRefundMigration.includes("taskbuddy_admin_has_permission('finance.refund_wallet_credit')") && walletRefundMigration.includes("customer_wallet_transactions_owner_read") && walletRefundMigration.includes("REFUND_ALREADY_CREDITED_OR_IDEMPOTENCY_CONFLICT") && walletRefundMigration.includes("admin_audit_log") && walletRefundMigration.includes("guard_customer_wallet_transaction_immutable") && walletRefundMigration.includes("customer_wallet_balances")) ok("Customer wallet refund credits are Admin-permission gated, idempotent, append-only, auditable and customer-readable");
+else fail("Customer wallet refund-credit ledger/RPC is missing a required security or audit control");
+
+const customerWalletModule = read("apps/customer/modules/profile/customer-workspace.js");
+if (customerWalletModule.includes('data-tab="wallet"') && customerWalletModule.includes("async function loadWallet()") && customerWalletModule.includes("transaction_id") && customerWalletModule.includes("Refund reference:") && customerWalletModule.includes("loadWallet().catch")) ok("Customer Wallet shows balance and transaction/refund history without blocking other Centre features");
+else fail("Customer Wallet UI/history integration is incomplete");
+if (read("apps/founder/admin.js").includes("taskbuddy_admin_lookup_booking_for_refund") && read("apps/founder/admin.js").includes("taskbuddy_admin_credit_customer_wallet_refund") && read("apps/founder/admin.js").includes("Founder-only control") && read("apps/founder/admin.js") === read("apps/founder/www/admin.js")) ok("Founder Admin refund-credit UI uses booking lookup, audited RPC and identical Android/web source");
+else fail("Founder Admin wallet refund-credit UI or source/www parity is incomplete");
+if (customerWalletModule === read("apps/customer/www/modules/profile/customer-workspace.js")) ok("Customer wallet module source and Android www copy match");
+else fail("Customer wallet module source/www parity mismatch");
+const walletRefundMigrationFull = read("supabase/migrations/20261227235000_customer_wallet_admin_refund_credit.sql");
+if (walletRefundMigrationFull.includes("taskbuddy_admin_lookup_booking_for_refund") && walletRefundMigrationFull.includes("finance.refund_wallet_credit")) ok("Admin wallet refund booking lookup is permission-gated");
+else fail("Admin wallet refund booking lookup permission contract is missing");
+
+const walletPaymentMigration = read("supabase/migrations/20261227235000_customer_wallet_admin_refund_credit.sql");
+if (walletPaymentMigration.includes("taskbuddy_customer_pay_booking_from_wallet") && walletPaymentMigration.includes("INSUFFICIENT_WALLET_BALANCE") && walletPaymentMigration.includes("WALLET_PAYMENT_EXCEEDS_CURRENT_BOOKING_DUE") && walletPaymentMigration.includes("pg_advisory_xact_lock") && walletPaymentMigration.includes("service_debit")) ok("Customer wallet payments are atomic, idempotent, booking-scoped and limited by wallet balance and current booking due");
+else fail("Customer wallet payment RPC is missing a required balance, due or concurrency guard");
+if (walletPaymentMigration.includes("REFUND_EXCEEDS_VERIFIED_PAID_AMOUNT") && walletPaymentMigration.includes("purpose <> 'gateway_test'") && walletPaymentMigration.includes("prior_wallet_refunds")) ok("Admin wallet refunds cannot exceed verified non-test paid amounts net of prior wallet refunds");
+else fail("Admin wallet refund verified-paid cap is incomplete");
+if (read("apps/customer/index.html").includes("taskbuddy_customer_pay_booking_from_wallet") && read("apps/customer/index.html").includes("Pay from Wallet") && read("apps/customer/index.html").includes("walletBalance")) ok("Customer booking UI supports explicit partial/full wallet payment");
+else fail("Customer booking wallet payment UI is not wired to the secure RPC");
+if (read("supabase/functions/taskbuddy-cashfree-payments/index.ts").includes("customer_wallet_transactions?select=amount") && read("supabase/functions/taskbuddy-cashfree-payments/index.ts").includes("walletPaidRows")) ok("Cashfree remaining-due calculation includes prior wallet payments");
+else fail("Cashfree booking balance calculation does not include wallet debits");
+
 if (!exists("node_modules")) warn("node_modules absent; JavaScript syntax checks ran, dependency checks were not run");
 console.log(`\nResult: ${failed} failure(s), ${warned} warning(s).`);
 if (failed) process.exitCode = 1;

@@ -12,7 +12,7 @@ const statusEl=$("admin-status"),loginBtn=$("admin-login"),logoutBtn=$("admin-lo
 let widget=null,adminNotifications=null,recoveryMode=false,activeModule="overview",verifyInFlight=false,currentAdminRole="",emailSetupVerified=new URLSearchParams(location.search).get("department_admin_setup")==="1",recoveredLoginIdMessage="";
 let adminLiveChannel=null,adminRefreshBusy=false,visibleAdminModules=new Set();
 async function refreshAdminLive(){
- if(adminRefreshBusy||workspace.hidden||!navigator.onLine)return;
+ if(adminRefreshBusy||workspace.hidden||!navigator.onLine||activeModule==="feature-controls"||content.querySelector("[data-feature-toggle][data-saving=\"1\"]"))return;
  const active=document.activeElement;
  if(active&&content.contains(active)&&/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)){
   moduleStatus.textContent="Live data received · Current Admin screen and unsaved form values are being preserved.";
@@ -39,8 +39,7 @@ async function refreshAdminLive(){
    if(saved.value!==undefined)el.value=saved.value;
    if(saved.checked!==undefined)el.checked=saved.checked;
    if(saved.selectedIndex!==undefined)el.selectedIndex=saved.selectedIndex;
-   el.dispatchEvent(new Event("input",{bubbles:true}));
-   el.dispatchEvent(new Event("change",{bubbles:true}));
+   if(el.type!=="checkbox"&&el.type!=="radio")el.dispatchEvent(new Event("input",{bubbles:true}));
   });
   [...content.querySelectorAll("details")].forEach((el,i)=>{if(details[i]!==undefined)el.open=details[i];});
   content.scrollTop=scrollTop;
@@ -55,7 +54,7 @@ async function refreshAdminLive(){
 }
 function startAdminLiveSync(){
  if(adminLiveChannel)supabase.removeChannel(adminLiveChannel);
- const tables=["customer_profiles","partner_profiles","bookings","booking_events","partner_kyc_review_cases","partner_kyc_submissions","partner_identity_verifications","partner_skill_documents","partner_basic_skill_declarations","partner_kyc_access_audit","support_tickets","app_feedback","saarthi_alerts","service_categories","service_areas","booking_control_settings","booking_area_controls","booking_area_service_controls","partner_service_areas","partner_service_categories","admin_audit_log","taskbuddy_error_events","taskbuddy_feature_controls","taskbuddy_feature_control_audit","taskbuddy_ota_releases","taskbuddy_ota_device_events","booking_partner_offers"];
+ const tables=["customer_profiles","partner_profiles","bookings","booking_events","partner_kyc_review_cases","partner_kyc_submissions","partner_identity_verifications","partner_skill_documents","partner_basic_skill_declarations","partner_kyc_access_audit","support_tickets","app_feedback","saarthi_alerts","service_categories","service_areas","booking_control_settings","booking_area_controls","booking_area_service_controls","partner_service_areas","partner_service_categories","admin_audit_log","taskbuddy_error_events","taskbuddy_ota_releases","taskbuddy_ota_device_events","booking_partner_offers"];
  let channel=supabase.channel("founder-admin-live");
  for(const tableName of tables)channel=channel.on("postgres_changes",{event:"*",schema:"public",table:tableName},refreshAdminLive);
  adminLiveChannel=channel.subscribe(state=>{
@@ -252,6 +251,53 @@ async function loadProfitLoss(){
  moduleStatus.textContent="Profit & Loss and Founder expense register loaded from Supabase.";
 }
 
+
+async function renderWalletRefundCredit(){
+ if(currentAdminRole!=="admin")return;
+ const section=document.createElement("section");
+ section.id="tb-wallet-refund-admin";
+ section.style.cssText="margin-top:22px;padding:16px;border:1px solid #31536e;border-radius:14px;background:#0b2238";
+ section.innerHTML='<h3>Customer Wallet — Refund Credit</h3><p class="admin-muted">Founder-only control. Look up the booking, verify the customer and approved refund amount, then create one auditable wallet credit. This does not send money to a bank or payment gateway.</p><label>Customer Booking Number<input id="tb-wallet-booking-number" inputmode="numeric" type="number" min="1" step="1" placeholder="Enter the booking number" style="width:100%;padding:10px;margin:6px 0"></label><button type="button" id="tb-wallet-lookup">Find booking</button><div id="tb-wallet-booking-result" class="admin-muted" role="status" style="margin:10px 0">No booking selected.</div><form id="tb-wallet-refund-form" style="display:none;gap:9px"><label>Refund amount (INR)<input name="amount" type="number" min="0.01" max="1000000" step="0.01" required style="width:100%;padding:10px;margin:6px 0"></label><label>Approved refund reference<input name="refund_reference" maxlength="120" minlength="4" required placeholder="Approved refund/request reference" style="width:100%;padding:10px;margin:6px 0"></label><label>Refund reason / approval note<textarea name="reason" minlength="5" maxlength="500" required style="width:100%;padding:10px;margin:6px 0"></textarea></label><button type="submit">Credit Customer Wallet</button></form><div id="tb-wallet-credit-result" role="status" class="admin-muted" style="margin-top:10px"></div>';
+ content.append(section);
+ const lookup=section.querySelector("#tb-wallet-lookup"),number=section.querySelector("#tb-wallet-booking-number"),result=section.querySelector("#tb-wallet-booking-result"),form=section.querySelector("#tb-wallet-refund-form"),creditResult=section.querySelector("#tb-wallet-credit-result");
+ let selected=null;
+ lookup.addEventListener("click",async()=>{
+  lookup.disabled=true;form.style.display="none";selected=null;result.textContent="Looking up booking…";creditResult.textContent="";
+  try{
+   const value=Number(number.value);if(!Number.isSafeInteger(value)||value<=0)throw new Error("Enter a valid booking number.");
+   const {data,error}=await supabase.rpc("taskbuddy_admin_lookup_booking_for_refund",{p_booking_number:value});if(error)throw error;if(!data?.booking_id||!data?.customer_user_id)throw new Error("Booking/customer mapping could not be verified.");
+   selected=data;
+   result.textContent="Booking #"+data.booking_number+" · Customer: "+(data.customer_name||"Customer")+
+    " · Status: "+data.booking_status+" · Payment: "+data.payment_status+" · Verified paid: ₹"+Number(data.verified_paid_total||0).toFixed(2)+
+    " · Already refunded to wallet: ₹"+Number(data.prior_wallet_refunds||0).toFixed(2)+" · Remaining refundable: ₹"+Number(data.refundable_remaining||0).toFixed(2)+
+    " · Customer ID: "+data.customer_user_id;
+   form.style.display=Number(data.refundable_remaining||0)>0?"grid":"none";
+   if(Number(data.refundable_remaining||0)<=0)creditResult.textContent="No verified paid booking amount remains available for a wallet refund. Gateway test orders are excluded.";
+   form.querySelector('[name="amount"]').max=String(Math.max(0,Number(data.refundable_remaining||0)));
+  }catch(err){result.textContent="Lookup failed: "+(err.message||"Unknown error");}
+  finally{lookup.disabled=false;}
+ });
+ form.addEventListener("submit",async e=>{
+  e.preventDefault();const button=e.submitter;if(!selected){creditResult.textContent="Look up and verify a booking first.";return;}
+  const fd=new FormData(form),amount=Number(fd.get("amount")),refundReference=String(fd.get("refund_reference")||"").trim(),reason=String(fd.get("reason")||"").trim();
+  if(!Number.isFinite(amount)||amount<=0||amount>Number(selected.refundable_remaining||0)){creditResult.textContent="Refund amount must be positive and cannot exceed the verified paid amount remaining after previous wallet refunds.";return;}
+  if(!refundReference||refundReference.length<4||reason.length<5){creditResult.textContent="A valid refund reference and reason are required.";return;}
+  if(!window.confirm("Credit ₹"+amount.toFixed(2)+" to "+(selected.customer_name||"this Customer")+"'s TaskBuddy wallet? This action creates a permanent refund transaction and Admin audit record."))return;
+  button.disabled=true;creditResult.textContent="Recording audited wallet refund credit…";
+  try{
+   const {data,error}=await supabase.rpc("taskbuddy_admin_credit_customer_wallet_refund",{
+    p_customer_user_id:selected.customer_user_id,p_amount:amount,p_refund_reference:refundReference,
+    p_reason:reason,p_booking_id:selected.booking_id,p_idempotency_key:"admin-refund:"+refundReference
+   });
+   if(error)throw error;
+   if(!data?.success||!data?.transaction_id)throw new Error("Backend did not confirm the wallet credit.");
+   creditResult.textContent=(data.duplicate?"Existing refund transaction confirmed: ":"Wallet refund credited successfully. Transaction ID: ")+data.transaction_id+" · ₹"+Number(data.amount||amount).toFixed(2)+". Customer Refund History and Admin Audit are updated.";
+   form.reset();
+  }catch(err){creditResult.textContent="Wallet credit failed: "+(err.message||"Unknown error");}
+  finally{button.disabled=false;}
+ });
+}
+
 async function loadFinance(){
  moduleStatus.textContent="Loading the secure Finance ledger…";
  const {data,error}=await supabase.functions.invoke("department-admin-management",{body:{action:"finance"}});
@@ -266,6 +312,7 @@ async function loadFinance(){
  const rowsLive=data.entries||[];
  content.innerHTML='<h3>Finance & Ledger</h3><p class="admin-muted">Verified ledger entries from the secure backend. This screen does not transfer money or initiate payouts. No sample transactions are generated.</p><div class="admin-kpis">'+cards.map(x=>'<div class="admin-kpi"><strong>'+esc(x[1])+'</strong><span>'+esc(x[0])+'</span></div>').join("")+'</div><h4 style="margin-top:18px">Recent ledger entries</h4>'+table(rowsLive,[["created_at","Date"],["entry_type","Entry"],["direction","Direction"],["amount","Amount"],["currency","Currency"],["status","Status"],["booking_id","Booking"],["partner_user_id","Partner"],["external_reference","Reference"],["description","Description"]].map(([key,label])=>({key,label})))+'<p class="admin-muted">Gateway and bank transfers remain disconnected until provider credentials and reconciliation flow are configured.</p>';
  moduleStatus.textContent="Secure Finance ledger connected · "+rowsLive.length+" recent entries loaded.";
+ await renderWalletRefundCredit();
 }
 
 async function loadReports(){
@@ -377,12 +424,29 @@ async function loadPartnersAdmin(){
 }
 
 async function loadFeatureControls(){
- moduleStatus.textContent="Loading platform feature controls…";
+
  const {data,error}=await supabase.from("taskbuddy_feature_controls").select("feature_key,display_name,description,enabled,category,is_locked,updated_at").order("category").order("display_name");
  if(error)throw error;
  const groups={apps:"Apps & Access",operations:"Operations",partner_controls:"Partner Controls",ai_controls:"SAARTHI AI Permissions",integrations:"Pending Integrations",platform:"Platform"};
- if(!document.getElementById("tb-feature-switch-style")){const st=document.createElement("style");st.id="tb-feature-switch-style";st.textContent='.tb-feature-switch{appearance:none;-webkit-appearance:none;position:relative;width:50px!important;height:29px!important;min-width:50px;border:1px solid #7890a8;border-radius:99px;background:#526579;cursor:pointer;outline-offset:3px;transition:background .18s,border-color .18s;margin:0}.tb-feature-switch:before{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0005;transition:transform .18s}.tb-feature-switch:checked{background:#16a34a;border-color:#4ade80}.tb-feature-switch:checked:before{transform:translateX(21px)}.tb-feature-switch:disabled{opacity:.45;cursor:not-allowed}.tb-feature-switch:focus-visible{outline:3px solid #facc15}';document.head.appendChild(st);}content.innerHTML='<h3>Platform Feature Control Center</h3><p class="admin-muted">Changes are saved to Supabase and verified after the audited Admin action. Enter a reason when prompted.</p><label style="display:block;margin:12px 0">Admin action note <input id="feature-control-note" maxlength="300" placeholder="Reason for this change (required)" style="width:100%;padding:11px;margin-top:6px;border-radius:9px;border:1px solid #52708b;background:#081a2a;color:#fff"></label>'+Object.entries(groups).map(([key,label])=>{const list=(data||[]).filter(x=>x.category===key);return list.length?'<h4 style="margin:18px 0 8px">'+label+'</h4>'+list.map(x=>'<article data-feature="'+esc(x.feature_key)+'" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px;margin:8px 0;border:1px solid #31536e;border-radius:13px;background:#102d48"><div style="flex:1;min-width:190px"><strong>'+esc(x.display_name)+'</strong><div class="admin-muted">'+esc(x.description)+'</div><small class="admin-muted">Key: '+esc(x.feature_key)+' · Updated: '+esc(x.updated_at||"—")+'</small></div><label style="display:flex;align-items:center;gap:9px;color:#fff;min-width:92px;justify-content:flex-end"><input type="checkbox" role="switch" aria-checked="'+(x.enabled?'true':'false')+'" data-feature-toggle class="tb-feature-switch" '+(x.enabled?'checked':'')+' '+(x.is_locked?'disabled':'')+'><b data-feature-state style="min-width:34px">'+(x.enabled?'ON':'OFF')+'</b></label></article>').join(""):''}).join("")+'<h4 style="margin-top:20px">Recent switch audit</h4><div id="feature-audit-list" class="admin-muted">Loading audit…</div>';
- content.querySelectorAll("[data-feature-toggle]").forEach(toggle=>toggle.addEventListener("change",async()=>{const card=toggle.closest("[data-feature]"),key=card?.dataset.feature,row=(data||[]).find(x=>x.feature_key===key),next=toggle.checked,noteEl=$("feature-control-note"),note=noteEl?.value.trim()||"",stateLabel=toggle.parentElement?.querySelector("[data-feature-state]");let feedback=card?.querySelector("[data-feature-feedback]");if(!feedback&&card){feedback=document.createElement("small");feedback.dataset.featureFeedback="";feedback.setAttribute("role","status");feedback.setAttribute("aria-live","polite");feedback.style.cssText="display:block;width:100%;flex-basis:100%;font-weight:700;margin-top:5px";card.append(feedback);}const restore=(message)=>{toggle.checked=!next;toggle.setAttribute("aria-checked",String(!!row?.enabled));if(stateLabel)stateLabel.textContent=row?.enabled?"ON":"OFF";if(feedback){feedback.textContent=message;feedback.style.color="#fca5a5";}moduleStatus.textContent=message;};if(!note){const entered=window.prompt("Why are you changing "+(row?.display_name||key)+"? This reason is recorded in the Admin audit log.","Enable/disable "+(row?.display_name||key)+" after configuration check");if(entered===null||!entered.trim()){restore("No change made. An action note is required for every feature switch.");noteEl?.focus();return;}if(noteEl)noteEl.value=entered.trim();}if(row?.is_locked){restore("This control is locked and cannot be changed.");return;}toggle.disabled=true;if(stateLabel)stateLabel.textContent="SAVING…";if(feedback){feedback.textContent="Saving change to Supabase…";feedback.style.color="#fcd34d";}moduleStatus.textContent="Saving "+(row?.display_name||key)+"…";try{const {data:authData,error:authError}=await supabase.auth.getUser();if(authError)throw authError;if(!authData?.user)throw new Error("Admin session expired. Sign in again.");const {data:change,error:changeError}=await supabase.rpc("admin_set_taskbuddy_feature_control",{p_feature_key:key,p_enabled:next,p_note:note});if(changeError)throw changeError;if(!change?.success||change.enabled!==next)throw new Error("Backend did not confirm the requested state.");const verify=await supabase.from("taskbuddy_feature_controls").select("enabled,updated_at").eq("feature_key",key).single();if(verify.error)throw verify.error;if(verify.data.enabled!==next)throw new Error("Saved state could not be verified from the database.");row.enabled=next;row.updated_at=verify.data.updated_at;toggle.setAttribute("aria-checked",String(next));if(stateLabel)stateLabel.textContent=next?"ON":"OFF";if(feedback){feedback.textContent="Saved and verified in Supabase · "+(next?"ON":"OFF");feedback.style.color="#86efac";}moduleStatus.textContent="Saved and verified: "+row.display_name+" "+(next?"ON":"OFF")+". Audit entry committed.";const audit=await supabase.from("taskbuddy_feature_control_audit").select("feature_key,old_enabled,new_enabled,note,actor_user_id,created_at").order("created_at",{ascending:false}).limit(30);if(audit.error)throw audit.error;const auditEl=$("feature-audit-list");if(auditEl)auditEl.innerHTML=table(audit.data||[],[["created_at","Time"],["feature_key","Feature"],["old_enabled","Old"],["new_enabled","New"],["note","Admin note"],["actor_user_id","Admin"]].map(([key,label])=>({key,label})));}catch(e){restore("SAVE FAILED: "+(e?.message||String(e))+". Previous state restored.");}finally{toggle.disabled=false;}}));
+ if(!document.getElementById("tb-feature-switch-style")){const st=document.createElement("style");st.id="tb-feature-switch-style";st.textContent='.tb-feature-switch{appearance:none;-webkit-appearance:none;position:relative;width:50px!important;height:29px!important;min-width:50px;border:1px solid #7890a8;border-radius:99px;background:#526579;cursor:pointer;outline-offset:3px;transition:background .18s,border-color .18s;margin:0}.tb-feature-switch:before{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0005;transition:transform .18s}.tb-feature-switch:checked{background:#16a34a;border-color:#4ade80}.tb-feature-switch:checked:before{transform:translateX(21px)}.tb-feature-switch:disabled{opacity:.45;cursor:not-allowed}.tb-feature-switch:focus-visible{outline:3px solid #facc15}';document.head.appendChild(st);}content.innerHTML='<h3>Platform Feature Control Center</h3><p class="admin-muted">Change one control at a time. Each result is shown as SUCCESS or FAILED.</p><label style="display:block;margin:12px 0">Admin action note <input id="feature-control-note" maxlength="300" placeholder="Reason for this change (required)" style="width:100%;padding:11px;margin-top:6px;border-radius:9px;border:1px solid #52708b;background:#081a2a;color:#fff"></label>'+Object.entries(groups).map(([key,label])=>{const list=(data||[]).filter(x=>x.category===key);return list.length?'<h4 style="margin:18px 0 8px">'+label+'</h4>'+list.map(x=>'<article data-feature="'+esc(x.feature_key)+'" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px;margin:8px 0;border:1px solid #31536e;border-radius:13px;background:#102d48"><div style="flex:1;min-width:190px"><strong>'+esc(x.display_name)+'</strong><div class="admin-muted">'+esc(x.description)+'</div><small class="admin-muted">Key: '+esc(x.feature_key)+' · Updated: '+esc(x.updated_at||"—")+'</small></div><label style="display:flex;align-items:center;gap:9px;color:#fff;min-width:92px;justify-content:flex-end"><input type="checkbox" role="switch" aria-checked="'+(x.enabled?'true':'false')+'" data-feature-toggle class="tb-feature-switch" '+(x.enabled?'checked':'')+' '+(x.is_locked?'disabled':'')+'><b data-feature-state style="min-width:34px">'+(x.enabled?'ON':'OFF')+'</b></label></article>').join(""):''}).join("")+'<h4 style="margin-top:20px">Recent switch audit</h4><div id="feature-audit-list" class="admin-muted">Loading audit…</div>';
+ content.querySelectorAll("[data-feature-toggle]").forEach(toggle=>toggle.addEventListener("change",async()=>{
+  if(toggle.dataset.saving==="1")return;
+  const card=toggle.closest("[data-feature]"),key=card?.dataset.feature,row=(data||[]).find(x=>x.feature_key===key),next=toggle.checked,noteEl=$("feature-control-note"),stateLabel=toggle.parentElement?.querySelector("[data-feature-state]");
+  let feedback=card?.querySelector("[data-feature-feedback]");
+  if(!feedback&&card){feedback=document.createElement("small");feedback.dataset.featureFeedback="";feedback.setAttribute("role","status");feedback.setAttribute("aria-live","polite");feedback.style.cssText="display:block;width:100%;flex-basis:100%;font-weight:700;margin-top:5px";card.append(feedback);}
+  const restore=(message)=>{toggle.checked=!next;toggle.setAttribute("aria-checked",String(!!row?.enabled));if(stateLabel)stateLabel.textContent=row?.enabled?"ON":"OFF";if(feedback){feedback.textContent=message;feedback.style.color="#fca5a5";}};
+  if(row?.is_locked){restore("FAILED");return;}
+  let note=noteEl?.value.trim()||"";
+  if(!note){const entered=window.prompt("Why are you changing "+(row?.display_name||key)+"? This reason is recorded in the Admin audit log.","Enable/disable "+(row?.display_name||key));if(entered===null||!entered.trim()){restore("FAILED");noteEl?.focus();return;}note=entered.trim();if(noteEl)noteEl.value=note;}
+  toggle.dataset.saving="1";toggle.disabled=true;if(stateLabel)stateLabel.textContent=next?"ON":"OFF";if(feedback){feedback.textContent="…";feedback.style.color="#fcd34d";}
+  try{
+   const {data:change,error:changeError}=await supabase.rpc("admin_set_taskbuddy_feature_control",{p_feature_key:key,p_enabled:next,p_note:note});
+   if(changeError||!change?.success||change.enabled!==next)throw changeError||new Error("Not confirmed");
+   row.enabled=next;toggle.setAttribute("aria-checked",String(next));if(stateLabel)stateLabel.textContent=next?"ON":"OFF";
+   if(feedback){feedback.textContent="SUCCESS";feedback.style.color="#86efac";}
+  }catch(e){restore("FAILED");}
+  finally{toggle.disabled=false;delete toggle.dataset.saving;}
+ }));
  const audit=await supabase.from("taskbuddy_feature_control_audit").select("feature_key,old_enabled,new_enabled,note,actor_user_id,created_at").order("created_at",{ascending:false}).limit(30);
  if(audit.error)throw audit.error;
  $("feature-audit-list").innerHTML=table(audit.data||[],[["created_at","Time"],["feature_key","Feature"],["old_enabled","Old"],["new_enabled","New"],["note","Admin note"],["actor_user_id","Admin"]].map(([key,label])=>({key,label})));
