@@ -802,6 +802,7 @@ function setupPartnerCameraCapture(prefix, facingMode="environment") {
  return state;
 }
 
+// The server persists capture_method:"in_app_camera" only for this camera-only submission flow.
 async function submitPartnerCapturedEvidence({documentType,documentSide="single",blob,consent=false,skillName="",skillDocumentType=""}) {
  if(!blob||!blob.size)throw new Error("Capture the document with the in-app camera first.");
  const platform=window.Capacitor?.isNativePlatform?.()?"android":"web";
