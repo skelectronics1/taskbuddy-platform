@@ -124,6 +124,12 @@ Deno.serve(async (req: Request) => {
         if (error || profile?.onboarding_status !== "verified") {
           return response({ error: "Core Partner account approval is required before Skills verification" }, 403, origin);
         }
+        const { data: approvedEnrollment, error: approvedEnrollmentError } = await db.from("partner_kyc_enrollments")
+          .select("id").eq("partner_user_id", user.id).eq("is_current", true).eq("status", "approved").maybeSingle();
+        if (approvedEnrollmentError || !approvedEnrollment) {
+          return response({ error: "Approved KYC enrollment is required before Skills verification" }, 403, origin);
+        }
+        enrollment = approvedEnrollment;
       } else {
         if (!await enabled(db, "partner_kyc_provider")) return response({ error: "Partner KYC capture is currently disabled" }, 503, origin);
         if (body.consent !== true || typeof body.consent_version !== "string" || !body.consent_version.trim()) {
@@ -175,7 +181,7 @@ Deno.serve(async (req: Request) => {
       const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
       const { data: session, error: sessionError } = await db.from("partner_kyc_capture_sessions").insert({
         partner_user_id: user.id,
-        enrollment_id: isSkill ? null : enrollment?.id ?? null,
+        enrollment_id: enrollment?.id ?? null,
         document_type: documentType,
         document_side: documentSide,
         nonce_hash: await sha256(captureToken),
@@ -381,6 +387,11 @@ Deno.serve(async (req: Request) => {
             .update({ retention_status: "deleted", deleted_at: now })
             .eq("object_path", job.storage_object_path);
           metadataError = result.error;
+        } else if (job.evidence_type === "skill_document") {
+          const result = await db.from("partner_skill_documents")
+            .update({ retention_status: "deleted", deleted_at: now })
+            .eq("object_path", job.storage_object_path);
+          metadataError = result.error;
         }
         if (metadataError) {
           await db.from("partner_kyc_retention_jobs").update({
@@ -395,7 +406,7 @@ Deno.serve(async (req: Request) => {
         if (jobUpdateError) throw jobUpdateError;
         await db.from("partner_kyc_access_audit").insert({
           actor_user_id: user.id, partner_user_id: job.partner_user_id,
-          resource_type: "personal_kyc", resource_id: job.id, action: "delete_evidence"
+          resource_type: job.evidence_type === "skill_document" ? "skill_document" : "personal_kyc", resource_id: job.id, action: "delete_evidence"
         });
         deleted++;
       }
