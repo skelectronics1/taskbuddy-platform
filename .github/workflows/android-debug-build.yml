@@ -195,7 +195,7 @@ jobs:
                   text = text.replace("    <application", "    " + perm + "\n    <application", 1)
           queries = '<queries><package android:name="com.google.android.apps.maps" /></queries>'
           if "com.google.android.apps.maps" not in text:
-              text = text.replace("    <application", "    " + queries + "\\n    <application", 1)
+              text = text.replace("    <application", "    " + queries + "\n    <application", 1)
           declaration = '<activity android:name=".TaskBuddyNavigationActivity" android:exported="false" android:screenOrientation="portrait" />'
           if "TaskBuddyNavigationActivity" not in text:
               text = text.replace("</application>", "        " + declaration + "\n    </application>", 1)
