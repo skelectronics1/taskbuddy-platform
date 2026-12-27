@@ -35,6 +35,7 @@ A document stage must not be skipped. Aadhaar front and back must both be review
 - Initial attempt plus two retries (three total). After the third unsuccessful attempt, route to Admin Review; never auto-reject or deactivate.
 - Final approval requires a valid liveness result, a face reference from an approved verifier, and a result for each document portrait. A mismatch requires an explicit Admin review note.
 - Raw biometric images/templates must not be retained longer than legally and operationally necessary. Do not store a biometric template in plaintext. Provider-backed reference/token only.
+- Partner Face Authentication is a separate Admin-controlled feature. Its Feature Control Center entry defaults OFF and remains locked until the liveness/face verifier and app-entry enforcement are fully integrated and tested.
 
 ## Partner Profile identity fields
 
