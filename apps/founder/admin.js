@@ -136,7 +136,7 @@ async function loadPartnerKyc(focusSection="all"){
    supabase.from("partner_kyc_access_audit").select("id,actor_user_id,partner_user_id,resource_type,resource_id,action,created_at").order("created_at",{ascending:false}).limit(50),
    supabase.from("partner_live_photos").select("id,partner_user_id,object_path,mime_type,captured_at,status,admin_note,created_at,capture_session_id,capture_method").order("created_at",{ascending:false}).limit(100),
    supabase.from("partner_kyc_enrollments").select("id,partner_user_id,enrollment_version,is_current,workflow_stage,status,legal_name,father_name,gender,date_of_birth,residential_address,verification_provider,face_liveness_status,face_match_status,face_attempts,face_reference_id,face_match_admin_reviewed,face_match_admin_note,face_match_results,submitted_at,reviewed_by,reviewed_at,approved_at,created_at").order("created_at",{ascending:false}).limit(100),
-   supabase.from("partner_kyc_review_cases").select("id,enrollment_id,capture_session_id,partner_user_id,document_type,document_side,review_status,capture_method,source_provider,masked_identifier,extracted_fields,field_confidence,ocr_validation_status,qr_validation_status,face_comparison_status,face_comparison_confidence,face_comparison_details,mismatch_flags,tamper_flags,issuer_verification,storage_bucket,storage_object_path,reviewed_by,reviewed_at,created_at").order("created_at",{ascending:false}).limit(200),
+   supabase.from("partner_kyc_review_cases").select("id,enrollment_id,capture_session_id,partner_user_id,document_type,document_side,review_status,admin_note,capture_method,source_provider,masked_identifier,extracted_fields,field_confidence,ocr_validation_status,qr_validation_status,face_comparison_status,face_comparison_confidence,face_comparison_details,mismatch_flags,tamper_flags,issuer_verification,storage_bucket,storage_object_path,reviewed_by,reviewed_at,created_at").order("created_at",{ascending:false}).limit(200),
    supabase.from("partner_kyc_provider_events").select("id,partner_user_id,enrollment_id,provider_key,document_type,event_type,provider_reference,status,response_digest,occurred_at").order("occurred_at",{ascending:false}).limit(100)
   ]);
   for(const r of [personalRes,identityRes,skillRes,complianceRes,auditRes,livePhotoRes,enrollmentRes,kycCaseRes,providerEventRes])if(r.error)throw r.error;
@@ -198,6 +198,72 @@ async function loadPartnerKyc(focusSection="all"){
      await loadPartnerKyc();
     }
    }catch(error){moduleStatus.textContent="KYC action failed: "+(error.message||"Unknown error");}
+   finally{btn.disabled=false;}
+  }));
+
+  content.querySelectorAll("[data-new-kyc-evidence]").forEach(btn=>btn.addEventListener("click",async()=>{
+   btn.disabled=true;
+   try{
+    const {data,error}=await supabase.functions.invoke("partner-kyc-workflow",{body:{
+     action:"admin_signed_evidence_url",record_type:btn.dataset.newKycEvidence,record_id:btn.dataset.id
+    }});
+    if(error||!data?.success)throw new Error(data?.error||error?.message||"Private evidence link unavailable.");
+    window.open(data.signed_url,"_blank","noopener,noreferrer");
+    moduleStatus.textContent="Private evidence link issued for 60 seconds and access is restricted to authorized KYC reviewers.";
+   }catch(error){moduleStatus.textContent="Evidence access failed: "+(error.message||"Unknown error");}
+   finally{btn.disabled=false;}
+  }));
+
+  content.querySelectorAll("[data-new-kyc-case-action]").forEach(btn=>btn.addEventListener("click",async()=>{
+   const card=btn.closest("[data-new-kyc-case]"),id=card.dataset.id,partnerId=card.dataset.partner;
+   const note=card.querySelector("[data-kyc-case-note]").value.trim();
+   const decision=btn.dataset.newKycCaseAction==="verify"?"verified":"rejected";
+   const ocr=card.querySelector("[data-kyc-ocr]").value,qr=card.querySelector("[data-kyc-qr]").value;
+   btn.disabled=true;
+   try{
+    if(decision==="rejected"&&!note)throw new Error("Rejection / recapture requires an Admin reason.");
+    if(decision==="verified"&&(!ocr||!qr))throw new Error("Select both OCR and QR/source outcomes before verifying.");
+    if(decision==="verified"&&(ocr==="mismatch"||ocr==="failed"||qr==="mismatch"||qr==="invalid"))throw new Error("Mismatch/invalid evidence must be resolved or routed to manual review before verification.");
+    const {data:{user},error:userError}=await supabase.auth.getUser();if(userError||!user)throw new Error("Admin session expired.");
+    const {error}=await supabase.from("partner_kyc_review_cases").update({
+     review_status:decision,admin_note:note||null,
+     ...(decision==="verified"?{ocr_validation_status:ocr,qr_validation_status:qr}:{}),
+     reviewed_by:user.id,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()
+    }).eq("id",id);
+    if(error)throw error;
+    await writeKycAudit(partnerId,"kyc_document",id,decision==="verified"?"verify":"reject");
+    moduleStatus.textContent="KYC document "+decision+". The database advances the next stage only after the required document sides and checks pass.";
+    await loadPartnerKyc();
+   }catch(error){moduleStatus.textContent="KYC document decision failed: "+(error.message||"Unknown error");}
+   finally{btn.disabled=false;}
+  }));
+
+  content.querySelectorAll("[data-new-kyc-enrollment-action]").forEach(btn=>btn.addEventListener("click",async()=>{
+   const card=btn.closest("[data-new-kyc-enrollment]"),id=card.dataset.id,partnerId=card.dataset.partner;
+   const note=card.querySelector("[data-kyc-enrollment-note]").value.trim();
+   const decision=btn.dataset.newKycEnrollmentAction;
+   btn.disabled=true;
+   try{
+    if(decision==="reject"&&!note)throw new Error("KYC rejection requires a clear Admin reason.");
+    const {data:{user},error:userError}=await supabase.auth.getUser();if(userError||!user)throw new Error("Admin session expired.");
+    const {data:enrollment,error:readError}=await supabase.from("partner_kyc_enrollments")
+      .select("face_match_status").eq("id",id).single();
+    if(readError)throw readError;
+    const mismatch=enrollment.face_match_status==="mismatch";
+    if(decision==="approve"&&mismatch&&(!card.querySelector("[data-face-mismatch-reviewed]")?.checked||!note)){
+      throw new Error("Face mismatch must be explicitly reviewed and documented before approval.");
+    }
+    const now=new Date().toISOString();
+    const update=decision==="approve"
+      ? {status:"approved",workflow_stage:"completed",reviewed_by:user.id,reviewed_at:now,approved_at:now,
+         ...(mismatch?{face_match_admin_reviewed:true,face_match_admin_note:note}:{})}
+      : {status:"rejected",reviewed_by:user.id,reviewed_at:now,face_match_admin_note:note};
+    const {error}=await supabase.from("partner_kyc_enrollments").update(update).eq("id",id);
+    if(error)throw error;
+    await writeKycAudit(partnerId,"partner_kyc_enrollment",id,decision);
+    moduleStatus.textContent=decision==="approve"?"KYC approved. Verified identity has been synchronized into the read-only Partner Profile; operational activation remains separate.":"KYC rejected with Admin reason. Partner must follow the controlled re-capture/review path.";
+    await loadPartnerKyc();
+   }catch(error){moduleStatus.textContent="KYC enrollment decision failed: "+(error.message||"Unknown error");}
    finally{btn.disabled=false;}
   }));
 
