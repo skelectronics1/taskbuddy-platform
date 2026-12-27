@@ -82,13 +82,28 @@ end $$;
 
 -- A mismatch is permitted only after an explicit Admin review note.
 do $$ begin
- insert into public.partner_kyc_enrollments(partner_user_id,face_attempts,face_liveness_status,status,face_match_status)
+ insert into public.partner_profiles(user_id) values ('00000000-0000-4000-8000-000000000002');
+insert into public.partner_kyc_enrollments(partner_user_id,face_attempts,face_liveness_status,status,face_match_status)
  values ('00000000-0000-4000-8000-000000000002',3,'failed','submitted','mismatch');
  raise exception 'Three failed face attempts/mismatch were not gated';
 exception when check_violation then null;
 end $$;
 
--- Skill documents cannot be submitted until the Partner account is approved.
+-- Admin cannot activate another Partner without approved KYC, even if legacy provider switch is OFF.
+do $ begin
+ update public.partner_profiles set onboarding_status='verified'
+ where user_id='00000000-0000-4000-8000-000000000002';
+ raise exception 'Partner activation bypassed canonical KYC approval';
+exception when raise_exception then
+ if sqlerrm='Partner activation bypassed canonical KYC approval' then raise; end if;
+end $;
+
+insert into public.partner_basic_skill_declarations(partner_user_id,skill_key,can_perform)
+select '00000000-0000-4000-8000-000000000001', 'skill_'||n, true from generate_series(1,5) n;
+insert into public.partner_live_photos(partner_user_id,status)
+values ('00000000-0000-4000-8000-000000000001','reviewed');
+
+-- Skill documents and Skill Storage cannot be submitted until the Partner account is approved.
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
 select set_config('request.jwt.claims','{"app_metadata":{"taskbuddy_role":"partner"}}',false);
 set role authenticated;
@@ -98,11 +113,22 @@ do $$ begin
  raise exception 'Skill submission was allowed before account approval';
 exception when insufficient_privilege then null;
 end $$;
+do $ begin
+ insert into storage.objects(bucket_id,name) values ('partner-skills-private','00000000-0000-4000-8000-000000000001/preapproval.jpg');
+ raise exception 'Skill storage upload was allowed before account approval';
+exception when insufficient_privilege then null;
+end $;
 reset role;
 
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
+select set_config('request.jwt.claims','{"app_metadata":{"taskbuddy_role":"admin"}}',false);
 update public.partner_profiles set onboarding_status='verified'
 where user_id='00000000-0000-4000-8000-000000000001';
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"app_metadata":{"taskbuddy_role":"partner"}}',false);
 set role authenticated;
+insert into storage.objects(bucket_id,name)
+values ('partner-skills-private','00000000-0000-4000-8000-000000000001/approved.jpg');
 insert into public.partner_skill_documents(partner_user_id,skill_name,document_type,object_path,capture_method)
 values ('00000000-0000-4000-8000-000000000001','Electrical','certificate','partner/skill-2','in_app_camera');
 reset role;
