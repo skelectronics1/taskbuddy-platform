@@ -44,6 +44,15 @@ create table public.partner_kyc_review_cases(
  updated_at timestamptz not null default now()
 );
 alter table public.partner_kyc_review_cases enable row level security;
+create table public.partner_kyc_access_audit(
+ id uuid primary key default gen_random_uuid(),
+ actor_user_id uuid not null references auth.users(id),
+ partner_user_id uuid not null references auth.users(id) on delete cascade,
+ resource_type text not null check (resource_type in ('personal_kyc','skill_document','live_photo')),
+ resource_id text not null,
+ action text not null check (action in ('view_metadata','open_document','approve','reject')),
+ created_at timestamptz not null default now()
+);
 create table public.partner_skill_documents(
  id uuid primary key default gen_random_uuid(),
  partner_user_id uuid not null references auth.users(id),
