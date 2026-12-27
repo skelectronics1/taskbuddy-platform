@@ -7,6 +7,8 @@ on:
       - 'apps/founder/www/admin.js'
       - 'scripts/taskbuddy-doctor.mjs'
       - 'supabase/functions/department-admin-management/**'
+      - 'supabase/functions/saarthi-chat/**'
+      - 'docs/operations/SAARTHI_AI_ROLLOUT.md'
       - 'supabase/migrations/*admin_approval_management*.sql'
       - 'tests/admin-approval-migration-*.sql'
       - '.github/workflows/admin-approval-validation.yml'
