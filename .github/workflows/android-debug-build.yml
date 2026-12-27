@@ -135,11 +135,17 @@ jobs:
           if "package com.taskbuddy.partner;" not in code:
               raise SystemExit("Partner MainActivity package is not com.taskbuddy.partner")
           if "registerPlugin(TaskBuddyNavigationPlugin.class)" not in code:
-              code = code.replace("import com.getcapacitor.BridgeActivity;", "import com.getcapacitor.BridgeActivity;\nimport android.os.Bundle;")
-              code = code.replace("public class MainActivity extends BridgeActivity {}", "public class MainActivity extends BridgeActivity {\n  @Override public void onCreate(Bundle state) {\n    registerPlugin(TaskBuddyNavigationPlugin.class);\n    super.onCreate(state);\n  }\n}")
-              if "registerPlugin(TaskBuddyNavigationPlugin.class)" not in code:
-                  raise SystemExit("Unexpected Partner MainActivity structure; refusing unsafe plugin registration")
+              if re.search(r"public\s+void\s+onCreate\s*\(", code):
+                  code, count = re.subn(r"(public\s+void\s+onCreate\s*\([^)]*\)\s*\{)", r"\1\n    registerPlugin(TaskBuddyNavigationPlugin.class);", code, count=1)
+                  if count != 1:
+                      raise SystemExit("Could not safely register Partner navigation plugin in existing onCreate")
+              else:
+                  code, count = re.subn(r"(public\s+class\s+MainActivity\s+extends\s+BridgeActivity\s*\{)", r"\1\n  @Override public void onCreate(android.os.Bundle state) {\n    registerPlugin(TaskBuddyNavigationPlugin.class);\n    super.onCreate(state);\n  }\n", code, count=1)
+                  if count != 1:
+                      raise SystemExit("Unsupported Partner MainActivity structure; refusing unsafe plugin registration. Source: " + code)
               main.write_text(code)
+          if "registerPlugin(TaskBuddyNavigationPlugin.class)" not in code:
+              raise SystemExit("Partner navigation plugin registration was not applied")
           gradle = app / "build.gradle"
           text = gradle.read_text()
           dependencies = [
