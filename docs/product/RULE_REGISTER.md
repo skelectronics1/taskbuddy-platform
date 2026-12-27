@@ -102,3 +102,10 @@ These entries were recovered from prior conversation summaries, not from a compl
 - Rules 171 and 172 are recorded as previously reported Final in a prior conversation summary, but their verbatim original wording and approval evidence are not archived in this repository. Treat the recovered summary as a bounded record, not permission to invent missing details.
 - Rule 174 remains Pending because only its title was recovered.
 - This recovery update does not change any existing Pending or Future status and does not activate services, offers, payment providers, OTP, Partner onboarding or production features.
+
+
+## Newly approved rule (2026-12-27)
+
+| Rule | Subject | Status | Recorded decision |
+|---:|---|---|---|
+| 202 | Admin-controlled Customer wallet refund credit | Final | Founder/authorized Finance Admin may credit an approved refund amount directly to a Customer's TaskBuddy wallet. Every credit must create a unique transaction ID and immutable ledger entry, be linked to a refund reference and optionally the internal Booking ID, record amount/currency/reason/actor/time, and appear in the Customer's Refund History with transaction details. Enforce finance permission, idempotency/duplicate-refund protection, append-only ledger and Admin audit. Wallet funds remain service-only and non-withdrawable. UI and production activation remain gated on integration tests and release approval. |
