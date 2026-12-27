@@ -95,7 +95,9 @@ async function createOrder(req: Request, body: any) {
     const slug = String(cats?.[0]?.slug || "");
     const advancePercent = /gift/.test(slug) ? 100 : Number(booking.advance_percent || 50);
     const paidRows = await rest("taskbuddy_payment_orders?select=amount&booking_id=eq." + bookingId + "&status=eq.paid");
-    const alreadyPaid = (paidRows || []).reduce((sum: number, row: any) => sum + Number(row.amount || 0), 0);
+    const walletPaidRows = await rest("customer_wallet_transactions?select=amount&booking_id=eq." + bookingId + "&transaction_type=eq.service_debit&direction=eq.debit");
+    const alreadyPaid = (paidRows || []).reduce((sum: number, row: any) => sum + Number(row.amount || 0), 0)
+      + (walletPaidRows || []).reduce((sum: number, row: any) => sum + Number(row.amount || 0), 0);
     const advanceDue = Math.max(0, total * advancePercent / 100 - alreadyPaid);
     const balanceDue = Math.max(0, total - alreadyPaid);
     amount = Number((advanceDue > 0 ? advanceDue : balanceDue).toFixed(2));
@@ -175,7 +177,9 @@ async function reconcileOrder(orderId: string, expectedUserId?: string) {
   });
   if (status === "paid" && payment.booking_id) {
     const allPaid = await rest("taskbuddy_payment_orders?select=amount&booking_id=eq." + payment.booking_id + "&status=eq.paid");
-    const totalPaid = (allPaid || []).reduce((sum: number, row: any) => sum + Number(row.amount || 0), 0);
+    const walletPaidRows = await rest("customer_wallet_transactions?select=amount&booking_id=eq." + payment.booking_id + "&transaction_type=eq.service_debit&direction=eq.debit");
+    const totalPaid = (allPaid || []).reduce((sum: number, row: any) => sum + Number(row.amount || 0), 0)
+      + (walletPaidRows || []).reduce((sum: number, row: any) => sum + Number(row.amount || 0), 0);
     const bookingRows = await rest("bookings?select=estimated_total,advance_percent,service_category_id&id=eq." + payment.booking_id + "&limit=1");
     const booking = bookingRows?.[0];
     if (booking) {
