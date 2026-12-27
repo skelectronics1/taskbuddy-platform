@@ -146,5 +146,36 @@ Status: Implementation baseline — confirmed rules only; runtime acceptance tra
 - All unchecked acceptance items remain PENDING until backed by test evidence.
 
 
-## Authentication implementation gap found in source audit
-- Current Customer and Partner HTML still contain email/password sign-in and password signup fields/handlers. This contradicts AUTH-01 and is a release blocker; do not hide the fields without implementing and testing the OTP session flow end-to-end.
+## Authentication decision correction (Founder-confirmed 2026-12-27)
+- Customer and Partner account sign-in uses email + password. Keep the existing email/password login; it is intentional and is not a defect.
+- Signup may still require mobile OTP verification as an onboarding/phone-verification step where configured. Do not convert account sign-in to OTP-only and do not remove password login.
+- Mobile-number change continues to require verification of both old and new numbers before the profile is updated.
+
+## Coins, rewards, offers and leaderboard experience specification
+### Customer-facing 3D experience
+- Add a Rewards & Membership destination reachable from Customer home and primary navigation.
+- The hero card displays the server-sourced available coin balance, pending coins, expiring-soon coins and membership tier. Never use hard-coded/demo balances.
+- A coin activity ledger lists earned, redeemed, expired, reversed and adjusted entries with booking/reference, timestamp, status and expiry where applicable.
+- A rewards catalogue shows only currently eligible redemption choices. Before redemption, show required coins, discount/value, revised payable amount and the resulting TaskBuddy profit-floor validation. Redemption must be rejected server-side if it would leave less than ₹2 TaskBuddy profit.
+- Offers surface on Home and at booking fare review. Each offer card shows title, eligibility, applicable service, validity, usage constraints, discount and final payable amount. Hide or label unavailable/ineligible offers clearly; never imply a discount before server validation.
+- Membership screen shows Silver/Gold/Platinum tier, rolling 12-month completed-booking progress, current benefits and next-tier progress. Tier thresholds/benefits must come from Founder-approved configuration; do not invent them.
+- Referral screen shows the user's referral code/link, referred-user qualification state and earned/pending referral ledger. Trigger only after the referred customer's first qualifying completed booking; calculate 1% of actual TaskBuddy net profit, split 0.5%/0.5% between referrer and referred customer.
+### Partner-facing 3D experience
+- Add a Partner Growth destination reachable from Partner home/navigation.
+- Show Local, City and State leaderboard tabs, current rank, eligible completed-work score/metric, rank movement and period. Ranking metric and tie-breakers must be Founder-approved configuration and displayed transparently.
+- Local and City rankings are live visibility only. Monthly monetary reward eligibility is State leaderboard Top 3 only.
+- Show current month, qualification status, verified completed-work count/score and a reward panel. Reward amount/type/payout timing must come from Founder-approved configuration; never invent a prize.
+- Partner coins/bonuses, if enabled, must be separately labelled from earnings and cash-credit liability. Do not silently convert coins to cash or deduct them from partner earnings. No partner coin conversion is active unless separately approved.
+### Offers and campaigns — shared invariants
+- Admin creates draft campaigns; configures audience, service/category, geography, schedule, budget, minimum booking, discount type/value, per-user/global usage limits, stacking, funding source and exclusions.
+- Server validates eligibility, expiry, usage cap, budget and profit floor at quote and again atomically at booking/payment. Client display is informational only.
+- Customer sees the exact discount and final payable amount before confirmation. Expired, duplicate, exhausted or ineligible codes are rejected with a clear reason.
+- Campaigns, coupons, referral rewards and Partner incentives are separate ledgers/cost centres. No stacking unless explicitly enabled in the campaign configuration.
+- Founder approval is required before activation of any financially material campaign, bonus, reward liability or policy change. Pause/stop must prevent new redemptions without corrupting already accepted bookings.
+### 3D visual and interaction acceptance
+- Customer and Partner get distinct role-specific premium 3D-style visual systems: layered glass cards, depth/shadow, subtle parallax/tilt on pointer-capable devices, coin/reward reveal animation, progress rings, podium/rank surfaces and polished empty/loading/error states.
+- On touch devices use lightweight press/tilt feedback; avoid requiring hover. Respect reduced-motion settings, battery/performance constraints and accessibility. Never animate or visually imply a coin, discount, rank, booking or payout that the backend has not confirmed.
+- Keep balances, rank, expiry, offer eligibility and payout state readable and accessible; no clipped text or horizontal overflow. Every CTA must invoke a real authorized backend action.
+### Backend and release status
+- These are approved product/display rules and implementation requirements, not evidence that the features are already live. Coins/rewards, promotions, membership, referral and leaderboard require authoritative server-side ledgers/calculations, Founder/Admin controls, RLS/role checks, idempotency and automated tests before release.
+- Status remains PENDING until schema/functions/UI are implemented and verified end-to-end. No production DB mutation, live campaign, money movement, deployment or merge is authorized by this documentation update.
