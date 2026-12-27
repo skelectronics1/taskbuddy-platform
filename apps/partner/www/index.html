@@ -174,9 +174,23 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <div class="home-card" id="personalKycCard">
  <strong>1. Personal KYC</strong><p id="personalKycStatus">Checking your private KYC status…</p>
  <div id="personalKycForm" class="notice hidden">
-  <strong>API-based Personal KYC</strong>
-  <p>Aadhaar, PAN and Driving Licence will be verified through the APITxT DigiLocker consent flow. Manual identity-document uploads are disabled. You can continue using your Partner Dashboard while verification is pending.</p>
-  <p class="hint">Use the secure verification flow when it becomes available. Never share identity documents in chat.</p>
+  <strong>Partner identity verification</strong>
+  <p>Capture Aadhaar front, Aadhaar back, PAN front and Driving Licence front in this order. The app opens the camera directly; gallery/file selection is not provided.</p>
+  <label class="check"><input id="partnerKycConsent" type="checkbox"> I consent to TaskBuddy processing these identity documents only for Partner identity verification and Admin review.</label>
+  <label for="partnerKycDocumentType">Next document</label>
+  <select id="partnerKycDocumentType">
+   <option value="aadhaar_front">Aadhaar — Front</option>
+   <option value="aadhaar_back">Aadhaar — Back</option>
+   <option value="pan_front">PAN — Front</option>
+   <option value="driving_license_front">Driving Licence — Front</option>
+  </select>
+  <video id="partner-kyc-video" playsinline autoplay muted class="hidden" style="width:100%;max-height:260px;object-fit:cover;border-radius:14px;background:#000"></video>
+  <canvas id="partner-kyc-canvas" class="hidden"></canvas>
+  <img id="partner-kyc-preview" class="hidden" alt="Captured KYC document" style="width:100%;max-height:260px;object-fit:contain;border-radius:14px">
+  <div class="demo-actions"><button id="partner-kyc-camera" type="button">Open document camera</button><button id="partner-kyc-capture" type="button" class="secondary hidden">Capture document</button><button id="partner-kyc-retake" type="button" class="secondary hidden">Retake</button></div>
+  <p id="partner-kyc-capture-status" class="hint">No identity document captured yet.</p>
+  <button id="partner-kyc-submit" type="button" class="hidden">Submit document securely</button>
+  <p class="hint">OCR/QR and source checks must return a supported result or be reviewed by an authorized Admin. Unsupported QR versions are not treated as mismatches.</p>
  </div>
 </div>
 
@@ -208,8 +222,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <form id="skillDocumentForm">
   <label for="skillName">Additional skilled service</label><input id="skillName" list="partnerSkillSuggestions" maxlength="120" placeholder="e.g. Electrician, Plumber, Driving" required><datalist id="partnerSkillSuggestions"><option value="Electrician"><option value="Plumber"><option value="Carpenter"><option value="AC Technician"><option value="Appliance Repair"><option value="Computer Support"><option value="Driving"></datalist>
   <label for="skillDocType">Document type</label><select id="skillDocType" required><option value="certificate">Certificate</option><option value="license">Licence</option><option value="qualification">Qualification</option><option value="experience">Experience proof</option><option value="other">Other</option></select>
-  <label for="skillFile">Upload qualification / licence / certificate (PDF, JPG, PNG, WEBP; max 15 MB)</label><input id="skillFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" required>
-  <button id="submitSkillDocument" type="submit">Upload Skill Document</button>
+  <p class="hint">Skills verification is available only after your core Partner account is approved. Capture each marksheet/certificate with the in-app camera; gallery and file uploads are disabled.</p>
+  <video id="partner-skill-video" playsinline autoplay muted class="hidden" style="width:100%;max-height:260px;object-fit:cover;border-radius:14px;background:#000"></video>
+  <canvas id="partner-skill-canvas" class="hidden"></canvas>
+  <img id="partner-skill-preview" class="hidden" alt="Captured Skill document" style="width:100%;max-height:260px;object-fit:contain;border-radius:14px">
+  <div class="demo-actions"><button id="partner-skill-camera" type="button">Open Skill document camera</button><button id="partner-skill-capture" type="button" class="secondary hidden">Capture document</button><button id="partner-skill-retake" type="button" class="secondary hidden">Retake</button></div>
+  <p id="partner-skill-capture-status" class="hint">No Skill document captured yet.</p>
+  <button id="submitSkillDocument" type="submit">Submit Skill Document</button>
  </form>
  <div id="vehicleRcCard">
   <h4>3. Vehicle RC Verification</h4>
