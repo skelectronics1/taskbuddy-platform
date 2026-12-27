@@ -106,6 +106,7 @@ create index if not exists partner_kyc_enrollments_partner_idx
   on public.partner_kyc_enrollments(partner_user_id, updated_at desc);
 alter table public.partner_kyc_review_cases
   add column if not exists enrollment_id uuid references public.partner_kyc_enrollments(id) on delete cascade,
+  add column if not exists admin_note text,
   add column if not exists document_side text not null default 'single',
   add column if not exists capture_session_id uuid;
 
