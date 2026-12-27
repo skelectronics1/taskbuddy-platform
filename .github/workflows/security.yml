@@ -60,8 +60,18 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
       - name: Run TaskBuddy repository diagnostics
         run: node scripts/taskbuddy-doctor.mjs
+      - name: Type-check Saarthi Edge Function
+        run: deno check supabase/functions/saarthi-chat/index.ts
+      - name: Check Saarthi widget source parity
+        run: |
+          cmp apps/customer/saarthi-widget.js apps/customer/www/saarthi-widget.js
+          cmp apps/partner/saarthi-widget.js apps/partner/www/saarthi-widget.js
+          cmp apps/founder/saarthi-widget.js apps/founder/www/saarthi-widget.js
       - name: Build all static web bundles
         run: npm run build:customer && npm run build:partner && npm run build:admin
         env:
