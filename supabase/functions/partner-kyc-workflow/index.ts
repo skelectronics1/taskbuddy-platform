@@ -102,6 +102,11 @@ Deno.serve(async (req: Request) => {
 
       const documentType = String(body.document_type ?? "");
       if (!Object.hasOwn(BUCKETS, documentType)) return response({ error: "Unsupported document type" }, 400, origin);
+      const documentSide = String(body.document_side ?? (documentType === "aadhaar" || documentType === "pan" || documentType === "driving_license" ? "front" : "single"));
+      if (documentType === "aadhaar" && !["front", "back"].includes(documentSide)) return response({ error: "Aadhaar front and back must be captured separately" }, 400, origin);
+      if (documentType !== "aadhaar" && documentSide !== (documentType === "pan" || documentType === "driving_license" ? "front" : "single")) {
+        return response({ error: "Invalid document side for this capture" }, 400, origin);
+      }
 
       const isSkill = documentType === "skill_certificate" || documentType === "marksheet";
       let enrollment: any = null;
@@ -167,6 +172,7 @@ Deno.serve(async (req: Request) => {
       const { data: session, error: sessionError } = await db.from("partner_kyc_capture_sessions").insert({
         partner_user_id: user.id,
         document_type: documentType,
+        document_side: documentSide,
         nonce_hash: await sha256(captureToken),
         status: "issued",
         expires_at: expiresAt,
@@ -179,6 +185,7 @@ Deno.serve(async (req: Request) => {
         capture_session_id: session.id,
         capture_token: captureToken,
         document_type: session.document_type,
+        document_side: session.document_side,
         expires_at: session.expires_at,
         upload_source: "in_app_camera_only",
       }, 200, origin);
@@ -202,7 +209,7 @@ Deno.serve(async (req: Request) => {
       if (session.object_path) return response({ error: "Upload URL was already issued for this session" }, 409, origin);
 
       const bucket = BUCKETS[session.document_type];
-      const path = user.id + "/" + session.document_type + "/" + session.id + "." + extension;
+      const path = user.id + "/" + session.document_type + "/" + session.document_side + "/" + session.id + "." + extension;
       const { data: signed, error: signedError } = await db.storage.from(bucket).createSignedUploadUrl(path, { upsert: false });
       if (signedError || !signed) throw signedError ?? new Error("SIGNED_UPLOAD_URL_FAILED");
       const { error: updateError } = await db.from("partner_kyc_capture_sessions")
@@ -226,7 +233,7 @@ Deno.serve(async (req: Request) => {
       if (await sha256(captureToken) !== session.nonce_hash) return response({ error: "Capture token is invalid" }, 403, origin);
 
       const bucket = BUCKETS[session.document_type];
-      const folder = user.id + "/" + session.document_type;
+      const folder = user.id + "/" + session.document_type + "/" + session.document_side;
       const filename = session.object_path.split("/").pop();
       const { data: files, error: listError } = await db.storage.from(bucket).list(folder, { search: filename, limit: 10 });
       if (listError || !files?.some((file: any) => file.name === filename)) {
@@ -248,6 +255,7 @@ Deno.serve(async (req: Request) => {
           enrollment_id: enrollment.id,
           capture_session_id: session.id,
           document_type: session.document_type,
+          document_side: session.document_side,
           review_status: "pending",
           capture_method: "in_app_camera",
           storage_bucket: bucket,
