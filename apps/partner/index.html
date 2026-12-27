@@ -1027,7 +1027,7 @@ async function openPartnerGoogleMapsFallback(button,reason){
   if(window.Capacitor?.isNativePlatform?.()&&window.TaskBuddyNavigation?.openGoogleMapsDirections){await window.TaskBuddyNavigation.openGoogleMapsDirections({latitude,longitude});}
   else{const url="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(latitude+","+longitude)+"&travelmode=driving";window.location.assign(url);}
   setStatus(reason?"TaskBuddy in-app navigation failed. Opening Google Maps backup for the verified booking pin.":"Opening Google Maps backup for the verified booking pin.","ok");
- }catch(error){setStatus("Could not open Google Maps. Install or update Google Maps, or check Android app-link settings. "+(error?.message||""));}
+ }catch(error){const detail=error?.message||"";if(detail.includes("Display over other apps"))setStatus("Android Settings opened. Enable TaskBuddy Display over other apps, return here, then tap Google Maps backup again.");else setStatus("Could not open Google Maps. Install or update Google Maps, or check Android app-link settings. "+detail);}
 }
 async function openPartnerBookingMap(button){
  const latitude=Number(button.dataset.lat),longitude=Number(button.dataset.lng);
