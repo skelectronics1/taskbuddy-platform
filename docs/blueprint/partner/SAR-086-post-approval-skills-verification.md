@@ -22,3 +22,7 @@
 - Missing/illegible documents, unsupported QR/document versions, provider outages and low-confidence results must be surfaced, not fabricated.
 - Skills cannot be used to bypass service eligibility or training prerequisites.
 - Admin approval/rejection must be explicit and auditable.
+
+## Evidence retention
+
+After an authorized Admin approves a Skill document, its private image is queued for deletion using the same audited retention worker as KYC evidence. The extracted/approved fields, masked references and review metadata remain. A legal hold may pause deletion; failed deletion jobs remain visible for Founder retry.
