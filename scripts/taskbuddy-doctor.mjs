@@ -244,7 +244,7 @@ if (exists(approvalMigrationPath)) {
 } else fail("Admin Approval Management migration is missing");
 if (exists(approvalEdgePath)) {
   const edge = read(approvalEdgePath);
-  if (edge.includes('admin.rpc("taskbuddy_admin_create_approval"') && edge.includes('admin.rpc("taskbuddy_admin_transition_approval"') && edge.includes('if (role !== "admin")')) ok("Approval create/transition Edge Function routes use Founder-authorized atomic RPCs");
+  if (edge.includes('auth.rpc("taskbuddy_admin_create_approval"') && edge.includes('auth.rpc("taskbuddy_admin_transition_approval"') && edge.includes('if (role !== "admin")')) ok("Approval create/transition Edge Function routes use Founder-authorized atomic RPCs");
   else fail("Approval Edge Function does not use the Founder-authorized atomic RPCs");
 } else fail("Admin Approval Management Edge Function source is missing");
 if (exists(approvalUiPath) && exists("apps/founder/www/admin.js")) {
