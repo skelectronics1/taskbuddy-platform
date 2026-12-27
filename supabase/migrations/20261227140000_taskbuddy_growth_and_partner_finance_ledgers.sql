@@ -41,9 +41,9 @@ create table if not exists public.taskbuddy_membership_tiers (
 );
 insert into public.taskbuddy_membership_tiers(tier_key,display_name,min_completed_bookings,max_completed_bookings,priority_rank,enabled)
 values ('regular','Regular',0, null,0,false),
-       ('silver','Silver',1,null,1,false),
-       ('gold','Gold',1,null,2,false),
-       ('platinum','Platinum',1,null,3,false)
+       ('silver','Silver',0,null,1,false),
+       ('gold','Gold',0,null,2,false),
+       ('platinum','Platinum',0,null,3,false)
 on conflict (tier_key) do nothing;
 comment on table public.taskbuddy_membership_tiers is
   'Founder-controlled membership configuration. Disabled by default until exact approved thresholds and benefits are entered. Eligibility is based on completed bookings in a rolling 12-month window.';
@@ -253,6 +253,19 @@ begin
     execute format('grant all on table public.%I to service_role',t);
   end loop;
 end $$;
+
+grant select on table
+  public.taskbuddy_loyalty_accounts,
+  public.taskbuddy_loyalty_points_ledger,
+  public.taskbuddy_customer_memberships,
+  public.taskbuddy_referral_codes,
+  public.taskbuddy_referral_attributions,
+  public.taskbuddy_referral_profit_ledger,
+  public.taskbuddy_partner_cash_credit_accounts,
+  public.taskbuddy_partner_cash_credit_ledger,
+  public.taskbuddy_partner_payout_requests,
+  public.taskbuddy_refund_requests
+to authenticated;
 
 drop policy if exists taskbuddy_loyalty_account_owner_read on public.taskbuddy_loyalty_accounts;
 create policy taskbuddy_loyalty_account_owner_read on public.taskbuddy_loyalty_accounts
