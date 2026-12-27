@@ -25,6 +25,18 @@ jobs:
   approval-source-validation:
     name: Approval UI, Edge Function and migration source checks
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -44,6 +56,14 @@ jobs:
         run: deno check --node-modules-dir=auto supabase/functions/department-admin-management/index.ts
       - name: Run TaskBuddy Doctor
         run: node scripts/taskbuddy-doctor.mjs
+      - name: Replay migration and test audited approval lifecycle on disposable PostgreSQL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          export PGHOST=localhost PGPORT=5432 PGUSER=postgres PGPASSWORD=postgres
+          psql -v ON_ERROR_STOP=1 -f tests/admin-approval-migration-fixture.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228120000_taskbuddy_admin_approval_management.sql
+          psql -v ON_ERROR_STOP=1 -f tests/admin-approval-migration-assertions.sql
       - name: Verify migration is additive and write path is atomic
         run: |
           grep -q 'alter table public.taskbuddy_founder_approvals' supabase/migrations/20261228120000_taskbuddy_admin_approval_management.sql
