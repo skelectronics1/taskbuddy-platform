@@ -395,7 +395,7 @@ Deno.serve(async (req: Request) => {
         if (jobUpdateError) throw jobUpdateError;
         await db.from("partner_kyc_access_audit").insert({
           actor_user_id: user.id, partner_user_id: job.partner_user_id,
-          resource_type: "kyc_retention_job", resource_id: job.id, action: "delete_evidence"
+          resource_type: "personal_kyc", resource_id: job.id, action: "delete_evidence"
         });
         deleted++;
       }
@@ -441,9 +441,11 @@ Deno.serve(async (req: Request) => {
         ? String((await db.from("partner_kyc_review_cases").select("partner_user_id").eq("id", recordId).single()).data?.partner_user_id ?? "")
         : String((await db.from(recordType === "skill_document" ? "partner_skill_documents" : "partner_live_photos").select("partner_user_id").eq("id", recordId).single()).data?.partner_user_id ?? "");
       if (!partnerUserId) return response({ error: "Evidence owner could not be verified" }, 403, origin);
+      const auditResourceType = recordType === "kyc_case" ? "personal_kyc" :
+        (recordType === "live_face" ? "live_photo" : "skill_document");
       const { error: auditError } = await db.from("partner_kyc_access_audit").insert({
         actor_user_id: user.id, partner_user_id: partnerUserId,
-        resource_type: recordType, resource_id: recordId, action: "open_document"
+        resource_type: auditResourceType, resource_id: recordId, action: "open_document"
       });
       if (auditError) throw auditError;
       const { data: signed, error: signedError } = await db.storage.from(bucket).createSignedUrl(objectPath, 60);
