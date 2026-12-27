@@ -8,9 +8,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
 import androidx.fragment.app.FragmentActivity;
-import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.libraries.navigation.AudioGuidanceSettings;
-import com.google.android.libraries.navigation.Camera;
 import com.google.android.libraries.navigation.ListenableResultFuture;
 import com.google.android.libraries.navigation.NavigationApi;
 import com.google.android.libraries.navigation.NavigationFragment;
@@ -52,5 +50,5 @@ public class TaskBuddyNavigationActivity extends FragmentActivity {
  }
  private TaskBuddyNavigationActivity thisActivity(){return this;}
  @Override public void onRequestPermissionsResult(int request,@NonNull String[] permissions,@NonNull int[] grants){super.onRequestPermissionsResult(request,permissions,grants);if(request==LOCATION_REQUEST){if(grants.length>0&&grants[0]==PackageManager.PERMISSION_GRANTED)initializeNavigation();else{Toast.makeText(this,"Precise location is required for turn-by-turn navigation.",Toast.LENGTH_LONG).show();finish();}}}
- @Override protected void onDestroy(){if(isFinishing()&&navigator!=null){try{navigator.stopGuidance();navigator.clearDestination();}catch(Exception ignored){}}super.onDestroy();}
+ @Override protected void onDestroy(){if(isFinishing()&&navigator!=null){try{navigator.stopGuidance();}catch(Exception ignored){}}super.onDestroy();}
 }

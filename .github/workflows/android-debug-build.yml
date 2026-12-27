@@ -135,8 +135,8 @@ jobs:
           if "package com.taskbuddy.partner;" not in code:
               raise SystemExit("Partner MainActivity package is not com.taskbuddy.partner")
           if "registerPlugin(TaskBuddyNavigationPlugin.class)" not in code:
-              code = code.replace("import com.getcapacitor.BridgeActivity;", "import com.getcapacitor.BridgeActivity;\\nimport android.os.Bundle;")
-              code = code.replace("public class MainActivity extends BridgeActivity {}", "public class MainActivity extends BridgeActivity {\\n  @Override public void onCreate(Bundle state) {\\n    registerPlugin(TaskBuddyNavigationPlugin.class);\\n    super.onCreate(state);\\n  }\\n}")
+              code = code.replace("import com.getcapacitor.BridgeActivity;", "import com.getcapacitor.BridgeActivity;\nimport android.os.Bundle;")
+              code = code.replace("public class MainActivity extends BridgeActivity {}", "public class MainActivity extends BridgeActivity {\n  @Override public void onCreate(Bundle state) {\n    registerPlugin(TaskBuddyNavigationPlugin.class);\n    super.onCreate(state);\n  }\n}")
               if "registerPlugin(TaskBuddyNavigationPlugin.class)" not in code:
                   raise SystemExit("Unexpected Partner MainActivity structure; refusing unsafe plugin registration")
               main.write_text(code)
@@ -144,15 +144,15 @@ jobs:
           text = gradle.read_text()
           dep = "implementation 'com.google.android.libraries.navigation:navigation:8.1.0'"
           if dep not in text:
-              match = re.search(r"dependencies\\s*\\{", text)
+              match = re.search(r"dependencies\s*\{", text)
               if not match: raise SystemExit("Partner app Gradle dependencies block not found")
-              text = text[:match.end()] + "\\n    " + dep + text[match.end():]
+              text = text[:match.end()] + "\n    " + dep + text[match.end():]
               gradle.write_text(text)
           variables = Path("apps/partner/android/variables.gradle")
           if variables.exists():
               text = variables.read_text()
-              text2 = re.sub(r"minSdkVersion\\s*=\\s*\\d+", "minSdkVersion = 24", text)
-              if text2 == text and not re.search(r"minSdkVersion\\s*=\\s*24", text):
+              text2 = re.sub(r"minSdkVersion\s*=\s*\d+", "minSdkVersion = 24", text)
+              if text2 == text and not re.search(r"minSdkVersion\s*=\s*24", text):
                   raise SystemExit("Could not safely set Navigation SDK minimum Android API to 24")
               variables.write_text(text2)
           manifest = Path("apps/partner/android/app/src/main/AndroidManifest.xml")
@@ -162,10 +162,10 @@ jobs:
               '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />'
           ]:
               if perm not in text:
-                  text = text.replace("    <application", "    " + perm + "\\n    <application", 1)
+                  text = text.replace("    <application", "    " + perm + "\n    <application", 1)
           declaration = '<activity android:name=".TaskBuddyNavigationActivity" android:exported="false" android:screenOrientation="portrait" />'
           if "TaskBuddyNavigationActivity" not in text:
-              text = text.replace("</application>", "        " + declaration + "\\n    </application>", 1)
+              text = text.replace("</application>", "        " + declaration + "\n    </application>", 1)
           manifest.write_text(text)
           print("Partner Navigation SDK 8.1.0 injected; Maps SDK plugin is intentionally excluded.")
           PY
