@@ -1170,12 +1170,17 @@ $("partner-live-photo-submit").addEventListener("click",async()=>{
 });
 
 async function loadPartnerLivePhotoStatus(user){
- const {data,error}=await supabase.from("partner_live_photos").select("status,captured_at").eq("partner_user_id",user.id).order("captured_at",{ascending:false}).limit(1).maybeSingle();
- if(error)throw error;
+ const [{data,error},{data:enrollment,enrollmentError}]=await Promise.all([
+  supabase.from("partner_live_photos").select("status,captured_at").eq("partner_user_id",user.id).order("captured_at",{ascending:false}).limit(1).maybeSingle(),
+  supabase.from("partner_kyc_enrollments").select("workflow_stage,face_attempts,face_liveness_status").eq("partner_user_id",user.id).eq("is_current",true).maybeSingle()
+ ]);
+ if(error)throw error;if(enrollmentError)throw enrollmentError;
+ const canRetry=enrollment?.workflow_stage==="face_enrollment"&&Number(enrollment.face_attempts||0)<3&&enrollment.face_liveness_status==="failed";
+ $("partner-live-photo-start").disabled=!!data&&!canRetry;
  if(data){
-  $("partner-live-photo-status").textContent="Live photo status: "+data.status.replaceAll("_"," ")+" · Captured "+new Date(data.captured_at).toLocaleString();
-  if(data.status!=="rejected"){$("partner-live-photo-start").disabled=true;$("partner-live-photo-submit").classList.add("hidden");}
- }else{$("partner-live-photo-status").textContent="No live photo submitted yet. Camera capture is required for KYC.";}
+  $("partner-live-photo-status").textContent="Live face capture: "+(enrollment?.face_liveness_status||data.status).replaceAll("_"," ")+" · Captured "+new Date(data.captured_at).toLocaleString();
+  if(!canRetry)$("partner-live-photo-submit").classList.add("hidden");
+ }else{$("partner-live-photo-status").textContent="Face capture becomes available after Aadhaar, PAN and Driving Licence review.";}
 }
 function renderPartnerAccountDetails(user){
  $("partner-account-id").textContent=user.id;
