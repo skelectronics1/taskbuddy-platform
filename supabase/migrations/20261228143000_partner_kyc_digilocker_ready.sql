@@ -283,6 +283,78 @@ with check (
     where feature_key='partner_skill_documents' and enabled)
 );
 
+-- Partner account activation always requires the new canonical KYC approval.
+-- The legacy optional provider switch must never bypass the required KYC workflow.
+create or replace function public.guard_partner_profile_activation_changes()
+returns trigger
+language plpgsql
+set search_path to ''
+as $
+declare v_role text;
+begin
+  v_role := (select public.taskbuddy_app_role());
+
+  if v_role = 'partner' then
+    if not exists(select 1 from public.taskbuddy_feature_controls where feature_key='partner_app' and enabled) then
+      raise exception 'PARTNER_APP_DISABLED';
+    end if;
+    if new.onboarding_status is distinct from old.onboarding_status then
+      raise exception 'Partner cannot change onboarding activation status';
+    end if;
+    if (new.vehicle_type is distinct from old.vehicle_type
+        or new.pet_care_opt_in is distinct from old.pet_care_opt_in)
+       and not exists(select 1 from public.taskbuddy_feature_controls where feature_key='partner_profile_setup' and enabled) then
+      raise exception 'PARTNER_PROFILE_SETUP_DISABLED';
+    end if;
+    if new.availability_status is distinct from old.availability_status then
+      if old.onboarding_status <> 'verified' then
+        raise exception 'Partner activation is required before going available';
+      end if;
+      if not exists(select 1 from public.taskbuddy_feature_controls where feature_key='partner_availability' and enabled) then
+        raise exception 'PARTNER_AVAILABILITY_DISABLED';
+      end if;
+      if new.availability_status not in ('available','offline') then
+        raise exception 'Invalid Partner availability status';
+      end if;
+    end if;
+
+  elsif v_role = 'admin' and new.onboarding_status = 'verified' and old.onboarding_status is distinct from new.onboarding_status then
+    if not exists(select 1 from public.taskbuddy_feature_controls where feature_key='partner_app' and enabled) then
+      raise exception 'PARTNER_APP_DISABLED';
+    end if;
+
+    if not exists(select 1 from public.partner_kyc_enrollments e
+      where e.partner_user_id=new.user_id and e.status='approved'
+        and e.id=new.kyc_enrollment_id and e.approved_at is not null
+        and new.kyc_verified_at is not null) then
+      raise exception 'PARTNER_KYC_NOT_APPROVED';
+    end if;
+
+    if length(btrim(coalesce(new.display_name,'')))=0
+      or length(btrim(coalesce(new.city,'')))=0
+      or length(btrim(coalesce(new.state,'')))=0 then
+      raise exception 'PARTNER_PROFILE_INCOMPLETE';
+    end if;
+
+    if (select count(distinct d.skill_key)
+        from public.partner_basic_skill_declarations d
+        where d.partner_user_id=new.user_id and d.can_perform=true) <> 5 then
+      raise exception 'PARTNER_BASIC_SKILLS_INCOMPLETE';
+    end if;
+
+    if not exists(select 1 from public.partner_live_photos p
+      where p.partner_user_id=new.user_id and p.status='reviewed') then
+      raise exception 'PARTNER_LIVE_PHOTO_NOT_REVIEWED';
+    end if;
+
+    if new.availability_status <> 'offline' then
+      raise exception 'Newly activated Partner must start offline';
+    end if;
+  end if;
+  return new;
+end;
+$;
+
 -- Identity fields are server-derived from the approved KYC enrollment.
 create or replace function public.guard_partner_identity_profile()
 returns trigger
