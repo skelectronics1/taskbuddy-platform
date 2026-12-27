@@ -193,6 +193,12 @@ else fail("Location permission is missing native support or is not feature-gated
 const saarthiSource = read("supabase/functions/saarthi-chat/index.ts");
 if (saarthiSource.includes("taskbuddy_user_preferences") && saarthiSource.includes("languageInstruction")) ok("SAARTHI reads the Customer language preference from the shared backend");
 else fail("SAARTHI does not use the saved Customer language preference");
+const partnerDispatchSource = read("supabase/functions/taskbuddy-booking-dispatch/index.ts");
+const partnerOfferUi = read("apps/partner/index.html");
+if (partnerDispatchSource.includes("Date.now() + 10_000") && partnerDispatchSource.includes("expires_at: offerExpiresAt")) ok("New Partner offers receive the approved 10-second server-side response window");
+else fail("Partner dispatch does not enforce the approved 10-second offer response window");
+if (partnerOfferUi.includes("data-offer-countdown") && partnerOfferUi.includes("data-expires-at") && partnerOfferUi.includes("Offer expired") && partnerOfferUi.includes("setInterval(updateCountdown,1000)")) ok("Partner app displays a live countdown and disables expired offers");
+else fail("Partner offer countdown/expiry UI is incomplete");
 const bookingOtpMigration = read("supabase/migrations/20261214150000_service_specific_non_expiring_booking_otp.sql");
 const bookingStartOtp = read("supabase/functions/taskbuddy-booking-start-v2/index.ts");
 const bookingCompletionOtp = read("supabase/functions/taskbuddy-booking-completion-v2/index.ts");
