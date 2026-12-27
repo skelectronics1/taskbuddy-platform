@@ -70,7 +70,24 @@ grant execute on function auth.uid(),auth.jwt(),public.taskbuddy_app_role(),publ
 grant select on public.partner_profiles, public.taskbuddy_feature_controls to authenticated;
 create schema if not exists storage;
 create table storage.objects(bucket_id text not null, name text not null, primary key(bucket_id,name));
-create or replace function storage.foldername(p_name text) returns text[] language sql immutable as 'select string_to_array(p_name,''/'')[1:greatest(array_length(string_to_array(p_name,''/''),1)-1,0)]';
+create or replace function storage.foldername(p_name text) returns text[] language sql immutable as 'select case when position(''/'' in p_name)>0 then string_to_array(regexp_replace(p_name,''/[^/]*
+alter table storage.objects enable row level security;
+grant usage on schema storage to authenticated;
+grant execute on function storage.foldername(text) to authenticated;
+grant insert,select on storage.objects to authenticated;
+
+create table public.partner_basic_skill_declarations(
+ partner_user_id uuid not null references auth.users(id), skill_key text not null, can_perform boolean not null default false
+);
+create table public.partner_live_photos(
+ id uuid primary key default gen_random_uuid(), partner_user_id uuid not null references auth.users(id), status text not null
+);
+create or replace function public.guard_partner_profile_activation_changes()
+returns trigger language plpgsql as $$ begin return new; end $$;
+create trigger guard_partner_profile_activation_changes
+before update on public.partner_profiles
+for each row execute function public.guard_partner_profile_activation_changes();
+',''''),''/'') else array[]::text[] end';
 alter table storage.objects enable row level security;
 grant usage on schema storage to authenticated;
 grant execute on function storage.foldername(text) to authenticated;
