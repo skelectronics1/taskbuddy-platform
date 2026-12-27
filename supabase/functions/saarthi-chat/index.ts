@@ -228,7 +228,7 @@ Deno.serve(async (req: Request) => {
       conversation_id: activeConversationId,
       owner_user_id: user.id,
       sender: "user",
-      content: [message, ...attachmentLabels].filter(Boolean).join("\\n"),
+      content: [message, ...attachmentLabels].filter(Boolean).join("\n"),
     });
     if (userMessageError) return json({ error: "Could not save message" }, 500, origin);
 
@@ -242,7 +242,7 @@ Deno.serve(async (req: Request) => {
         role: item.role === "assistant" ? "model" : "user",
         parts: [{ text: item.content }],
       })),
-      { role: "user", parts: [{ text: [message, ...attachmentLabels].join("\\n") }, ...attachmentInputs] },
+      { role: "user", parts: [{ text: [message, ...attachmentLabels].join("\n") }, ...attachmentInputs] },
     ];
     const aiResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
       method: "POST",
@@ -251,7 +251,7 @@ Deno.serve(async (req: Request) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: roleInstructions[role] + "\\n\\n" + languageInstruction }] },
+        systemInstruction: { parts: [{ text: roleInstructions[role] + "\n\n" + languageInstruction }] },
         contents,
         generationConfig: { maxOutputTokens: 700 },
       }),
@@ -266,7 +266,7 @@ Deno.serve(async (req: Request) => {
     const reply = (payload.candidates?.[0]?.content?.parts ?? [])
       .filter((item: any) => typeof item.text === "string")
       .map((item: any) => item.text)
-      .join("\\n").trim();
+      .join("\n").trim();
     if (!reply) return json({ error: "SAARTHI returned an empty response" }, 502, origin);
 
     const { error: assistantMessageError } = await supabaseAdmin.from("saarthi_messages").insert({
