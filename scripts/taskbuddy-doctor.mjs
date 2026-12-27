@@ -206,6 +206,8 @@ if (exists("apps/partner/native/android/com/taskbuddy/partner/TaskBuddyNavigatio
 const partnerPackage = JSON.parse(read("apps/partner/package.json"));
 const partnerHtml = read("apps/partner/index.html");
 if (!partnerPackage.dependencies?.["@capacitor/google-maps"] && partnerHtml.includes("TaskBuddyNavigation.startNavigation")) ok("Partner uses native Google Navigation SDK bridge and does not bundle Capacitor Maps SDK");
+if (read("apps/partner/capacitor.config.ts").includes("version: '" + partnerPackage.version + "'")) ok("Partner Capacitor OTA version matches its package version");
+else fail("Partner Capacitor OTA version is stale");
 else fail("Partner Navigation SDK integration conflicts with Maps SDK or the native bridge is missing");
 if (partnerPackage.version !== versions?.apps?.partner?.version) fail("Partner package version differs from the central app version register");
 else ok("Partner app version matches the central version register");

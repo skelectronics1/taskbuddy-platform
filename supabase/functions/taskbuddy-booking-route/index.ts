@@ -39,9 +39,13 @@ Deno.serve(async (req: Request) => {
     if (bookingError || !booking) return json({ success: false, error: "Booking not found." }, 404);
     if (booking.customer_user_id !== user.id) return json({ success: false, error: "This booking does not belong to this Customer." }, 403);
     if (!booking.partner_user_id || !["assigned", "partner_en_route", "in_progress"].includes(booking.booking_status)) return json({ success: false, error: "A live route is available only after a Partner is assigned and the booking is active." }, 409);
-    const { data: flags, error: flagError } = await admin.from("taskbuddy_feature_controls").select("enabled").eq("feature_key", "maps_provider").maybeSingle();
+    const { data: flagRows, error: flagError } = await admin.from("taskbuddy_feature_controls")
+      .select("feature_key,enabled").in("feature_key", ["maps_provider", "live_location_tracking", "customer_live_updates"]);
     if (flagError) throw flagError;
-    if (flags?.enabled !== true) return json({ success: false, error: "TaskBuddy maps are currently disabled by Founder Admin." }, 403);
+    const flags = Object.fromEntries((flagRows ?? []).map((row: any) => [row.feature_key, row.enabled]));
+    if (flags.maps_provider !== true || flags.live_location_tracking !== true || flags.customer_live_updates !== true) {
+      return json({ success: false, error: "Live maps and Customer tracking are disabled by Founder Admin." }, 403);
+    }
     const address = booking.address_snapshot && typeof booking.address_snapshot === "object" ? booking.address_snapshot as Record<string, unknown> : {};
     const destination = { latitude: Number(address.latitude), longitude: Number(address.longitude) };
     if (!Number.isFinite(destination.latitude) || destination.latitude < -90 || destination.latitude > 90 || !Number.isFinite(destination.longitude) || destination.longitude < -180 || destination.longitude > 180) return json({ success: false, error: "This booking has no verified pickup coordinates. Update the booking pin before routing." }, 409);

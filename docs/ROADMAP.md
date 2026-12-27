@@ -234,3 +234,11 @@ This is a code implementation checkpoint, not release or visual acceptance. CI r
 - Pickup/drop and parcel workflows request TWO_WHEELER; other service categories request DRIVE.
 - Customer live map draws returned encoded road polyline and displays provider ETA/distance. It refreshes at most every 20 seconds and reports stale GPS, missing pin, disabled provider, missing server key, quota or no-route conditions without inventing straight-line directions.
 - Deployment requires setting GOOGLE_MAPS_ROUTES_API_KEY as a Supabase Edge Function secret and enabling Routes API with billing in Google Cloud. Until then, live GPS marker remains separate from route/ETA and route is not falsely displayed.
+
+
+## Founder-controlled live-location gate — implementation checkpoint (2026-12-27)
+
+- Partner GPS publishing now requires all three Founder controls: maps_provider, live_location_tracking and partner_live_updates.
+- Customer live-map subscription and route computation require maps_provider, live_location_tracking and customer_live_updates.
+- If any control is off, the app displays a disabled state and does not start location publishing/subscription. No feature flag is silently enabled by client code.
+- Partner Capacitor OTA version was synchronized with package version 0.1.30.

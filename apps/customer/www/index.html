@@ -1313,7 +1313,7 @@ body :is(svg,[class*="icon"],[class*="Icon"],i.material-icons,i.fa){font-weight:
         const {data,error}=await supabase.from("bookings").select("id,booking_number,partner_user_id,service_category_id,task_description,required_skill_name,requested_date,requested_time,booking_status,payment_status,estimated_subtotal,platform_fee,gst_amount,estimated_total,advance_percent,quote_approved_at,scope_snapshot,address_snapshot,created_at").eq("customer_user_id",user.id).order("created_at",{ascending:false}).limit(50);
         if(error)throw error;
         const rows=data||[];
-        const {data:cashfreeSwitch,error:cashfreeSwitchError}=await supabase.from("taskbuddy_feature_controls").select("enabled").eq("feature_key","cashfree_payments").maybeSingle();if(cashfreeSwitchError)throw cashfreeSwitchError;const cashfreeEnabled=cashfreeSwitch?.enabled===true;
+        const {data:featureRows,error:featureError}=await supabase.from("taskbuddy_feature_controls").select("feature_key,enabled").in("feature_key",["cashfree_payments","maps_provider","live_location_tracking","customer_live_updates"]);if(featureError)throw featureError;const featureFlags=Object.fromEntries((featureRows||[]).map(x=>[x.feature_key,x.enabled]));const cashfreeEnabled=featureFlags.cashfree_payments===true;const customerLiveMapsEnabled=featureFlags.maps_provider===true&&featureFlags.live_location_tracking===true&&featureFlags.customer_live_updates===true;
         const ids=[...new Set(rows.map(x=>x.service_category_id).filter(Boolean))];
         let categories=[];
         if(ids.length){const r=await supabase.from("service_categories").select("id,name,slug").in("id",ids);if(r.error)throw r.error;categories=r.data||[];}
@@ -1354,7 +1354,8 @@ body :is(svg,[class*="icon"],[class*="Icon"],i.material-icons,i.fa){font-weight:
           item.appendChild(progress);
           if(["assigned","partner_en_route","in_progress"].includes(row.booking_status)&&row.partner_user_id){
             const live=document.createElement("div");live.className="tb-live-route";live.innerHTML='<span class="tb-route-node">⌂</span><span class="tb-route-label">You</span><span class="tb-route-node">●</span><span class="tb-route-label">Partner: '+String(row.booking_status).replaceAll("_"," ")+'</span>';item.appendChild(live);
-            void mountCustomerBookingLiveLocation({booking:row,item});
+            if(customerLiveMapsEnabled)void mountCustomerBookingLiveLocation({booking:row,item});
+            else{const mapState=document.createElement("small");mapState.className="hint";mapState.textContent="Live map sharing is currently disabled by Founder Admin.";item.appendChild(mapState);}
           }
           if(row.booking_status==="awaiting_customer_approval" && slugs.get(row.service_category_id)!=="bike-ride"){
             const deliveryFlow=["pickup-drop","parcel-item-delivery","parcel-delivery","item-delivery"].includes(slugs.get(row.service_category_id));const codeButton=document.createElement("button");codeButton.type="button";codeButton.textContent=deliveryFlow?"Generate delivery confirmation OTP":"Generate completion OTP";codeButton.style.marginTop="8px";
