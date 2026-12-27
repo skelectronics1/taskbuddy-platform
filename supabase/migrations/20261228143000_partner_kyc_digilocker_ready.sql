@@ -5,6 +5,13 @@
 
 begin;
 
+-- Extend the existing KYC audit action vocabulary for post-approval evidence deletion.
+alter table public.partner_kyc_access_audit
+  drop constraint if exists partner_kyc_access_audit_action_check;
+alter table public.partner_kyc_access_audit
+  add constraint partner_kyc_access_audit_action_check
+  check (action in ('view_metadata','open_document','approve','reject','delete_evidence'));
+
 -- Face authentication is a separate Admin-controlled security feature and ships OFF.
 insert into public.taskbuddy_feature_controls(feature_key,display_name,description,enabled,category,is_locked)
 values (
