@@ -752,12 +752,8 @@ body :is(svg,[class*="icon"],[class*="Icon"],i.material-icons,i.fa){font-weight:
     let selectedLocation = null;
 
     function showPermissionIntroOnce() {
-      try {
-        if (localStorage.getItem("tb-language-selected") !== "yes") return;
-        if (!localStorage.getItem("taskbuddy_permission_intro_seen_v1")) {
-          $("permissionIntro").classList.remove("hidden");
-        }
-      } catch { $("permissionIntro").classList.remove("hidden"); }
+      // Shared onboarding owns the only permission rationale and Android prompt.
+      $("permissionIntro")?.classList.add("hidden");
     }
     async function requestCustomerStartupLocationPermission(){
       try{
@@ -1595,8 +1591,28 @@ body :is(svg,[class*="icon"],[class*="Icon"],i.material-icons,i.fa){font-weight:
           if (!nativeCallback) history.replaceState({}, document.title, callbackUrl.pathname);
         }
       } catch (error) {
+        // Keep an existing Customer session/dashboard alive when a verification link is stale or invalid.
+        const { data: { session: currentSession } } = await supabase.auth.getSession();
+        if (currentSession) {
+          const { data: { user: currentUser } } = await supabase.auth.getUser();
+          if (currentUser && hasTaskBuddyRole(currentUser, "customer")) {
+            const { data: profile } = await supabase.from("customer_profiles")
+              .select("user_id, first_name").eq("user_id", currentUser.id).maybeSingle();
+            if (profile) {
+              $("dashGreeting").textContent = "Welcome back" + (profile.first_name ? ", " + profile.first_name : "") + "!";
+              show("dashboard");
+              refreshCustomerEmailNotice(currentUser);
+              status("Email verification link could not be completed. Your account is still available. Request a fresh link using Resend verification email.", "error");
+              return;
+            }
+          }
+        }
         show("loginStep");
-        status(error?.message || "The password reset or verification link could not be opened. Request a fresh link and try again.");
+        const raw = String(error?.message || "");
+        const friendly = /expired|invalid|used|token/i.test(raw)
+          ? "This verification link is invalid, expired or already used. Request a new verification email and open the latest link."
+          : (raw || "The verification link could not be opened. Request a fresh link and try again.");
+        status(friendly);
       }
     }
     if (window.location.search.includes("token_hash=")) await completeCustomerEmailCallback(window.location.href);
