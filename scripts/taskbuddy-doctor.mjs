@@ -233,6 +233,28 @@ for (const app of ["customer","partner","founder"]) {
   }
 }
 if (!exists("node_modules")) warn("node_modules absent; JavaScript syntax checks ran, dependency checks were not run");
+
+const approvalMigrationPath = "supabase/migrations/20261228120000_taskbuddy_admin_approval_management.sql";
+const approvalEdgePath = "supabase/functions/department-admin-management/index.ts";
+const approvalUiPath = "apps/founder/admin.js";
+if (exists(approvalMigrationPath)) {
+  const sql = read(approvalMigrationPath);
+  if (["approval_category","approval_type","linked_records","under_review","on_hold","completed","taskbuddy_admin_create_approval","taskbuddy_admin_transition_approval","admin_audit_log"].every(token => sql.includes(token))) ok("Admin Approval migration extends canonical records with categories, lifecycle and atomic audit RPCs");
+  else fail("Admin Approval migration is missing a required category, lifecycle or atomic audit element");
+} else fail("Admin Approval Management migration is missing");
+if (exists(approvalEdgePath)) {
+  const edge = read(approvalEdgePath);
+  if (edge.includes('admin.rpc("taskbuddy_admin_create_approval"') && edge.includes('admin.rpc("taskbuddy_admin_transition_approval"') && edge.includes('if (role !== "admin")')) ok("Approval create/transition Edge Function routes use Founder-authorized atomic RPCs");
+  else fail("Approval Edge Function does not use the Founder-authorized atomic RPCs");
+} else fail("Admin Approval Management Edge Function source is missing");
+if (exists(approvalUiPath) && exists("apps/founder/www/admin.js")) {
+  if (read(approvalUiPath) === read("apps/founder/www/admin.js")) ok("Founder Admin source and Android/web bundle approval UI are byte-identical");
+  else fail("Founder Admin source and Android/web bundle approval UI are out of sync");
+  const ui = read(approvalUiPath);
+  if (["Customer Approvals","Partner Approvals","Platform Approvals","Approval Case File","data-approval-transition","linked_records"].every(token => ui.includes(token))) ok("Founder Admin UI includes three approval folders, case-file details and state-transition controls");
+  else fail("Founder Admin Approval Management folder/case-file UI is incomplete");
+} else fail("Founder Admin Approval Management UI source or www bundle is missing");
+
 console.log(`\nResult: ${failed} failure(s), ${warned} warning(s).`);
 if (failed) process.exitCode = 1;
 else console.log("Repository-level checks passed. Run live provider/device tests separately as documented.");
