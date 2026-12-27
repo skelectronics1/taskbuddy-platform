@@ -239,7 +239,7 @@ const approvalEdgePath = "supabase/functions/department-admin-management/index.t
 const approvalUiPath = "apps/founder/admin.js";
 if (exists(approvalMigrationPath)) {
   const sql = read(approvalMigrationPath);
-  if (["approval_category","approval_type","linked_records","under_review","on_hold","completed","taskbuddy_admin_create_approval","taskbuddy_admin_transition_approval","admin_audit_log","taskbuddy_founder_approvals_archive_cursor_idx","skill_verification","Personal KYC &amp; Identity Verification","Skills &amp; Qualification Review"].every(token => sql.includes(token))) ok("Admin Approval migration extends canonical records with categories, lifecycle and atomic audit RPCs");
+  if (["approval_category","approval_type","linked_records","under_review","on_hold","completed","taskbuddy_admin_create_approval","taskbuddy_admin_transition_approval","admin_audit_log","taskbuddy_founder_approvals_archive_cursor_idx","skill_verification","lower(approval_type) not in ('kyc','skills'"].every(token => sql.includes(token))) ok("Admin Approval migration extends canonical records with categories, lifecycle, atomic audit RPCs and explicit KYC/Skills domain separation");
   else fail("Admin Approval migration is missing a required category, lifecycle or atomic audit element");
 } else fail("Admin Approval Management migration is missing");
 if (exists(approvalEdgePath)) {
