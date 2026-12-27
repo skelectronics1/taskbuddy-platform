@@ -102,3 +102,35 @@ These entries were recovered from prior conversation summaries, not from a compl
 - Rules 171 and 172 are recorded as previously reported Final in a prior conversation summary, but their verbatim original wording and approval evidence are not archived in this repository. Treat the recovered summary as a bounded record, not permission to invent missing details.
 - Rule 174 remains Pending because only its title was recovered.
 - This recovery update does not change any existing Pending or Future status and does not activate services, offers, payment providers, OTP, Partner onboarding or production features.
+
+
+## Confirmed decisions recovered from Founder conversations (2026-12-27)
+
+These entries are owner-confirmed in the project conversation history. They supplement, and do not silently rewrite, older numbered rules. Historical rule numbers are not assigned here because the original numbered source text is incomplete.
+
+| ID | Subject | Status | Confirmed decision / implementation invariant |
+|---|---|---|---|
+| FIN-01 | Normal service payment split | Final | Customer pays 50% advance and 50% on service completion. |
+| FIN-02 | Gift Service payment | Final | Gift Service is paid 100% upfront. |
+| FIN-03 | Wallet restrictions | Final | Wallet is optional, service-only, non-withdrawable; customer explicitly chooses it; partial wallet payment is supported; refunds go to wallet. |
+| FIN-04 | Partner payout channel | Final | Partner earnings payouts are online only. |
+| FIN-05 | Partner cash-credit limit | Final | Cash collection is managed separately from Partner earnings. Initial limit ₹1,500. Cash collected is not deducted from earnings. Eligible Razorpay refill restores available limit and can reactivate a limit-blocked Partner under server rules. |
+| FIN-06 | Cash-credit limit adjustment | Final | Automatic limit increases may use work volume, continuity, workflow/status trends, reliability, complaints, dues and refill history; Founder/Admin retains manual increase/decrease control with reason and audit. |
+| PAY-01 | Gateway direction | Final | Razorpay is the approved payment-gateway direction. Production activation remains blocked until credentials, webhook signature verification, reconciliation, refund/payout controls and acceptance tests are complete. Existing Cashfree sandbox schema is not approval to use Cashfree in production. |
+| GROW-01 | Reward eligibility | Final | Reward points are earned only on eligible completed bookings, not simply on booking spend or booking creation. |
+| GROW-02 | Reward expiry | Final | Reward points expire after 15 days. Expiry must be server-enforced and auditable. |
+| GROW-03 | Membership qualification | Final | Membership uses a rolling 12-month count of completed bookings. Existing Silver/Gold/Platinum tier names remain; exact thresholds/benefits must use previously approved values and must not be invented. |
+| GROW-04 | Reward redemption profit floor | Final | A redemption must preserve at least ₹2 TaskBuddy profit after applicable costs and discounts. |
+| GROW-05 | Referral reward | Final | After the referred customer’s first qualifying completed booking, the referral pool is 1% of actual TaskBuddy net profit, split 0.5% to referrer and 0.5% to referred customer. Calculate from actual net profit, never gross booking value. |
+| LEAD-01 | Partner leaderboards | Final | Local, City and State partner leaderboards are live rankings. Monetary/reward eligibility is restricted to the State leaderboard’s monthly Top 3. Reward amount/type/timing must come from Founder-approved configuration. |
+| OPS-01 | Partner offer response timeout | Final | Offer timeout is 10 seconds by default and Admin-configurable. Explicit rejection and no-response are separate outcomes. |
+| PRICE-01 | Fare increases | Final | A booking may have at most five fare increases. Each increase must be justified, auditable and shown for customer approval; no silent price change. |
+| OTP-01 | Booking OTP sequencing | Final | First stage OTP is generated after Partner acceptance. Later required stage OTP is generated only after the prior stage is verified. Completion OTP is issued only after first required verification succeeds. No short countdown timer; invalidation follows used/cancelled/completed stage lifecycle. |
+| PROMO-01 | Profit-validated offers/campaigns | Final | Founder-configured offers/coupons/campaigns must pass profit validation. Do not auto-activate a loss-making offer. Customer must see eligibility and final payable amount before confirming. |
+
+### Implementation status boundary
+
+- The decisions above are confirmed business rules, not proof that the corresponding backend workflows are implemented.
+- Current production schema inspection found no dedicated coupons/promotions, reward-points ledger, referral ledger or partner leaderboard tables. These features remain implementation-pending until secure schema, server-side calculations, role access, admin controls, client UI and tests are added.
+- Existing payment-order schema is Cashfree-oriented sandbox groundwork. It must not be treated as a production Razorpay integration.
+- No production data, schema, payment, refund, payout or booking activation was changed while recording this section.
