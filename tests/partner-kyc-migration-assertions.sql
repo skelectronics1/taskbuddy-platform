@@ -36,9 +36,9 @@ cross join (values ('aadhaar','front'),('aadhaar','back'),('pan','front'),('driv
 where e.partner_user_id='00000000-0000-4000-8000-000000000001';
 
 insert into public.partner_kyc_review_cases(partner_user_id,enrollment_id,capture_session_id,document_type,document_side,review_status,
- capture_method,storage_bucket,storage_object_path,ocr_validation_status,qr_validation_status)
+ capture_method,storage_bucket,storage_object_path,ocr_validation_status,qr_validation_status,source_verification_status)
 select '00000000-0000-4000-8000-000000000001',e.id,s.id,s.document_type,s.document_side,'pending',
- 'in_app_camera','partner-kyc-private',s.object_path,'passed','not_present'
+ 'in_app_camera','partner-kyc-private',s.object_path,'passed','not_present','verified'
 from public.partner_kyc_enrollments e
 join public.partner_kyc_capture_sessions s on s.partner_user_id=e.partner_user_id
 where e.partner_user_id='00000000-0000-4000-8000-000000000001' and s.document_type in ('aadhaar','pan','driving_license');
