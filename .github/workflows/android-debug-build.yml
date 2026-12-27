@@ -118,7 +118,7 @@ jobs:
       - name: Inject restricted Customer Maps key into generated Android app
         if: matrix.app == 'customer'
         env:
-          TASKBUDDY_MAPS_ANDROID_CUSTOMER: ${{ secrets.TASKBUDDY_MAPS_ANDROID_CUSTOMER }}
+          TASKBUDDY_MAPS_ANDROID_CUSTOMER: ${{ secrets.TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY }}
         run: |
           python - <<'PY'
           import json, os, re
@@ -159,7 +159,7 @@ jobs:
       - name: Inject restricted Partner Maps key into generated Android app
         if: matrix.app == 'partner'
         env:
-          TASKBUDDY_MAPS_ANDROID_PARTNER: ${{ secrets.TASKBUDDY_MAPS_ANDROID_PARTNER }}
+          TASKBUDDY_MAPS_ANDROID_PARTNER: ${{ secrets.TASKBUDDY_GOOGLE_MAPS_ANDROID_API_KEY }}
         run: |
           python - <<'PY'
           import json, os, re
