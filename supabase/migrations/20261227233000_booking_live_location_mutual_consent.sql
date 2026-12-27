@@ -227,5 +227,33 @@ when (old.partner_user_id is distinct from new.partner_user_id
    or new.booking_status in ('completed','cancelled','canceled'))
 execute function private.reset_booking_live_location_on_lifecycle_change();
 
+drop policy if exists "Booking participants read mutually consented fresh live location" on public.booking_live_locations;
+create policy "Booking participants read mutually consented fresh live location"
+on public.booking_live_locations
+for select
+to authenticated
+using (
+  captured_at >= now() - interval '5 minutes'
+  and exists (
+    select 1
+    from public.bookings b
+    join public.booking_live_location_consents c
+      on c.booking_id = b.id
+     and c.customer_user_id = b.customer_user_id
+     and c.partner_user_id = b.partner_user_id
+    where b.id = booking_live_locations.booking_id
+      and b.booking_status in ('assigned','partner_en_route','in_progress')
+      and c.customer_consented_at is not null
+      and c.partner_consented_at is not null
+      and c.session_started_at is not null
+      and c.stopped_at is null
+      and (
+        (public.taskbuddy_app_role() = 'customer' and b.customer_user_id = auth.uid())
+        or
+        (public.taskbuddy_app_role() = 'partner' and b.partner_user_id = auth.uid())
+      )
+  )
+);
+
 comment on table public.booking_live_location_consents is
   'Booking-scoped mutual consent. Either participant withdrawal clears both consents and the live location point; reassignment/completion/cancellation resets the session.';
