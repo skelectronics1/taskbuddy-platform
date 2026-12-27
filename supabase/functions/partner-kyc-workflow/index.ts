@@ -339,6 +339,61 @@ Deno.serve(async (req: Request) => {
       }, 200, origin);
     }
 
+    if (action === "process_retention_queue") {
+      if (!roles.includes("admin")) return response({ error: "Founder Admin role required for evidence deletion" }, 403, origin);
+      const enrollmentId = String(body.enrollment_id ?? "");
+      let query = db.from("partner_kyc_retention_jobs")
+        .select("id,enrollment_id,partner_user_id,storage_bucket,storage_object_path,evidence_type,status,legal_hold,attempts")
+        .in("status", ["pending", "failed"])
+        .lte("delete_after", new Date().toISOString())
+        .order("created_at", { ascending: true })
+        .limit(50);
+      if (enrollmentId) query = query.eq("enrollment_id", enrollmentId);
+      const { data: jobs, error: jobsError } = await query;
+      if (jobsError) throw jobsError;
+      let deleted = 0, held = 0, failed = 0;
+      for (const job of jobs ?? []) {
+        if (job.legal_hold) {
+          await db.from("partner_kyc_retention_jobs").update({ status: "held" }).eq("id", job.id);
+          held++;
+          continue;
+        }
+        await db.from("partner_kyc_retention_jobs").update({
+          status: "processing", attempts: Number(job.attempts ?? 0) + 1
+        }).eq("id", job.id);
+        const { error: removeError } = await db.storage.from(job.storage_bucket).remove([job.storage_object_path]);
+        if (removeError) {
+          await db.from("partner_kyc_retention_jobs").update({
+            status: "failed", last_error: String(removeError.message ?? "Storage deletion failed").slice(0, 500)
+          }).eq("id", job.id);
+          failed++;
+          continue;
+        }
+        const now = new Date().toISOString();
+        const { error: jobUpdateError } = await db.from("partner_kyc_retention_jobs").update({
+          status: "deleted", processed_at: now, last_error: null
+        }).eq("id", job.id);
+        if (jobUpdateError) throw jobUpdateError;
+        if (job.evidence_type === "identity_document") {
+          const { error } = await db.from("partner_kyc_review_cases")
+            .update({ retention_status: "deleted", deleted_at: now })
+            .eq("storage_bucket", job.storage_bucket).eq("storage_object_path", job.storage_object_path);
+          if (error) throw error;
+        } else if (job.evidence_type === "live_face") {
+          const { error } = await db.from("partner_live_photos")
+            .update({ retention_status: "deleted", deleted_at: now })
+            .eq("object_path", job.storage_object_path);
+          if (error) throw error;
+        }
+        await db.from("partner_kyc_access_audit").insert({
+          actor_user_id: user.id, partner_user_id: job.partner_user_id,
+          resource_type: "kyc_retention_job", resource_id: job.id, action: "delete_evidence"
+        });
+        deleted++;
+      }
+      return response({ success: true, processed: jobs?.length ?? 0, deleted, held, failed }, 200, origin);
+    }
+
     if (action === "admin_signed_evidence_url") {
       const { data: canReadKyc, error: permissionError } = await caller.rpc("taskbuddy_admin_has_permission", { required_permission: "kyc.read" });
       if (!roles.includes("admin") && (permissionError || canReadKyc !== true)) {
