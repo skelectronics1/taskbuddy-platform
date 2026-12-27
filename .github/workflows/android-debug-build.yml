@@ -176,8 +176,13 @@ jobs:
           app_text = gradle.read_text()
           if "coreLibraryDesugaringEnabled true" not in app_text:
               match = re.search(r"compileOptions\s*\{", app_text)
-              if not match: raise SystemExit("Partner compileOptions block missing for Navigation SDK desugaring")
-              app_text = app_text[:match.end()] + "\n        coreLibraryDesugaringEnabled true" + app_text[match.end():]
+              if match:
+                  app_text = app_text[:match.end()] + "\n        coreLibraryDesugaringEnabled true" + app_text[match.end():]
+              else:
+                  android_block = re.search(r"android\s*\{", app_text)
+                  if not android_block:
+                      raise SystemExit("Partner Android Gradle block missing; cannot configure Navigation SDK desugaring")
+                  app_text = app_text[:android_block.end()] + "\n    compileOptions { coreLibraryDesugaringEnabled true }\n" + app_text[android_block.end():]
           desugar = "coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_nio:2.1.5'"
           if desugar not in app_text:
               match = re.search(r"dependencies\s*\{", app_text)
