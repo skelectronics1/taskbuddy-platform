@@ -826,6 +826,30 @@ async function submitPartnerCapturedEvidence({documentType,documentSide="single"
 
 const partnerKycCamera=setupPartnerCameraCapture("partner-kyc");
 const partnerSkillCamera=setupPartnerCameraCapture("partner-skill");
+$("partner-kyc-submit").addEventListener("click",async()=>{
+ const btn=$("partner-kyc-submit");btn.disabled=true;
+ try{
+  if(!$("partnerKycConsent").checked)throw new Error("Please provide consent before KYC capture.");
+  const choices={
+   aadhaar_front:{documentType:"aadhaar",documentSide:"front"},
+   aadhaar_back:{documentType:"aadhaar",documentSide:"back"},
+   pan_front:{documentType:"pan",documentSide:"front"},
+   driving_license_front:{documentType:"driving_license",documentSide:"front"}
+  };
+  const selected=choices[$("partnerKycDocumentType").value];
+  if(!selected)throw new Error("Select the next required KYC document.");
+  const result=await submitPartnerCapturedEvidence({
+   documentType:selected.documentType,documentSide:selected.documentSide,
+   blob:partnerKycCamera.blob,consent:true
+  });
+  partnerKycCamera.clear();
+  $("partner-kyc-capture-status").textContent=result.message||"Document captured securely. Waiting for OCR/QR/source review.";
+  $("partnerKycConsent").checked=false;
+  await loadPartnerOnboarding();
+ }catch(error){$("partner-kyc-capture-status").textContent=error.message||"KYC document submission failed.";}
+ finally{btn.disabled=false;}
+});
+
 async function uploadPrivatePartnerFile(bucket,file,maxBytes,userId){
  if(!file)throw new Error("Please choose a document to upload.");
  const allowed=["application/pdf","image/jpeg","image/png","image/webp"];
