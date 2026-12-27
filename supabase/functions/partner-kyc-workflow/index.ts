@@ -239,6 +239,18 @@ Deno.serve(async (req: Request) => {
       if (listError || !files?.some((file: any) => file.name === filename)) {
         return response({ error: "Uploaded evidence was not found in private storage" }, 409, origin);
       }
+      const { data: readLink, error: readLinkError } = await db.storage.from(bucket).createSignedUrl(session.object_path, 60);
+      if (readLinkError || !readLink?.signedUrl) throw readLinkError ?? new Error("EVIDENCE_HEAD_CHECK_URL_FAILED");
+      const head = await fetch(readLink.signedUrl, { method: "HEAD" });
+      if (!head.ok || head.headers.get("content-type") !== session.mime_type) {
+        return response({ error: "Uploaded file type does not match the capture session" }, 415, origin);
+      }
+      const contentLength = Number(head.headers.get("content-length") ?? "0");
+      const maxBytes = session.document_type === "face" ? 5 * 1024 * 1024 :
+        (session.document_type === "skill_certificate" || session.document_type === "marksheet" ? 15 * 1024 * 1024 : 10 * 1024 * 1024);
+      if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+        return response({ error: "Captured file exceeds the allowed size" }, 413, origin);
+      }
 
       const now = new Date().toISOString();
       const { error: sessionUpdateError } = await db.from("partner_kyc_capture_sessions")
