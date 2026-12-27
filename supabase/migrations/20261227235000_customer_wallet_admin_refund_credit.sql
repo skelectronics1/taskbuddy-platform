@@ -75,10 +75,14 @@ begin
   if not found or v_booking_customer <> p_customer_user_id then
     raise exception 'BOOKING_CUSTOMER_MISMATCH';
   end if;
-  select coalesce(sum(amount),0)::numeric(12,2) into v_paid_total
-    from public.taskbuddy_payment_orders
-   where booking_id=p_booking_id and customer_user_id=p_customer_user_id
-     and status='paid' and purpose <> 'gateway_test';
+  select (
+    coalesce((select sum(amount) from public.taskbuddy_payment_orders
+      where booking_id=p_booking_id and customer_user_id=p_customer_user_id
+        and status='paid' and purpose <> 'gateway_test'),0)
+    + coalesce((select sum(amount) from public.customer_wallet_transactions
+      where booking_id=p_booking_id and customer_user_id=p_customer_user_id
+        and transaction_type='service_debit' and direction='debit'),0)
+  )::numeric(12,2) into v_paid_total;
   if v_paid_total <= 0 then raise exception 'NO_VERIFIED_PAYMENT_TO_REFUND'; end if;
   select coalesce(sum(amount),0)::numeric(12,2) into v_prior_refunds
     from public.customer_wallet_transactions
@@ -159,10 +163,14 @@ begin
    where b.booking_number=p_booking_number
    limit 1;
   if not found then raise exception 'BOOKING_NOT_FOUND'; end if;
-  select coalesce(sum(amount),0)::numeric(12,2) into v_paid_total
-    from public.taskbuddy_payment_orders
-   where booking_id=v_booking.id and customer_user_id=v_booking.customer_user_id
-     and status='paid' and purpose <> 'gateway_test';
+  select (
+    coalesce((select sum(amount) from public.taskbuddy_payment_orders
+      where booking_id=v_booking.id and customer_user_id=v_booking.customer_user_id
+        and status='paid' and purpose <> 'gateway_test'),0)
+    + coalesce((select sum(amount) from public.customer_wallet_transactions
+      where booking_id=v_booking.id and customer_user_id=v_booking.customer_user_id
+        and transaction_type='service_debit' and direction='debit'),0)
+  )::numeric(12,2) into v_paid_total;
   select coalesce(sum(amount),0)::numeric(12,2) into v_prior_refunds
     from public.customer_wallet_transactions
    where booking_id=v_booking.id and transaction_type='refund_credit';
@@ -182,6 +190,112 @@ end;
 $function$;
 revoke all on function public.taskbuddy_admin_lookup_booking_for_refund(bigint) from public, anon;
 grant execute on function public.taskbuddy_admin_lookup_booking_for_refund(bigint) to authenticated;
+
+
+create or replace function public.taskbuddy_customer_pay_booking_from_wallet(
+  p_booking_id uuid,
+  p_amount numeric,
+  p_idempotency_key text
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user uuid := (select auth.uid());
+  v_booking record;
+  v_slug text;
+  v_advance_percent numeric(5,2);
+  v_total numeric(12,2);
+  v_gateway_paid numeric(12,2) := 0;
+  v_wallet_paid numeric(12,2) := 0;
+  v_wallet_balance numeric(12,2) := 0;
+  v_paid_total numeric(12,2) := 0;
+  v_advance_due numeric(12,2) := 0;
+  v_allowed_due numeric(12,2) := 0;
+  v_entry_id uuid;
+  v_transaction_id text;
+  v_existing public.customer_wallet_transactions%rowtype;
+  v_new_status text;
+begin
+  if v_user is null then raise exception 'AUTHENTICATION_REQUIRED'; end if;
+  if (select public.taskbuddy_app_role()) <> 'customer' then raise exception 'CUSTOMER_ROLE_REQUIRED'; end if;
+  if p_booking_id is null then raise exception 'BOOKING_REQUIRED'; end if;
+  if p_amount is null or p_amount <= 0 or p_amount > 1000000 then raise exception 'INVALID_WALLET_PAYMENT_AMOUNT'; end if;
+  if p_idempotency_key is null or length(btrim(p_idempotency_key)) < 12 then raise exception 'IDEMPOTENCY_KEY_REQUIRED'; end if;
+
+  select b.id,b.customer_user_id,b.estimated_total,b.advance_percent,b.quote_approved_at,
+         b.booking_status,b.service_category_id
+    into v_booking
+    from public.bookings b where b.id=p_booking_id for update;
+  if not found or v_booking.customer_user_id <> v_user then raise exception 'BOOKING_NOT_FOUND_FOR_CUSTOMER'; end if;
+  if v_booking.booking_status in ('cancelled','canceled','completed') then raise exception 'BOOKING_NOT_PAYABLE'; end if;
+  if v_booking.quote_approved_at is null then raise exception 'FINAL_QUOTE_NOT_APPROVED'; end if;
+  v_total := coalesce(v_booking.estimated_total,0);
+  if v_total <= 0 then raise exception 'INVALID_BOOKING_TOTAL'; end if;
+
+  select c.slug into v_slug from public.service_categories c where c.id=v_booking.service_category_id;
+  v_advance_percent := case when coalesce(v_slug,'') ilike '%gift%' then 100 else coalesce(v_booking.advance_percent,50) end;
+  perform pg_advisory_xact_lock(hashtextextended(v_user::text, 0));
+
+  select * into v_existing from public.customer_wallet_transactions
+   where idempotency_key=btrim(p_idempotency_key) limit 1;
+  if found then
+    if v_existing.customer_user_id=v_user and v_existing.booking_id=p_booking_id
+       and v_existing.amount=round(p_amount,2) and v_existing.transaction_type='service_debit' then
+      return jsonb_build_object('success',true,'duplicate',true,'transaction_id',v_existing.transaction_id,
+        'amount',v_existing.amount,'currency',v_existing.currency);
+    end if;
+    raise exception 'WALLET_PAYMENT_IDEMPOTENCY_CONFLICT';
+  end if;
+
+  select coalesce(sum(amount),0)::numeric(12,2) into v_gateway_paid
+    from public.taskbuddy_payment_orders
+   where booking_id=p_booking_id and customer_user_id=v_user and status='paid' and purpose <> 'gateway_test';
+  select coalesce(sum(amount),0)::numeric(12,2) into v_wallet_paid
+    from public.customer_wallet_transactions
+   where booking_id=p_booking_id and customer_user_id=v_user
+     and transaction_type='service_debit' and direction='debit';
+  v_paid_total := v_gateway_paid + v_wallet_paid;
+  v_advance_due := greatest(0,round(v_total*v_advance_percent/100,2)-v_paid_total);
+  v_allowed_due := case when v_advance_due>0 then v_advance_due else greatest(0,v_total-v_paid_total) end;
+
+  select coalesce(sum(case when direction='credit' then amount else -amount end),0)::numeric(12,2)
+    into v_wallet_balance
+    from public.customer_wallet_transactions where customer_user_id=v_user;
+  if round(p_amount,2)>v_wallet_balance then raise exception 'INSUFFICIENT_WALLET_BALANCE'; end if;
+  if round(p_amount,2)>v_allowed_due then raise exception 'WALLET_PAYMENT_EXCEEDS_CURRENT_BOOKING_DUE'; end if;
+
+  v_entry_id := gen_random_uuid();
+  v_transaction_id := 'TBW-PAY-' || upper(substr(replace(v_entry_id::text,'-',''),1,16));
+  insert into public.customer_wallet_transactions(
+    id,transaction_id,customer_user_id,booking_id,transaction_type,direction,amount,currency,
+    refund_reference,idempotency_key,description,metadata,created_by
+  ) values (
+    v_entry_id,v_transaction_id,v_user,p_booking_id,'service_debit','debit',round(p_amount,2),'INR',
+    null,btrim(p_idempotency_key),'Customer wallet payment for TaskBuddy booking',
+    jsonb_build_object('source','customer_wallet_booking_payment'),v_user
+  );
+
+  v_paid_total := v_paid_total + round(p_amount,2);
+  v_new_status := case
+    when v_paid_total >= v_total then 'paid'
+    when v_paid_total >= round(v_total*v_advance_percent/100,2) then 'advance_paid'
+    else 'partially_paid'
+  end;
+  update public.bookings set payment_status=v_new_status,updated_at=now() where id=p_booking_id;
+
+  insert into public.booking_events(booking_id,actor_user_id,actor_role,event_type,details)
+  values(p_booking_id,v_user,'customer','customer_wallet_payment',
+    jsonb_build_object('transaction_id',v_transaction_id,'amount',round(p_amount,2),'currency','INR','payment_status',v_new_status));
+
+  return jsonb_build_object('success',true,'duplicate',false,'transaction_id',v_transaction_id,
+    'entry_id',v_entry_id,'amount',round(p_amount,2),'currency','INR',
+    'wallet_balance',v_wallet_balance-round(p_amount,2),'payment_status',v_new_status);
+end;
+$function$;
+revoke all on function public.taskbuddy_customer_pay_booking_from_wallet(uuid,numeric,text) from public, anon;
+grant execute on function public.taskbuddy_customer_pay_booking_from_wallet(uuid,numeric,text) to authenticated;
 
 create or replace view public.customer_wallet_balances
 with (security_invoker = true) as
