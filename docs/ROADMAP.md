@@ -275,3 +275,13 @@ This is a code implementation checkpoint, not release or visual acceptance. CI r
 - Android uses the Google Maps navigation URI when installed and falls back to Google Maps web directions if it is not installed.
 - Browser sessions open Google Maps web directions. The fallback is independent of the TaskBuddy in-app maps feature switch, but never uses estimated or unverified coordinates.
 - External Google Maps routing is a continuity fallback; it does not replace TaskBuddy booking status, OTP checks, or live-location sharing. The web URL requests driving directions; Google Maps may choose its available route mode.
+
+
+## Partner floating TaskBuddy overlay for Google Maps backup — implementation checkpoint (2026-12-27)
+
+- Native Partner Google Maps fallback now checks Android's `Settings.canDrawOverlays`; if permission is missing it opens the system "Display over other apps" settings page and tells the Partner to return and tap the backup action again.
+- With permission granted, the native bridge starts a dedicated foreground overlay service before launching Google Maps. The floating card identifies TaskBuddy backup navigation and offers "Back to TaskBuddy" plus a hide action.
+- Android manifest injection declares `SYSTEM_ALERT_WINDOW`, the Android 14+ special-use foreground-service permission, and the overlay service subtype. The service shows an ongoing notification while the floating card is active.
+- The overlay does not automate or bypass booking state, OTP, payment, or completion. The user must explicitly grant Android overlay permission.
+- Partner version advanced to 0.1.32 / versionCode 33.
+- Still pending: CI/Doctor and Gradle build, Google Maps launch/overlay permission behavior on physical Android devices (including OEM battery management), process-death/reboot behavior, and Google Navigation API/billing/key authorization. Do not mark this feature release-ready until those checks pass.
