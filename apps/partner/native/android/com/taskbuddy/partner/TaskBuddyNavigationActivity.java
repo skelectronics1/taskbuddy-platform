@@ -11,19 +11,19 @@ import androidx.fragment.app.FragmentActivity;
 import com.google.android.libraries.navigation.AudioGuidanceSettings;
 import com.google.android.libraries.navigation.ListenableResultFuture;
 import com.google.android.libraries.navigation.NavigationApi;
-import com.google.android.libraries.navigation.NavigationFragment;
+import com.google.android.libraries.navigation.SupportNavigationFragment;
 import com.google.android.libraries.navigation.Navigator;
 import com.google.android.libraries.navigation.RoutingOptions;
 import com.google.android.libraries.navigation.Waypoint;
 public class TaskBuddyNavigationActivity extends FragmentActivity {
  public static final String EXTRA_LATITUDE="taskbuddy_nav_latitude",EXTRA_LONGITUDE="taskbuddy_nav_longitude",EXTRA_TITLE="taskbuddy_nav_title",EXTRA_MODE="taskbuddy_nav_mode";
  private static final int LOCATION_REQUEST=7301;
- private Navigator navigator;private NavigationFragment fragment;private double lat,lng;private String title,mode;
+ private Navigator navigator;private SupportNavigationFragment fragment;private double lat,lng;private String title,mode;
  @Override protected void onCreate(Bundle state){
   super.onCreate(state);lat=getIntent().getDoubleExtra(EXTRA_LATITUDE,Double.NaN);lng=getIntent().getDoubleExtra(EXTRA_LONGITUDE,Double.NaN);title=getIntent().getStringExtra(EXTRA_TITLE);mode=getIntent().getStringExtra(EXTRA_MODE);
   if(!Double.isFinite(lat)||lat < -90||lat > 90||!Double.isFinite(lng)||lng < -180||lng > 180){finish();return;}
   FrameLayout root=new FrameLayout(this);int id=View.generateViewId();root.setId(id);setContentView(root);
-  fragment=new NavigationFragment();getSupportFragmentManager().beginTransaction().replace(id,fragment).commitNow();
+  fragment=new SupportNavigationFragment();getSupportFragmentManager().beginTransaction().replace(id,fragment).commitNow();
   if(ActivityCompat.checkSelfPermission(this,Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){ActivityCompat.requestPermissions(this,new String[]{Manifest.permission.ACCESS_FINE_LOCATION},LOCATION_REQUEST);return;}
   initializeNavigation();
  }

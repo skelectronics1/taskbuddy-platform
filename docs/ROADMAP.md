@@ -216,5 +216,12 @@ This is a code implementation checkpoint, not release or visual acceptance. CI r
 - Native guidance requests real road routing from current device GPS to the verified booking pin; route failures are shown and never replaced by straight-line or fabricated directions.
 - The camera follows device location in tilted perspective; voice guidance is enabled after Google confirms a route.
 - Pickup/drop and delivery slugs request TWO_WHEELER routing; other jobs use DRIVING.
-- Partner no longer bundles the Capacitor Google Maps plugin alongside Navigation SDK. CI injects Navigation SDK 8.1.0 into the generated Android project and verifies its dependency graph.
+- Partner no longer bundles the Capacitor Google Maps plugin alongside Navigation SDK. CI injects Navigation SDK 7.9.0 into the generated Android project and verifies its dependency graph.
 - Google Cloud Navigation SDK API enablement, billing, Terms acceptance, min SDK/API 24+, Google attributions, real-device routing tests, and background live-location behavior remain release gates. No production merge/deployment is implied.
+
+
+### SDK toolchain compatibility decision (2026-12-27)
+
+- Pinned Partner to Navigation SDK 7.9.0 and its compatible SupportNavigationFragment API to avoid forcing an unverified Android Gradle Plugin 9 / Gradle 9.1 toolchain migration into the Capacitor 9 app.
+- Navigation SDK 8.0+ requires AGP 9.0.1, Gradle 9.1.0 and Kotlin 2.3.0; this is a separate toolchain migration and must not be smuggled into a feature build without its own validation.
+- The 7.9.0 line still requires minSdk 24 and targetSdk 36+, which the generated Partner app is configured to meet.

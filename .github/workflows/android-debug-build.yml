@@ -142,7 +142,7 @@ jobs:
               main.write_text(code)
           gradle = app / "build.gradle"
           text = gradle.read_text()
-          dep = "implementation 'com.google.android.libraries.navigation:navigation:8.1.0'"
+          dep = "implementation 'com.google.android.libraries.navigation:navigation:7.9.0'"
           if dep not in text:
               match = re.search(r"dependencies\s*\{", text)
               if not match: raise SystemExit("Partner app Gradle dependencies block not found")
@@ -175,7 +175,7 @@ jobs:
         working-directory: apps/partner/android
         run: |
           ./gradlew :app:dependencies --configuration debugRuntimeClasspath --no-daemon --max-workers=1 > /tmp/taskbuddy-partner-dependencies.txt
-          grep -q 'com.google.android.libraries.navigation:navigation:8.1.0' /tmp/taskbuddy-partner-dependencies.txt
+          grep -q 'com.google.android.libraries.navigation:navigation:7.9.0' /tmp/taskbuddy-partner-dependencies.txt
           ! grep -q 'com.capacitorjs.plugins:google-maps' /tmp/taskbuddy-partner-dependencies.txt
       - name: Inject restricted Customer Maps key into generated Android app
         if: matrix.app == 'customer'
