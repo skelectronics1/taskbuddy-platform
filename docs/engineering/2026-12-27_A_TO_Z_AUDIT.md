@@ -1,0 +1,106 @@
+# TaskBuddy — 27 December 2026 A-to-Z Audit & Implementation Register
+
+Snapshot date: 2026-12-27  
+Repository: `skelectronics1/taskbuddy-platform`  
+Production Supabase project: `pmfsdxdtaeoahibvcqnx`  
+Working branch: `feat/customer-app-readiness-20261227`
+
+## 1. Authority and confirmed decisions
+
+The 27 December owner-confirmed amendments are appended to `docs/product/RULE_REGISTER.md`; the design acceptance addendum is appended to `docs/product/TASKBUDDY_PRODUCT_EXPERIENCE_RULE_MATRIX.md`. Existing topic-local rule IDs are preserved.
+
+Confirmed:
+- CUS-092: immutable internal Booking ID plus separate unique, immutable, indexed Customer-facing Booking Reference with one-to-one mapping; internal ID is used by all backend relations/integrations and is never exposed to Customer/Partner.
+- Booking-linked Chat access closes immediately on completion and cancellation. Reassignment revokes the old session for Customer and old Partner; Customer/new Partner receive a new session; old content is Admin-audit-only under retention rules.
+- Global official TaskBuddy link policy: authenticated/expiring/revocable private links, app deep links and secure web fallback.
+- Partner In-App Map remains primary; Google Maps is a navigation fallback only.
+- Customer Android and public Customer Website share canonical source; Partner has no public Partner website; Founder/Admin website is private and protected.
+- Premium Hybrid 3D direction applies across Customer, Partner and Founder/Admin. 3D loading/waiting and branded offline/network-recovery states are included.
+- Customer Home is large-map-first; Light and Dark modes are required; premium visual quality is required.
+- Further detailed visual coding must follow design discussion. Exact palette/tokens are not inferred from assistant proposals or existing branch CSS.
+- Event sounds/haptics are not confirmed.
+- Founder Admin Feature Switch: update only the selected switch immediately; no background/global refresh; do not refresh unrelated switches; final result is SUCCESS or FAILED.
+
+## 2. GitHub state and verified CI
+
+- PR #56: Draft/Open/Unmerged; head `3a85e0d9e25dafe14dd17f0e0bed34356fd2b3c2`.
+- PR #56 already contains a first role-specific CSS theme layer, Customer/Partner Rules & Examples guide, alternate-recipient booking UI/data snapshot, 10-second offer countdown/no-response handling, TaskBuddy Doctor checks and an additive growth/Partner-finance migration.
+- Workflow run `52122575661` for the inspected head: Customer, Partner and Founder/Admin debug APK jobs succeeded; TaskBuddy Doctor step succeeded in all three jobs.
+- Workflow run `52122575646`: CodeQL, Gitleaks and npm dependency audit jobs succeeded.
+- These are CI/debug APK results only. No physical-device acceptance, signed release build, complete booking E2E, or full map/route acceptance is proven.
+- PR #53 remains Draft and non-mergeable at the inspected point.
+- The Cloudflare Worker build failure for commit `6df3fa9` is recorded in PR #56; inspect its logs before any deployment. No Worker deployment is claimed.
+- Two documentation-only commits were made on the isolated working branch: `e9421c31a4e28491752dba2c9573ecf4b3c20a51` (Rule Register) and `5cfe349b491c5f5782c86d827b61d7de50c88067` (experience matrix). No application source or Production was changed by these commits.
+
+## 3. Production Supabase read-only findings
+
+Project status: `ACTIVE_HEALTHY`; PostgreSQL 17.12. The inspected inventory contains 50 public tables and 2 private notification tables. RLS is enabled on the inspected tables.
+
+Confirmed gaps:
+- No dedicated booking-linked Customer–Partner Chat/session/message/attachment tables were found.
+- No dedicated wallet account and wallet transaction ledger tables were found.
+- No production rewards/loyalty, membership, campaign/coupon, referral-profit, Partner cash-credit, payout-request or refund-request schema from the new PR migration is present in the inspected Production table inventory.
+- Existing `taskbuddy_payment_orders` is Cashfree-oriented (`cf_order_id`, `cf_payment_id`); this is not a Razorpay production integration.
+- `booking_live_locations` contains one row per booking with Partner ID, coordinates, accuracy/sensor values and timestamps. It has no explicit Customer/Partner consent/session state columns. Mutual consent and stop/restart lifecycle therefore are not proven at database level.
+- `bookings.id` is the UUID primary key. `bookings.booking_number` is a separate BIGINT with a unique constraint/index. The inspected schema does not show a dedicated formatted public-reference column or a trigger that makes the public reference immutable. Determine whether `booking_number` is already the intended public reference before designing any additive change; do not create a duplicate identifier.
+- `booking_partner_offers.expires_at` has a three-minute table default. PR #56 dispatch code sets a ten-second default for newly created offers and the Partner UI has a countdown. All offer-creation paths and direct inserts still need regression testing to ensure no path uses the old default.
+- Existing bookings have multiple lifecycle/OTP/feature-control triggers. Changes must be reconciled with them; do not replace them wholesale.
+
+Security findings:
+- Supabase security checks report leaked-password protection disabled (warning).
+- Two public SECURITY DEFINER functions are executable by authenticated users: `taskbuddy_get_assigned_booking_pickup(uuid)` and `taskbuddy_publish_booking_location(...)`. Both inspected bodies check authenticated identity, Partner role and assigned/active booking; this is not by itself proof of an exploitable vulnerability. Review function ownership, search_path, grants and intended client calls before changing execution privileges.
+- Ten RLS-enabled tables have no policies. Read-privilege checks showed neither `anon` nor `authenticated` has SELECT on those tables; these appear intentionally server-only. Keep this invariant and verify all other privileges, not just SELECT.
+- No Production security change was made.
+
+## 4. PR #56 additive migration boundary
+
+File: `supabase/migrations/20261227140000_taskbuddy_growth_and_partner_finance_ledgers.sql` (307 lines).
+
+It adds schema foundations for loyalty points, membership, campaigns/coupons/redemptions, referral attribution/profit ledger, Partner cash-credit account/ledger, payout requests, refund requests and offer-timeout settings. It enables RLS, reserves writes for service-role workflows and defines owner/participant read policies where included.
+
+It is **not applied to Production** and is not a complete working financial system. The migration does not create the Customer wallet ledger or booking-linked Chat system. Provider adapters, server-side idempotent state transitions, webhook reconciliation, scheduled points expiry, Admin UI, approval workflows and end-to-end tests remain required. Validate this migration on a disposable database before requesting any Production approval.
+
+## 5. Module readiness matrix
+
+| Module | Status | Evidence / blocker |
+|---|---|---|
+| Role-specific theme layer | PARTIAL | CSS layer exists in PR #56; detailed visual design acceptance remains pending. |
+| Premium Hybrid 3D across all screens | PENDING | Current CSS uses depth/micro-motion; complete screen coverage and runtime performance not proven. |
+| Customer map-first home, Light/Dark | PENDING | Owner-confirmed design requirement; design review and browser/device acceptance remain. |
+| 3D loading/waiting + offline recovery | PENDING | Owner-confirmed; full states/runtime tests not proven. |
+| Customer/Partner Rules Guide | PARTIAL | Branch implementation exists; verify rule parity and runtime. |
+| Founder/Admin Rules Guide | PENDING | Not established by inspected PR #56 changed-file list. |
+| CUS-092 public Booking Reference | PARTIAL/BLOCKED | Unique bigint booking_number exists; formatted public-reference semantics and immutability need verification. |
+| Deterministic Partner dispatch | PARTIAL | Existing backend and PR #56 10-second dispatch work; full fairness/reassignment E2E pending. |
+| Booking OTP sequence | PARTIAL | Existing OTP tables/functions/triggers; end-to-end role/device verification pending. |
+| Customer–Partner Chat lifecycle | BLOCKED | Booking-linked chat schema and authorization lifecycle absent in Production. |
+| Live location mutual consent | BLOCKED | Consent/session state not represented in inspected table schema. |
+| Wallet | BLOCKED | Wallet account/ledger absent. |
+| Razorpay | BLOCKED | Production adapter/webhook/reconciliation absent; Cashfree sandbox schema remains. |
+| Rewards/membership/referral/coupons | PARTIAL/BLOCKED | Additive schema exists only in un-applied PR migration; server workflows/Admin controls absent. |
+| Partner cash-credit/payout/refund automation | PARTIAL/BLOCKED | Schema foundation only; provider execution and reconciliation absent. |
+| Notifications | PARTIAL | Tables/outbox exist; device registration and delivery acceptance pending. |
+| Maps/Places/Routes/ETA | PARTIAL | Existing map/location foundation; Cloudflare secret/build and physical-device route acceptance pending. |
+| Founder Admin switches | PARTIAL | Existing feature controls/audit tables; exact UI isolation and SUCCESS/FAILED behavior need regression tests. |
+| Support/SAARTHI | PARTIAL | Foundation exists; complete role-specific escalation/E2E pending. |
+| Safety Center/SOS | PARTIAL | Product rule confirmed; real alert delivery and safety workflow acceptance pending. |
+| APK CI | PASS (debug only) | Run 52122575661; not signed release or device acceptance. |
+| Security CI | PASS (branch checks) | Run 52122575646; does not clear Production Supabase advisor warnings. |
+| Production release | BLOCKED | No merge/deploy approval; multiple backend, security and device acceptance blockers. |
+
+## 6. Ordered next work
+
+1. Finish rule/source reconciliation and preserve this register as the implementation baseline.
+2. Resolve the Customer design reference and palette with the owner before further visual coding; then implement the approved map-first Light/Dark premium 3D system across all agreed screens.
+3. Verify the existing `booking_number` semantics, then implement/test CUS-092 immutability without creating a duplicate identifier.
+4. Design booking Chat sessions, messages and attachment authorization around completion/cancellation/reassignment; add Admin-audit-only retention and lifecycle tests.
+5. Add explicit mutual live-location consent/session state and test opt-in, stop/restart, stale points, reassignment and terminal booking states.
+6. Design a separate wallet ledger and idempotent server-side wallet operations; do not conflate wallet with rewards or Partner cash-credit.
+7. Implement Razorpay order, webhook signature verification, idempotency, reconciliation, refund and payout provider workflows in isolated test infrastructure.
+8. Validate the growth/Partner-finance migration on a disposable Supabase database; then implement server workflows, Admin approvals/configuration and role/RLS tests.
+9. Fix/verify Cloudflare Worker build and Maps secret availability; run Customer/Partner browser tests and Android emulator/physical-device acceptance.
+10. Require fresh-head CI/security, rollback plan and Founder release approval before any Production mutation, merge, deployment, live money movement or APK distribution.
+
+## 7. Non-negotiable safety boundary
+
+This audit and the two documentation commits are read-only with respect to Production. No Production migration, RLS edit, Edge Function deployment, Auth setting change, payment activation, refund, payout, feature activation, PR merge, deployment or APK distribution has been performed. Continue on the isolated feature branch and test environment only. Request explicit Founder approval before any of those Production actions.
