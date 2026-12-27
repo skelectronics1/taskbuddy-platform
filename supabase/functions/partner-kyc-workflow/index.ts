@@ -440,7 +440,9 @@ Deno.serve(async (req: Request) => {
       const partnerUserId = recordType === "kyc_case"
         ? String((await db.from("partner_kyc_review_cases").select("partner_user_id").eq("id", recordId).single()).data?.partner_user_id ?? "")
         : String((await db.from(recordType === "skill_document" ? "partner_skill_documents" : "partner_live_photos").select("partner_user_id").eq("id", recordId).single()).data?.partner_user_id ?? "");
-      if (!partnerUserId) return response({ error: "Evidence owner could not be verified" }, 403, origin);
+      if (!partnerUserId || !objectPath.startsWith(partnerUserId + "/")) {
+        return response({ error: "Evidence owner/path binding could not be verified" }, 403, origin);
+      }
       const auditResourceType = recordType === "kyc_case" ? "personal_kyc" :
         (recordType === "live_face" ? "live_photo" : "skill_document");
       const { error: auditError } = await db.from("partner_kyc_access_audit").insert({
