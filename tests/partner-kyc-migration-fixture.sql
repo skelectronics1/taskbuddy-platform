@@ -77,3 +77,15 @@ alter table storage.objects enable row level security;
 grant usage on schema storage to authenticated;
 grant execute on function storage.foldername(text) to authenticated;
 grant insert,select on storage.objects to authenticated;
+
+create table public.partner_basic_skill_declarations(
+ partner_user_id uuid not null references auth.users(id), skill_key text not null, can_perform boolean not null default false
+);
+create table public.partner_live_photos(
+ id uuid primary key default gen_random_uuid(), partner_user_id uuid not null references auth.users(id), status text not null
+);
+create or replace function public.guard_partner_profile_activation_changes()
+returns trigger language plpgsql as $$ begin return new; end $$;
+create trigger guard_partner_profile_activation_changes
+before update on public.partner_profiles
+for each row execute function public.guard_partner_profile_activation_changes();
