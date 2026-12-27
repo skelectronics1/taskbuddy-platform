@@ -197,7 +197,7 @@ if (saarthiSource.includes("taskbuddy_user_preferences") && saarthiSource.includ
 else fail("SAARTHI does not use the saved Customer language preference");
 const partnerDispatchSource = read("supabase/functions/taskbuddy-booking-dispatch/index.ts");
 const partnerOfferUi = read("apps/partner/index.html");
-if (partnerDispatchSource.includes("Date.now() + 10_000") && partnerDispatchSource.includes("expires_at: offerExpiresAt")) ok("New Partner offers receive the approved 10-second server-side response window");
+if (partnerDispatchSource.includes("taskbuddy_partner_offer_settings") && partnerDispatchSource.includes("response_timeout_seconds") && partnerDispatchSource.includes("timeoutSeconds * 1000") && partnerDispatchSource.includes("expires_at: offerExpiresAt")) ok("New Partner offers use the server-controlled timeout (10-second default)");
 else fail("Partner dispatch does not enforce the approved 10-second offer response window");
 if (partnerOfferUi.includes("data-offer-countdown") && partnerOfferUi.includes("data-expires-at") && partnerOfferUi.includes("Offer expired") && partnerOfferUi.includes("setInterval(updateCountdown,1000)")) ok("Partner app displays a live countdown and disables expired offers");
 else fail("Partner offer countdown/expiry UI is incomplete");
