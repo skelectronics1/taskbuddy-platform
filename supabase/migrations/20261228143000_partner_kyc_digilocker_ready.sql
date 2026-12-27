@@ -259,6 +259,41 @@ create trigger guard_partner_kyc_stage_transition
 before update of workflow_stage on public.partner_kyc_enrollments
 for each row execute function public.guard_partner_kyc_stage_transition();
 
+create or replace function public.route_partner_kyc_face_to_admin_review()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $face_route$
+begin
+  if new.workflow_stage='face_enrollment' and (
+    (new.face_liveness_status in ('passed','manual_review','manual_verified')
+      and new.face_match_status in ('matched','mismatch','manual_review'))
+    or new.face_liveness_status='manual_review'
+    or (new.face_liveness_status='failed' and new.face_attempts=3)
+  ) then
+    update public.partner_kyc_enrollments
+      set workflow_stage='admin_review',
+          status=case
+            when new.face_liveness_status='failed' or new.face_liveness_status='manual_review' or new.face_match_status in ('mismatch','manual_review')
+              then 'manual_review'
+            else 'under_review'
+          end,
+          submitted_at=coalesce(new.submitted_at,now()),
+          updated_at=now()
+    where id=new.id and workflow_stage='face_enrollment';
+  end if;
+  return new;
+end;
+$face_route$;
+
+drop trigger if exists route_partner_kyc_face_to_admin_review on public.partner_kyc_enrollments;
+create trigger route_partner_kyc_face_to_admin_review
+after update of face_liveness_status,face_match_status,face_attempts on public.partner_kyc_enrollments
+for each row execute function public.route_partner_kyc_face_to_admin_review();
+
+revoke all on function public.route_partner_kyc_face_to_admin_review() from public, anon, authenticated;
+
 create or replace function public.advance_partner_kyc_after_document_review()
 returns trigger
 language plpgsql
