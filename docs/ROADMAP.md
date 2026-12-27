@@ -197,3 +197,14 @@ The source audit is not visual acceptance. The reference recording was not inspe
 - [ ] Implement and verify the separate Partner live-map/route experience; decorative route progress is not live navigation.
 
 This is a code implementation checkpoint, not release or visual acceptance. CI run 50485413068 for the implementation commit was queued at documentation time. PR #53 remains Draft/unmerged; no Production deploy or live booking/payment activation was performed.
+
+
+## Booking-linked live GPS foundation — implementation checkpoint (2026-12-27)
+
+- Production Supabase migration `20261227105302_taskbuddy_booking_live_location_foundation` adds one latest-location row per active booking, authenticated participant-only SELECT under RLS, a Partner-only guarded RPC, and Realtime publication.
+- Production Supabase migration `20261227105428_taskbuddy_booking_live_location_role_guard` makes the Partner role check explicit and rejects missing/unknown app roles.
+- Partner app starts real device GPS updates for bookings in `assigned`, `partner_en_route`, or `in_progress`; it publishes through the guarded RPC, not direct table writes. GPS sharing is stopped on sign-out and stops when the booking leaves the active statuses.
+- Customer My Bookings subscribes to the assigned booking's latest location and renders an in-app map marker when the Maps key is available. Booking changes refresh the tracking panel.
+- Location rows are deleted automatically when a booking is completed/cancelled/disputed or the Partner assignment changes. No simulated coordinates are generated.
+- Security validation confirmed RLS enabled, SELECT policy scoped to active booking participants, function security-definer status, and Realtime publication membership.
+- Not yet release-complete: APK/CI build and physical-device end-to-end tracking test remain pending; background/foreground-service continuity is not yet implemented; road routing, ETA, rerouting, voice turn-by-turn navigation, 3D/photorealistic rendering, pickup/drop multi-point workflows, and Android Navigation SDK integration remain open. Do not label the overall Maps system complete until these gates pass.
