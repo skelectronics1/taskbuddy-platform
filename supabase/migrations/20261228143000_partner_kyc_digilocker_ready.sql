@@ -72,7 +72,7 @@ create table if not exists public.partner_kyc_enrollments (
   approved_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  check (face_attempts < 3 or face_liveness_status <> 'failed' or status = 'manual_review'),
+  check (face_attempts < 3 or face_liveness_status <> 'failed' or status = 'manual_review')
 );
 
 create index if not exists partner_kyc_enrollments_status_idx
