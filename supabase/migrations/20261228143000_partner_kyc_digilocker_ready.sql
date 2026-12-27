@@ -101,8 +101,7 @@ create table if not exists public.partner_kyc_enrollments (
   reviewed_at timestamptz,
   approved_at timestamptz,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  check (face_attempts between 0 and 3)
+  updated_at timestamptz not null default now()
 );
 
 create unique index if not exists partner_kyc_enrollments_one_current_per_partner_idx
