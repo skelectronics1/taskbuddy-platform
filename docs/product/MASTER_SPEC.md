@@ -6,7 +6,7 @@
 
 ## 1. Product direction
 
-TaskBuddy is a local-services platform connecting Customers with eligible, verified Partners. The confirmed platform delivery structure is defined in [Platform Delivery Decision](PLATFORM_DELIVERY_DECISION.md): Customer Android App, Partner Android App, and private Founder/Admin Android App. No website, browser dashboard, or web deployment is part of the product. All three apps connect to one unified Supabase backend with strict role-based authorization. Admin app distribution must remain private/restricted and not publicly discoverable. Each app has role-specific navigation and workflows. Do not treat the app's bundled WebView assets as a standalone website.
+TaskBuddy is a local-services platform connecting Customers with eligible, verified Partners. The confirmed delivery structure is defined in [Platform Delivery Decision](PLATFORM_DELIVERY_DECISION.md): Customer Android App and Partner Android App are the primary customer/field products; Founder/Admin has a private Android App and private Admin Website. A public Customer web presence is limited to legal/business visibility and approved delivery needs; it must not become a separate duplicate Customer web-app implementation. Partner has no separate public web app. All clients connect to one unified Supabase backend with strict role-based authorization. Admin distribution and web access must remain private/restricted and not publicly discoverable. Each role has its own navigation and workflows. Bundled WebView assets are app resources and do not imply a separate web product.
 
 ## 2. Rebuild boundary
 
