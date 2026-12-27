@@ -16,7 +16,7 @@
 - [ ] Select and pin frontend framework/toolchain.
 - [ ] Configure monorepo workspace, formatting, linting, type checking and CI.
 - [x] Confirm Customer and Partner distribution: Google Play Store + direct APK.
-- [x] Confirm all three roles are Android apps only; no websites or browser dashboards.
+- [x] Confirm Customer and Partner Android apps as primary products; no duplicate public Customer/Partner web-app implementations. Customer public web presence is limited to legal/business visibility and approved delivery needs; Partner has no public web app; Founder/Admin website remains private.
 - [ ] Select and validate private/restricted Admin app distribution route; never publicly discoverable.
 - [ ] Complete separate Customer, Partner, and private Founder/Admin Android apps.
 - [ ] Complete authorized Founder/Admin modules, reports, controls and SAARTHI Business Manager in the private Android app.
