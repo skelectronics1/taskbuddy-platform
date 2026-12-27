@@ -742,6 +742,90 @@ async function currentPartnerUser(){
 function safeObjectName(file){
  return String(file.name||"document").normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100)||"document";
 }
+const partnerCameraStates = {};
+function setupPartnerCameraCapture(prefix, facingMode="environment") {
+ const state={blob:null,stream:null,previewUrl:null};
+ const el=(suffix)=>$(prefix+suffix);
+ const stop=()=>{
+  if(state.stream){state.stream.getTracks().forEach(track=>track.stop());state.stream=null;}
+  el("-video").srcObject=null;el("-video").classList.add("hidden");el("-capture").classList.add("hidden");
+ };
+ const showBlob=(blob)=>{
+  state.blob=blob;
+  if(state.previewUrl)URL.revokeObjectURL(state.previewUrl);
+  state.previewUrl=URL.createObjectURL(blob);
+  el("-preview").src=state.previewUrl;el("-preview").classList.remove("hidden");
+  el("-retake").classList.remove("hidden");el("-capture").classList.add("hidden");
+  el("-submit").classList.remove("hidden");
+  el("-status").textContent="Captured from the in-app camera. Review before submitting.";
+  stop();
+ };
+ el("-camera").addEventListener("click",async()=>{
+  try{
+   stop();state.blob=null;el("-preview").classList.add("hidden");el("-submit").classList.add("hidden");
+   el("-status").textContent="Opening the camera…";
+   if(window.Capacitor?.isNativePlatform?.()){
+    const {Camera,CameraResultType,CameraSource}=await import("https://cdn.jsdelivr.net/npm/@capacitor/camera@9.0.0/+esm");
+    const photo=await Camera.getPhoto({quality:90,width:1600,height:1600,allowEditing:false,resultType:CameraResultType.DataUrl,source:CameraSource.Camera,saveToGallery:false,correctOrientation:true});
+    if(!photo.dataUrl)throw new Error("Camera did not return an image.");
+    const blob=await (await fetch(photo.dataUrl)).blob();
+    if(!blob.size||blob.size>15*1024*1024)throw new Error("Captured image exceeds the allowed size. Retake it.");
+    showBlob(blob);return;
+   }
+   if(!navigator.mediaDevices?.getUserMedia)throw new Error("Camera access is unavailable on this device.");
+   state.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facingMode},width:{ideal:1600},height:{ideal:1600}}});
+   const video=el("-video");video.srcObject=state.stream;video.classList.remove("hidden");
+   el("-capture").classList.remove("hidden");el("-status").textContent="Camera active. Capture a clear document image.";
+  }catch(error){el("-status").textContent=error.message||"Camera could not be opened.";}
+ });
+ el("-capture").addEventListener("click",()=>{
+  const video=el("-video"),canvas=el("-canvas");
+  if(!state.stream||!video.videoWidth)return;
+  canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+  canvas.getContext("2d").drawImage(video,0,0,canvas.width,canvas.height);
+  canvas.toBlob(blob=>{
+   if(!blob){el("-status").textContent="Image capture failed. Please retry.";return;}
+   if(blob.size>15*1024*1024){el("-status").textContent="Captured image exceeds the allowed size. Retake it.";return;}
+   showBlob(blob);
+  },"image/jpeg",0.9);
+ });
+ el("-retake").addEventListener("click",()=>{
+  stop();state.blob=null;el("-preview").classList.add("hidden");el("-submit").classList.add("hidden");el("-retake").classList.add("hidden");
+  el("-status").textContent="Retake a fresh image using the camera.";el("-camera").click();
+ });
+ state.clear=()=>{
+  stop();state.blob=null;
+  if(state.previewUrl){URL.revokeObjectURL(state.previewUrl);state.previewUrl=null;}
+  el("-preview").classList.add("hidden");el("-submit").classList.add("hidden");el("-retake").classList.add("hidden");
+ };
+ partnerCameraStates[prefix]=state;
+ return state;
+}
+
+async function submitPartnerCapturedEvidence({documentType,documentSide="single",blob,consent=false,skillName="",skillDocumentType=""}) {
+ if(!blob||!blob.size)throw new Error("Capture the document with the in-app camera first.");
+ const platform=window.Capacitor?.isNativePlatform?.()?"android":"web";
+ const {data:started,error:startError}=await supabase.functions.invoke("partner-kyc-workflow",{body:{
+  action:"start_capture",document_type:documentType,document_side:documentSide,consent,
+  consent_version:"taskbuddy-partner-kyc-v1",platform
+ }});
+ if(startError||!started?.success)throw new Error(started?.error||startError?.message||"Capture session could not be started.");
+ const {data:upload,error:uploadError}=await supabase.functions.invoke("partner-kyc-workflow",{body:{
+  action:"create_upload_url",capture_session_id:started.capture_session_id,capture_token:started.capture_token,mime_type:blob.type||"image/jpeg"
+ }});
+ if(uploadError||!upload?.success)throw new Error(upload?.error||uploadError?.message||"Secure upload URL could not be created.");
+ const {error:fileError}=await supabase.storage.from(upload.bucket).uploadToSignedUrl(upload.path,upload.token,blob,{contentType:blob.type||"image/jpeg",upsert:false});
+ if(fileError)throw fileError;
+ const {data:completed,error:completeError}=await supabase.functions.invoke("partner-kyc-workflow",{body:{
+  action:"complete_capture",capture_session_id:started.capture_session_id,capture_token:started.capture_token,
+  skill_name:skillName,skill_document_type:skillDocumentType
+ }});
+ if(completeError||!completed?.success)throw new Error(completed?.error||completeError?.message||"Captured evidence could not be submitted.");
+ return completed;
+}
+
+const partnerKycCamera=setupPartnerCameraCapture("partner-kyc");
+const partnerSkillCamera=setupPartnerCameraCapture("partner-skill");
 async function uploadPrivatePartnerFile(bucket,file,maxBytes,userId){
  if(!file)throw new Error("Please choose a document to upload.");
  const allowed=["application/pdf","image/jpeg","image/png","image/webp"];
