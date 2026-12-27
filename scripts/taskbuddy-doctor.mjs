@@ -218,6 +218,10 @@ if (partnerHtml.includes("data-google-maps-fallback") && partnerHtml.includes("o
 } else {
   fail("Partner Google Maps backup or automatic fallback is missing");
 }
+const partnerNativePlugin = read("apps/partner/native/android/com/taskbuddy/partner/TaskBuddyNavigationPlugin.java");
+const partnerOverlayService = read("apps/partner/native/android/com/taskbuddy/partner/TaskBuddyOverlayService.java");
+if (partnerNativePlugin.includes("Settings.canDrawOverlays") && partnerNativePlugin.includes("ACTION_MANAGE_OVERLAY_PERMISSION") && partnerNativePlugin.includes("TaskBuddyOverlayService.ACTION_SHOW") && partnerOverlayService.includes("TYPE_APPLICATION_OVERLAY") && partnerOverlayService.includes("Back to TaskBuddy")) ok("Google Maps backup requests overlay permission and displays a return-to-TaskBuddy floating card");
+else fail("Partner Google Maps floating overlay permission/service integration is incomplete");
 if (read("apps/partner/capacitor.config.ts").includes("version: '" + partnerPackage.version + "'")) ok("Partner Capacitor OTA version matches its package version");
 else fail("Partner Capacitor OTA version is stale");
 if (partnerPackage.version !== versions?.apps?.partner?.version) fail("Partner package version differs from the central app version register");
