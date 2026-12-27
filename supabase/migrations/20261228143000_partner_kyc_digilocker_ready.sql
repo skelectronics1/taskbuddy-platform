@@ -39,7 +39,9 @@ alter table public.partner_kyc_review_cases
 
 create table if not exists public.partner_kyc_enrollments (
   id uuid primary key default gen_random_uuid(),
-  partner_user_id uuid not null unique references auth.users(id) on delete cascade,
+  partner_user_id uuid not null references auth.users(id) on delete cascade,
+  enrollment_version integer not null default 1 check (enrollment_version > 0),
+  is_current boolean not null default true,
   workflow_stage text not null default 'aadhaar'
     check (workflow_stage in ('aadhaar','pan','driving_license','face_enrollment','admin_review','completed')),
   status text not null default 'draft'
@@ -75,10 +77,16 @@ create table if not exists public.partner_kyc_enrollments (
   check (face_attempts < 3 or face_liveness_status <> 'failed' or status = 'manual_review')
 );
 
+create unique index if not exists partner_kyc_enrollments_one_current_per_partner_idx
+  on public.partner_kyc_enrollments(partner_user_id) where is_current;
 create index if not exists partner_kyc_enrollments_status_idx
   on public.partner_kyc_enrollments(status, submitted_at desc);
 create index if not exists partner_kyc_enrollments_partner_idx
   on public.partner_kyc_enrollments(partner_user_id, updated_at desc);
+alter table public.partner_kyc_review_cases
+  add column if not exists enrollment_id uuid references public.partner_kyc_enrollments(id) on delete cascade,
+  add column if not exists capture_session_id uuid;
+
 
 create table if not exists public.partner_kyc_provider_events (
   id uuid primary key default gen_random_uuid(),
@@ -196,7 +204,7 @@ begin
       and exists(select 1 from public.partner_kyc_review_cases c
       where c.partner_user_id = new.partner_user_id and lower(c.document_type)='pan' and c.review_status='verified')
       and exists(select 1 from public.partner_kyc_review_cases c
-      where c.partner_user_id = new.partner_user_id and lower(c.document_type) in ('driving_license','driving licence','dl') and c.review_status='verified');
+      where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type) in ('driving_license','driving licence','dl') and c.review_status='verified');
   elsif old.workflow_stage = 'face_enrollment' and new.workflow_stage = 'admin_review' then
     v_allowed := new.face_liveness_status in ('passed','manual_review','manual_verified')
       or (new.face_liveness_status='failed' and new.face_attempts=3);
@@ -225,19 +233,19 @@ declare v_enrollment public.partner_kyc_enrollments%rowtype;
 begin
   if new.review_status='verified' and old.review_status is distinct from new.review_status then
     select * into v_enrollment from public.partner_kyc_enrollments
-    where partner_user_id=new.partner_user_id for update;
+    where id=new.enrollment_id and partner_user_id=new.partner_user_id for update;
     if found and v_enrollment.status in ('draft','in_progress','submitted','under_review') then
       if lower(new.document_type)='aadhaar' and v_enrollment.workflow_stage='aadhaar' then
         update public.partner_kyc_enrollments set workflow_stage='pan',status='in_progress',updated_at=now()
         where id=v_enrollment.id;
       elsif lower(new.document_type)='pan' and v_enrollment.workflow_stage='pan'
-        and exists(select 1 from public.partner_kyc_review_cases c where c.partner_user_id=new.partner_user_id and lower(c.document_type)='aadhaar' and c.review_status='verified') then
+        and exists(select 1 from public.partner_kyc_review_cases c where c.enrollment_id=new.enrollment_id and c.partner_user_id=new.partner_user_id and lower(c.document_type)='aadhaar' and c.review_status='verified') then
         update public.partner_kyc_enrollments set workflow_stage='driving_license',status='in_progress',updated_at=now()
         where id=v_enrollment.id;
       elsif lower(new.document_type) in ('driving_license','driving licence','dl')
         and v_enrollment.workflow_stage='driving_license'
         and exists(select 1 from public.partner_kyc_review_cases c where c.partner_user_id=new.partner_user_id and lower(c.document_type)='aadhaar' and c.review_status='verified')
-        and exists(select 1 from public.partner_kyc_review_cases c where c.partner_user_id=new.partner_user_id and lower(c.document_type)='pan' and c.review_status='verified') then
+        and exists(select 1 from public.partner_kyc_review_cases c where c.enrollment_id=new.enrollment_id and c.partner_user_id=new.partner_user_id and lower(c.document_type)='pan' and c.review_status='verified') then
         update public.partner_kyc_enrollments set workflow_stage='face_enrollment',status='in_progress',updated_at=now()
         where id=v_enrollment.id;
       end if;
@@ -510,9 +518,9 @@ begin
     end if;
     if not (
       exists(select 1 from public.partner_kyc_review_cases c
-        where c.partner_user_id = new.partner_user_id and lower(c.document_type) = 'aadhaar' and c.review_status = 'verified')
+        where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type) = 'aadhaar' and c.review_status = 'verified')
       and exists(select 1 from public.partner_kyc_review_cases c
-        where c.partner_user_id = new.partner_user_id and lower(c.document_type) = 'pan' and c.review_status = 'verified')
+        where c.enrollment_id = new.id and c.partner_user_id = new.partner_user_id and lower(c.document_type) = 'pan' and c.review_status = 'verified')
       and exists(select 1 from public.partner_kyc_review_cases c
         where c.partner_user_id = new.partner_user_id and lower(c.document_type) in ('driving_license','driving licence','dl') and c.review_status = 'verified')
     ) then
