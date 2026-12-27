@@ -99,3 +99,17 @@
   .tb-hero-copy {max-width:100%;padding-right:72px}
   .tb-hero-art {right:-34px;opacity:.55}
 }
+
+/* Rapido-style mobile layout: persistent navigation, readable typography and unobstructed scroll surfaces. */
+#customer-bottom-nav{position:fixed!important;left:50%!important;right:auto!important;bottom:max(8px,env(safe-area-inset-bottom))!important;z-index:1000!important;width:min(calc(100% - 20px),520px)!important;}
+#customerHomeScreen,#customerSecondaryScreens,#customerWorkspace{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important;scroll-margin-bottom:110px;}
+#dashboard:not(.hidden){padding-bottom:calc(112px + env(safe-area-inset-bottom))!important;}
+#customer-bottom-nav button{min-height:56px!important;font-size:12px!important;line-height:1.2!important;gap:4px!important;}
+#customer-bottom-nav .tb-nav-icon{font-size:20px!important;}
+.tb-customer-dashboard .tb-service-card strong{font-size:15px!important;line-height:1.35!important;}
+.tb-customer-dashboard .tb-service-card small{font-size:12px!important;line-height:1.5!important;}
+.tb-map-first-copy strong{font-size:17px!important;}
+.tb-map-first-copy small,.tb-map-first-home .tb-location-heading small{font-size:12px!important;line-height:1.5!important;}
+.tb-map-first-search label,.tb-map-first-actions button{font-size:13px!important;}
+#customerHomeScreen p,#customerSecondaryScreens p,#customerWorkspace p{line-height:1.55;}
+@media(max-width:390px){#customer-bottom-nav{width:calc(100% - 14px)!important;padding:6px!important;gap:3px!important}.tb-bottom-nav button{font-size:11px!important;min-height:54px!important}#customerHomeScreen,#customerSecondaryScreens,#customerWorkspace{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}}
