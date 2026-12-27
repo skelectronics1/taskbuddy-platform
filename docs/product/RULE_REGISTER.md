@@ -147,7 +147,7 @@ The following decisions supplement the records above. Preserve existing topic-lo
 
 ### Booking identity and booking-scoped communication
 
-- **CUS-092 — Customer Booking Reference ↔ Internal Booking ID (Final):** The Customer-facing Booking Reference is a separate, immutable, unique public lookup/display identifier. It maps one-to-one to the immutable internal Booking ID. Enforce uniqueness in the database and index the mapping. The internal ID remains the primary key and the only booking identifier used by backend relations/integrations, including payments, refunds, support tickets, Partner assignment, OTPs, invoices and audit logs. Never expose the internal ID to Customer or Partner.
+- **CUS-092 — Customer Booking Reference ↔ Internal Booking ID (Final):** The Customer-facing Booking Reference is a separate, immutable, unique public lookup/display identifier. It maps one-to-one to the immutable internal Booking ID. Enforce uniqueness in the database and index the mapping. Example public display format recorded in the conversation: `TB-271226-1615-K7M9` (format example; generation/collision rules must be implemented server-side). The internal ID remains the primary key and the only booking identifier used by backend relations/integrations, including payments, refunds, support tickets, Partner assignment, OTPs, invoices and audit logs. Never expose the internal ID to Customer or Partner.
 - **Customer–Partner Chat lifecycle (Final):** Booking completion and cancellation immediately revoke Customer and current Partner access to that booking's Chat and attachments. Partner reassignment revokes Customer and old Partner access to the old session; Customer and newly assigned Partner receive a new session on the same internal Booking ID. The new Partner cannot read old messages or attachments. Old session content remains available only to authorized Admin audit under retention rules. Enforce revocation in backend/database authorization, not only by hiding UI.
 - Chat remains booking-scoped; no Global Messages Inbox. Do not allow a participant to reopen a closed/reassigned session.
 
@@ -180,3 +180,16 @@ The following decisions supplement the records above. Preserve existing topic-lo
 - The additive migration `20261227140000_taskbuddy_growth_and_partner_finance_ledgers.sql` is not applied to Production. It is schema groundwork, not complete wallet, Razorpay, refund, payout, campaign or reward workflows.
 - Production schema inspection on 2026-12-27 found no dedicated booking-linked Customer–Partner Chat tables and no dedicated wallet account/transaction ledger. Existing payment-order records are Cashfree-oriented sandbox groundwork, not a Razorpay production integration.
 - No Production migration/RLS change, Edge Function deployment, live payment/refund/payout, feature activation, PR merge, website deployment or APK distribution is authorized by this register update.
+
+### Active-booking mutual live location (Rule 198 — detailed confirmed constraints)
+
+- Tracking is limited to the active Booking and only the Customer plus the currently assigned Partner.
+- Both participants must explicitly opt in and grant the required foreground location permission.
+- Track only while the app is open/in the foreground; no background tracking.
+- Do not return location points older than five minutes.
+- Completion or cancellation closes the location session and deletes its points.
+- Partner reassignment clears the old Partner's points and resets consent for the new assignment.
+- Either participant can stop tracking. Restart requires fresh mutual consent.
+- If consent is pending and either participant withdraws, clear both pending-consent timestamps.
+- Never invent an ETA; use only verified route data.
+- Do not use booking location for unrelated tracking or profiling.
