@@ -23,7 +23,7 @@ Status: Implementation baseline — confirmed rules only; runtime acceptance tra
 10. History: separate pending, active, completed and cancelled bookings with status timeline and transaction references.
 
 ## Booking state and OTP invariants
-- Partner offer timeout is 10 seconds by default and Admin-configurable. No-response is distinct from explicit rejection.
+- Partner offer timeout is 10 seconds by default in the current dispatch source; the Partner UI shows a live countdown and disables expired actions. Admin-configurable timeout remains pending until a reviewed database setting and Founder/Admin control are implemented. No-response is distinct from explicit rejection.
 - First booking-stage OTP is issued only after partner accepts the offer.
 - Next required verification stage must not be issued until prior stage is verified.
 - Completion OTP is issued only after the first required verification succeeds.
