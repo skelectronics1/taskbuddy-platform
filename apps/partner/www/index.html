@@ -1170,7 +1170,7 @@ $("partner-live-photo-submit").addEventListener("click",async()=>{
 });
 
 async function loadPartnerLivePhotoStatus(user){
- const {data,error}=await supabase.from("partner_live_photos").select("status,captured_at").eq("partner_user_id",user.id).maybeSingle();
+ const {data,error}=await supabase.from("partner_live_photos").select("status,captured_at").eq("partner_user_id",user.id).order("captured_at",{ascending:false}).limit(1).maybeSingle();
  if(error)throw error;
  if(data){
   $("partner-live-photo-status").textContent="Live photo status: "+data.status.replaceAll("_"," ")+" · Captured "+new Date(data.captured_at).toLocaleString();
