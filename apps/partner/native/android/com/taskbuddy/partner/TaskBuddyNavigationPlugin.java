@@ -24,8 +24,7 @@ public class TaskBuddyNavigationPlugin extends Plugin {
   intent.putExtra(TaskBuddyNavigationActivity.EXTRA_LONGITUDE,lng);
   intent.putExtra(TaskBuddyNavigationActivity.EXTRA_TITLE,title);
   intent.putExtra(TaskBuddyNavigationActivity.EXTRA_MODE,mode);
-  getActivity().runOnUiThread(()->getActivity().startActivity(intent));
-  call.resolve();
+  getActivity().runOnUiThread(()->{try{getActivity().startActivity(intent);call.resolve();}catch(Exception error){call.reject("TaskBuddy in-app navigation could not be opened.",error);}});
  }
  @PluginMethod public void openGoogleMapsDirections(PluginCall call) {
   Double lat=call.getDouble("latitude"),lng=call.getDouble("longitude");
