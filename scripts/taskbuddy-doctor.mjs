@@ -24,6 +24,7 @@ const required = [
   "apps/customer/index.html", "apps/partner/index.html", "apps/founder/index.html",
   "apps/customer/www/index.html", "apps/partner/www/index.html", "apps/founder/www/index.html",
   "supabase/config.toml",
+  "supabase/migrations/20261227233000_booking_live_location_mutual_consent.sql",
   "supabase/migrations/20261227230000_cus092_immutable_booking_identity.sql",
   "supabase/migrations/20261213120000_partner_live_photo_and_face_auth_control.sql",
   "supabase/migrations/20261213120100_require_reviewed_partner_live_photo_for_activation.sql",
@@ -236,6 +237,10 @@ for (const app of ["customer","partner","founder"]) {
 const cus092Migration = read("supabase/migrations/20261227230000_cus092_immutable_booking_identity.sql");
 if (cus092Migration.includes("private.guard_booking_identity_immutable") && cus092Migration.includes("new.id is distinct from old.id") && cus092Migration.includes("new.booking_number is distinct from old.booking_number") && cus092Migration.includes("before update of id, booking_number") && cus092Migration.includes("security invoker")) ok("CUS-092 internal Booking ID and customer-facing Booking Reference have an immutable database guard");
 else fail("CUS-092 immutable Booking ID / Booking Reference database guard is incomplete");
+
+const liveConsentMigration = read("supabase/migrations/20261227233000_booking_live_location_mutual_consent.sql");
+if (liveConsentMigration.includes("taskbuddy_set_booking_location_consent") && liveConsentMigration.includes("customer_consented_at is not null") && liveConsentMigration.includes("partner_consented_at is not null") && liveConsentMigration.includes("Mutual Customer and Partner consent is required") && liveConsentMigration.includes("reset_booking_live_location_on_lifecycle_change") && liveConsentMigration.includes("delete from public.booking_live_locations")) ok("Live Location requires mutual booking consent and resets on withdrawal/reassignment/completion/cancellation");
+else fail("Live Location mutual-consent/lifecycle migration contract is incomplete");
 
 if (!exists("node_modules")) warn("node_modules absent; JavaScript syntax checks ran, dependency checks were not run");
 console.log(`\nResult: ${failed} failure(s), ${warned} warning(s).`);
