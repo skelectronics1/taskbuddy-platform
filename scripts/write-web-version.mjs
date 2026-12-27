@@ -35,7 +35,7 @@ let html = await readFile(indexPath, "utf8");
 if (name === "customer") {
   const mapsKey = (process.env.TASKBUDDY_MAPS_WEB_CUSTOMER || "").trim();
   if (!mapsKey) throw new Error("Missing Cloudflare Pages secret TASKBUDDY_MAPS_WEB_CUSTOMER; refusing to publish Customer without a restricted website Maps key.");
-  if (/[\\r\\n]/.test(mapsKey)) throw new Error("Customer website Maps key must be a single-line value.");
+  if (mapsKey.includes("\n") || mapsKey.includes("\r")) throw new Error("Customer website Maps key must be a single-line value.");
   html = html.replace("__TASKBUDDY_MAPS_WEB_CUSTOMER__", mapsKey);
   if (html.includes("__TASKBUDDY_MAPS_WEB_CUSTOMER__")) throw new Error("Customer Maps key placeholder was not replaced.");
 }
