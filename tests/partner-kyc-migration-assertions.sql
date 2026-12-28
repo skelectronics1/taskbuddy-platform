@@ -85,6 +85,14 @@ end $face_review$;
 
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
 select set_config('request.jwt.claims','{"app_metadata":{"taskbuddy_role":"admin"}}',false);
+insert into public.partner_kyc_capture_sessions(partner_user_id,enrollment_id,document_type,document_side,nonce_hash,status,expires_at,consumed_at,consent_version,consent_at,object_path,mime_type)
+select '00000000-0000-4000-8000-000000000001',id,'face','single','face-test','uploaded',now()+interval '10 minutes',now(),'test-face-consent-v1',now(),
+ '00000000-0000-4000-8000-000000000001/face/single/live.jpg','image/jpeg'
+from public.partner_kyc_enrollments where partner_user_id='00000000-0000-4000-8000-000000000001';
+insert into public.partner_live_photos(partner_user_id,object_path,mime_type,captured_at,status,capture_session_id,capture_method)
+select '00000000-0000-4000-8000-000000000001',s.object_path,'image/jpeg',now(),'reviewed',s.id,'in_app_camera'
+from public.partner_kyc_capture_sessions s where s.nonce_hash='face-test';
+
 update public.partner_kyc_enrollments
 set legal_name='Verified Partner',father_name='Verified Father',gender='female',
     date_of_birth='1994-05-06',
@@ -145,14 +153,6 @@ end $assert$;
 
 insert into public.partner_basic_skill_declarations(partner_user_id,skill_key,can_perform)
 select '00000000-0000-4000-8000-000000000001', 'skill_'||n, true from generate_series(1,5) n;
-insert into public.partner_kyc_capture_sessions(partner_user_id,enrollment_id,document_type,document_side,nonce_hash,status,expires_at,consumed_at,consent_version,consent_at,object_path,mime_type)
-select '00000000-0000-4000-8000-000000000001',id,'face','single','face-test','uploaded',now()+interval '10 minutes',now(),'test-face-consent-v1',now(),
- '00000000-0000-4000-8000-000000000001/face/single/live.jpg','image/jpeg'
-from public.partner_kyc_enrollments where partner_user_id='00000000-0000-4000-8000-000000000001';
-insert into public.partner_live_photos(partner_user_id,object_path,mime_type,captured_at,status,capture_session_id,capture_method)
-select '00000000-0000-4000-8000-000000000001',s.object_path,'image/jpeg',now(),'reviewed',s.id,'in_app_camera'
-from public.partner_kyc_capture_sessions s where s.nonce_hash='face-test';
-
 -- Skill documents and Skill Storage cannot be submitted until the Partner account is approved.
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
 select set_config('request.jwt.claims','{"app_metadata":{"taskbuddy_role":"partner"}}',false);
