@@ -27,14 +27,25 @@ A document stage must not be skipped. Aadhaar front and back must both be review
 - Never invent missing fields. Low-confidence, illegible, unavailable, unsupported or conflicting evidence is explicitly flagged for re-capture or human review.
 - Aadhaar full number and full PAN are not to be stored in application logs or extracted JSON. Store masked identifiers and minimum required verification metadata only.
 
+## OCR and QR responsibility split (Founder-confirmed 28 Dec 2026)
+
+- Saarthi performs OCR wherever technically supported by the deployed first-party OCR runtime. It extracts only required fields, attaches per-field confidence, compares document text with other trusted captured data, and flags uncertainty/mismatch.
+- OCR is an assistive extraction/check, not issuer authenticity. Until an OCR runtime is deployed and acceptance-tested, records remain `not_checked` / `inconclusive`; the UI must not claim OCR is active merely because a capture exists.
+- Admin manually scans the Aadhaar QR with the official UIDAI Aadhaar QR Scanner. Admin records the result in the KYC case, including a concise scanner outcome/reference in the review note. Only an Admin-recorded official scanner result may be marked valid. Google Search, Google Lens text, OCR, or visual inspection alone cannot establish QR authenticity.
+- If a document has no supported QR, Admin records `not_present` or `not_supported`; do not fabricate a successful QR check.
+- Saarthi consolidates OCR facts, confidence, mismatches and the Admin-recorded QR status into the versioned KYC report. Final approval remains with authorized Admin.
+
 ## Face verification
 
+- Saarthi guides the Partner through a consented live camera session using randomized spoken/on-screen actions: center face, look up/down/left/right, and open/close mouth where supported and appropriate. It checks framing, lighting, blur and action completion, and provides patient step-by-step instructions.
+- Capture a short liveness session only for processing by the dedicated self-hosted verifier. Do not retain raw video by default; retain only a protected verification reference, model/version, liveness outcome, score/threshold metadata and audit evidence, subject to consent and retention policy.
 - Compare the live face with Aadhaar, PAN and Driving Licence portraits separately.
 - Liveness and face similarity are distinct results.
 - Mismatch is a review signal, not an automatic rejection.
 - Initial attempt plus two retries (three total). After the third unsuccessful attempt, route to Admin Review; never auto-reject or deactivate.
 - Final approval requires a valid liveness result, a face reference from an approved verifier, and a result for each document portrait. A mismatch requires an explicit Admin review note.
-- Raw biometric images/templates must not be retained longer than legally and operationally necessary. Do not store a biometric template in plaintext. Provider-backed reference/token only.
+- No inch-by-inch facial map or physical facial measurement is created. Use a purpose-limited encrypted biometric template/reference for 1:1 matching, protected by strict access controls and retention/deletion rules. Never store a biometric template in plaintext.
+- A general AI/LLM may guide the capture and summarize verifier output, but cannot itself establish liveness or identity. A dedicated self-hosted anti-spoof/liveness and 1:1 matching engine must return authoritative machine results. Until deployed and tested, status remains pending/manual review.
 - Partner Face Authentication is a separate Admin-controlled feature. Its Feature Control Center entry defaults OFF and remains locked until the liveness/face verifier and app-entry enforcement are fully integrated and tested.
 
 ## Partner Profile identity fields
