@@ -292,6 +292,11 @@ button,.secondary{transform-style:preserve-3d;will-change:transform}
    <label for="partnerProfileCity">KYC city (read-only)</label><input id="partnerProfileCity" maxlength="100" readonly>
    <label for="partnerProfileState">KYC state (read-only)</label><input id="partnerProfileState" maxlength="100" readonly>
    <p class="hint" id="partnerProfileKycStatus">Identity fields are populated after Founder/Admin approves Partner KYC. Corrections require re-verification.</p>
+   <section class="notice" id="partner-profile-skill-verification" aria-labelledby="partner-profile-skill-title">
+    <strong id="partner-profile-skill-title">Skill Verification</strong>
+    <p class="hint">Your certificates, licences, qualifications and experience documents are submitted and tracked separately from Personal KYC. Skills verification is available after core Partner account approval and requires Admin review.</p>
+    <a class="button secondary" href="#essentialSkillsSection">Open Skill Verification and Documents</a>
+   </section>
    <label for="partnerProfileVehicle">Vehicle available for eligible tasks</label><select id="partnerProfileVehicle"><option value="none">No vehicle</option><option value="cycle">Cycle</option><option value="two_wheeler">Two-wheeler</option></select>
    <label class="check"><input id="partnerProfilePet" type="checkbox"> Opt in to eligible pet-care tasks</label>
    <button type="submit" id="savePartnerProfile">Save operational preferences</button>
