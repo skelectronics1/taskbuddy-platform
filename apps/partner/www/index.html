@@ -111,6 +111,39 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .admin-table{font-size:12px!important}
   @media(max-width:380px){body{padding:10px}.panel,.workspace{padding:14px}.admin-content{overflow-x:auto}}
 </style>
+<style id="taskbuddy-experience-v1">
+:root{color-scheme:dark;--tb-night:#071827;--tb-panel:#102b40;--tb-line:#294b60;--tb-lime:#c7f36b;--tb-orange:#ff9a45;--tb-white:#f5f9fc}
+html{background:var(--tb-night)}body{background:radial-gradient(ellipse at 88% 7%,#1d5360 0,transparent 33%),radial-gradient(ellipse at 8% 70%,#173d57 0,transparent 35%),linear-gradient(145deg,#061522,#0b2334 60%,#071827)!important;color:var(--tb-white)!important}
+.shell{width:min(100%,560px)!important;animation:tb-enter .65s cubic-bezier(.2,.8,.2,1) both}
+.mark{background:linear-gradient(145deg,var(--tb-lime),#8bdc80)!important;color:#102a38!important;border-radius:16px!important;box-shadow:0 8px 24px #b9ee6540;transform:rotate(-4deg)}
+.brand strong{letter-spacing:-.6px!important}.brand small{color:#a7c1d1!important}
+.panel,.workspace{background:linear-gradient(150deg,rgba(18,49,70,.96),rgba(8,31,48,.96))!important;border:1px solid #31566c!important;border-radius:25px!important;box-shadow:0 22px 70px #0005!important;backdrop-filter:blur(16px)}
+.tag,.eyebrow{color:var(--tb-lime)!important;letter-spacing:1.4px!important}
+h1,h2,h3{letter-spacing:-.6px}
+button{background:linear-gradient(115deg,var(--tb-lime),#8bdb8c)!important;color:#102a38!important;border:0!important;border-radius:14px!important;box-shadow:0 8px 20px #b9ee6526!important;transition:transform .2s ease,box-shadow .2s ease!important}
+button.secondary{background:transparent!important;color:#f3f8fb!important;border:1px solid #45677b!important;box-shadow:none!important}
+input,select,textarea{border:1px solid #3c6178!important;border-radius:13px!important;background:#092235!important;color:#f4f8fb!important}
+input:focus,select:focus,textarea:focus{border-color:var(--tb-lime)!important;box-shadow:0 0 0 4px #c7f36b1c!important}
+.home,.dashboard{animation:tb-enter .6s ease both}
+.home-card,.partner-card,.job-card,.offer-card,.notice{background:linear-gradient(145deg,#12344c,#0b263a)!important;border:1px solid #31576d!important;border-radius:18px!important;box-shadow:0 12px 30px #0002!important}
+.status.ok{background:#173c32!important;color:#d5f8d8!important}
+button:active,.home-card:active,.job-card:active{transform:scale(.975)!important}
+@keyframes tb-enter{from{opacity:0;transform:translateY(15px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(hover:hover){.panel,.home-card,.job-card,.offer-card{transition:transform .25s ease,box-shadow .25s ease}.home-card:hover,.job-card:hover,.offer-card:hover{transform:translateY(-3px);box-shadow:0 17px 36px #0004!important}button:hover{transform:translateY(-2px);box-shadow:0 12px 26px #b9ee6538!important}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Consistent animated 3D depth across auth, onboarding, KYC and every workspace. */
+#taskbuddy-splash{perspective:1100px}
+.tb-splash-logo{transform-style:preserve-3d;filter:drop-shadow(0 14px 24px rgba(0,0,0,.22))}
+.brand-logo{filter:drop-shadow(0 7px 12px rgba(0,0,0,.22));transform:translateZ(14px)}
+.panel,.workspace,.home-card,.partner-card,.job-card,.offer-card,.notice,.dash-card,.booking-card{transform-style:preserve-3d;backface-visibility:hidden}
+button,.secondary{transform-style:preserve-3d;will-change:transform}
+@media(hover:hover){
+ .panel:hover,.workspace:hover{transform:perspective(1100px) translateY(-2px) rotateX(.35deg)}
+ .home-card:hover,.partner-card:hover,.job-card:hover,.offer-card:hover,.dash-card:hover,.booking-card:hover{transform:perspective(900px) translateY(-3px) rotateX(1deg) translateZ(5px)}
+}
+@keyframes tb-depth-enter{from{opacity:0;transform:perspective(1000px) translateY(18px) rotateX(3deg) scale(.985)}to{opacity:1;transform:perspective(1000px) translateY(0) rotateX(0) scale(1)}}
+</style>
 </head>
 <body><div id="taskbuddy-splash" aria-label="TaskBuddy loading" role="status"><div class="tb-splash-logo"><img src="./taskbuddy-icon.svg" alt=""></div><div class="tb-splash-name">TaskBuddy Partner</div><div class="tb-splash-tag">Everyday help. Trusted local partners.</div></div>
 <main class="shell">
@@ -174,15 +207,30 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <div class="home-card" id="personalKycCard">
  <strong>1. Personal KYC</strong><p id="personalKycStatus">Checking your private KYC status…</p>
  <div id="personalKycForm" class="notice hidden">
-  <strong>API-based Personal KYC</strong>
-  <p>Aadhaar, PAN and Driving Licence will be verified through the APITxT DigiLocker consent flow. Manual identity-document uploads are disabled. You can continue using your Partner Dashboard while verification is pending.</p>
-  <p class="hint">Use the secure verification flow when it becomes available. Never share identity documents in chat.</p>
+  <strong>Partner identity verification</strong>
+  <p>Capture Aadhaar front, Aadhaar back, PAN front and Driving Licence front in this order. The app opens the camera directly; gallery/file selection is not provided.</p>
+  <label class="check"><input id="partnerKycConsent" type="checkbox"> I consent to TaskBuddy processing these identity documents only for Partner identity verification and Admin review.</label>
+  <label for="partnerKycDocumentType">Next document</label>
+  <select id="partnerKycDocumentType">
+   <option value="aadhaar_front">Aadhaar — Front</option>
+   <option value="aadhaar_back">Aadhaar — Back</option>
+   <option value="pan_front">PAN — Front</option>
+   <option value="driving_license_front">Driving Licence — Front</option>
+  </select>
+  <video id="partner-kyc-video" playsinline autoplay muted class="hidden" style="width:100%;max-height:260px;object-fit:cover;border-radius:14px;background:#000"></video>
+  <canvas id="partner-kyc-canvas" class="hidden"></canvas>
+  <img id="partner-kyc-preview" class="hidden" alt="Captured KYC document" style="width:100%;max-height:260px;object-fit:contain;border-radius:14px">
+  <div class="demo-actions"><button id="partner-kyc-camera" type="button">Open document camera</button><button id="partner-kyc-capture" type="button" class="secondary hidden">Capture document</button><button id="partner-kyc-retake" type="button" class="secondary hidden">Retake</button></div>
+  <p id="partner-kyc-capture-status" class="hint">No identity document captured yet.</p>
+  <button id="partner-kyc-submit" type="button" class="hidden">Submit document securely</button>
+  <p class="hint">OCR/QR and source checks must return a supported result or be reviewed by an authorized Admin. Unsupported QR versions are not treated as mismatches.</p>
  </div>
 </div>
 
 <div class="home-card" id="partner-live-photo-card">
  <strong>2. KYC Live Photo</strong>
  <p>Take a current photo using your camera. Gallery and file upload are not available. Your KYC review includes this photo.</p>
+ <label class="check"><input id="partnerFaceConsent" type="checkbox"> I consent to live face liveness and similarity checks against my submitted KYC documents for identity and account security.</label>
  <video id="partner-live-photo-video" playsinline autoplay muted class="hidden" style="width:100%;max-height:280px;object-fit:cover;border-radius:14px;background:#000"></video>
  <canvas id="partner-live-photo-canvas" class="hidden"></canvas>
  <img id="partner-live-photo-preview" class="hidden" alt="Captured KYC live photo" style="width:100%;max-height:280px;object-fit:contain;border-radius:14px">
@@ -208,8 +256,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <form id="skillDocumentForm">
   <label for="skillName">Additional skilled service</label><input id="skillName" list="partnerSkillSuggestions" maxlength="120" placeholder="e.g. Electrician, Plumber, Driving" required><datalist id="partnerSkillSuggestions"><option value="Electrician"><option value="Plumber"><option value="Carpenter"><option value="AC Technician"><option value="Appliance Repair"><option value="Computer Support"><option value="Driving"></datalist>
   <label for="skillDocType">Document type</label><select id="skillDocType" required><option value="certificate">Certificate</option><option value="license">Licence</option><option value="qualification">Qualification</option><option value="experience">Experience proof</option><option value="other">Other</option></select>
-  <label for="skillFile">Upload qualification / licence / certificate (PDF, JPG, PNG, WEBP; max 15 MB)</label><input id="skillFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" required>
-  <button id="submitSkillDocument" type="submit">Upload Skill Document</button>
+  <p class="hint">Skills verification is available only after your core Partner account is approved. Capture each marksheet/certificate with the in-app camera; gallery and file uploads are disabled.</p>
+  <label class="check"><input id="partnerSkillConsent" type="checkbox"> I consent to processing this marksheet/certificate for Skill verification and Admin review.</label>
+  <video id="partner-skill-video" playsinline autoplay muted class="hidden" style="width:100%;max-height:260px;object-fit:cover;border-radius:14px;background:#000"></video>
+  <canvas id="partner-skill-canvas" class="hidden"></canvas>
+  <img id="partner-skill-preview" class="hidden" alt="Captured Skill document" style="width:100%;max-height:260px;object-fit:contain;border-radius:14px">
+  <div class="demo-actions"><button id="partner-skill-camera" type="button">Open Skill document camera</button><button id="partner-skill-capture" type="button" class="secondary hidden">Capture document</button><button id="partner-skill-retake" type="button" class="secondary hidden">Retake</button></div>
+  <p id="partner-skill-capture-status" class="hint">No Skill document captured yet.</p>
+  <button id="partner-skill-submit" type="submit">Submit Skill Document</button>
  </form>
  <div id="vehicleRcCard">
   <h4>3. Vehicle RC Verification</h4>
@@ -230,12 +284,22 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  <div id="partner-work-status" class="notice">Connecting secure Partner workspace…</div>
  <div class="home-card" id="partner-profile-card"><strong>My Partner Profile</strong><p class="hint">Keep your service city, vehicle and preferences up to date. Activation is completed after verification.</p>
   <form id="partner-profile-edit-form">
-   <label for="partnerProfileName">Full name</label><input id="partnerProfileName" maxlength="120" required>
-   <label for="partnerProfileCity">City</label><input id="partnerProfileCity" maxlength="100" required>
-   <label for="partnerProfileState">State</label><input id="partnerProfileState" maxlength="100" required>
+   <label for="partnerProfileName">KYC-verified full name (read-only)</label><input id="partnerProfileName" maxlength="120" readonly>
+   <label for="partnerProfileFatherName">Father's name (read-only, when present on source document)</label><input id="partnerProfileFatherName" maxlength="120" readonly>
+   <label for="partnerProfileDob">Date of birth (read-only)</label><input id="partnerProfileDob" type="date" readonly>
+   <label for="partnerProfileGender">Gender (read-only)</label><input id="partnerProfileGender" maxlength="40" readonly>
+   <label for="partnerProfileAddress">KYC residential address (read-only)</label><textarea id="partnerProfileAddress" rows="3" readonly></textarea>
+   <label for="partnerProfileCity">KYC city (read-only)</label><input id="partnerProfileCity" maxlength="100" readonly>
+   <label for="partnerProfileState">KYC state (read-only)</label><input id="partnerProfileState" maxlength="100" readonly>
+   <p class="hint" id="partnerProfileKycStatus">Identity fields are populated after Founder/Admin approves Partner KYC. Corrections require re-verification.</p>
+   <section class="notice" id="partner-profile-skill-verification" aria-labelledby="partner-profile-skill-title">
+    <strong id="partner-profile-skill-title">Skill Verification</strong>
+    <p class="hint">Your certificates, licences, qualifications and experience documents are submitted and tracked separately from Personal KYC. Skills verification is available after core Partner account approval and requires Admin review.</p>
+    <a class="button secondary" href="#essentialSkillsSection">Open Skill Verification and Documents</a>
+   </section>
    <label for="partnerProfileVehicle">Vehicle available for eligible tasks</label><select id="partnerProfileVehicle"><option value="none">No vehicle</option><option value="cycle">Cycle</option><option value="two_wheeler">Two-wheeler</option></select>
    <label class="check"><input id="partnerProfilePet" type="checkbox"> Opt in to eligible pet-care tasks</label>
-   <button type="submit" id="savePartnerProfile">Save profile</button>
+   <button type="submit" id="savePartnerProfile">Save operational preferences</button>
   </form>
 
  <div class="home-card" id="partner-account-details">
@@ -295,6 +359,7 @@ import { initTaskBuddyDiagnostics } from "./diagnostics.js";
 import { mountTaskBuddyNotifications } from "./notifications.js";
 import { initTaskBuddyOnboarding, showTaskBuddyStatus } from "./onboarding-ui.js";
 import { verifyPartnerBookingStartOtp, getPartnerBookingOtpStatus } from "./modules/booking/booking-start-otp.js";
+import { mountTaskBuddySound, playTaskBuddyCue, playTaskBuddyIncomingOrderCue } from "./modules/experience/taskbuddy-sound.js";
 const supabase = createClient("https://pmfsdxdtaeoahibvcqnx.supabase.co","sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG",{
   auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
 });
@@ -314,7 +379,10 @@ const $=id=>document.getElementById(id);
 const steps=["phoneForm","otpForm","profileForm","loginStep","resetPasswordForm","home"];
 let partnerSaarthi=null;
 let partnerNotifications=null;
-function setStatus(message,type="error"){ $("status").textContent=message;$("status").className="status show "+type; }
+let partnerOffersInitialized=false;
+const seenPartnerOfferIds=new Set();
+mountTaskBuddySound({appId:"partner"});
+function setStatus(message,type="error"){ $("status").textContent=message;$("status").className="status show "+type;if(type==="ok")playTaskBuddyCue(message); }
 function clearStatus(){ $("status").textContent="";$("status").className="status"; }
 function busy(button,yes,label){button.disabled=yes;if(label)button.textContent=yes?"Please wait…":label;}
 function show(step){
@@ -718,6 +786,115 @@ async function currentPartnerUser(){
 function safeObjectName(file){
  return String(file.name||"document").normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100)||"document";
 }
+const partnerCameraStates = {};
+function setupPartnerCameraCapture(prefix, facingMode="environment") {
+ const state={blob:null,stream:null,previewUrl:null};
+ const el=(suffix)=>$(prefix+suffix);
+ const stop=()=>{
+  if(state.stream){state.stream.getTracks().forEach(track=>track.stop());state.stream=null;}
+  el("-video").srcObject=null;el("-video").classList.add("hidden");el("-capture").classList.add("hidden");
+ };
+ const showBlob=(blob)=>{
+  state.blob=blob;
+  if(state.previewUrl)URL.revokeObjectURL(state.previewUrl);
+  state.previewUrl=URL.createObjectURL(blob);
+  el("-preview").src=state.previewUrl;el("-preview").classList.remove("hidden");
+  el("-retake").classList.remove("hidden");el("-capture").classList.add("hidden");
+  el("-submit").classList.remove("hidden");
+  el("-capture-status").textContent="Captured from the in-app camera. Review before submitting.";
+  stop();
+ };
+ el("-camera").addEventListener("click",async()=>{
+  try{
+   stop();state.blob=null;el("-preview").classList.add("hidden");el("-submit").classList.add("hidden");
+   el("-capture-status").textContent="Opening the camera…";
+   if(window.Capacitor?.isNativePlatform?.()){
+    const {Camera,CameraResultType,CameraSource}=await import("https://cdn.jsdelivr.net/npm/@capacitor/camera@9.0.0/+esm");
+    const photo=await Camera.getPhoto({quality:90,width:1600,height:1600,allowEditing:false,resultType:CameraResultType.DataUrl,source:CameraSource.Camera,saveToGallery:false,correctOrientation:true});
+    if(!photo.dataUrl)throw new Error("Camera did not return an image.");
+    const blob=await (await fetch(photo.dataUrl)).blob();
+    if(!blob.size||blob.size>15*1024*1024)throw new Error("Captured image exceeds the allowed size. Retake it.");
+    showBlob(blob);return;
+   }
+   if(!navigator.mediaDevices?.getUserMedia)throw new Error("Camera access is unavailable on this device.");
+   state.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facingMode},width:{ideal:1600},height:{ideal:1600}}});
+   const video=el("-video");video.srcObject=state.stream;video.classList.remove("hidden");
+   el("-capture").classList.remove("hidden");el("-capture-status").textContent="Camera active. Capture a clear document image.";
+  }catch(error){el("-capture-status").textContent=error.message||"Camera could not be opened.";}
+ });
+ el("-capture").addEventListener("click",()=>{
+  const video=el("-video"),canvas=el("-canvas");
+  if(!state.stream||!video.videoWidth)return;
+  canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+  canvas.getContext("2d").drawImage(video,0,0,canvas.width,canvas.height);
+  canvas.toBlob(blob=>{
+   if(!blob){el("-capture-status").textContent="Image capture failed. Please retry.";return;}
+   if(blob.size>15*1024*1024){el("-capture-status").textContent="Captured image exceeds the allowed size. Retake it.";return;}
+   showBlob(blob);
+  },"image/jpeg",0.9);
+ });
+ el("-retake").addEventListener("click",()=>{
+  stop();state.blob=null;el("-preview").classList.add("hidden");el("-submit").classList.add("hidden");el("-retake").classList.add("hidden");
+  el("-capture-status").textContent="Retake a fresh image using the camera.";el("-camera").click();
+ });
+ state.clear=()=>{
+  stop();state.blob=null;
+  if(state.previewUrl){URL.revokeObjectURL(state.previewUrl);state.previewUrl=null;}
+  el("-preview").classList.add("hidden");el("-submit").classList.add("hidden");el("-retake").classList.add("hidden");
+ };
+ partnerCameraStates[prefix]=state;
+ return state;
+}
+
+// The server persists capture_method:"in_app_camera" only for this camera-only submission flow.
+async function submitPartnerCapturedEvidence({documentType,documentSide="single",blob,consent=false,consentVersion="taskbuddy-partner-kyc-v1",skillName="",skillDocumentType=""}) {
+ if(!blob||!blob.size)throw new Error("Capture the document with the in-app camera first.");
+ const platform=window.Capacitor?.isNativePlatform?.()?"android":"web";
+ const {data:started,error:startError}=await supabase.functions.invoke("partner-kyc-workflow",{body:{
+  action:"start_capture",document_type:documentType,document_side:documentSide,consent,
+  consent_version:consentVersion,platform
+ }});
+ if(startError||!started?.success)throw new Error(started?.error||startError?.message||"Capture session could not be started.");
+ const {data:upload,error:uploadError}=await supabase.functions.invoke("partner-kyc-workflow",{body:{
+  action:"create_upload_url",capture_session_id:started.capture_session_id,capture_token:started.capture_token,mime_type:blob.type||"image/jpeg"
+ }});
+ if(uploadError||!upload?.success)throw new Error(upload?.error||uploadError?.message||"Secure upload URL could not be created.");
+ const {error:fileError}=await supabase.storage.from(upload.bucket).uploadToSignedUrl(upload.path,upload.token,blob,{contentType:blob.type||"image/jpeg",upsert:false});
+ if(fileError)throw fileError;
+ const {data:completed,error:completeError}=await supabase.functions.invoke("partner-kyc-workflow",{body:{
+  action:"complete_capture",capture_session_id:started.capture_session_id,capture_token:started.capture_token,
+  skill_name:skillName,skill_document_type:skillDocumentType
+ }});
+ if(completeError||!completed?.success)throw new Error(completed?.error||completeError?.message||"Captured evidence could not be submitted.");
+ return completed;
+}
+
+const partnerKycCamera=setupPartnerCameraCapture("partner-kyc");
+const partnerSkillCamera=setupPartnerCameraCapture("partner-skill");
+$("partner-kyc-submit").addEventListener("click",async()=>{
+ const btn=$("partner-kyc-submit");btn.disabled=true;
+ try{
+  if(!$("partnerKycConsent").checked)throw new Error("Please provide consent before KYC capture.");
+  const choices={
+   aadhaar_front:{documentType:"aadhaar",documentSide:"front"},
+   aadhaar_back:{documentType:"aadhaar",documentSide:"back"},
+   pan_front:{documentType:"pan",documentSide:"front"},
+   driving_license_front:{documentType:"driving_license",documentSide:"front"}
+  };
+  const selected=choices[$("partnerKycDocumentType").value];
+  if(!selected)throw new Error("Select the next required KYC document.");
+  const result=await submitPartnerCapturedEvidence({
+   documentType:selected.documentType,documentSide:selected.documentSide,
+   blob:partnerKycCamera.blob,consent:true
+  });
+  partnerKycCamera.clear();
+  $("partner-kyc-capture-status").textContent=result.message||"Document captured securely. Waiting for OCR/QR/source review.";
+  $("partnerKycConsent").checked=false;
+  await loadPartnerOnboarding();
+ }catch(error){$("partner-kyc-capture-status").textContent=error.message||"KYC document submission failed.";}
+ finally{btn.disabled=false;}
+});
+
 async function uploadPrivatePartnerFile(bucket,file,maxBytes,userId){
  if(!file)throw new Error("Please choose a document to upload.");
  const allowed=["application/pdf","image/jpeg","image/png","image/webp"];
@@ -730,13 +907,22 @@ async function uploadPrivatePartnerFile(bucket,file,maxBytes,userId){
 }
 async function loadPartnerOnboarding(){
  const user=await currentPartnerUser(),flags=await loadPartnerFeatureFlags();
- const [{data:identity,error:identityError},{data:docs,error:docsError},{data:profile,error:profileError},{data:basicSkills,error:basicSkillsError}]=await Promise.all([
+ const [{data:identity,error:identityError},{data:docs,error:docsError},{data:profile,error:profileError},{data:basicSkills,error:basicSkillsError},{data:enrollment,error:enrollmentError},{data:skillGrants,error:skillGrantsError}]=await Promise.all([
   supabase.from("partner_identity_verifications").select("id,identity_type,status,masked_identifier,provider_message,provider_reference,verified_at,admin_note,created_at").eq("partner_user_id",user.id).order("created_at",{ascending:false}).limit(30),
   supabase.from("partner_skill_documents").select("id,skill_name,document_type,status,admin_note,created_at").eq("partner_user_id",user.id).order("created_at",{ascending:false}).limit(30),
-  supabase.from("partner_profiles").select("vehicle_type").eq("user_id",user.id).maybeSingle(),
-  supabase.from("partner_basic_skill_declarations").select("skill_key,can_perform").eq("partner_user_id",user.id)
+  supabase.from("partner_profiles").select("display_name,legal_name,father_name,date_of_birth,gender,residential_address,city,state,kyc_verified_at,vehicle_type,onboarding_status").eq("user_id",user.id).maybeSingle(),
+  supabase.from("partner_basic_skill_declarations").select("skill_key,can_perform").eq("partner_user_id",user.id),
+  supabase.from("partner_kyc_enrollments").select("id,workflow_stage,status,enrollment_version,face_attempts,face_liveness_status,face_match_status").eq("partner_user_id",user.id).eq("is_current",true).maybeSingle(),
+  supabase.from("partner_approved_skill_grants").select("id,approved_skill_name,grant_status,valid_until,granted_at").eq("partner_user_id",user.id).order("granted_at",{ascending:false})
  ]);
- if(identityError)throw identityError;if(docsError)throw docsError;if(profileError)throw profileError;if(basicSkillsError)throw basicSkillsError;
+ if(identityError)throw identityError;if(docsError)throw docsError;if(profileError)throw profileError;if(basicSkillsError)throw basicSkillsError;if(enrollmentError)throw enrollmentError;if(skillGrantsError)throw skillGrantsError;
+ let reviewedKycDocs=[];
+ if(enrollment?.id){
+  const {data:kycDocs,error:kycDocsError}=await supabase.from("partner_kyc_review_cases")
+   .select("document_type,document_side,review_status").eq("enrollment_id",enrollment.id);
+  if(kycDocsError)throw kycDocsError;
+  reviewedKycDocs=kycDocs||[];
+ }
  const rows=identity||[];
  const basicSkillMap=new Map((basicSkills||[]).map(x=>[x.skill_key,!!x.can_perform]));
  document.querySelectorAll("[data-basic-skill]").forEach(el=>{el.checked=basicSkillMap.get(el.dataset.basicSkill)===true;});
@@ -745,11 +931,21 @@ async function loadPartnerOnboarding(){
  form.classList.toggle("hidden",!flags.partner_kyc_provider);
  skills.classList.toggle("hidden",!flags.partner_skills);
  basicSkillsForm.hidden=!flags.partner_skills;
- skillDocumentForm.hidden=!flags.partner_skills||!flags.partner_skill_documents;
+ skillDocumentForm.hidden=!flags.partner_skills||!flags.partner_skill_documents||profile?.onboarding_status!=="verified";
  vehicleRcCard.hidden=!flags.partner_kyc_provider;
- $("personalKycStatus").textContent=flags.partner_kyc_provider
-  ? "Complete the secure identity verification flow. Profile activation is completed separately."
-  : "Personal identity verification is currently unavailable. Complete your profile and skills; live jobs require activation.";
+ const kycStage=enrollment?.workflow_stage||"aadhaar";
+ const aadhaarFrontVerified=reviewedKycDocs.some(x=>x.document_type==="aadhaar"&&x.document_side==="front"&&x.review_status==="verified");
+ const kycDocOptions={aadhaar:aadhaarFrontVerified?"aadhaar_back":"aadhaar_front",pan:"pan_front",driving_license:"driving_license_front"};
+ $("partnerKycDocumentType").value=kycDocOptions[kycStage]||"aadhaar_front";
+ $("partner-live-photo-card").hidden=!flags.partner_kyc_provider||kycStage!=="face_enrollment";
+ $("personalKycForm").classList.toggle("hidden",!flags.partner_kyc_provider||!["aadhaar","pan","driving_license"].includes(kycStage));
+ $("personalKycStatus").textContent=!flags.partner_kyc_provider
+  ? "Partner KYC is currently paused by Founder Admin."
+  : enrollment ? ("KYC status: "+enrollment.status.replaceAll("_"," ")+" · Next stage: "+kycStage.replaceAll("_"," "))
+  : "Start KYC with Aadhaar front and back capture.";
+ $("partner-kyc-capture-status").textContent=enrollment?.status==="under_review"||enrollment?.workflow_stage==="admin_review"
+  ? "Your KYC is with the authorized Admin review team."
+  : "Use the camera to capture the next required document.";
  if(!flags.partner_kyc_provider){$("complianceDocumentList").textContent="Vehicle RC verification is currently unavailable.";}
  $("registrationStatus").textContent=flags.partner_kyc_provider?"Complete the secure identity verification flow. Activation follows review.":"Personal identity verification is currently unavailable. Complete your profile and skills before requesting activation.";
  const rcRows=rows.filter(r=>r.identity_type==="vehicle_rc");
@@ -757,9 +953,7 @@ async function loadPartnerOnboarding(){
  $("complianceDocumentList").innerHTML=rcRows.length
   ? rcRows.map(r=>"<div class='notice'><b>Vehicle RC</b> · "+String(r.status).replace(/[&<>"]/g,"")+(r.masked_identifier?" · "+String(r.masked_identifier).replace(/[&<>"]/g,""):"")+(r.provider_message?" · "+String(r.provider_message).replace(/[&<>"]/g,""):"")+"</div>").join("")
   : (profile?.vehicle_type==="two_wheeler"?"No RC verification submitted yet.":"Cycle Partners do not need RC verification.");
- $("skillDocumentList").innerHTML=(docs||[]).length
-  ? docs.map(d=>"<div class='notice'><b>"+String(d.skill_name).replace(/[&<>"]/g,"")+"</b> · "+String(d.document_type).replace(/[&<>"]/g,"")+" · Status: "+String(d.status).replace(/[&<>"]/g,"")+(d.admin_note?" · Review note: "+String(d.admin_note).replace(/[&<>"]/g,""):"")+"</div>").join("")
-  : "No optional skill documents uploaded yet.";
+ $("skillDocumentList").innerHTML="<strong>My Admin-granted skills</strong>"+((skillGrants||[]).length?(skillGrants||[]).map(g=>"<div class='notice'><b>"+safeText(g.approved_skill_name)+"</b> · "+safeText(g.grant_status)+(g.valid_until?" · Valid until: "+safeText(g.valid_until):"")+"</div>").join(""):"<div class='notice'>No service skills have been granted by Admin yet.</div>")+"<strong>Submitted documents</strong>"+((docs||[]).length?docs.map(d=>"<div class='notice'><b>"+safeText(d.skill_name)+"</b> · "+safeText(d.document_type)+" · Document status: "+safeText(d.status)+(d.admin_note?" · Review note: "+safeText(d.admin_note):"")+"</div>").join(""):"<div class='notice'>No optional skill documents uploaded yet.</div>");
 }
 $("basicSkillsForm").addEventListener("submit",async e=>{
  e.preventDefault();clearStatus();busy($("saveBasicSkills"),true);
@@ -775,22 +969,30 @@ $("basicSkillsForm").addEventListener("submit",async e=>{
 });
 
 $("skillDocumentForm").addEventListener("submit",async e=>{
- e.preventDefault();clearStatus();busy($("submitSkillDocument"),true);
+ e.preventDefault();clearStatus();busy($("partner-skill-submit"),true);
  try{
-  const user=await currentPartnerUser(),flags=await loadPartnerFeatureFlags();
-  if(!flags.partner_app||!flags.partner_skills||!flags.partner_skill_documents)throw new Error("Skill document uploads are currently unavailable.");
+  const flags=await loadPartnerFeatureFlags();
+  if(!flags.partner_app||!flags.partner_skills||!flags.partner_skill_documents)throw new Error("Skill document verification is currently unavailable.");
+  const profile=await supabase.from("partner_profiles").select("onboarding_status").eq("user_id",(await currentPartnerUser()).id).maybeSingle();
+  if(profile.error)throw profile.error;
+  if(profile.data?.onboarding_status!=="verified")throw new Error("Core Partner account approval is required before Skills verification.");
   if(!$("skillName").value.trim())throw new Error("Enter the skilled service name.");
-  // Skill documents are independent of optional provider KYC; Admin reviews each skill before matching.
-  const path=await uploadPrivatePartnerFile("partner-skills-private",$("skillFile").files[0],15*1024*1024,user.id);
-  const {error}=await supabase.from("partner_skill_documents").insert({
-   partner_user_id:user.id,skill_name:$("skillName").value.trim(),document_type:$("skillDocType").value,object_path:path,status:"pending"
+  if(!$("partnerSkillConsent").checked)throw new Error("Please consent to Skills document verification before capture.");
+  const selectedType=$("skillDocType").value;
+  const sessionType=selectedType==="qualification"?"marksheet":"skill_certificate";
+  const result=await submitPartnerCapturedEvidence({
+   documentType:sessionType,
+   blob:partnerSkillCamera.blob,consent:true,consentVersion:"taskbuddy-skill-evidence-v1",
+   skillName:$("skillName").value.trim(),
+   skillDocumentType:selectedType
   });
-  if(error)throw error;
-  $("skillName").value="";$("skillFile").value="";
-  setStatus("Skill document uploaded. Review is pending.","ok");
+  partnerSkillCamera.clear();
+  $("partnerSkillConsent").checked=false;
+  $("skillName").value="";
+  setStatus(result.message||"Skill document captured securely. OCR/source verification and Admin review are pending.","ok");
   await loadPartnerOnboarding();
- }catch(err){setStatus(err.message||"Skill document could not be uploaded.");}
- finally{busy($("submitSkillDocument"),false,"Upload Skill Document");}
+ }catch(err){setStatus(err.message||"Skill document could not be submitted.");}
+ finally{busy($("partner-skill-submit"),false,"Submit Skill Document");}
 });
 
 
@@ -823,9 +1025,14 @@ async function loadPartnerOffers(){
  if(error)throw error;
  if(!data?.success)throw new Error(data?.error||"Live Partner offers could not be loaded.");
  const offers=data.offers||[];
+ const freshOffers=partnerOffersInitialized?offers.filter(o=>!seenPartnerOfferIds.has(String(o.offer_id))):[];
+ for(const offer of offers)seenPartnerOfferIds.add(String(offer.offer_id));
+ if(seenPartnerOfferIds.size>250){const keep=[...seenPartnerOfferIds].slice(-150);seenPartnerOfferIds.clear();keep.forEach(id=>seenPartnerOfferIds.add(id));}
+ if(freshOffers.length)playTaskBuddyIncomingOrderCue();
+ partnerOffersInitialized=true;
  if(!offers.length){list.textContent=data.message||"No matching live requests right now.";return;}
  list.innerHTML=offers.map(o=>'<article data-offer="'+safeText(o.offer_id)+'" style="padding:12px;margin:9px 0;border:1px solid #3e7193;border-radius:14px;background:linear-gradient(145deg,#153b5d,#0a2035);box-shadow:0 10px 24px #0004"><strong>Request #'+safeText(o.booking_number)+' · '+safeText(o.service_name)+'</strong><p>'+safeText(o.task_description)+'</p><div class="hint">'+safeText(o.requested_date)+' · '+safeText(o.requested_time)+' · '+safeText(o.service_area)+'</div><div class="hint">Indicative amount: ₹'+safeText(o.estimated_total)+' · Offer expires '+new Date(o.expires_at).toLocaleTimeString()+'</div>'+(o.required_skill_name?'<div class="hint"><b>Specialist skill:</b> '+safeText(o.required_skill_name)+' · Matching verified skill document required.</div>':'')+'<div class="hint">Customer exact address is shared only after job assignment.</div><button type="button" data-offer-action="accepted">Accept job</button><button type="button" class="secondary" data-offer-action="rejected">Decline</button></article>').join("");
- list.querySelectorAll("[data-offer-action]").forEach(btn=>btn.addEventListener("click",async()=>{const card=btn.closest("[data-offer]"),id=card.dataset.offer,decision=btn.dataset.offerAction;btn.disabled=true;try{const {error}=await supabase.from("booking_partner_offers").update({offer_status:decision}).eq("id",id).eq("offer_status","pending");if(error)throw error;setStatus(decision==="accepted"?"Job accepted. Booking is now assigned to you.":"Request declined.","ok");await loadPartnerOffers();await loadPartnerAssignedBookings();}catch(e){setStatus(e.message||"Could not update job request.");btn.disabled=false;}}));
+ list.querySelectorAll("[data-offer-action]").forEach(btn=>btn.addEventListener("click",async()=>{const card=btn.closest("[data-offer]"),id=card.dataset.offer,decision=btn.dataset.offerAction;btn.disabled=true;try{const {error}=await supabase.from("booking_partner_offers").update({offer_status:decision}).eq("id",id).eq("offer_status","pending");if(error)throw error;if(decision==="accepted")playTaskBuddyCue("partner assigned");setStatus(decision==="accepted"?"Job accepted. Booking is now assigned to you.":"Request declined.","ok");await loadPartnerOffers();await loadPartnerAssignedBookings();}catch(e){setStatus(e.message||"Could not update job request.");btn.disabled=false;}}));
 }
 async function loadPartnerAssignedBookings(){
  const user=await currentPartnerUser(),target=$("partner-assigned-list"),flags=await loadPartnerFeatureFlags();
@@ -846,7 +1053,7 @@ async function loadPartnerAssignedBookings(){
   try{const result=await verifyPartnerBookingStartOtp({supabase,bookingId,code});setStatus(result.message||"Customer OTP verified.","ok");await loadPartnerAssignedBookings();}
   catch(error){setStatus(error.message||"Customer OTP could not be verified.");btn.disabled=false;btn.textContent="Verify OTP";}
  }));
- target.querySelectorAll("[data-next-status]").forEach(btn=>btn.addEventListener("click",async()=>{const card=btn.closest("[data-assigned-booking]");btn.disabled=true;try{const {error}=await supabase.from("bookings").update({booking_status:btn.dataset.nextStatus,updated_at:new Date().toISOString()}).eq("id",card.dataset.assignedBooking);if(error)throw error;setStatus("Booking status updated. Your Customer receives the update.","ok");await loadPartnerAssignedBookings();}catch(e){setStatus(e.message||"Booking status could not be updated.");btn.disabled=false;}}));
+ target.querySelectorAll("[data-next-status]").forEach(btn=>btn.addEventListener("click",async()=>{const card=btn.closest("[data-assigned-booking]");btn.disabled=true;try{const {error}=await supabase.from("bookings").update({booking_status:btn.dataset.nextStatus,updated_at:new Date().toISOString()}).eq("id",card.dataset.assignedBooking);if(error)throw error;if(btn.dataset.nextStatus==="partner_en_route")playTaskBuddyCue("en route");else if(btn.dataset.nextStatus==="in_progress")playTaskBuddyCue("work started");else if(btn.dataset.nextStatus==="completed")playTaskBuddyCue("booking completed");setStatus("Booking status updated. Your Customer receives the update.","ok");await loadPartnerAssignedBookings();}catch(e){setStatus(e.message||"Booking status could not be updated.");btn.disabled=false;}}));
 }
 async function loadPartnerPreferences(){
  const user=await currentPartnerUser(),flags=await loadPartnerFeatureFlags(),host=$("partner-preferences");
@@ -908,8 +1115,7 @@ $("partner-profile-edit-form").addEventListener("submit",async e=>{
  try{
   const user=await currentPartnerUser(),flags=await loadPartnerFeatureFlags();
   if(!flags.partner_app||!flags.partner_profile_setup)throw new Error("Profile editing is currently unavailable.");
-  const payload={display_name:$("partnerProfileName").value.trim(),city:$("partnerProfileCity").value.trim(),state:$("partnerProfileState").value.trim(),vehicle_type:$("partnerProfileVehicle").value,pet_care_opt_in:$("partnerProfilePet").checked,updated_at:new Date().toISOString()};
-  if(!payload.display_name||!payload.city||!payload.state)throw new Error("Name, city and state are required.");
+  const payload={vehicle_type:$("partnerProfileVehicle").value,pet_care_opt_in:$("partnerProfilePet").checked,updated_at:new Date().toISOString()};
   const {error}=await supabase.from("partner_profiles").update(payload).eq("user_id",user.id);
   if(error)throw error;
   setStatus("Partner profile saved to Supabase.", "ok");
@@ -921,7 +1127,13 @@ function renderPartnerProfileEditor(profile,flags){
  const card=$("partner-profile-card"),form=$("partner-profile-edit-form");
  card.hidden=!flags.partner_app||!flags.partner_profile_setup;
  if(!profile||card.hidden)return;
- $("partnerProfileName").value=profile.display_name||"";
+ $("partnerProfileName").value=profile.legal_name||profile.display_name||"";
+ $("partnerProfileFatherName").value=profile.father_name||"";
+ $("partnerProfileDob").value=profile.date_of_birth||"";
+ $("partnerProfileGender").value=profile.gender||"";
+ const address=profile.residential_address||{};
+ $("partnerProfileAddress").value=[address.line1,address.line2,address.landmark,address.city,address.state,address.pincode].filter(Boolean).join(", ");
+ $("partnerProfileKycStatus").textContent=profile.kyc_verified_at?"Identity verified · "+new Date(profile.kyc_verified_at).toLocaleDateString():"Identity fields will appear after KYC approval.";
  $("partnerProfileCity").value=profile.city||"";
  $("partnerProfileState").value=profile.state||"";
  $("partnerProfileVehicle").value=profile.vehicle_type||"none";
@@ -996,32 +1208,32 @@ $("partner-live-photo-submit").addEventListener("click",async()=>{
  const btn=$("partner-live-photo-submit");btn.disabled=true;
  try{
   if(!partnerLivePhotoBlob||!partnerLivePhotoCapturedAt)throw new Error("Take a live camera photo first.");
-  const user=await currentPartnerUser();
-  const {data:existing,error:existingError}=await supabase.from("partner_live_photos").select("id,status").eq("partner_user_id",user.id).maybeSingle();
-  if(existingError)throw existingError;
-  if(existing&&existing.status!=="rejected")throw new Error("Your live photo is already submitted. Contact Support if it needs correction.");
-  const path=user.id+"/"+crypto.randomUUID()+".jpg";
-  const {data:uploaded,error:uploadError}=await supabase.storage.from("partner-live-photos-private").upload(path,partnerLivePhotoBlob,{contentType:"image/jpeg",upsert:false});
-  if(uploadError)throw uploadError;
-  const payload={partner_user_id:user.id,object_path:uploaded.path,mime_type:"image/jpeg",captured_at:partnerLivePhotoCapturedAt,capture_method:"in_app_camera",status:"pending",admin_note:null,reviewed_at:null,reviewed_by:null,updated_at:new Date().toISOString()};
-  const result=existing
-   ? await supabase.from("partner_live_photos").update(payload).eq("id",existing.id)
-   : await supabase.from("partner_live_photos").insert(payload);
-  if(result.error)throw result.error;
+  if(!$("partnerFaceConsent").checked)throw new Error("Please consent to live face verification before submitting.");
+  const result=await submitPartnerCapturedEvidence({
+   documentType:"face",documentSide:"single",blob:partnerLivePhotoBlob,consent:true,consentVersion:"taskbuddy-face-biometric-v1"
+  });
   partnerLivePhotoBlob=null;
-  $("partner-live-photo-status").textContent="Your live photo has been submitted. Waiting for approval.";
-  showTaskBuddyStatus("KYC Submitted Successfully","Your documents and live photo are submitted. Waiting for approval — usually up to 3 days.");
+  $("partnerFaceConsent").checked=false;
+  $("partner-live-photo-status").textContent=result.message||"Live face image saved privately. Liveness and face comparison are pending approved verifier results.";
   btn.classList.add("hidden");$("partner-live-photo-retake").classList.add("hidden");
- }catch(error){$("partner-live-photo-status").textContent=error.message||"Live photo submission failed.";}
+  showTaskBuddyStatus("Face capture submitted","Your face image is securely submitted. KYC approval remains pending liveness and document-photo comparison.");
+  await loadPartnerOnboarding();
+ }catch(error){$("partner-live-photo-status").textContent=error.message||"Live face capture submission failed.";}
  finally{btn.disabled=false;}
 });
+
 async function loadPartnerLivePhotoStatus(user){
- const {data,error}=await supabase.from("partner_live_photos").select("status,captured_at").eq("partner_user_id",user.id).maybeSingle();
- if(error)throw error;
+ const [{data,error},{data:enrollment,error:enrollmentError}]=await Promise.all([
+  supabase.from("partner_live_photos").select("status,captured_at").eq("partner_user_id",user.id).order("captured_at",{ascending:false}).limit(1).maybeSingle(),
+  supabase.from("partner_kyc_enrollments").select("workflow_stage,face_attempts,face_liveness_status").eq("partner_user_id",user.id).eq("is_current",true).maybeSingle()
+ ]);
+ if(error)throw error;if(enrollmentError)throw enrollmentError;
+ const canRetry=enrollment?.workflow_stage==="face_enrollment"&&Number(enrollment.face_attempts||0)<3&&enrollment.face_liveness_status==="failed";
+ $("partner-live-photo-start").disabled=!!data&&!canRetry;
  if(data){
-  $("partner-live-photo-status").textContent="Live photo status: "+data.status.replaceAll("_"," ")+" · Captured "+new Date(data.captured_at).toLocaleString();
-  if(data.status!=="rejected"){$("partner-live-photo-start").disabled=true;$("partner-live-photo-submit").classList.add("hidden");}
- }else{$("partner-live-photo-status").textContent="No live photo submitted yet. Camera capture is required for KYC.";}
+  $("partner-live-photo-status").textContent="Live face capture: "+(enrollment?.face_liveness_status||data.status).replaceAll("_"," ")+" · Captured "+new Date(data.captured_at).toLocaleString();
+  if(!canRetry)$("partner-live-photo-submit").classList.add("hidden");
+ }else{$("partner-live-photo-status").textContent="Face capture becomes available after Aadhaar, PAN and Driving Licence review.";}
 }
 function renderPartnerAccountDetails(user){
  $("partner-account-id").textContent=user.id;

@@ -21,6 +21,7 @@ console.log("Scope: source/config consistency only; not a live Supabase or devic
 
 const required = [
   "apps/customer/package.json", "apps/partner/package.json", "apps/founder/package.json",
+  "docs/blueprint/partner/PARTNER_APP_VISUAL_EXPERIENCE.md",
   "apps/customer/index.html", "apps/partner/index.html", "apps/founder/index.html",
   "apps/customer/www/index.html", "apps/partner/www/index.html", "apps/founder/www/index.html",
   "supabase/config.toml",
@@ -261,6 +262,36 @@ if (exists(approvalUiPath) && exists("apps/founder/www/admin.js")) {
   if (["Customer Approvals","Partner Approvals","Platform Approvals","Approval Case File","data-approval-type","data-approval-status","approval-load-more","next_cursor","data-open-support-archive","data-open-feedback-archive","data-open-partner-kyc","data-open-partner-skills","kyc-skills-section","data-approval-transition","linked_records"].every(token => ui.includes(token))) ok("Founder Admin UI includes three approval folders, case-file details and state-transition controls");
   else fail("Founder Admin Approval Management folder/case-file UI is incomplete");
 } else fail("Founder Admin Approval Management UI source or www bundle is missing");
+
+
+for (const app of ["customer","partner"]) {
+  const source = read(`apps/${app}/index.html`);
+  const web = read(`apps/${app}/www/index.html`);
+  const themeTokens = ["taskbuddy-experience-v1","tb-depth-enter","prefers-reduced-motion","backdrop-filter","perspective:1100px"];
+  if (themeTokens.every(token => source.includes(token)) && source === web) ok(app + " animated depth/glass experience is present across auth/workspace and matches Android www bundle");
+  else fail(app + " animated 3D-depth theme is missing, incomplete or out of sync with Android www bundle");
+}
+
+for (const app of ["customer","partner"]) {
+  const source = read(`apps/${app}/modules/experience/taskbuddy-sound.js`);
+  const web = read(`apps/${app}/www/modules/experience/taskbuddy-sound.js`);
+  const html = read(`apps/${app}/index.html`);
+  const appId = app === "customer" ? "customer" : "partner";
+  const required = ["mountTaskBuddySound","playTaskBuddyCue","AudioContext","taskbuddy_sound_enabled_v1_"];
+  if (source && source === web && required.every(token => source.includes(token)) &&
+      html.includes(`mountTaskBuddySound({appId:"${appId}"})`) &&
+      html.includes("./modules/experience/taskbuddy-sound.js")) {
+    ok(app + " original sound cues, persistent role control and Android www module parity are present");
+  } else fail(app + " sound module/control is missing or out of sync with Android www bundle");
+}
+if (read("apps/partner/index.html").includes("playTaskBuddyIncomingOrderCue()") &&
+    read("apps/partner/index.html").includes('playTaskBuddyCue("work started")')) {
+  ok("Partner incoming-offer and work-lifecycle sound cues are wired");
+} else fail("Partner incoming-offer or work-lifecycle sound cues are not wired");
+if (read("apps/partner/index.html").includes("--tb-lime:#c7f36b") &&
+    read("apps/partner/index.html").includes("TaskBuddy Partner") &&
+    read("apps/customer/index.html").includes("--tb-brand:#ff5a36")) ok("Customer and Partner keep distinct role-specific brand palettes with shared motion/depth system");
+else fail("Customer/Partner role-specific branding or shared experience system is inconsistent");
 
 console.log(`\nResult: ${failed} failure(s), ${warned} warning(s).`);
 if (failed) process.exitCode = 1;

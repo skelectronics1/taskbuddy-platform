@@ -1,0 +1,90 @@
+name: Partner KYC and DigiLocker readiness validation
+# CI replays canonical KYC and duplicate-screening migrations against disposable PostgreSQL.
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/*partner_kyc_*.sql'
+      - 'supabase/migrations/20261228*.sql'
+      - 'supabase/functions/partner-kyc-workflow/**'
+      - 'supabase/functions/saarthi-kyc-controller/**'
+      - 'apps/partner/index.html'
+      - 'apps/partner/www/index.html'
+      - 'apps/founder/admin.js'
+      - 'apps/founder/www/admin.js'
+      - 'apps/founder/index.html'
+      - 'apps/founder/www/index.html'
+      - 'docs/blueprint/partner/**'
+      - 'tests/partner-kyc-migration-*.sql'
+      - 'tests/partner-skills-grants-migration-assertions.sql'
+      - 'README.md'
+      - '.github/workflows/partner-kyc-validation.yml'
+  push:
+    paths:
+      - 'supabase/migrations/*partner_kyc_*.sql'
+      - 'supabase/functions/partner-kyc-workflow/**'
+      - 'apps/partner/index.html'
+      - 'apps/partner/www/index.html'
+      - 'apps/founder/admin.js'
+      - 'apps/founder/www/admin.js'
+      - 'apps/founder/index.html'
+      - 'apps/founder/www/index.html'
+      - 'docs/blueprint/partner/**'
+      - 'tests/partner-kyc-migration-*.sql'
+      - 'README.md'
+      - '.github/workflows/partner-kyc-validation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  partner-kyc-validation:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check authenticated KYC workflow Edge Function
+        run: deno check --node-modules-dir=auto supabase/functions/partner-kyc-workflow/index.ts
+      - name: Type-check Saarthi KYC Controller Edge Function
+        run: deno check --node-modules-dir=auto supabase/functions/saarthi-kyc-controller/index.ts
+      - name: Replay KYC migration and verify backend guards
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -f tests/partner-kyc-migration-fixture.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228143000_partner_kyc_digilocker_ready.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228150000_partner_kyc_duplicate_screening.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228170000_saarthi_kyc_controller_foundation.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228173000_admin_controlled_partner_skill_grants.sql
+          psql -v ON_ERROR_STOP=1 -f tests/partner-kyc-migration-assertions.sql
+          psql -v ON_ERROR_STOP=1 -f tests/partner-skills-grants-migration-assertions.sql
+      - name: Verify DigiLocker adapter and server-derived identity contracts
+        run: |
+          grep -q "'digilocker'" supabase/migrations/20261228143000_partner_kyc_digilocker_ready.sql
+          grep -q "PARTNER_KYC_IDENTITY_FIELDS_ARE_READ_ONLY" supabase/migrations/20261228143000_partner_kyc_digilocker_ready.sql
+          grep -q "PARTNER_KYC_REQUIRED_DOCUMENTS_NOT_VERIFIED" supabase/migrations/20261228143000_partner_kyc_digilocker_ready.sql
+          grep -q "onboarding_status = 'verified'" supabase/migrations/20261228143000_partner_kyc_digilocker_ready.sql
+          grep -q "PARTNER_SPECIALIST_SKILL_NOT_ADMIN_GRANTED" supabase/migrations/20261228173000_admin_controlled_partner_skill_grants.sql
+          grep -q "partner_approved_skill_grants" supabase/functions/saarthi-kyc-controller/index.ts

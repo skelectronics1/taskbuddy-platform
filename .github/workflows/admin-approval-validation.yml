@@ -1,4 +1,5 @@
 name: Admin Approval Management validation
+# Partner KYC workflow trigger enabled
 
 on:
   pull_request:

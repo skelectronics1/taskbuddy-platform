@@ -1,4 +1,5 @@
 name: TaskBuddy Android APKs (Customer Partner Founder)
+# CI verifies the Customer/Partner animated experience bundles through TaskBuddy Doctor.
 # Keep Customer and Partner token-hash email callback changes covered by all-app APK builds.
 
 on:

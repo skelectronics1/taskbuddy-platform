@@ -153,6 +153,40 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .admin-table{font-size:12px!important}
   @media(max-width:380px){body{padding:10px}.panel,.workspace{padding:14px}.admin-content{overflow-x:auto}}
 </style>
+<style id="taskbuddy-experience-v1">
+:root{color-scheme:light;--tb-ink:#172b3b;--tb-muted:#687b89;--tb-brand:#ff5a36;--tb-brand2:#ff8b45;--tb-teal:#087e83;--tb-surface:#fff;--tb-bg:#fff8f1}
+html{background:var(--tb-bg)}body{background:radial-gradient(ellipse at 8% 4%,#ffe0c8 0,transparent 34%),radial-gradient(ellipse at 92% 18%,#d8f4ed 0,transparent 32%),linear-gradient(160deg,#fffaf5,#f1faf7)!important;color:var(--tb-ink)!important}
+.shell{width:min(100%,520px)!important;animation:tb-enter .65s cubic-bezier(.2,.8,.2,1) both}
+.brand{gap:13px!important}.mark{background:linear-gradient(145deg,var(--tb-brand),var(--tb-brand2))!important;border-radius:16px!important;box-shadow:0 9px 22px #ff704533;transform:rotate(-4deg)}
+.brand strong{letter-spacing:-.7px!important;color:#182d3d}.brand small{color:var(--tb-muted)!important}
+.panel{background:rgba(255,255,255,.88)!important;border:1px solid #ffffff!important;border-radius:27px!important;box-shadow:0 20px 60px #814b2814,0 4px 12px #173c5010!important;backdrop-filter:blur(18px)}
+.eyebrow,.tag{color:var(--tb-teal)!important;letter-spacing:1.35px!important}
+h1,h2,h3{color:#172b3b;letter-spacing:-.65px}
+button{background:linear-gradient(115deg,var(--tb-brand),var(--tb-brand2))!important;color:white!important;border:0!important;border-radius:15px!important;box-shadow:0 8px 18px #ff6b3c35!important;transition:transform .2s ease,box-shadow .2s ease,filter .2s ease!important}
+button.secondary{background:#fff!important;color:#284557!important;border:1px solid #e4eceb!important;box-shadow:none!important}
+input,select,textarea{border:1px solid #dce8e5!important;border-radius:14px!important;background:#fff!important;color:#172b3b!important}
+input:focus,select:focus,textarea:focus{border-color:#0c9990!important;box-shadow:0 0 0 4px #0c99901a!important}
+.dashboard,.home{animation:tb-enter .6s ease both}
+.dash-card,.service-card,.category-card,.booking-card,.home-card,.notice,.status,.dash-note{border-radius:18px!important}
+.dash-card,.service-card,.category-card,.booking-card,.home-card{box-shadow:0 10px 28px #214b5510!important;border:1px solid #e5efec!important;background:rgba(255,255,255,.94)!important}
+a{color:#087e83}
+button:active,.service-card:active,.category-card:active{transform:scale(.975) translateY(1px)!important}
+@keyframes tb-enter{from{opacity:0;transform:translateY(15px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(hover:hover){.panel,.dash-card,.service-card,.category-card,.booking-card,.home-card{transition:transform .25s ease,box-shadow .25s ease}.panel:hover{box-shadow:0 26px 68px #814b281b!important}.dash-card:hover,.service-card:hover,.category-card:hover,.booking-card:hover,.home-card:hover{transform:translateY(-3px);box-shadow:0 16px 34px #214b5518!important}button:hover{transform:translateY(-2px);filter:saturate(1.08);box-shadow:0 12px 24px #ff6b3c45!important}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Consistent animated 3D depth across auth, onboarding, KYC and every workspace. */
+#taskbuddy-splash{perspective:1100px}
+.tb-splash-logo{transform-style:preserve-3d;filter:drop-shadow(0 14px 24px rgba(0,0,0,.22))}
+.brand-logo{filter:drop-shadow(0 7px 12px rgba(0,0,0,.22));transform:translateZ(14px)}
+.panel,.workspace,.home-card,.partner-card,.job-card,.offer-card,.notice,.dash-card,.booking-card{transform-style:preserve-3d;backface-visibility:hidden}
+button,.secondary{transform-style:preserve-3d;will-change:transform}
+@media(hover:hover){
+ .panel:hover,.workspace:hover{transform:perspective(1100px) translateY(-2px) rotateX(.35deg)}
+ .home-card:hover,.partner-card:hover,.job-card:hover,.offer-card:hover,.dash-card:hover,.booking-card:hover{transform:perspective(900px) translateY(-3px) rotateX(1deg) translateZ(5px)}
+}
+@keyframes tb-depth-enter{from{opacity:0;transform:perspective(1000px) translateY(18px) rotateX(3deg) scale(.985)}to{opacity:1;transform:perspective(1000px) translateY(0) rotateX(0) scale(1)}}
+</style>
 </head>
 <body><div id="taskbuddy-splash" aria-label="TaskBuddy loading" role="status"><div class="tb-splash-logo"><img src="./taskbuddy-icon.svg" alt=""></div><div class="tb-splash-name">TaskBuddy</div><div class="tb-splash-tag">Everyday help. Trusted local partners.</div></div>
   <main class="shell">
@@ -309,6 +343,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     import { validateCustomerBooking } from "./modules/booking/booking-validation.js";
     import { createOtpRequestId, createPhoneOtpClient } from "./modules/auth/otp-client.js";
     import { getCustomerBookingStartOtp } from "./modules/booking/booking-start-otp.js";
+    import { mountTaskBuddySound, playTaskBuddyCue } from "./modules/experience/taskbuddy-sound.js";
 
     const SUPABASE_URL = "https://pmfsdxdtaeoahibvcqnx.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_J_99tH-XeedRtichVq0FqQ_hTsi8OgG";
@@ -333,9 +368,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     mountCustomerDashboard({ dashboard: $("dashboard") });
     // Phone OTP delivery is handled by the Supabase Auth Send SMS Hook (APITxT).
     const steps = ["phoneForm","otpForm","profileForm","loginStep","resetPasswordForm","dashboard"];
+    mountTaskBuddySound({appId:"customer"});
     function status(message, kind="error") {
       $("status").textContent = message;
       $("status").className = "status show " + kind;
+      if(kind==="ok") playTaskBuddyCue(message);
     }
     function clearStatus(){ $("status").className = "status"; $("status").textContent = ""; }
     function authErrorMessage(err, context = "verify") {
