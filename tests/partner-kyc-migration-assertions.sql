@@ -18,6 +18,30 @@ end $$;
 insert into public.partner_kyc_enrollments(partner_user_id,consent_version,consent_at)
 values ('00000000-0000-4000-8000-000000000001','v1',now());
 
+-- Exact document reuse across two Partner accounts must be stopped for Admin review.
+insert into public.partner_kyc_enrollments(partner_user_id,consent_version,consent_at)
+values ('00000000-0000-4000-8000-000000000002','v1',now());
+do $duplicate_screen$ declare v_first jsonb; v_second jsonb; begin
+ v_first := public.register_partner_kyc_fingerprint(
+  '00000000-0000-4000-8000-000000000001',
+  (select id from public.partner_kyc_enrollments where partner_user_id='00000000-0000-4000-8000-000000000001'),
+  'pan',repeat('a',64),'camera_ocr',null
+ );
+ v_second := public.register_partner_kyc_fingerprint(
+  '00000000-0000-4000-8000-000000000002',
+  (select id from public.partner_kyc_enrollments where partner_user_id='00000000-0000-4000-8000-000000000002'),
+  'pan',repeat('a',64),'camera_ocr',null
+ );
+ if v_first->>'result'<>'clear' or v_second->>'result'<>'exact_duplicate' or (v_second->>'blocked')::boolean is not true then
+  raise exception 'Exact duplicate document was not blocked';
+ end if;
+ if not exists(select 1 from public.partner_kyc_enrollments
+  where partner_user_id='00000000-0000-4000-8000-000000000002' and status='manual_review') then
+  raise exception 'Duplicate enrollment was not routed to manual review';
+ end if;
+end $duplicate_screen$;
+
+
 do $$ begin
  update public.partner_profiles set display_name='forged name'
  where user_id='00000000-0000-4000-8000-000000000001';
