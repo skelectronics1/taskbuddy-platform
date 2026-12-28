@@ -1,4 +1,5 @@
 name: Partner KYC and DigiLocker readiness validation
+# CI replays canonical KYC and duplicate-screening migrations against disposable PostgreSQL.
 
 on:
   pull_request:
