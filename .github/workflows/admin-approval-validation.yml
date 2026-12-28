@@ -1,0 +1,86 @@
+name: Admin Approval Management validation
+
+on:
+  pull_request:
+    paths:
+      - 'apps/founder/admin.js'
+      - 'apps/founder/www/admin.js'
+      - 'scripts/taskbuddy-doctor.mjs'
+      - 'supabase/functions/department-admin-management/**'
+      - 'supabase/functions/saarthi-chat/**'
+      - 'docs/operations/SAARTHI_AI_ROLLOUT.md'
+      - 'supabase/migrations/*admin_approval_management*.sql'
+      - 'tests/admin-approval-migration-*.sql'
+      - '.github/workflows/admin-approval-validation.yml'
+  push:
+    paths:
+      - 'apps/founder/admin.js'
+      - 'apps/founder/www/admin.js'
+      - 'scripts/taskbuddy-doctor.mjs'
+      - 'supabase/functions/department-admin-management/**'
+      - 'supabase/migrations/*admin_approval_management*.sql'
+      - 'tests/admin-approval-migration-*.sql'
+      - 'supabase/migrations/*partner_kyc_digilocker_ready*.sql'
+      - 'tests/partner-kyc-migration-*.sql'
+      - 'supabase/functions/partner-kyc-workflow/**'
+      - 'apps/partner/www/index.html'
+      - 'apps/founder/index.html'
+      - 'apps/founder/www/index.html'
+      - 'docs/blueprint/partner/**'
+      - 'README.md'
+      - '.github/workflows/admin-approval-validation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  approval-source-validation:
+    name: Approval UI, Edge Function and migration source checks
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Verify Founder Admin source/www parity
+        run: cmp apps/founder/admin.js apps/founder/www/admin.js
+      - name: Check Founder Admin JavaScript syntax
+        run: node --check --input-type=module < apps/founder/admin.js
+      - name: Type-check Admin management Edge Function
+        run: deno check --node-modules-dir=auto supabase/functions/department-admin-management/index.ts
+      - name: Type-check Gemini-backed SAARTHI Edge Function
+        run: deno check --node-modules-dir=auto supabase/functions/saarthi-chat/index.ts
+      - name: Run TaskBuddy Doctor
+        run: node scripts/taskbuddy-doctor.mjs
+      - name: Replay migration and test audited approval lifecycle on disposable PostgreSQL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          export PGHOST=localhost PGPORT=5432 PGUSER=postgres PGPASSWORD=postgres
+          psql -v ON_ERROR_STOP=1 -f tests/admin-approval-migration-fixture.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228120000_taskbuddy_admin_approval_management.sql
+          psql -v ON_ERROR_STOP=1 -f tests/admin-approval-migration-assertions.sql
+      - name: Verify migration is additive and write path is atomic
+        run: |
+          grep -q 'alter table public.taskbuddy_founder_approvals' supabase/migrations/20261228120000_taskbuddy_admin_approval_management.sql
+          grep -q 'taskbuddy_admin_create_approval' supabase/migrations/20261228120000_taskbuddy_admin_approval_management.sql
+          grep -q 'taskbuddy_admin_transition_approval' supabase/migrations/20261228120000_taskbuddy_admin_approval_management.sql
+          grep -q 'revoke insert, update, delete on public.taskbuddy_founder_approvals from anon, authenticated' supabase/migrations/20261228120000_taskbuddy_admin_approval_management.sql

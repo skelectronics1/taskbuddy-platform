@@ -224,6 +224,18 @@ Deno.serve(async (req: Request) => {
       if (profileError) throw profileError;
       if (!profile && !roles.includes(accountType) && primaryRole !== accountType) return response({ error: "Account does not belong to the selected directory." }, 404, c.headers);
 
+      const summary = {
+        user_id: userId,
+        email: role === "admin" ? target.email ?? null : (target.email ? String(target.email)[0] + "***@" + String(target.email).split("@").pop() : null),
+        phone: role === "admin" ? target.phone ?? null : (target.phone ? "******" + String(target.phone).slice(-4) : null),
+        created_at: target.created_at,
+        last_sign_in_at: target.last_sign_in_at ?? null,
+        email_confirmed_at: target.email_confirmed_at ?? null,
+        phone_confirmed_at: target.phone_confirmed_at ?? null,
+        roles: roles.length ? roles : (primaryRole ? [primaryRole] : []),
+        account_status: String(target.app_metadata?.taskbuddy_account_status ?? (target.banned_until && new Date(target.banned_until).getTime() > Date.now() ? "suspended" : "active")),
+      };
+
       if (role === "department_admin") {
         const supportAllowed = permissions.includes("support.read");
         if (accountType === "customer") {
@@ -256,17 +268,6 @@ Deno.serve(async (req: Request) => {
         admin.from("app_feedback").select("id,app_version,feature_area,feedback_type,details,status,created_at").eq("reporter_user_id", userId).order("created_at", { ascending: false }).limit(50),
       ]);
       for (const r of [bookingsRes, supportRes, feedbackRes]) if (r.error) throw r.error;
-      const summary = {
-        user_id: userId,
-        email: role === "admin" ? target.email ?? null : (target.email ? String(target.email)[0] + "***@" + String(target.email).split("@").pop() : null),
-        phone: role === "admin" ? target.phone ?? null : (target.phone ? "******" + String(target.phone).slice(-4) : null),
-        created_at: target.created_at,
-        last_sign_in_at: target.last_sign_in_at ?? null,
-        email_confirmed_at: target.email_confirmed_at ?? null,
-        phone_confirmed_at: target.phone_confirmed_at ?? null,
-        roles: roles.length ? roles : (primaryRole ? [primaryRole] : []),
-        account_status: String(target.app_metadata?.taskbuddy_account_status ?? (target.banned_until && new Date(target.banned_until).getTime() > Date.now() ? "suspended" : "active")),
-      };
       if (accountType === "customer") {
         const [addressesRes, paymentsRes] = await Promise.all([
           admin.from("customer_addresses").select("id,label,address_text,locality,city,state,postal_code,is_default,created_at").eq("customer_user_id", userId).order("created_at", { ascending: false }).limit(50),
@@ -629,29 +630,61 @@ Deno.serve(async (req: Request) => {
     if (role !== "admin") return response({ error: "Only Super Admin can manage department admins." }, 403, c.headers);
 
     if (action === "approvals_list") {
-      const { data, error } = await admin.from("taskbuddy_founder_approvals")
-        .select("id,action_key,title,details,target_type,target_id,proposed_payload,status,requested_by,decided_by,decision_note,decided_at,created_at")
-        .order("created_at", { ascending: false }).limit(100);
+      const category = String(body.category ?? "").trim();
+      const status = String(body.status ?? "").trim();
+      const approvalType = String(body.approval_type ?? "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0,80);
+      const query = String(body.query ?? "").trim().replace(/[^\p{L}\p{N} _-]/gu, "").slice(0,100);
+      const limit = Math.min(100, Math.max(1, Number.isInteger(body.limit) ? body.limit : 100));
+      const cursorCreatedAt = String(body.cursor_created_at ?? "");
+      const cursorId = String(body.cursor_id ?? "");
+      if (category && !["customer","partner","platform"].includes(category)) return response({ error: "Invalid approval category." }, 400, c.headers);
+      if (status && !["pending","under_review","approved","rejected","on_hold","completed","cancelled"].includes(status)) return response({ error: "Invalid approval status." }, 400, c.headers);
+      if ((cursorCreatedAt || cursorId) && (!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(cursorCreatedAt) || !/^[0-9a-f-]{36}$/i.test(cursorId))) {
+        return response({ error: "Invalid approval archive cursor." }, 400, c.headers);
+      }
+      let request = admin.from("taskbuddy_founder_approvals")
+        .select("id,action_key,title,details,target_type,target_id,proposed_payload,approval_category,approval_type,linked_records,assigned_to,status,requested_by,decided_by,decision_note,decided_at,created_at,updated_at")
+        .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(limit + 1);
+      if (category) request = request.eq("approval_category", category);
+      if (status) request = request.eq("status", status);
+      if (approvalType) request = request.eq("approval_type", approvalType);
+      if (query && /^[0-9a-f-]{36}$/i.test(query)) request = request.eq("id", query);
+      else if (query) request = request.or("title.ilike.%"+query+"%,details.ilike.%"+query+"%,action_key.ilike.%"+query+"%,target_id.ilike.%"+query+"%");
+      if (cursorCreatedAt && cursorId) request = request.or("created_at.lt."+cursorCreatedAt+",and(created_at.eq."+cursorCreatedAt+",id.lt."+cursorId+")");
+      const { data, error } = await request;
       if (error) throw error;
-      return response({ success: true, approvals: data ?? [] }, 200, c.headers);
+      const rows = data ?? [];
+      const hasMore = rows.length > limit;
+      const page = hasMore ? rows.slice(0, limit) : rows;
+      const last = page[page.length - 1];
+      return response({ success: true, approvals: page, has_more: hasMore,
+        next_cursor: hasMore && last ? { created_at: last.created_at, id: last.id } : null,
+        page_size: limit }, 200, c.headers);
     }
 
     if (action === "approvals_create") {
       const actionKey = String(body.action_key ?? "").trim().slice(0,100);
       const title = String(body.title ?? "").trim().slice(0,160);
       const details = String(body.details ?? "").trim().slice(0,2000);
+      const category = String(body.approval_category ?? "platform");
+      const approvalType = String(body.approval_type ?? "general").trim().toLowerCase().slice(0,80);
       const targetType = String(body.target_type ?? "").trim().slice(0,80) || null;
       const targetId = String(body.target_id ?? "").trim().slice(0,120) || null;
-      if (!actionKey || !title || !details) return response({ error: "Action key, title and details are required." }, 400, c.headers);
-      const { data, error } = await admin.from("taskbuddy_founder_approvals").insert({
-        action_key: actionKey, title, details, target_type: targetType, target_id: targetId, requested_by: caller.id,
-      }).select("id,action_key,title,status,created_at").single();
-      if (error) throw error;
-      const { error: auditError } = await admin.from("admin_audit_log").insert({
-        actor_user_id: caller.id, action: "founder_approval_created", target_type: "founder_approval",
-        target_id: data.id, before_state: {}, after_state: { action_key: actionKey, title, status: data.status },
+      const payload = body.proposed_payload && typeof body.proposed_payload === "object" && !Array.isArray(body.proposed_payload) ? body.proposed_payload : {};
+      const linked = Array.isArray(body.linked_records) ? body.linked_records.slice(0,30) : [];
+      if (["kyc","skills","skill","identity","personal_kyc","compliance_kyc","skill_verification"].includes(approvalType)) {
+        return response({ error: "KYC and Skills are managed only in their separate specialized workflows." }, 400, c.headers);
+      }
+      if (!actionKey || !title || !details || !["customer","partner","platform"].includes(category) || approvalType.length < 2) {
+        return response({ error: "Action key, title, details, category and approval type are required." }, 400, c.headers);
+      }
+      const { data, error } = await auth.rpc("taskbuddy_admin_create_approval", {
+        p_action_key: actionKey, p_title: title, p_details: details,
+        p_approval_category: category, p_approval_type: approvalType,
+        p_target_type: targetType, p_target_id: targetId,
+        p_proposed_payload: payload, p_linked_records: linked, p_assigned_to: null,
       });
-      if (auditError) throw auditError;
+      if (error) throw error;
       return response({ success: true, approval: data }, 200, c.headers);
     }
 
@@ -659,28 +692,20 @@ Deno.serve(async (req: Request) => {
       const id = String(body.id ?? "");
       const decision = String(body.decision ?? "");
       const note = String(body.decision_note ?? "").trim().slice(0,500);
-      if (!/^[0-9a-f-]{36}$/i.test(id) || !["approved","rejected"].includes(decision)) {
-        return response({ error: "Invalid approval decision." }, 400, c.headers);
+      if (!/^[0-9a-f-]{36}$/i.test(id) || !["under_review","approved","rejected","on_hold","cancelled"].includes(decision)) {
+        return response({ error: "Invalid approval transition." }, 400, c.headers);
       }
       if (decision === "rejected" && !note) return response({ error: "A decision note is required when rejecting." }, 400, c.headers);
-      const { data: before, error: beforeError } = await admin.from("taskbuddy_founder_approvals")
-        .select("id,status,action_key,title").eq("id",id).eq("status","pending").maybeSingle();
-      if (beforeError) throw beforeError;
-      if (!before) return response({ error: "Approval not found or already decided." }, 409, c.headers);
-      const { data, error } = await admin.from("taskbuddy_founder_approvals").update({
-        status: decision, decided_by: caller.id, decision_note: note || null,
-        decided_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-      }).eq("id",id).eq("status","pending")
-        .select("id,action_key,title,status,decision_note,decided_at").maybeSingle();
-      if (error) throw error;
-      if (!data) return response({ error: "Approval was already decided by another Admin." }, 409, c.headers);
-      const { error: auditError } = await admin.from("admin_audit_log").insert({
-        actor_user_id: caller.id, action: "founder_approval_decided", target_type: "founder_approval",
-        target_id: id, before_state: { status: before.status },
-        after_state: { status: decision, decision_note: note || null, action_key: before.action_key },
+      const { data, error } = await auth.rpc("taskbuddy_admin_transition_approval", {
+        p_approval_id: id, p_next_status: decision, p_decision_note: note || null,
       });
-      if (auditError) throw auditError;
-      return response({ success: true, approval: data, message: "Decision saved. This records the approval decision; it does not execute payments, refunds, suspensions or policy changes." }, 200, c.headers);
+      if (error) {
+        const status = error.code === "40001" ? 409 : error.code === "42501" ? 403 : error.code === "P0002" ? 404 : 400;
+        return response({ error: error.message || "Approval transition failed." }, status, c.headers);
+      }
+      return response({ success: true, approval: data, message: decision === "approved"
+        ? "Approval decision recorded. Downstream execution remains separate and is not marked completed."
+        : "Approval status updated and audit logged atomically." }, 200, c.headers);
     }
 
     if (action === "list") {

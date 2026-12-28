@@ -25,6 +25,15 @@ function corsHeaders(origin: string | null) {
   return headers;
 }
 
+function bytesToBase64(bytes: Uint8Array) {
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + chunkSize, bytes.length)));
+  }
+  return btoa(binary);
+}
+
 function json(data: unknown, status = 200, origin: string | null = null) {
   return new Response(JSON.stringify(data), {
     status,
@@ -52,7 +61,7 @@ const roleInstructions: Record<string, string> = {
  admin: "You are SAARTHI, the private TaskBuddy AI Business Manager for the authorized Founder/Admin. Be concise, evidence-led and proactive. Separate verified facts, calculations, inferences and recommendations. Never invent records or claim a module was checked without connected authoritative data. You may prepare recommendations and draft actions, but refunds, payout holds, suspensions, rejection, safety decisions, policy exceptions, pricing changes, integration activation and production releases require explicit Founder approval. Do not assume or disclose a personal name.\n\n" + taskbuddyPolicy
 };
 
-async function consumeRateLimit(db: ReturnType<typeof createClient>, scope: string, key: string, limit: number, windowSeconds: number) {
+async function consumeRateLimit(db: any, scope: string, key: string, limit: number, windowSeconds: number) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
   const keyHash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
   const { data, error } = await db.rpc("consume_taskbuddy_rate_limit", {
@@ -83,9 +92,9 @@ Deno.serve(async (req: Request) => {
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-    const openAiKey = Deno.env.get("OPENAI_API_KEY");
+    const geminiApiKey = Deno.env.get("GEMINI_API_KEY");
     if (!supabaseUrl || !anonKey) return json({ error: "Backend configuration incomplete" }, 503, origin);
-    if (!openAiKey) return json({ error: "SAARTHI AI provider is not configured yet" }, 503, origin);
+    if (!geminiApiKey) return json({ error: "SAARTHI Gemini provider is not configured yet" }, 503, origin);
 
     const token = authHeader.slice("Bearer ".length);
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -166,6 +175,7 @@ Deno.serve(async (req: Request) => {
     if (rawAttachments.length > 3) return json({ error: "Maximum 3 attachments per message" }, 400, origin);
     const attachmentInputs: any[] = [];
     const attachmentLabels: string[] = [];
+    let totalAttachmentBytes = 0;
     for (const item of rawAttachments) {
       const path = typeof item?.path === "string" ? item.path : "";
       const name = typeof item?.name === "string" ? item.name.slice(0, 160) : "attachment";
@@ -177,11 +187,16 @@ Deno.serve(async (req: Request) => {
       const { data: signed, error: signedError } = await supabase.storage
         .from("saarthi-private").createSignedUrl(path, 300);
       if (signedError || !signed?.signedUrl) return json({ error: "Attachment is unavailable or not owned by this account" }, 403, origin);
-      if (mime === "application/pdf") {
-        attachmentInputs.push({ type: "input_file", file_url: signed.signedUrl, filename: name });
-      } else {
-        attachmentInputs.push({ type: "input_image", image_url: signed.signedUrl, detail: "auto" });
+      const attachmentResponse = await fetch(signed.signedUrl);
+      if (!attachmentResponse.ok) return json({ error: "Attachment could not be read securely" }, 422, origin);
+      const attachmentBytes = new Uint8Array(await attachmentResponse.arrayBuffer());
+      totalAttachmentBytes += attachmentBytes.byteLength;
+      if (attachmentBytes.byteLength > 5 * 1024 * 1024 || totalAttachmentBytes > 10 * 1024 * 1024) {
+        return json({ error: "SAARTHI attachments must be 5 MB each and 10 MB total or smaller" }, 413, origin);
       }
+      const actualMime = attachmentResponse.headers.get("content-type")?.split(";")[0].trim() || mime;
+      if (actualMime !== mime) return json({ error: "Attachment content type does not match its recorded type" }, 422, origin);
+      attachmentInputs.push({ inlineData: { mimeType: mime, data: bytesToBase64(attachmentBytes) } });
       attachmentLabels.push("[Attached " + (mime === "application/pdf" ? "PDF" : "image") + ": " + name + "]");
     }
 
@@ -217,7 +232,7 @@ Deno.serve(async (req: Request) => {
       conversation_id: activeConversationId,
       owner_user_id: user.id,
       sender: "user",
-      content: [message, ...attachmentLabels].filter(Boolean).join("\\n"),
+      content: [message, ...attachmentLabels].filter(Boolean).join("\n"),
     });
     if (userMessageError) return json({ error: "Could not save message" }, 500, origin);
 
@@ -225,37 +240,41 @@ Deno.serve(async (req: Request) => {
       role: item.sender === "assistant" ? "assistant" : "user",
       content: item.content,
     }));
-    const model = role === "admin" ? "gpt-6.2-sol" : "gpt-6-luna";
-    const aiResponse = await fetch("https://api.openai.com/v1/responses", {
+    const model = "gemini-3.8-flash";
+    const contents: Array<{ role: "user" | "model"; parts: Array<Record<string, unknown>> }> = [];
+    for (const item of orderedHistory) {
+      const roleForGemini = item.role === "assistant" ? "model" : "user";
+      const lastTurn = contents[contents.length - 1];
+      if (lastTurn?.role === roleForGemini) lastTurn.parts.push({ text: item.content });
+      else contents.push({ role: roleForGemini, parts: [{ text: item.content }] });
+    }
+    const currentParts = [{ text: [message, ...attachmentLabels].join("\n") }, ...attachmentInputs];
+    const lastTurn = contents[contents.length - 1];
+    if (lastTurn?.role === "user") lastTurn.parts.push(...currentParts);
+    else contents.push({ role: "user", parts: currentParts });
+    const aiResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${openAiKey}`,
+        "x-goog-api-key": geminiApiKey,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model,
-        reasoning: { effort: role === "admin" ? "medium" : "low" },
-        max_output_tokens: 700,
-        input: [
-          { role: "system", content: roleInstructions[role] + "\n\n" + languageInstruction },
-          ...orderedHistory,
-          { role: "user", content: [{ type: "input_text", text: message }, ...attachmentInputs] },
-        ],
+        systemInstruction: { parts: [{ text: roleInstructions[role] + "\n\n" + languageInstruction }] },
+        contents,
+        generationConfig: { maxOutputTokens: 700 },
       }),
     });
     if (!aiResponse.ok) {
       const errorBody = await aiResponse.text();
-      console.error("SAARTHI provider error", aiResponse.status, errorBody.slice(0, 500));
+      console.error("SAARTHI Gemini provider error", aiResponse.status, errorBody.slice(0, 500));
       return json({ error: "SAARTHI could not complete the request. Please retry." }, 502, origin);
     }
 
     const payload = await aiResponse.json();
-    const reply = typeof payload.output_text === "string"
-      ? payload.output_text.trim()
-      : (payload.output ?? []).flatMap((item: any) => item.content ?? [])
-          .filter((item: any) => item.type === "output_text")
-          .map((item: any) => item.text)
-          .join("\n").trim();
+    const reply = (payload.candidates?.[0]?.content?.parts ?? [])
+      .filter((item: any) => typeof item.text === "string")
+      .map((item: any) => item.text)
+      .join("\n").trim();
     if (!reply) return json({ error: "SAARTHI returned an empty response" }, 502, origin);
 
     const { error: assistantMessageError } = await supabaseAdmin.from("saarthi_messages").insert({
