@@ -1,103 +1,81 @@
-# Saarthi Central KYC Controller & Head Control Center
+# Saarthi First-Party KYC & Skills Verification Controller
 
-Status: Founder-confirmed governance requirement; implementation specification added; provider-backed verification and runtime integration remain pending.
+Status: Founder-confirmed architecture; backend foundations are being added on the PR branch. Production runtime, model deployment and device acceptance remain pending.
 Date: 2026-12-28
-Applies to: Partner KYC, post-approval Skills Verification, Saarthi, Admin Approval and Founder Control Center.
+Applies to: Partner KYC, Partner Skills Verification, Saarthi, Admin Approval and Founder/Head Control Center.
 
-## 1. Authority hierarchy
+## 1. No third-party verification SaaS dependency
 
-1. **Founder / authorized Head Control Center** — highest operational oversight. Controls module availability, approved providers, workflow policy, threshold configuration, escalation routing, pause/resume and audit review within granted permissions.
-2. **Saarthi Central KYC Controller** — coordinates the KYC workflow, collects signed/structured outputs from verification modules, checks completeness, consolidates the report, tracks exceptions and submits eligible cases to Admin.
-3. **Specialist verification modules** — document capture and OCR, QR decoding and issuer/source validation, duplicate screening, face liveness/anti-spoof, 1:1 face comparison, cross-document consistency and exception monitoring.
-4. **Authorized Admin reviewer** — reviews the consolidated evidence and makes the final human approval decision under the existing Founder/Admin authorization policy.
+TaskBuddy will not depend on paid/third-party KYC, OCR, QR, document authenticity or face-verification SaaS providers. Verification components are to be self-hosted and operated within TaskBuddy-controlled infrastructure. Saarthi is the central workflow coordinator and reasoning assistant; specialist deterministic/security components remain responsible for cryptographic and biometric evidence.
 
-No Saarthi component, model, provider or automated rule may grant final KYC approval, activate a Partner, silently override a failed check, or supersede Founder/Admin authority.
+First-party components:
+- OCR and document parser: self-hosted OCR engine plus document-specific parsing/field normalization and quality checks.
+- QR decoder: deterministic QR/barcode decoding library, format/version detection and payload parser.
+- Issuer authenticity: local cryptographic signature verification against official issuer public certificates/trust material obtained from official sources, with certificate validity, key rotation, revocation and algorithm policy. Never infer signature validity from image appearance or model output.
+- Document checks: tamper/quality heuristics, cross-field consistency and document-version rules. Heuristics are risk signals, not proof of issuer authenticity.
+- Duplicate screening: keyed HMAC/tokenized identifiers and privacy-preserving exact/possible-match checks.
+- Face: self-hosted dedicated liveness/anti-spoof model and 1:1 biometric comparison service, isolated from general-purpose LLM image reasoning.
+- Saarthi Controller: orchestrates jobs, checks evidence provenance, consolidates results, creates reports and routes exceptions.
 
-## 2. Saarthi Controller responsibilities
+No external verifier API is a mandatory runtime dependency. Official issuer public certificates, revocation/trust lists and lawful official public verification resources may be refreshed from official sources. Access-controlled government records must not be scraped, bypassed or accessed without authorization/consent. DigiLocker requester integration is optional future capability and requires formal onboarding/credentials; it is not assumed available.
 
-- Create and maintain one versioned KYC case/report per Partner enrollment.
-- Enforce the configured capture and verification sequence: Aadhaar front/back, PAN, Driving Licence, live-face enrollment, duplicate screening and Admin review. Skills verification remains a separate post-account-approval workflow.
-- Dispatch only supported checks to configured, enabled providers and bind each response to the correct Partner, enrollment version, document and capture session.
-- Validate provider response schema, provenance, timestamps, correlation identifiers and idempotency before accepting a result.
-- Normalize module outcomes to: `verified`, `mismatch`, `inconclusive`, `manual_review`, `provider_unavailable`, `not_checked`, or `not_applicable`.
-- Never translate `not_checked`, missing evidence, provider timeout or unsupported QR into `verified`.
-- Reconcile OCR fields, QR/source evidence, duplicate signals, liveness and 1:1 face-match outputs, and document-to-document consistency.
-- Produce a complete, versioned Admin report with evidence references, provider/version, confidence or score where supplied, timestamps, mismatch explanations, unresolved exceptions and audit trail.
-- Route incomplete, conflicting, duplicate, inconclusive or unavailable-provider cases to the appropriate Admin queue; request recapture only through the approved workflow.
-- Notify the Partner of next steps without exposing other users' private data or internal fraud signals.
-- Keep all actions idempotent and deduplicate repeated events/notifications.
+## 2. Authority hierarchy
 
-## 3. Specialist module contracts
+1. Founder / authorized Head Control Center — top operational oversight; controls module availability, approved model builds, policy thresholds, pause/resume, routing and audit review within delegated permissions.
+2. Saarthi Central Controller — coordinates the workflow, validates module outputs, consolidates reports and routes cases.
+3. First-party verification modules — OCR, QR decode, issuer signature verification, duplicate screening, liveness/anti-spoof, 1:1 face match and cross-document consistency.
+4. Authorized Admin reviewer — makes the final KYC decision and independently grants exact Partner service skills.
 
-Every module must return a structured, server-verifiable result with at least:
-- `case_id`, `enrollment_id`, `enrollment_version`, `document_type` or `check_type`;
-- `status`, `provider_id`, `provider_version`, `checked_at`, `correlation_id`;
-- evidence/reference identifiers and a concise machine-readable reason code;
-- confidence/score and threshold metadata only where the provider actually supplies them;
-- integrity/authenticity metadata appropriate to the check.
+Neither Saarthi nor any model/module may approve KYC, activate a Partner, or grant service skills.
 
-### QR and document authenticity
-QR decoding must be deterministic. Authenticity requires supported issuer signature/certificate validation or an authorized source verification path. A visually plausible QR, OCR text or model judgement is not proof. QR absence or unsupported format is `not_applicable`/alternate review, not a fabricated pass. PAN/DL QR checks are conditional on document version and supported source.
+## 3. Evidence statuses and result contract
 
-### Face authentication
-Use a dedicated liveness/anti-spoof engine followed by a 1:1 comparison between the fresh live capture and the authorized KYC photo reference. General-purpose Saarthi image reasoning is not a biometric verifier. A mismatch is a review signal, not automatic rejection/deactivation. Retain the existing maximum-three-attempts then Admin-review policy. Face-auth at subsequent app login remains Feature-Control-Center default OFF unless separately authorized.
+Normalize outcomes to `verified`, `mismatch`, `inconclusive`, `manual_review`, `provider_unavailable` (internal component unavailable), `not_checked`, or `not_applicable`.
 
-### Duplicate screening
-Use privacy-preserving normalized identifiers (keyed HMAC/tokenized references) from trusted extraction/provider outputs. Distinguish same-account reuse, cross-account exact duplicate and possible match. Do not store raw Aadhaar/PAN/DL identifiers in fingerprint tables. Route matches to authorized Admin with evidence and audit; do not reveal another Partner's identity.
+Each result must include case/enrollment/version, document/check type, module and model/library version, status, timestamp, correlation/idempotency key, evidence reference, machine-readable reason, and confidence/score only where meaningful. Cryptographic results must additionally include algorithm, issuer/key identifier, certificate fingerprint, trust-chain result and validity/revocation evaluation. Face results must include liveness and 1:1 match as separate outcomes, model version, calibrated threshold, attempt count and reference IDs—not raw biometric payloads in logs.
 
-## 4. Consolidated Admin report
+A model confidence score is never a substitute for a cryptographic signature or authoritative issuer record. Unsupported formats and unavailable official trust material are inconclusive/manual review, never verified.
 
-Required sections:
-1. Enrollment and Partner reference, version and current workflow state.
-2. Document inventory and capture-session provenance.
-3. Extracted fields and field-level OCR confidence/status.
-4. QR decode plus issuer/signature/authorized-source validation result.
-5. Duplicate-screening result and match classification.
-6. Live-face liveness and 1:1 comparison result, attempts and reference metadata.
-7. Cross-document consistency matrix and all mismatches.
-8. Provider availability, unsupported checks and manual-review reasons.
-9. Saarthi summary/recommendation, clearly separated from verified facts.
-10. Reviewer decision, reason, notes, actor and immutable audit events.
+## 4. Document workflow
 
-The report must clearly label facts, provider results, model-generated summaries and recommendations separately.
+- Capture Aadhaar front/back, PAN and Driving Licence through the in-app camera; no gallery import for new captures.
+- OCR extracts only the required fields and reports per-field confidence; preserve the source crop/reference and normalized values with masking.
+- QR decoding is deterministic. Where a supported secure QR exists, verify the issuer signature using official trust material. Aadhaar secure QR is digitally signed by UIDAI; legacy/unsupported QR formats must not be treated as equivalent secure QR. PAN/DL QR support depends on the exact document version.
+- Compare OCR fields with signed QR fields and across documents. Mismatches become explicit review items.
+- Online official-source checks are performed only where a lawful public endpoint or approved consent-based route exists; no login bypass, scraping or fabricated “live check”.
+- Duplicate screening uses keyed HMAC/tokenized identifiers from trusted extraction output. Never store full Aadhaar/PAN/DL numbers in fingerprints.
+- Face enrollment runs dedicated liveness/anti-spoof, then 1:1 matching against authorized document photo references. General LLM visual similarity is not authentication. Three attempts then Admin review; mismatch is not automatic rejection.
+- Missing, unreadable, unsupported, inconclusive or unavailable checks route to recapture/manual review.
 
-## 5. Head Control Center controls
+## 5. Skills Verification and Admin-granted eligibility
 
-The Founder / authorized Head role may:
-- enable/disable an approved module or provider;
-- select among pre-approved provider configurations;
-- configure policy-bounded thresholds, attempt limits and escalation destinations;
-- pause/resume all KYC processing or a specific module;
-- inspect queue health, provider failures, stuck cases, mismatch trends and audit history;
-- route a case for secondary review or authorize a documented exception within delegated policy;
-- view configuration history and roll back to a prior approved configuration.
+Skills is a separate post-core-KYC/account-approval workflow and is also exposed in Partner Profile.
+- Partner submits skill claims and supporting certificates/licences/marksheets/experience evidence through the in-app camera.
+- The same first-party OCR, QR/signature, issuer-source, duplicate, consistency and exception pipeline applies where technically supported.
+- Saarthi creates a separate versioned Skills report and sends it to Admin.
+- Admin reviews each submitted skill and chooses the exact service skill(s) and service categories to grant to that Partner. Admin may grant a subset, require training/practical assessment, set validity, suspend, resume or revoke.
+- A document being uploaded, OCR-read, or even marked document-approved does not itself grant job eligibility.
+- Only active, unexpired Admin skill grants can satisfy specialist booking eligibility. Matching is enforced server-side; UI-only checks are insufficient.
+- Every grant/change records Admin actor, reason, timestamp, source evidence and before/after state. Partner can view their own approved skills and status, but cannot grant/edit them.
 
-Controls must be server-enforced and role-scoped. The UI must not be treated as an authorization boundary. Changes require authorization, reason, before/after values, actor, timestamp and audit event. Provider secrets remain server-side and must never be exposed to apps, Saarthi prompts or Admin UI.
+## 6. Saarthi consolidated Admin report
 
-## 6. Final decision and fail-closed rules
+Separate verified facts, OCR/model observations, cryptographic validation, biometric outputs, duplicate signals, Saarthi summary and Admin decision. Include document inventory, extracted fields/confidence, QR/signature evidence, official-source status, duplicate result, liveness and face-match results, cross-document consistency, unresolved exceptions, component versions, timestamps and audit trail. For Skills, include each claimed skill, evidence, training/practical requirements and the exact Admin-granted skill set.
 
-- Saarthi submits a case to Admin only when required evidence and required provider outcomes are present; otherwise it submits to an exception/manual-review queue.
-- Admin/Founder remains responsible for final approve, reject or request-more-evidence decisions.
-- A face mismatch, low confidence, duplicate signal or provider outage must not cause autonomous Partner rejection, suspension or deactivation.
-- Approval and Partner activation remain separate policy-controlled server actions.
-- Any override requires an authorized human, a reason and an immutable audit record.
-- Approved identity fields are populated from canonical verified backend records and remain non-editable by the Partner, consistent with the existing KYC policy.
+## 7. Head Control Center
 
-## 7. Security, privacy and retention
+Founder/authorized Head controls:
+- Enable/disable/pause each first-party module and workflow.
+- Approve/roll back self-hosted model/library builds and threshold configurations.
+- Configure allowed document versions, issuer trust material update policy, retry/attempt limits and manual-review routing.
+- Inspect queues, failures, false-positive trends, latency, resource usage and audit.
+- Pause all KYC/Skills processing or one module during suspected compromise.
+All controls are server-enforced and audited. UI is not an authorization boundary. Secrets, HMAC keys and biometric references are never exposed to apps or prompts.
 
-Apply least privilege, private evidence storage, short-lived evidence access, masking, access logs, consent and purpose limitation. Do not expose raw identity identifiers in logs or reports. Follow applicable lawful retention requirements and the existing approved post-approval deletion workflow; legal holds and mandatory records take precedence. Keep biometric references/templates to the minimum necessary and do not claim biometric compliance without provider and legal review.
+## 8. Privacy and security
 
-## 8. Runtime implementation and release gates
+Least privilege, private storage, short-lived evidence access, masking, consent, purpose limitation, encryption and access logs are mandatory. Keep biometric templates/references minimal and separate. Never retain raw biometric or identity values in application logs. Follow applicable Indian law, UIDAI restrictions and approved retention/legal-hold policy. No Aadhaar authentication or access to CIDR is implied by offline QR decoding.
 
-This specification does not itself make provider verification live. Before production activation:
-1. Integrate and contract-test an approved OCR/QR/source verification provider.
-2. Integrate a dedicated liveness/anti-spoof and 1:1 biometric provider.
-3. Configure protected provider credentials and signing/HMAC secrets server-side.
-4. Wire trusted extracted identifiers into duplicate fingerprint registration and test same-account/cross-account/possible-match paths.
-5. Implement server-side controller orchestration, report persistence, queue routing, Head controls and immutable audit events.
-6. Add negative tests for missing, stale, malformed, replayed, cross-enrollment and provider-unavailable results.
-7. Verify Admin report rendering and authorization with role-specific tests.
-8. Run security, migration, Edge Function, Android and physical-device QA.
-9. Keep provider switches OFF until all gates pass and authorized production rollout is approved.
+## 9. Release gates
 
-Current PR #61 acceptance gates remain in force: OCR/QR and face/liveness providers are not connected, duplicate fingerprint OCR wiring is incomplete, and DigiLocker is only a future adapter path. No production migration or Edge Function deployment is authorized by this document.
+Current branch changes establish report/control data foundations and Admin skill-grant enforcement. Still required before claiming completion: deploy and harden self-hosted OCR/QR/signature/face components; source official trust material and implement key rotation/revocation; wire trusted OCR output to HMAC duplicate checks; build Head Control Center and Admin per-skill grant UI; connect Partner Profile Skills status; implement model monitoring and fail-safe fallback; add adversarial/negative tests; run security, migration, Edge Function, Android and physical-device QA. Nothing is production-live until migrations/functions are deployed and verified.
