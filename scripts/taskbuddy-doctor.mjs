@@ -21,6 +21,7 @@ console.log("Scope: source/config consistency only; not a live Supabase or devic
 
 const required = [
   "apps/customer/package.json", "apps/partner/package.json", "apps/founder/package.json",
+  "docs/blueprint/partner/PARTNER_APP_VISUAL_EXPERIENCE.md",
   "apps/customer/index.html", "apps/partner/index.html", "apps/founder/index.html",
   "apps/customer/www/index.html", "apps/partner/www/index.html", "apps/founder/www/index.html",
   "supabase/config.toml",
