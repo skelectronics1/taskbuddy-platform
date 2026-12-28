@@ -262,6 +262,19 @@ if (exists(approvalUiPath) && exists("apps/founder/www/admin.js")) {
   else fail("Founder Admin Approval Management folder/case-file UI is incomplete");
 } else fail("Founder Admin Approval Management UI source or www bundle is missing");
 
+
+for (const app of ["customer","partner"]) {
+  const source = read(`apps/${app}/index.html`);
+  const web = read(`apps/${app}/www/index.html`);
+  const themeTokens = ["taskbuddy-experience-v1","tb-depth-enter","prefers-reduced-motion","backdrop-filter","perspective:1100px"];
+  if (themeTokens.every(token => source.includes(token)) && source === web) ok(app + " animated depth/glass experience is present across auth/workspace and matches Android www bundle");
+  else fail(app + " animated 3D-depth theme is missing, incomplete or out of sync with Android www bundle");
+}
+if (read("apps/partner/index.html").includes("--tb-lime:#c7f36b") &&
+    read("apps/partner/index.html").includes("TaskBuddy Partner") &&
+    read("apps/customer/index.html").includes("--tb-brand:#ff5a36")) ok("Customer and Partner keep distinct role-specific brand palettes with shared motion/depth system");
+else fail("Customer/Partner role-specific branding or shared experience system is inconsistent");
+
 console.log(`\nResult: ${failed} failure(s), ${warned} warning(s).`);
 if (failed) process.exitCode = 1;
 else console.log("Repository-level checks passed. Run live provider/device tests separately as documented.");
