@@ -271,6 +271,23 @@ for (const app of ["customer","partner"]) {
   if (themeTokens.every(token => source.includes(token)) && source === web) ok(app + " animated depth/glass experience is present across auth/workspace and matches Android www bundle");
   else fail(app + " animated 3D-depth theme is missing, incomplete or out of sync with Android www bundle");
 }
+
+for (const app of ["customer","partner"]) {
+  const source = read(`apps/${app}/modules/experience/taskbuddy-sound.js`);
+  const web = read(`apps/${app}/www/modules/experience/taskbuddy-sound.js`);
+  const html = read(`apps/${app}/index.html`);
+  const appId = app === "customer" ? "customer" : "partner";
+  const required = ["mountTaskBuddySound","playTaskBuddyCue","AudioContext","taskbuddy_sound_enabled_v1_"];
+  if (source && source === web && required.every(token => source.includes(token)) &&
+      html.includes(`mountTaskBuddySound({appId:"${appId}"})`) &&
+      html.includes("./modules/experience/taskbuddy-sound.js")) {
+    ok(app + " original sound cues, persistent role control and Android www module parity are present");
+  } else fail(app + " sound module/control is missing or out of sync with Android www bundle");
+}
+if (read("apps/partner/index.html").includes("playTaskBuddyIncomingOrderCue()") &&
+    read("apps/partner/index.html").includes('playTaskBuddyCue("work started")')) {
+  ok("Partner incoming-offer and work-lifecycle sound cues are wired");
+} else fail("Partner incoming-offer or work-lifecycle sound cues are not wired");
 if (read("apps/partner/index.html").includes("--tb-lime:#c7f36b") &&
     read("apps/partner/index.html").includes("TaskBuddy Partner") &&
     read("apps/customer/index.html").includes("--tb-brand:#ff5a36")) ok("Customer and Partner keep distinct role-specific brand palettes with shared motion/depth system");
