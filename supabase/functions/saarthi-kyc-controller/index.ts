@@ -41,14 +41,15 @@ Deno.serve(async (req: Request) => {
     const {data:enrollment,error:eErr}=await db.from("partner_kyc_enrollments").select("id,partner_user_id,enrollment_version,workflow_stage,status,legal_name,gender,date_of_birth,residential_address,verification_provider,provider_reference,face_liveness_status,face_match_status,face_attempts,submitted_at,reviewed_at,approved_at,updated_at").eq("id",enrollmentId).maybeSingle();
     if(eErr) throw eErr;
     if(!enrollment) return reply({error:"Enrollment not found"},404,origin);
-    const [{data:documents,error:dErr},{data:events,error:pErr},{data:duplicates,error:xErr},{data:skills,error:sErr},{data:modules,error:mErr}] = await Promise.all([
+    const [{data:documents,error:dErr},{data:events,error:pErr},{data:duplicates,error:xErr},{data:skills,error:sErr},{data:grants,error:gErr},{data:modules,error:mErr}] = await Promise.all([
       db.from("partner_kyc_review_cases").select("id,document_type,document_side,review_status,ocr_validation_status,qr_validation_status,source_provider,source_verification_status,masked_identifier,field_confidence,extracted_fields,face_comparison_status,face_comparison_confidence,retention_status,created_at,updated_at").eq("enrollment_id",enrollmentId).order("created_at"),
       db.from("partner_kyc_provider_events").select("id,provider_key,document_type,event_type,status,response_digest,metadata,occurred_at").eq("enrollment_id",enrollmentId).order("occurred_at"),
       db.from("partner_kyc_duplicate_checks").select("id,document_type,result,match_scope,evidence_digest,checked_at,review_decision,reviewed_at").eq("enrollment_id",enrollmentId).order("checked_at"),
       db.from("partner_skill_documents").select("id,skill_name,document_type,status,capture_method,source_provider,extracted_fields,qr_validation_status,source_verification_status,retention_status,created_at,updated_at").eq("partner_user_id",enrollment.partner_user_id).order("created_at"),
+      db.from("partner_approved_skill_grants").select("id,service_category_id,approved_skill_name,grant_status,granted_by,grant_reason,granted_at,valid_until,updated_at").eq("partner_user_id",enrollment.partner_user_id).order("granted_at"),
       db.from("saarthi_kyc_module_controls").select("module_key,display_name,enabled,provider_key,updated_at").order("module_key")
     ]);
-    if(dErr||pErr||xErr||sErr||mErr) throw dErr??pErr??xErr??sErr??mErr;
+    if(dErr||pErr||xErr||sErr||gErr||mErr) throw dErr??pErr??xErr??sErr??gErr??mErr;
     const selectedSkills=kind==="partner_skills"?skills??[]:[];
     const unresolved:string[]=[];
     if(kind==="partner_kyc"){
@@ -74,7 +75,7 @@ Deno.serve(async (req: Request) => {
     const providerUnavailable=(events??[]).some((e:any)=>e.status==="failed" || e.status==="expired");
     if(providerUnavailable) unresolved.push("provider_event_failed_or_expired");
     const status=duplicateBlocked||unresolved.some(x=>x.includes("mismatch")||x.includes("duplicate")||x.includes("failed"))?"manual_review":providerUnavailable?"provider_unavailable":unresolved.length?"incomplete":"ready_for_admin";
-    const facts={enrollment:{id:enrollment.id,partner_user_id:enrollment.partner_user_id,version:enrollment.enrollment_version,stage:enrollment.workflow_stage,status:enrollment.status,legal_name:enrollment.legal_name,gender:enrollment.gender,date_of_birth:enrollment.date_of_birth,residential_address:enrollment.residential_address,face_liveness_status:enrollment.face_liveness_status,face_match_status:enrollment.face_match_status,face_attempts:enrollment.face_attempts},documents:kind==="partner_kyc"?documents:[],skills:selectedSkills,provider_events:events,duplicate_checks:duplicates,modules,verification_claims:"Only recorded provider/admin statuses are facts. not_checked and manual_review are not verified."};
+    const facts={enrollment:{id:enrollment.id,partner_user_id:enrollment.partner_user_id,version:enrollment.enrollment_version,stage:enrollment.workflow_stage,status:enrollment.status,legal_name:enrollment.legal_name,gender:enrollment.gender,date_of_birth:enrollment.date_of_birth,residential_address:enrollment.residential_address,face_liveness_status:enrollment.face_liveness_status,face_match_status:enrollment.face_match_status,face_attempts:enrollment.face_attempts},documents:kind==="partner_kyc"?documents:[],skills:selectedSkills,admin_granted_skills:grants,provider_events:events,duplicate_checks:duplicates,modules,verification_claims:"Only recorded provider/admin statuses are facts. not_checked and manual_review are not verified."};
     const {data:prior}=await db.from("saarthi_kyc_reports").select("report_version").eq("enrollment_id",enrollmentId).eq("report_kind",kind).order("report_version",{ascending:false}).limit(1).maybeSingle();
     const version=Number(prior?.report_version??0)+1;
     const summary=unresolved.length? "Review required. The report contains unresolved verification items; no automated approval is permitted.": "Required recorded checks are complete. Authorized Admin must still make the final decision.";
