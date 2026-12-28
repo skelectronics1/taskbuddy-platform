@@ -22,7 +22,6 @@ values ('00000000-0000-4000-8000-000000000001','v1',now());
 -- Exact document reuse across two Partner accounts must be stopped for Admin review.
 insert into public.partner_kyc_enrollments(partner_user_id,consent_version,consent_at)
 values ('00000000-0000-4000-8000-000000000002','v1',now());
-set role service_role;
 do $duplicate_screen$ declare v_first jsonb; v_second jsonb; begin
  v_first := public.register_partner_kyc_fingerprint(
   '00000000-0000-4000-8000-000000000001'::uuid,
@@ -48,8 +47,11 @@ do $duplicate_screen$ declare v_first jsonb; v_second jsonb; begin
   where partner_user_id='00000000-0000-4000-8000-000000000002' and status='manual_review') then
   raise exception 'Duplicate enrollment was not routed to manual review';
  end if;
+if not has_function_privilege('service_role','public.register_partner_kyc_fingerprint(uuid,uuid,text,text,text,uuid)','EXECUTE')
+    or has_function_privilege('authenticated','public.register_partner_kyc_fingerprint(uuid,uuid,text,text,text,uuid)','EXECUTE') then
+  raise exception 'Fingerprint RPC execution is not restricted to service_role';
+ end if;
 end $duplicate_screen$;
-reset role;
 
 do $$ begin
  update public.partner_profiles set display_name='forged name'
