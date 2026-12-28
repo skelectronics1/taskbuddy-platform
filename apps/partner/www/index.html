@@ -907,14 +907,15 @@ async function uploadPrivatePartnerFile(bucket,file,maxBytes,userId){
 }
 async function loadPartnerOnboarding(){
  const user=await currentPartnerUser(),flags=await loadPartnerFeatureFlags();
- const [{data:identity,error:identityError},{data:docs,error:docsError},{data:profile,error:profileError},{data:basicSkills,error:basicSkillsError},{data:enrollment,error:enrollmentError}]=await Promise.all([
+ const [{data:identity,error:identityError},{data:docs,error:docsError},{data:profile,error:profileError},{data:basicSkills,error:basicSkillsError},{data:enrollment,error:enrollmentError},{data:skillGrants,error:skillGrantsError}]=await Promise.all([
   supabase.from("partner_identity_verifications").select("id,identity_type,status,masked_identifier,provider_message,provider_reference,verified_at,admin_note,created_at").eq("partner_user_id",user.id).order("created_at",{ascending:false}).limit(30),
   supabase.from("partner_skill_documents").select("id,skill_name,document_type,status,admin_note,created_at").eq("partner_user_id",user.id).order("created_at",{ascending:false}).limit(30),
   supabase.from("partner_profiles").select("display_name,legal_name,father_name,date_of_birth,gender,residential_address,city,state,kyc_verified_at,vehicle_type,onboarding_status").eq("user_id",user.id).maybeSingle(),
   supabase.from("partner_basic_skill_declarations").select("skill_key,can_perform").eq("partner_user_id",user.id),
-  supabase.from("partner_kyc_enrollments").select("id,workflow_stage,status,enrollment_version,face_attempts,face_liveness_status,face_match_status").eq("partner_user_id",user.id).eq("is_current",true).maybeSingle()
+  supabase.from("partner_kyc_enrollments").select("id,workflow_stage,status,enrollment_version,face_attempts,face_liveness_status,face_match_status").eq("partner_user_id",user.id).eq("is_current",true).maybeSingle(),
+  supabase.from("partner_approved_skill_grants").select("id,approved_skill_name,grant_status,valid_until,granted_at").eq("partner_user_id",user.id).order("granted_at",{ascending:false})
  ]);
- if(identityError)throw identityError;if(docsError)throw docsError;if(profileError)throw profileError;if(basicSkillsError)throw basicSkillsError;if(enrollmentError)throw enrollmentError;
+ if(identityError)throw identityError;if(docsError)throw docsError;if(profileError)throw profileError;if(basicSkillsError)throw basicSkillsError;if(enrollmentError)throw enrollmentError;if(skillGrantsError)throw skillGrantsError;
  let reviewedKycDocs=[];
  if(enrollment?.id){
   const {data:kycDocs,error:kycDocsError}=await supabase.from("partner_kyc_review_cases")
@@ -952,9 +953,7 @@ async function loadPartnerOnboarding(){
  $("complianceDocumentList").innerHTML=rcRows.length
   ? rcRows.map(r=>"<div class='notice'><b>Vehicle RC</b> · "+String(r.status).replace(/[&<>"]/g,"")+(r.masked_identifier?" · "+String(r.masked_identifier).replace(/[&<>"]/g,""):"")+(r.provider_message?" · "+String(r.provider_message).replace(/[&<>"]/g,""):"")+"</div>").join("")
   : (profile?.vehicle_type==="two_wheeler"?"No RC verification submitted yet.":"Cycle Partners do not need RC verification.");
- $("skillDocumentList").innerHTML=(docs||[]).length
-  ? docs.map(d=>"<div class='notice'><b>"+String(d.skill_name).replace(/[&<>"]/g,"")+"</b> · "+String(d.document_type).replace(/[&<>"]/g,"")+" · Status: "+String(d.status).replace(/[&<>"]/g,"")+(d.admin_note?" · Review note: "+String(d.admin_note).replace(/[&<>"]/g,""):"")+"</div>").join("")
-  : "No optional skill documents uploaded yet.";
+ $("skillDocumentList").innerHTML="<strong>My Admin-granted skills</strong>"+((skillGrants||[]).length?(skillGrants||[]).map(g=>"<div class='notice'><b>"+safeText(g.approved_skill_name)+"</b> · "+safeText(g.grant_status)+(g.valid_until?" · Valid until: "+safeText(g.valid_until):"")+"</div>").join(""):"<div class='notice'>No service skills have been granted by Admin yet.</div>")+"<strong>Submitted documents</strong>"+((docs||[]).length?docs.map(d=>"<div class='notice'><b>"+safeText(d.skill_name)+"</b> · "+safeText(d.document_type)+" · Document status: "+safeText(d.status)+(d.admin_note?" · Review note: "+safeText(d.admin_note):"")+"</div>").join(""):"<div class='notice'>No optional skill documents uploaded yet.</div>");
 }
 $("basicSkillsForm").addEventListener("submit",async e=>{
  e.preventDefault();clearStatus();busy($("saveBasicSkills"),true);
