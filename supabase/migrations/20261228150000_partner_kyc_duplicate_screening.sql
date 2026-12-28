@@ -25,6 +25,7 @@ create table if not exists public.partner_kyc_duplicate_checks (
   result text not null check (result in ('clear','exact_duplicate','possible_match','data_conflict','manual_review')),
   matched_fingerprint_id uuid references public.partner_kyc_fingerprints(id) on delete set null,
   matched_partner_reference text,
+  match_scope text check (match_scope in ('same_partner','cross_partner')),
   evidence_digest text,
   checked_at timestamptz not null default now(),
   reviewed_by uuid references auth.users(id),
@@ -63,11 +64,12 @@ begin
   if found then
     insert into public.partner_kyc_duplicate_checks(
       partner_user_id,enrollment_id,document_type,result,matched_fingerprint_id,
-      matched_partner_reference,evidence_digest
+      matched_partner_reference,match_scope,evidence_digest
     ) values (
       p_partner_user_id,p_enrollment_id,p_document_type,
-      case when v_existing.partner_user_id=p_partner_user_id then 'exact_duplicate' else 'exact_duplicate' end,
-      v_existing.id,encode(sha256(convert_to(v_existing.partner_user_id::text,'UTF8')),'hex'),
+      'exact_duplicate',
+      v_existing.id,gen_random_uuid()::text,
+      case when v_existing.partner_user_id=p_partner_user_id then 'same_partner' else 'cross_partner' end,
       encode(sha256(convert_to(p_fingerprint_hash,'UTF8')),'hex')
     );
     update public.partner_kyc_enrollments
