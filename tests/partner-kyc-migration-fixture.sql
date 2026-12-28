@@ -36,6 +36,8 @@ insert into public.taskbuddy_feature_controls(feature_key,display_name,enabled) 
  ('partner_profile_setup','Partner Profile Setup',true),
  ('partner_kyc_provider','Partner KYC Provider',true);
 
+create table if not exists public.service_categories(id uuid primary key default gen_random_uuid());
+
 create table public.partner_profiles(
  user_id uuid primary key references auth.users(id),
  display_name text not null default '',
