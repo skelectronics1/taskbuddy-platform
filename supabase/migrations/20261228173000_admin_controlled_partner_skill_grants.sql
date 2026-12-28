@@ -13,6 +13,7 @@ create table if not exists public.partner_approved_skill_grants (
  granted_at timestamptz not null default now(),
  valid_until timestamptz,
  updated_by uuid references auth.users(id),
+ change_reason text,
  updated_at timestamptz not null default now(),
  unique(partner_user_id,approved_skill_name),
  check(valid_until is null or valid_until>granted_at)
@@ -93,10 +94,11 @@ begin
   v_before:=to_jsonb(old); v_after:=to_jsonb(new);
  else return old;
  end if;
- if v_actor is null then raise exception 'Authenticated Admin actor required'; end if;
+ if v_actor is null or (select public.taskbuddy_app_role())<>'admin' then raise exception 'Authenticated Admin actor required'; end if;
+ if tg_op='UPDATE' and (new.change_reason is null or char_length(trim(new.change_reason))<8) then raise exception 'A reason of at least 8 characters is required for skill grant changes'; end if;
  insert into public.partner_skill_grant_audit(grant_id,partner_user_id,actor_user_id,action,before_state,after_state,reason)
  values(new.id,new.partner_user_id,v_actor,v_action,v_before,v_after,
-  case when tg_op='INSERT' then new.grant_reason else coalesce(nullif(new.grant_reason,''),'Admin updated skill grant status') end);
+  case when tg_op='INSERT' then new.grant_reason else coalesce(nullif(new.change_reason,''),'Admin updated skill grant status') end);
  return new;
 end;
 $function$;
