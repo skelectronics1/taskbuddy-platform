@@ -32,7 +32,7 @@ Deno.serve(async (req: Request) => {
   if(!roles.includes("admin")) return reply({error:"Admin role required"},403,origin);
   const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
   try {
-    const permission=await db.rpc("taskbuddy_admin_has_permission",{permission_key:"kyc.read"});
+    const permission=await db.rpc("taskbuddy_admin_has_permission",{required_permission:"kyc.read"});
     if(permission.error||permission.data!==true) return reply({error:"KYC read permission required"},403,origin);
     const body=await req.json();
     const enrollmentId=String(body.enrollment_id??"");
