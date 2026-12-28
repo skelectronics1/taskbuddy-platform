@@ -1,7 +1,8 @@
 \set ON_ERROR_STOP on
 insert into auth.users(id) values
  ('00000000-0000-4000-8000-000000000001'),
- ('00000000-0000-4000-8000-000000000002');
+ ('00000000-0000-4000-8000-000000000002'),
+ ('00000000-0000-4000-8000-000000000003');
 
 -- Partner creates a draft profile; KYC identity values are not client-supplied.
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
@@ -158,18 +159,19 @@ do $retention$ begin
 end $retention$;
 
 -- A mismatch is permitted only after an explicit Admin review note.
-do $$ begin
- insert into public.partner_profiles(user_id) values ('00000000-0000-4000-8000-000000000002');
-insert into public.partner_kyc_enrollments(partner_user_id,face_attempts,face_liveness_status,status,face_match_status)
- values ('00000000-0000-4000-8000-000000000002',3,'failed','submitted','mismatch');
+-- Use a third Partner fixture: account 2 is already in manual_review from duplicate screening.
+do $ begin
+ insert into public.partner_profiles(user_id) values ('00000000-0000-4000-8000-000000000003');
+ insert into public.partner_kyc_enrollments(partner_user_id,face_attempts,face_liveness_status,status,face_match_status)
+ values ('00000000-0000-4000-8000-000000000003',3,'failed','submitted','mismatch');
  raise exception 'Three failed face attempts/mismatch were not gated';
 exception when check_violation then null;
-end $$;
+end $;
 
 -- Admin cannot activate another Partner without approved KYC, even if legacy provider switch is OFF.
 do $assert$ begin
  update public.partner_profiles set onboarding_status='verified'
- where user_id='00000000-0000-4000-8000-000000000002';
+ where user_id='00000000-0000-4000-8000-000000000003';
  raise exception 'Partner activation bypassed canonical KYC approval';
 exception when raise_exception then
  if sqlerrm='Partner activation bypassed canonical KYC approval' then raise; end if;
