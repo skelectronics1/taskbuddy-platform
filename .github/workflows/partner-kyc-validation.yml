@@ -3,7 +3,7 @@ name: Partner KYC and DigiLocker readiness validation
 on:
   pull_request:
     paths:
-      - 'supabase/migrations/*partner_kyc_digilocker_ready*.sql'
+      - 'supabase/migrations/*partner_kyc_*.sql'
       - 'supabase/functions/partner-kyc-workflow/**'
       - 'apps/partner/index.html'
       - 'apps/partner/www/index.html'
@@ -17,7 +17,7 @@ on:
       - '.github/workflows/partner-kyc-validation.yml'
   push:
     paths:
-      - 'supabase/migrations/*partner_kyc_digilocker_ready*.sql'
+      - 'supabase/migrations/*partner_kyc_*.sql'
       - 'supabase/functions/partner-kyc-workflow/**'
       - 'apps/partner/index.html'
       - 'apps/partner/www/index.html'
@@ -69,6 +69,7 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f tests/partner-kyc-migration-fixture.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228143000_partner_kyc_digilocker_ready.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228150000_partner_kyc_duplicate_screening.sql
           psql -v ON_ERROR_STOP=1 -f tests/partner-kyc-migration-assertions.sql
       - name: Verify DigiLocker adapter and server-derived identity contracts
         run: |
