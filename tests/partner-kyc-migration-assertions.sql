@@ -160,13 +160,13 @@ end $retention$;
 
 -- A mismatch is permitted only after an explicit Admin review note.
 -- Use a third Partner fixture: account 2 is already in manual_review from duplicate screening.
-do $ begin
+do $$ begin
  insert into public.partner_profiles(user_id) values ('00000000-0000-4000-8000-000000000003');
  insert into public.partner_kyc_enrollments(partner_user_id,face_attempts,face_liveness_status,status,face_match_status)
  values ('00000000-0000-4000-8000-000000000003',3,'failed','submitted','mismatch');
  raise exception 'Three failed face attempts/mismatch were not gated';
 exception when check_violation then null;
-end $;
+end $$;
 
 -- Admin cannot activate another Partner without approved KYC, even if legacy provider switch is OFF.
 do $assert$ begin
