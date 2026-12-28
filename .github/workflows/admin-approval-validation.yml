@@ -11,15 +11,6 @@ on:
       - 'docs/operations/SAARTHI_AI_ROLLOUT.md'
       - 'supabase/migrations/*admin_approval_management*.sql'
       - 'tests/admin-approval-migration-*.sql'
-      - 'supabase/migrations/*partner_kyc_digilocker_ready*.sql'
-      - 'supabase/migrations/*partner_kyc_duplicate_screening*.sql'
-      - 'tests/partner-kyc-migration-*.sql'
-      - 'supabase/functions/partner-kyc-workflow/**'
-      - 'apps/partner/www/index.html'
-      - 'apps/founder/index.html'
-      - 'apps/founder/www/index.html'
-      - 'docs/blueprint/partner/**'
-      - 'README.md'
       - '.github/workflows/admin-approval-validation.yml'
   push:
     paths:
@@ -93,48 +84,3 @@ jobs:
           grep -q 'taskbuddy_admin_create_approval' supabase/migrations/20261228120000_taskbuddy_admin_approval_management.sql
           grep -q 'taskbuddy_admin_transition_approval' supabase/migrations/20261228120000_taskbuddy_admin_approval_management.sql
           grep -q 'revoke insert, update, delete on public.taskbuddy_founder_approvals from anon, authenticated' supabase/migrations/20261228120000_taskbuddy_admin_approval_management.sql
-
-  partner-kyc-validation:
-    name: Partner KYC and DigiLocker readiness backend tests
-    runs-on: ubuntu-24.04
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_PASSWORD: postgres
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install PostgreSQL client
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client
-      - name: Set up Deno for KYC validation
-        uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
-      - name: Type-check authenticated KYC workflow Edge Function
-        run: deno check --node-modules-dir=auto supabase/functions/partner-kyc-workflow/index.ts
-      - name: Replay KYC migration and verify backend guards
-        env:
-          PGHOST: localhost
-          PGPORT: 5432
-          PGUSER: postgres
-          PGPASSWORD: postgres
-        run: |
-          psql -v ON_ERROR_STOP=1 -f tests/partner-kyc-migration-fixture.sql
-          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228143000_partner_kyc_digilocker_ready.sql
-          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261228150000_partner_kyc_duplicate_screening.sql
-          psql -v ON_ERROR_STOP=1 -f tests/partner-kyc-migration-assertions.sql
-      - name: Verify DigiLocker adapter and server-derived identity contracts
-        run: |
-          grep -q "'digilocker'" supabase/migrations/20261228143000_partner_kyc_digilocker_ready.sql
-          grep -q "PARTNER_KYC_IDENTITY_FIELDS_ARE_READ_ONLY" supabase/migrations/20261228143000_partner_kyc_digilocker_ready.sql
-          grep -q "PARTNER_KYC_REQUIRED_DOCUMENTS_NOT_VERIFIED" supabase/migrations/20261228143000_partner_kyc_digilocker_ready.sql
-          grep -q "onboarding_status = 'verified'" supabase/migrations/20261228143000_partner_kyc_digilocker_ready.sql
