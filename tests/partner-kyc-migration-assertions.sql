@@ -41,8 +41,15 @@ do $duplicate_screen$ declare v_first jsonb; v_second jsonb; begin
   where partner_user_id='00000000-0000-4000-8000-000000000002'
     and result='exact_duplicate' and match_scope='cross_partner'
     and matched_partner_reference is not null
-    and matched_partner_reference !~ '^[0-9a-f-]{36}
-
+    and matched_partner_reference <> encode(sha256(convert_to('00000000-0000-4000-8000-000000000001','UTF8')),'hex')) then
+  raise exception 'Cross-account duplicate was not recorded with opaque reference';
+ end if;
+ if not exists(select 1 from public.partner_kyc_enrollments
+  where partner_user_id='00000000-0000-4000-8000-000000000002' and status='manual_review') then
+  raise exception 'Duplicate enrollment was not routed to manual review';
+ end if;
+end $duplicate_screen$;
+reset role;
 
 do $$ begin
  update public.partner_profiles set display_name='forged name'
