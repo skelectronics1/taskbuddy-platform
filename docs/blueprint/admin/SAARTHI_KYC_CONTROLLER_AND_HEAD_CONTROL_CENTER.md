@@ -38,6 +38,12 @@ A model confidence score is never a substitute for a cryptographic signature or 
 
 ## 4. Document workflow
 
+Founder-confirmed operating split (28 Dec 2026):
+- Saarthi performs first-party OCR wherever the self-hosted runtime can reliably process the captured document; it returns extracted fields, confidence and mismatch flags. OCR runtime availability is a separate release gate and must never be inferred from a saved image.
+- Admin manually validates Aadhaar QR using the official UIDAI Aadhaar QR Scanner and records the result/reference in the canonical KYC case. Until recorded, QR status remains pending/manual review. Google Search or Google Lens output alone is not authenticity proof.
+- Admin may record QR as not present/not supported where the specific document/version does not provide a supported QR.
+- Face capture is Saarthi-guided and consented: randomized on-screen/voice actions (center, up/down/left/right, mouth open/close where supported), framing/lighting checks and a short capture session. The dedicated self-hosted face engine—not the LLM—performs anti-spoof/liveness and 1:1 biometric matching. No inch-by-inch facial map or physical measurements are generated. Prefer a protected encrypted template/reference and minimal metadata; raw video is not retained by default.
+
 - Capture Aadhaar front/back, PAN and Driving Licence through the in-app camera; no gallery import for new captures.
 - OCR extracts only the required fields and reports per-field confidence; preserve the source crop/reference and normalized values with masking.
 - QR decoding is deterministic. Where a supported secure QR exists, verify the issuer signature using official trust material. Aadhaar secure QR is digitally signed by UIDAI; legacy/unsupported QR formats must not be treated as equivalent secure QR. PAN/DL QR support depends on the exact document version.
