@@ -71,7 +71,7 @@ begin
       encode(sha256(convert_to(p_fingerprint_hash,'UTF8')),'hex')
     );
     update public.partner_kyc_enrollments
-      set status='manual_review',workflow_stage='admin_review',updated_at=now()
+      set status='manual_review',updated_at=now()
       where id=p_enrollment_id and workflow_stage not in ('completed');
     return jsonb_build_object('result','exact_duplicate','blocked',true);
   end if;
