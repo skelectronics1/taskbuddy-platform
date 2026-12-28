@@ -68,6 +68,14 @@ The workflow is provider-neutral. A future DigiLocker integration must use:
 
 DigiLocker API availability, permitted scopes, issuer/document coverage and provider terms must be confirmed when the integration is contracted. The current schema is an adapter foundation, not an active DigiLocker connection.
 
+## Duplicate document and identity screening
+
+- Before an enrollment can progress, the server must compare normalized document identifiers and identity bundles against prior authorized TaskBuddy submissions.
+- Store keyed HMAC-SHA-256 fingerprints only; never store raw Aadhaar/PAN/DL identifiers or log them. The HMAC key is a server-only secret and must be rotated under an audited key-version strategy.
+- Exact matches are recorded with a non-identifying opaque reference and an explicit scope (`same_partner` or `cross_partner`). The applicant receives only a generic blocked/manual-review outcome; another Partner's identity is never disclosed.
+- Exact reuse blocks progression and routes the current enrollment to authorized Admin review. Possible matches and cross-document conflicts are review signals, not autonomous rejection.
+- The database RPC and disposable PostgreSQL assertions cover exact-match screening, service-role-only execution, and opaque cross-account references. The live KYC Edge Function does not yet extract OCR identifiers or invoke this RPC; screening is therefore not end-to-end active until an authorized OCR/provider adapter and server HMAC secret are configured and tested.
+
 ## Non-negotiable gates
 
 - Core Partner account remains pending until Founder/Admin approves KYC and all current activation checks pass.
